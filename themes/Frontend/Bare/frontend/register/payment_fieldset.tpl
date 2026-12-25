@@ -1,12 +1,14 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {block name="frontend_register_payment"}
     <div class="panel register--payment">
 
         {block name="frontend_register_payment_headline"}
-            <h2 class="panel--title is--underline">{s name='RegisterPaymentHeadline'}{/s}</h2>
+            <h2 id="register--payment-headline" class="panel--title is--underline">{s name='RegisterPaymentHeadline'}{/s}</h2>
         {/block}
 
         {block name="frontend_register_payment_fieldset"}
-            <div class="panel--body is--wide">
+            <div class="panel--body is--wide" role="radiogroup" aria-labelledby="register--payment-headline">
                 {foreach $payment_means as $payment_mean}
 
                     {block name="frontend_register_payment_method"}
@@ -15,7 +17,7 @@
                             {block name="frontend_register_payment_fieldset_input"}
                                 <div class="payment--selection-input">
                                     {block name="frontend_register_payment_fieldset_input_radio"}
-                                        <input type="radio" name="register[payment]" value="{$payment_mean.id}" id="payment_mean{$payment_mean.id}"{if $payment_mean.id eq $form_data.payment or (!$form_data && !$payment_mean@index)} checked="checked"{/if} />
+                                        <input type="radio" name="register[payment]" value="{$payment_mean.id}" id="payment_mean{$payment_mean.id}" aria-describedby="payment_mean{$payment_mean.id}--description"{if $payment_mean.id eq $form_data.payment or (!$form_data && !$payment_mean@index)} checked="checked"{/if} />
                                     {/block}
                                 </div>
                                 <div class="payment--selection-label">
@@ -28,7 +30,7 @@
                             {/block}
 
                             {block name="frontend_register_payment_fieldset_description"}
-                                <div class="payment--description panel--td">
+                                <div id="payment_mean{$payment_mean.id}--description" class="payment--description panel--td">
                                     {include file="string:{$payment_mean.additionaldescription}"}
                                 </div>
                             {/block}

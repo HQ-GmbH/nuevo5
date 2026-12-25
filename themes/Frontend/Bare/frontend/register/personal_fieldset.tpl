@@ -254,8 +254,8 @@
                 {* Birthday *}
                 {if {config name="showBirthdayField"} && !$update}
                     {block name='frontend_register_personal_fieldset_birthday'}
-                        <div class="register--birthdate">
-                            <label for="register_personal_birthdate" class="birthday--label">{s name='RegisterPlaceholderBirthday'}{/s}{if {config name="requireBirthdayField"}}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</label>
+                        <div class="register--birthdate" role="group" aria-labelledby="register_personal_birthdate--label">
+                            <label for="register_personal_birthdate" id="register_personal_birthdate--label" class="birthday--label">{s name='RegisterPlaceholderBirthday'}{/s}{if {config name="requireBirthdayField"}}{s name="RequiredField" namespace="frontend/register/index"}{/s}{/if}</label>
                             {if {config name="birthdaySingleField"}}
                                 <input type="text" id="register_personal_birthdate" name="register[personal][birthday]" autocomplete="section-personal bday"
                                     {if {config name="requireBirthdayField"} && $form_data.birthday} disabled="disabled"{/if}
