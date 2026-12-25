@@ -102,14 +102,18 @@ class RequestSpellingTest extends Enlight_Components_Test_Controller_TestCase
         $file = $directory . '/frontend/n5_spelling/showlist.tpl';
         mkdir(\dirname($file), 0700, true);
         file_put_contents($file, 'n5 template');
-        $this->getContainer()->get('events')->addListener('Enlight_Controller_Dispatcher_ControllerPath_Frontend_N5Spelling', static fn (): Enlight_Controller_Action => new class() extends Enlight_Controller_Action {
-            public function showListAction(): void
-            {
-            }
-        });
         $template = $this->getContainer()->get('template');
         $directories = $template->getTemplateDir();
-        $template->addTemplateDir($directory);
+        $this->getContainer()->get('events')->addListener('Enlight_Controller_Dispatcher_ControllerPath_Frontend_N5Spelling', static function () use ($template, $directory): Enlight_Controller_Action {
+            // The shop sets the directories of its theme before
+            $template->addTemplateDir($directory);
+
+            return new class() extends Enlight_Controller_Action {
+                public function showListAction(): void
+                {
+                }
+            };
+        });
 
         try {
             $this->dispatch('/n5Spelling/' . $spelling);
