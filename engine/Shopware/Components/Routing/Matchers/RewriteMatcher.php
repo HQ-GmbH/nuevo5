@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Routing\Matchers;
@@ -115,6 +118,7 @@ class RewriteMatcher implements MatcherInterface
      */
     private function getRoute(int $shopId, string $pathInfo)
     {
+        $parameters = ['shopId' => $shopId, 'pathInfo' => $pathInfo];
         $sql = '
           SELECT subshopID as shopId, path, org_path as orgPath, main
           FROM s_core_rewrite_urls
@@ -124,22 +128,22 @@ class RewriteMatcher implements MatcherInterface
         ';
 
         if ($this->config->get('ignore_trailing_slash')) {
+            // Both cases begin with the path without slashes: with this condition the index on the path is used
+            $parameters['pathPrefix'] = rtrim($pathInfo, '/') . '%';
             $sql = '
                 (' . $sql . '
                 ) UNION ALL (
                   SELECT subshopID as shopId, path, org_path as orgPath, 0 as main
                   FROM s_core_rewrite_urls
-                  WHERE (path LIKE TRIM(TRAILING "/" FROM :pathInfo)) OR (TRIM(TRAILING "/" FROM path) LIKE :pathInfo)
+                  WHERE path LIKE :pathPrefix
+                    AND ((path LIKE TRIM(TRAILING "/" FROM :pathInfo)) OR (TRIM(TRAILING "/" FROM path) LIKE :pathInfo))
                   ORDER BY subshopID = :shopId DESC, LENGTH(path), main DESC
                   LIMIT 1
                 )
             ';
         }
 
-        return $this->connection->executeQuery($sql, [
-            'shopId' => $shopId,
-            'pathInfo' => $pathInfo,
-        ])->fetchAssociative();
+        return $this->connection->executeQuery($sql, $parameters)->fetchAssociative();
     }
 
     /**
