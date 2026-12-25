@@ -32,6 +32,7 @@ namespace Shopware\Components\Api\Resource;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\Expr\Join;
+use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\AccountBundle\Service\AddressServiceInterface;
 use Shopware\Bundle\AccountBundle\Service\RegisterServiceInterface;
@@ -220,6 +221,7 @@ class Customer extends Resource
     public function create(array $params)
     {
         $this->checkPrivilege('create');
+        $params = FieldNames::canonical(CustomerModel::class, $params);
         $this->setupContext($params['shopId']);
 
         // Create models
@@ -289,6 +291,7 @@ class Customer extends Resource
     public function update($id, array $params)
     {
         $this->checkPrivilege('update');
+        $params = FieldNames::canonical(CustomerModel::class, $params);
 
         if (empty($id)) {
             throw new ParameterMissingException('id');

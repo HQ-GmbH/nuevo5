@@ -28,6 +28,7 @@
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Nuevo5\Components\Acl\EntityAccess;
+use Nuevo5\Components\Model\FieldNames;
 use Shopware\Bundle\AccountBundle\Service\CustomerUnlockServiceInterface;
 use Shopware\Components\CSRFWhitelistAware;
 use Shopware\Components\Model\ModelManager;
@@ -296,7 +297,7 @@ class Shopware_Controllers_Backend_Customer extends Shopware_Controllers_Backend
     {
         $id = $this->Request()->getParam('id');
         $paymentId = $this->Request()->getParam('paymentId');
-        $params = $this->Request()->getParams();
+        $params = FieldNames::canonical(Customer::class, $this->Request()->getParams());
         $paymentData = null;
 
         /** @var Enlight_Components_Snippet_Namespace $namespace */

@@ -36,6 +36,7 @@ use Doctrine\ORM\Query;
 use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Components\Datev\DatevLock;
 use Nuevo5\Components\EInvoice\EInvoiceService;
+use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\ResultLimit;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Internal\ChangeReports;
@@ -521,7 +522,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             $billing = new Billing();
         }
         // Get all passed order data
-        $data = $this->Request()->getParams();
+        $data = FieldNames::canonical(Order::class, $this->Request()->getParams());
 
         if ($order->getChanged() !== null) {
             try {
@@ -736,7 +737,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             $this->getManager()->persist($position);
         }
 
-        $data = $this->Request()->getParams();
+        $data = FieldNames::canonical(OrderDetail::class, $this->Request()->getParams());
         $data['number'] = $order->getNumber();
 
         $data = $this->getPositionAssociatedData($data, $order);

@@ -31,6 +31,7 @@ use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Doctrine\ORM\ORMInvalidArgumentException;
 use Exception;
+use Nuevo5\Components\Model\FieldNames;
 use RuntimeException;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
 use Shopware\Components\Api\Exception\CustomValidationException;
@@ -156,6 +157,7 @@ class Category extends Resource
     public function create(array $params)
     {
         $this->checkPrivilege('create');
+        $params = FieldNames::canonical(CategoryModel::class, $params);
 
         $category = new CategoryModel();
 
@@ -199,6 +201,7 @@ class Category extends Resource
     public function update($id, array $params)
     {
         $this->checkPrivilege('update');
+        $params = FieldNames::canonical(CategoryModel::class, $params);
 
         if (empty($id)) {
             throw new ParameterMissingException('id');

@@ -29,6 +29,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
+use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Event\ChangeType;
 use Nuevo5\PluginSdk\Internal\ChangeCollector;
@@ -304,7 +305,7 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
      */
     public function saveConfiguratorSetAction()
     {
-        $data = $this->Request()->getParams();
+        $data = FieldNames::canonical(Set::class, $this->Request()->getParams());
         $id = (int) $data['id'];
         $productId = (int) $data['articleId'];
 
@@ -566,7 +567,7 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
      */
     public function saveConfiguratorDependencyAction()
     {
-        $data = $this->Request()->getParams();
+        $data = FieldNames::canonical(Dependency::class, $this->Request()->getParams());
         $id = (int) $this->Request()->getParam('id');
         $dependency = null;
         if ($id > 0) {
@@ -1301,7 +1302,7 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
         } else {
             $group = new Group();
         }
-        $data = $this->Request()->getParams();
+        $data = FieldNames::canonical(Group::class, $this->Request()->getParams());
         unset($data['options']);
         $group->fromArray($data);
         $this->get('models')->persist($group);
@@ -1326,7 +1327,7 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
         } else {
             $option = new Option();
         }
-        $data = $this->Request()->getParams();
+        $data = FieldNames::canonical(Option::class, $this->Request()->getParams());
         if (empty($data['groupId'])) {
             return;
         }
@@ -3158,6 +3159,7 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
     protected function saveDetail($data, $detail)
     {
         $product = $detail->getArticle();
+        $data = FieldNames::canonical($detail, $data);
         $data['prices'] = $this->preparePricesAssociatedData($data['prices'], $product, $product->getTax());
         $data['article'] = $product;
         unset($data['images']);
@@ -3203,7 +3205,7 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
      */
     protected function saveArticle($data, $article)
     {
-        $data = $this->prepareAssociatedData($data, $article);
+        $data = $this->prepareAssociatedData(FieldNames::canonical($article, $data), $article);
 
         $article->fromArray($data);
 

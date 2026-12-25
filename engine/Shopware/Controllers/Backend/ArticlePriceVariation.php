@@ -25,6 +25,7 @@
  * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Model\FieldNames;
 use Shopware\Models\Article\Article;
 use Shopware\Models\Article\Configurator\PriceVariation;
 use Shopware\Models\Article\Configurator\Set;
@@ -58,7 +59,7 @@ class Shopware_Controllers_Backend_ArticlePriceVariation extends Shopware_Contro
     public function createPriceVariationAction()
     {
         try {
-            $data = $this->Request()->getPost();
+            $data = FieldNames::canonical(PriceVariation::class, $this->Request()->getPost());
 
             /** @var PriceVariation $priceVariation */
             $priceVariation = new PriceVariation();
@@ -94,7 +95,7 @@ class Shopware_Controllers_Backend_ArticlePriceVariation extends Shopware_Contro
     public function updatePriceVariationAction()
     {
         try {
-            $data = $this->Request()->getPost();
+            $data = FieldNames::canonical(PriceVariation::class, $this->Request()->getPost());
 
             /** @var PriceVariation $priceVariation */
             $priceVariation = $this->get('models')

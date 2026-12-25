@@ -26,6 +26,7 @@
  */
 
 use Doctrine\ORM\AbstractQuery;
+use Nuevo5\Components\Model\FieldNames;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Model\ModelRepository;
@@ -214,7 +215,7 @@ class Shopware_Controllers_Backend_Blog extends Shopware_Controllers_Backend_Ext
      */
     public function saveBlogArticleAction()
     {
-        $params = $this->Request()->getParams();
+        $params = FieldNames::canonical(Blog::class, $this->Request()->getParams());
 
         $id = (int) $this->Request()->getParam('id');
         $this->denyUnlessMaySave($id);

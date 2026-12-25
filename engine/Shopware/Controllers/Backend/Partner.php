@@ -30,6 +30,7 @@ use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\Parameter;
 use Nuevo5\Components\Acl\EntityAccess;
+use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Math\Rounding;
 use Shopware\Components\CSRFWhitelistAware;
 use Shopware\Components\ShopRegistrationServiceInterface;
@@ -180,7 +181,7 @@ class Shopware_Controllers_Backend_Partner extends Shopware_Controllers_Backend_
     {
         $this->denyUnlessMaySave($this->Request()->getParam('id'));
 
-        $params = $this->Request()->getParams();
+        $params = FieldNames::canonical(Partner::class, $this->Request()->getParams());
 
         $id = $this->Request()->getParam('id');
 

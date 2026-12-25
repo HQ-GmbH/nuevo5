@@ -30,6 +30,7 @@ namespace Shopware\Components\Api\Resource;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Exception;
+use Nuevo5\Components\Model\FieldNames;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Exception\ParameterMissingException;
@@ -116,6 +117,7 @@ class EmotionPreset extends Resource
      */
     public function create(array $data, $locale = 'de_DE')
     {
+        $data = FieldNames::canonical(Preset::class, $data);
         if (!\array_key_exists('name', $data)) {
             throw new ParameterMissingException('name');
         }
@@ -157,6 +159,7 @@ class EmotionPreset extends Resource
      */
     private function save(array $data, Preset $preset, $locale = 'de_DE')
     {
+        $data = FieldNames::canonical($preset, $data);
         // fill translation locale when not yet set
         if (!empty($data['translations'])) {
             foreach ($data['translations'] as &$translation) {

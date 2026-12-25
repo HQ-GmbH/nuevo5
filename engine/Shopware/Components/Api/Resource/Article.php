@@ -31,6 +31,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\Query;
 use Exception;
+use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\Model\RecordPaginator;
 use Nuevo5\Components\ResultLimit;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
@@ -320,6 +321,7 @@ class Article extends Resource implements BatchInterface
     public function create(array $params)
     {
         $this->checkPrivilege('create');
+        $params = FieldNames::canonical(ProductModel::class, $params);
 
         $product = new ProductModel();
 
@@ -378,6 +380,7 @@ class Article extends Resource implements BatchInterface
     public function update($id, array $params)
     {
         $this->checkPrivilege('update');
+        $params = FieldNames::canonical(ProductModel::class, $params);
 
         if (empty($id)) {
             throw new ParameterMissingException('id');

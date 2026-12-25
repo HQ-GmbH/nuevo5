@@ -32,6 +32,7 @@ use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\Query;
 use Exception;
 use InvalidArgumentException;
+use Nuevo5\Components\Model\FieldNames;
 use RuntimeException;
 use Shopware\Bundle\MediaBundle\MediaReplaceServiceInterface;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
@@ -140,6 +141,7 @@ class Media extends Resource
     public function create(array $params)
     {
         $this->checkPrivilege('create');
+        $params = FieldNames::canonical(MediaModel::class, $params);
 
         $params = $this->prepareMediaData($params);
 
@@ -186,6 +188,7 @@ class Media extends Resource
     public function update($id, array $params)
     {
         $this->checkPrivilege('update');
+        $params = FieldNames::canonical(MediaModel::class, $params);
 
         if (empty($id)) {
             throw new ParameterMissingException('id');

@@ -31,6 +31,7 @@ use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
+use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\Newsletter\NewsletterDeliveries;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Newsletter\Address;
@@ -370,7 +371,7 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
      */
     public function createNewsletterAction()
     {
-        $data = $this->Request()->getParams();
+        $data = FieldNames::canonical(Newsletter::class, $this->Request()->getParams());
         if (empty($data)) {
             $this->View()->assign([
                 'success' => false,
@@ -416,7 +417,7 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
             return;
         }
 
-        $data = $this->Request()->getParams();
+        $data = FieldNames::canonical(Newsletter::class, $this->Request()->getParams());
         if (empty($data)) {
             $this->View()->assign([
                 'success' => false,

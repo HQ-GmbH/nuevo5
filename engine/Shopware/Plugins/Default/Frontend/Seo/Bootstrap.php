@@ -25,6 +25,7 @@
  * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Acl\ActionRules;
 use Nuevo5\Components\ArticlePreview\ArticlePreviewScope;
 use Nuevo5\Components\HttpCache\PageParameters;
 use Nuevo5\Components\PropertySlider\PropertyRange;
@@ -115,9 +116,10 @@ class Shopware_Plugins_Frontend_Seo_Bootstrap extends Shopware_Components_Plugin
             }
         }
 
-        $controller = $request->getControllerName();
+        // nuevo5: addresses work in several spellings ("Note", "no_te"), the rules apply to all of them
+        $controller = ActionRules::normalizeName($request->getControllerName());
 
-        if ($request->get('action') === 'manufacturer' && $request->get('controller') === 'listing') {
+        if ($controller === 'listing' && ActionRules::normalizeName($request->getActionName()) === 'manufacturer') {
             $alias = $mapper->getQueryAliases();
 
             if (\array_key_exists('sSupplier', $alias) && ($index = array_search($alias['sSupplier'], $queryBlacklist, true))) {
@@ -143,7 +145,7 @@ class Shopware_Plugins_Frontend_Seo_Bootstrap extends Shopware_Components_Plugin
             if (empty($view->getAssign('SeoMetaRobots'))) {
                 $metaRobots = 'noindex,nofollow';
             }
-        } elseif (\in_array($controller, $controllerBlacklist, true)) {
+        } elseif (\in_array($controller, array_map(ActionRules::normalizeName(...), $controllerBlacklist), true)) {
             $metaRobots = 'noindex,follow';
         } elseif (!empty($queryBlacklist)) {
             foreach ($queryBlacklist as $queryKey) {
@@ -176,7 +178,7 @@ class Shopware_Plugins_Frontend_Seo_Bootstrap extends Shopware_Components_Plugin
             $params = $this->get(PageParameters::class)->withoutIgnored($request->getParams());
             $sCategoryContent = $view->getAssign('sCategoryContent');
 
-            if ($sCategoryContent && $request->getControllerName() === 'listing' && isset($sCategoryContent['canonicalParams']) && \is_array($sCategoryContent['canonicalParams'])) {
+            if ($sCategoryContent && $controller === 'listing' && isset($sCategoryContent['canonicalParams']) && \is_array($sCategoryContent['canonicalParams'])) {
                 $params = $sCategoryContent['canonicalParams'];
             }
 
@@ -255,6 +257,6 @@ class Shopware_Plugins_Frontend_Seo_Bootstrap extends Shopware_Components_Plugin
         }
 
         // The cart page can become very slow very fast due to many html tags for amount selections
-        return $controller->Front()->Request()->getControllerName() !== 'checkout';
+        return ActionRules::normalizeName($controller->Front()->Request()->getControllerName()) !== 'checkout';
     }
 }

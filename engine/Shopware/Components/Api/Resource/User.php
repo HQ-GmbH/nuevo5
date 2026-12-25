@@ -31,6 +31,7 @@ use Doctrine\ORM\Query;
 use Nuevo5\Components\Acl\BackendAccess;
 use Nuevo5\Components\Acl\LastAdministratorException;
 use Nuevo5\Components\Acl\RoleRights;
+use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Api\Exception as ApiException;
 use Shopware\Components\Api\Exception\NotFoundException;
@@ -168,6 +169,7 @@ class User extends Resource
     public function create(array $params)
     {
         $this->checkPrivilege('create', 'usermanager');
+        $params = FieldNames::canonical(UserModel::class, $params);
 
         return $this->changeAccess(function (RoleRights $rights) use ($params): UserModel {
             // Create models
@@ -199,6 +201,7 @@ class User extends Resource
     public function update($id, array $params)
     {
         $this->checkPrivilege('update', 'usermanager');
+        $params = FieldNames::canonical(UserModel::class, $params);
 
         if (empty($id)) {
             throw new ParameterMissingException('id');

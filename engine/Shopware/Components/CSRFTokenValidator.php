@@ -33,6 +33,7 @@ use Enlight\Event\SubscriberInterface;
 use Enlight_Controller_Action;
 use Enlight_Controller_ActionEventArgs as ActionEventArgs;
 use Enlight_Event_EventArgs;
+use Nuevo5\Components\Acl\ActionRules;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware_Components_Config;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -222,12 +223,7 @@ class CSRFTokenValidator implements SubscriberInterface
             return false;
         }
 
-        $calledAction = strtolower($controller->Request()->getActionName());
-        $calledAction = str_replace('_', '', $calledAction);
-        $whitelistedActions = $controller->getWhitelistedCSRFActions();
-        $whitelistedActions = array_map('strtolower', $whitelistedActions);
-
-        return \in_array($calledAction, $whitelistedActions, true);
+        return $this->isListed($controller, $controller->getWhitelistedCSRFActions());
     }
 
     /**
@@ -240,11 +236,20 @@ class CSRFTokenValidator implements SubscriberInterface
             return false;
         }
 
-        $calledAction = strtolower($controller->Request()->getActionName());
-        $calledAction = str_replace('_', '', $calledAction);
-        $protectedActions = $controller->getCSRFProtectedActions();
-        $protectedActions = array_map('strtolower', $protectedActions);
+        return $this->isListed($controller, $controller->getCSRFProtectedActions());
+    }
 
-        return \in_array($calledAction, $protectedActions, true);
+    /**
+     * nuevo5: compares the names as the dispatcher calls them, "get_x", "getX" and "getx" are the same action
+     *
+     * @param array<string> $actions
+     */
+    private function isListed(Enlight_Controller_Action $controller, array $actions): bool
+    {
+        return \in_array(
+            ActionRules::normalizeName($controller->Request()->getActionName()),
+            array_map(ActionRules::normalizeName(...), $actions),
+            true
+        );
     }
 }

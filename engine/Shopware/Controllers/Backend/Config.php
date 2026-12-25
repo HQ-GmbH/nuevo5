@@ -35,6 +35,7 @@ use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Shop\ShopDeletion;
 use Nuevo5\AdminApi\Usage\UsageCheck;
 use Nuevo5\Components\Document\DocumentTypes;
+use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
 use Shopware\Components\Model\ModelEntity;
@@ -648,6 +649,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
         if (!$model instanceof ModelEntity) {
             throw new RuntimeException('Model object could not be created correctly');
         }
+        $data = FieldNames::canonical($model, $data);
 
         switch ($name) {
             case 'tax':
@@ -844,6 +846,9 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                             $elementModel->setDocument($model);
                         }
 
+                        // nuevo5: the element stays with its document
+                        $element = FieldNames::canonical($elementModel, $element);
+                        unset($element['document'], $element['documentId']);
                         $elementModel->fromArray($element);
                         $elements->add($elementModel);
                     }
@@ -1503,6 +1508,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
 
                 $id = (int) ($ruleData['id'] ?? 0);
                 $rule = $existing[$id] ?? new Rule();
+                $ruleData = FieldNames::canonical($rule, $ruleData);
                 unset($ruleData['id'], $ruleData['groupId'], $ruleData['group']);
                 $rule->fromArray($ruleData);
                 $rule->setGroup($model);

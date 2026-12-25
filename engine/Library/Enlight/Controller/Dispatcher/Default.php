@@ -17,6 +17,9 @@
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-25; see CHANGELOG.md and the Git history for details.
+
 use Shopware\Components\DependencyInjection\ContainerAwareInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface as Container;
 
@@ -449,6 +452,7 @@ class Enlight_Controller_Dispatcher_Default extends Enlight_Controller_Dispatche
             $controller->setContainer($container);
         }
 
+        $this->useDeclaredActionName($controller, $request);
         $controller->initController($request, $response);
 
         $controller->setFront($this->Front());
@@ -482,6 +486,27 @@ class Enlight_Controller_Dispatcher_Default extends Enlight_Controller_Dispatche
         }
     }
 
+    /**
+     * nuevo5: method names in PHP are not case sensitive, so "getform" and "get-form" call getFormAction() as well.
+     * Controllers and plugins compare the name of the action exactly: they get the spelling of the method. The notation
+     * with underscores that templates use for the storefront ("top_seller") stays as it is.
+     */
+    private function useDeclaredActionName(Enlight_Controller_Action $controller, Enlight_Controller_Request_Request $request): void
+    {
+        $method = $this->getActionMethod($request);
+        if (!method_exists($controller, $method)) {
+            return;
+        }
+        $declared = (new ReflectionMethod($controller, $method))->getName();
+        if ($declared === $method
+            && str_contains($request->getActionName(), self::CLASS_NAMESPACE_SEPARATOR)
+            && \in_array($request->getModuleName(), ['frontend', 'widgets'], true)
+        ) {
+            return;
+        }
+        $request->setActionName(substr($declared, 0, -\strlen('Action')));
+    }
+
     private function getControllerServiceId(string $module, string $name): ?string
     {
         $controllerKey = strtolower(sprintf('%s_%s', $module, $name));
@@ -491,6 +516,9 @@ class Enlight_Controller_Dispatcher_Default extends Enlight_Controller_Dispatche
 
     private function isForbiddenController(string $className): bool
     {
-        return \in_array($className, $this->container->getParameter('shopware.controller.blacklisted_controllers'), true);
+        // nuevo5: class names in PHP are not case sensitive
+        $forbidden = array_map(strtolower(...), $this->container->getParameter('shopware.controller.blacklisted_controllers'));
+
+        return \in_array(strtolower($className), $forbidden, true);
     }
 }

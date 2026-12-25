@@ -31,6 +31,7 @@ use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\OptimisticLockException;
 use Doctrine\ORM\ORMInvalidArgumentException;
+use Nuevo5\Components\Model\FieldNames;
 use Shopware\Bundle\MediaBundle\MediaReplaceServiceInterface;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Components\CSRFWhitelistAware;
@@ -475,7 +476,7 @@ class Shopware_Controllers_Backend_MediaManager extends Shopware_Controllers_Bac
     {
         $this->denyUnlessMaySave($this->Request()->getParam('id'));
 
-        $data = $this->Request()->getParams();
+        $data = FieldNames::canonical(Album::class, $this->Request()->getParams());
         $album = null;
 
         if (!empty($data['id'])) {

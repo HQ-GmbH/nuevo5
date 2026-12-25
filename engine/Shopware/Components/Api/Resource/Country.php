@@ -28,6 +28,7 @@
 namespace Shopware\Components\Api\Resource;
 
 use Doctrine\ORM\Query;
+use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NotFoundException;
@@ -133,6 +134,7 @@ class Country extends Resource
     public function create(array $params)
     {
         $this->checkPrivilege('create');
+        $params = FieldNames::canonical(CountryModel::class, $params);
 
         $params = $this->prepareCountryData($params);
 
@@ -164,6 +166,7 @@ class Country extends Resource
     public function update($id, array $params)
     {
         $this->checkPrivilege('update');
+        $params = FieldNames::canonical(CountryModel::class, $params);
 
         if (empty($id)) {
             throw new ParameterMissingException('id');

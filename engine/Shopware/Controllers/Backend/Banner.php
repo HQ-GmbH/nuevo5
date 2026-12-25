@@ -25,6 +25,7 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Model\FieldNames;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
 use Shopware\Models\Banner\Banner;
@@ -209,7 +210,7 @@ class Shopware_Controllers_Backend_Banner extends Shopware_Controllers_Backend_E
             return;
         }
 
-        $params = $this->Request()->getParams();
+        $params = FieldNames::canonical(Banner::class, $this->Request()->getParams());
 
         // Build a single from date instead of two parts
         $params['validFrom'] = $this->prepareDateAndTime($this->Request()->get('validFromDate'), $this->Request()->get('validFromTime'));

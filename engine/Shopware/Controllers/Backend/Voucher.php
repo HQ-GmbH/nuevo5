@@ -26,6 +26,7 @@
  */
 
 use Doctrine\ORM\AbstractQuery;
+use Nuevo5\Components\Model\FieldNames;
 use Shopware\Components\CSRFWhitelistAware;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
 use Shopware\Components\Model\ModelManager;
@@ -323,7 +324,7 @@ class Shopware_Controllers_Backend_Voucher extends Shopware_Controllers_Backend_
      */
     public function saveVoucherAction()
     {
-        $params = $this->Request()->getParams();
+        $params = FieldNames::canonical(Voucher::class, $this->Request()->getParams());
         $voucherId = empty($params['voucherID']) ? $params['id'] : $params['voucherID'];
         $this->denyUnlessMaySave($voucherId);
         if (!empty($voucherId)) {

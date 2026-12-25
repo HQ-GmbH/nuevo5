@@ -26,6 +26,7 @@
  */
 
 use Doctrine\Common\Collections\ArrayCollection;
+use Nuevo5\Components\Model\FieldNames;
 use Shopware\Models\Article\Article;
 use Shopware\Models\Article\Supplier;
 use Shopware\Models\Category\Category;
@@ -144,7 +145,7 @@ class Shopware_Controllers_Backend_ProductFeed extends Shopware_Controllers_Back
      */
     public function saveFeedAction()
     {
-        $params = $this->Request()->getParams();
+        $params = FieldNames::canonical(ProductFeed::class, $this->Request()->getParams());
 
         $feedId = $params['id'];
         $this->denyUnlessMaySave($feedId);

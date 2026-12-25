@@ -30,6 +30,7 @@ use Doctrine\ORM\Mapping\ManyToOneAssociationMapping;
 use Doctrine\ORM\Mapping\ToOneOwningSideMapping;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Tools\Pagination\Paginator;
+use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Components\Model\ModelManager;
@@ -262,7 +263,7 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
 
         $this->View()->assign(
             $this->save(
-                $this->Request()->getParams()
+                $this->getFieldsOfRequest()
             )
         );
     }
@@ -284,7 +285,7 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
 
         $this->View()->assign(
             $this->save(
-                $this->Request()->getParams()
+                $this->getFieldsOfRequest()
             )
         );
     }
@@ -1234,6 +1235,18 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
         }
 
         return $fields;
+    }
+
+    /**
+     * nuevo5: save() and the controllers of plugins check and replace fields by their regular name
+     *
+     * @return array<array-key, mixed>
+     */
+    private function getFieldsOfRequest(): array
+    {
+        $params = $this->Request()->getParams();
+
+        return is_subclass_of((string) $this->model, ModelEntity::class) ? FieldNames::canonical($this->model, $params) : $params;
     }
 
     private function isSearchExpression(?string $expression): bool

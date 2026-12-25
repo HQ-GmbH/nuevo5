@@ -28,6 +28,7 @@
 use Doctrine\DBAL\Query\QueryBuilder;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
+use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Components\CategoryHandling\CategoryDuplicator;
 use Shopware\Components\Model\CategoryDenormalization;
@@ -542,7 +543,7 @@ class Shopware_Controllers_Backend_Category extends Shopware_Controllers_Backend
     {
         trigger_error(sprintf('%s:%s is deprecated since Shopware 5.6 and will be private with 5.8.', __CLASS__, __METHOD__), E_USER_DEPRECATED);
 
-        $params = $this->Request()->getParams();
+        $params = FieldNames::canonical(Category::class, $this->Request()->getParams());
         $categoryId = (int) $params['id'];
         $this->denyUnlessMaySave($categoryId);
 

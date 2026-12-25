@@ -27,6 +27,7 @@
 
 use Doctrine\ORM\OptimisticLockException;
 use Doctrine\ORM\ORMInvalidArgumentException;
+use Nuevo5\Components\Model\FieldNames;
 use Shopware\Bundle\AttributeBundle\Service\DataPersister;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Form\Field;
@@ -84,7 +85,7 @@ class Shopware_Controllers_Backend_Form extends Shopware_Controllers_Backend_Ext
      */
     public function createFormAction()
     {
-        $params = $this->Request()->getParams();
+        $params = FieldNames::canonical(Form::class, $this->Request()->getParams());
 
         $formModel = new Form();
         $params['shopIds'] = $params['shopIds'] ? '|' . implode('|', $params['shopIds']) . '|' : null;
@@ -121,7 +122,7 @@ class Shopware_Controllers_Backend_Form extends Shopware_Controllers_Backend_Ext
             return;
         }
 
-        $params = $this->Request()->getParams();
+        $params = FieldNames::canonical(Form::class, $this->Request()->getParams());
 
         // unset fields - fields should only be updated via the updateField-Action
         unset($params['fields']);

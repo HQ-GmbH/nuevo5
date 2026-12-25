@@ -37,6 +37,7 @@ use Enlight_Controller_Response_ResponseTestCase;
 use Enlight_Event_EventArgs;
 use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\Before;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\CSRFGetProtectionAware;
@@ -153,6 +154,25 @@ class CSRFTokenValidatorTest extends TestCase
         $tokenValidator->checkFrontendTokenValidation($enlightEventArgs);
     }
 
+    /**
+     * nuevo5: the dispatcher finds an action in several spellings
+     */
+    #[TestWith(['bar_baz'])]
+    #[TestWith(['barBaz'])]
+    #[TestWith(['BARBAZ'])]
+    public function testSpellingOfAProtectedActionDoesNotMatter(string $action): void
+    {
+        $this->getContainer()->get(ContextServiceInterface::class)->createShopContext(1);
+        $request = new Enlight_Controller_Request_RequestTestCase();
+        $request->setActionName($action);
+        $controller = new MockController();
+        $controller->setRequest($request);
+        $controller->setResponse(new Enlight_Controller_Response_ResponseTestCase());
+
+        $this->expectException(CSRFTokenValidationException::class);
+        $this->getContainer()->get(CSRFTokenValidator::class)->checkFrontendTokenValidation(new Enlight_Event_EventArgs(['subject' => $controller]));
+    }
+
     public function testBackendRequestWithoutTokenIsRefused(): void
     {
         // Not the session of the shop: starting it would end the one of the other tests
@@ -178,6 +198,7 @@ class MockController extends Enlight_Controller_Action implements CSRFGetProtect
     {
         return [
             'foo',
+            'bar_baz',
         ];
     }
 }

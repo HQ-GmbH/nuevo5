@@ -20,11 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Api\Resource;
 
 use Doctrine\ORM\Mapping\ClassMetadata;
+use Nuevo5\Components\Model\FieldNames;
 use Shopware\Components\Api\Exception as ApiException;
 use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Exception\ParameterMissingException;
@@ -106,6 +110,7 @@ class Manufacturer extends Resource
     public function create(array $params)
     {
         $this->checkPrivilege('create');
+        $params = FieldNames::canonical(ManufacturerModel::class, $params);
 
         $manufacturer = new ManufacturerModel();
 
@@ -143,6 +148,7 @@ class Manufacturer extends Resource
     public function update($id, array $params)
     {
         $this->checkPrivilege('update');
+        $params = FieldNames::canonical(ManufacturerModel::class, $params);
 
         if (empty($id)) {
             throw new ParameterMissingException('id');

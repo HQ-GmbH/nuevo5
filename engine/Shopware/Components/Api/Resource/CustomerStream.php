@@ -34,6 +34,7 @@ use DateTimeInterface;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\Query;
+use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\CustomerSearchBundle\Condition\AssignedToStreamCondition;
 use Shopware\Bundle\CustomerSearchBundle\CustomerNumberSearchInterface;
@@ -198,6 +199,7 @@ class CustomerStream extends Resource
     public function create(array $data, $index = false)
     {
         $this->checkPrivilege('save');
+        $data = FieldNames::canonical(CustomerStreamEntity::class, $data);
 
         $data = $this->prepareData($data);
 
@@ -238,6 +240,7 @@ class CustomerStream extends Resource
     public function update($id, array $data, $index = false)
     {
         $this->checkPrivilege('save');
+        $data = FieldNames::canonical(CustomerStreamEntity::class, $data);
 
         if (empty($id)) {
             throw new ParameterMissingException('id');

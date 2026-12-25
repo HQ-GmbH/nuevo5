@@ -25,6 +25,7 @@
  * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Model\FieldNames;
 use Shopware\Models\Payment\RuleSet;
 
 /**
@@ -175,6 +176,7 @@ class Shopware_Controllers_Backend_RiskManagement extends Shopware_Controllers_B
      */
     private function checkRuleNames(array $values): array
     {
+        $values = FieldNames::canonical(RuleSet::class, $values);
         foreach (['rule1', 'rule2'] as $name) {
             if (!empty($values[$name]) && (!\is_string($values[$name]) || preg_match('/^\w+$/D', $values[$name]) !== 1)) {
                 throw new InvalidArgumentException(sprintf('Invalid name in "%s"', $name));

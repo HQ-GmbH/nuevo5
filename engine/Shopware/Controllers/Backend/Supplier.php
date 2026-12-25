@@ -25,6 +25,7 @@
  * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Model\FieldNames;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Models\Article\Article;
 use Shopware\Models\Article\Repository;
@@ -175,7 +176,7 @@ class Shopware_Controllers_Backend_Supplier extends Shopware_Controllers_Backend
             $supplierModel = new Supplier();
         }
 
-        $params = $this->Request()->getParams();
+        $params = FieldNames::canonical(Supplier::class, $this->Request()->getParams());
 
         // set data to model and overwrite the image field
         $supplierModel->fromArray($params);

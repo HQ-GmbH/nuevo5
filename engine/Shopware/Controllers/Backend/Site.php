@@ -27,6 +27,7 @@
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
+use Nuevo5\Components\Model\FieldNames;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Site\Group;
@@ -242,7 +243,7 @@ class Shopware_Controllers_Backend_Site extends Shopware_Controllers_Backend_Ext
     public function saveSiteAction()
     {
         // get the id from the helperId field
-        $params = $this->Request()->getParams();
+        $params = FieldNames::canonical(Site::class, $this->Request()->getParams());
         $siteId = empty($params['helperId']) ? null : $params['helperId'];
 
         if (empty($params['shopIds'])) {

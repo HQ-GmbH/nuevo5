@@ -25,6 +25,7 @@
  * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Model\FieldNames;
 use Shopware\Bundle\AttributeBundle\Repository\ProductRepository;
 use Shopware\Bundle\AttributeBundle\Repository\SearchCriteria;
 use Shopware\Bundle\StoreFrontBundle\Service\AdditionalTextServiceInterface;
@@ -448,7 +449,7 @@ class Shopware_Controllers_Backend_ArticleList extends Shopware_Controllers_Back
      */
     public function saveFilterAction()
     {
-        $data = $this->Request()->getParams();
+        $data = FieldNames::canonical(Filter::class, $this->Request()->getParams());
         $id = \is_null($this->Request()->getParam('id')) ? null : (int) $this->Request()->getParam('id');
 
         $this->denyUnlessAllowed(empty($id) ? 'createFilters' : 'editFilters', 'articlelist');

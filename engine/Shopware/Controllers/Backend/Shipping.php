@@ -29,6 +29,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\AbstractQuery;
 use Nuevo5\Components\Backend\InvalidRecordException;
 use Nuevo5\Components\Backend\RecordLookup;
+use Nuevo5\Components\Model\FieldNames;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Category\Category;
 use Shopware\Models\Country\Country;
@@ -362,6 +363,7 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
                 if (!\is_array($param)) {
                     throw new InvalidRecordException('invalid_values', 'The values are not valid.');
                 }
+                $param = FieldNames::canonical(ShippingCost::class, $param);
                 // The database would turn text into 0
                 foreach (['from', 'value', 'factor'] as $field) {
                     $number = $param[$field] ?? null;
@@ -523,7 +525,7 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
      */
     private function saveDispatch(): void
     {
-        $params = $this->Request()->getParams();
+        $params = FieldNames::canonical(Dispatch::class, $this->Request()->getParams());
         $id = $this->Request()->get('id');
         $isNew = RecordLookup::isNew($id);
         $this->denyUnlessMaySave($isNew ? null : $id);

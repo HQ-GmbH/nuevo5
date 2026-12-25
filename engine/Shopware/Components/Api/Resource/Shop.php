@@ -33,6 +33,7 @@ use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Shop\ShopDeletion;
 use Nuevo5\AdminApi\Usage\Usage;
 use Nuevo5\Components\Api\RecordInUseException;
+use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\ResultLimit;
 use RuntimeException;
 use Shopware\Components\Api\Exception\CustomValidationException;
@@ -137,6 +138,7 @@ class Shop extends Resource
     public function create(array $params)
     {
         $this->checkPrivilege('create');
+        $params = FieldNames::canonical(ShopModel::class, $params);
 
         $params = $this->prepareShopData($params);
 
@@ -166,6 +168,7 @@ class Shop extends Resource
     public function update($id, array $params)
     {
         $this->checkPrivilege('update');
+        $params = FieldNames::canonical(ShopModel::class, $params);
 
         if (empty($id)) {
             throw new ParameterMissingException('id');

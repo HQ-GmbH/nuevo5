@@ -32,6 +32,7 @@ use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\OptimisticLockException;
 use Doctrine\ORM\TransactionRequiredException;
+use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\Model\RecordPaginator;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Api\Exception\CustomValidationException;
@@ -207,6 +208,7 @@ class Order extends Resource
     public function create(array $params)
     {
         $this->checkPrivilege('create');
+        $params = FieldNames::canonical(OrderModel::class, $params);
 
         $params = $this->prepareCreateOrderData($params);
 
@@ -295,6 +297,7 @@ class Order extends Resource
     public function update($id, array $params)
     {
         $this->checkPrivilege('update');
+        $params = FieldNames::canonical(OrderModel::class, $params);
 
         if (empty($id)) {
             throw new ParameterMissingException('id');

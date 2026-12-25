@@ -29,6 +29,7 @@ use Doctrine\ORM\AbstractQuery;
 use Nuevo5\AdminApi\MailTemplate\MailPreviewEngine;
 use Nuevo5\AdminApi\MailTemplate\MailPreviewSettings;
 use Nuevo5\Components\Mail\BlockedMailCommandException;
+use Nuevo5\Components\Model\FieldNames;
 use Shopware\Bundle\MailBundle\AutoCompleteResolver;
 use Shopware\Bundle\MailBundle\Service\Filter\AdministrativeMailFilter;
 use Shopware\Components\Model\ModelManager;
@@ -154,7 +155,7 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
      */
     public function createMailAction()
     {
-        $params = $this->Request()->getParams();
+        $params = FieldNames::canonical(Mail::class, $this->Request()->getParams());
 
         $mail = new Mail();
         $params['dirty'] = 1;
@@ -200,7 +201,7 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
             return;
         }
 
-        $params = $this->Request()->getParams();
+        $params = FieldNames::canonical(Mail::class, $this->Request()->getParams());
         $params['dirty'] = 1;
 
         $mail->fromArray($params);

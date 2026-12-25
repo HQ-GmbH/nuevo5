@@ -30,6 +30,7 @@ namespace Shopware\Components\Api\Resource;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\Model\RecordPaginator;
 use Nuevo5\Components\ResultLimit;
 use RuntimeException;
@@ -478,6 +479,7 @@ class Variant extends Resource implements BatchInterface
      */
     protected function prepareData(array $data, ProductModel $article, Detail $variant)
     {
+        $data = FieldNames::canonical($variant, $data);
         $data = $this->prepareUnitAssociation($data);
 
         if (!empty($data['prices'])) {

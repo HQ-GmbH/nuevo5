@@ -25,6 +25,7 @@
  * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Model\FieldNames;
 use Shopware\Models\Article\Detail;
 use Shopware\Models\Article\Repository as ProductRepository;
 use Shopware\Models\Premium\Premium;
@@ -131,7 +132,7 @@ class Shopware_Controllers_Backend_Premium extends Shopware_Controllers_Backend_
             return;
         }
 
-        $params = $this->Request()->getParams();
+        $params = FieldNames::canonical(Premium::class, $this->Request()->getParams());
         $params['startPrice'] = str_replace(',', '.', $params['startPrice']);
         $premiumModel = new Shopware\Models\Premium\Premium();
 
@@ -189,7 +190,7 @@ class Shopware_Controllers_Backend_Premium extends Shopware_Controllers_Backend_
             return;
         }
 
-        $params = $this->Request()->getParams();
+        $params = FieldNames::canonical(Premium::class, $this->Request()->getParams());
         $premiumModel = $this->get('models')->find(Premium::class, $params['id']);
 
         try {

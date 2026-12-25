@@ -28,6 +28,7 @@
 use Doctrine\Common\Collections\ArrayCollection;
 use Nuevo5\Components\Backend\InvalidRecordException;
 use Nuevo5\Components\Backend\RecordLookup;
+use Nuevo5\Components\Model\FieldNames;
 use Shopware\Models\Country\Country;
 use Shopware\Models\Payment\Payment;
 use Shopware\Models\Plugin\Plugin;
@@ -110,7 +111,7 @@ class Shopware_Controllers_Backend_Payment extends Shopware_Controllers_Backend_
     {
         try {
             $records = new RecordLookup($this->get('models'));
-            $params = $this->Request()->getParams();
+            $params = FieldNames::canonical(Payment::class, $this->Request()->getParams());
             unset($params['action']);
             $records->assertPlainFields(Payment::class, $params);
             if (trim((string) ($params['name'] ?? '')) === '') {
@@ -147,7 +148,7 @@ class Shopware_Controllers_Backend_Payment extends Shopware_Controllers_Backend_
             $records = new RecordLookup($this->get('models'));
             $payment = $this->findPayment($records, $this->Request()->getParam('id'));
             $action = $payment->getAction();
-            $data = $this->Request()->getParams();
+            $data = FieldNames::canonical(Payment::class, $this->Request()->getParams());
             $records->assertPlainFields(Payment::class, $data);
             if (isset($data['name'])) {
                 $this->assertNameIsFree($data['name'], $payment);

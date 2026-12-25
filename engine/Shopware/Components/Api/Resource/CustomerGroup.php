@@ -29,6 +29,7 @@ namespace Shopware\Components\Api\Resource;
 
 use Doctrine\ORM\Query;
 use Exception;
+use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NotFoundException;
@@ -129,6 +130,7 @@ class CustomerGroup extends Resource
     public function create(array $params)
     {
         $this->checkPrivilege('create');
+        $params = FieldNames::canonical(Group::class, $params);
 
         $params = $this->prepareCustomerGroupData($params);
 
@@ -168,6 +170,7 @@ class CustomerGroup extends Resource
     public function update($id, array $params)
     {
         $this->checkPrivilege('update');
+        $params = FieldNames::canonical(Group::class, $params);
 
         if (empty($id)) {
             throw new ParameterMissingException('id');

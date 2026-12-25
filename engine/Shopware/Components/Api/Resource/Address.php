@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Api\Resource;
 
+use Nuevo5\Components\Model\FieldNames;
 use Shopware\Bundle\AccountBundle\Service\AddressServiceInterface;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NotFoundException;
@@ -122,6 +126,7 @@ class Address extends Resource
     public function create(array $params)
     {
         $this->checkPrivilege('create');
+        $params = FieldNames::canonical(AddressModel::class, $params);
 
         $customerId = !empty($params['customer']) ? (int) $params['customer'] : 0;
         unset($params['customer']);
@@ -167,6 +172,7 @@ class Address extends Resource
     public function update($id, array $params)
     {
         $this->checkPrivilege('update');
+        $params = FieldNames::canonical(AddressModel::class, $params);
 
         if (empty($id)) {
             throw new ParameterMissingException('id');

@@ -31,6 +31,7 @@ use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Tools\Pagination\Paginator;
+use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\AttributeBundle\Service\DataPersister;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
@@ -1104,6 +1105,7 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
     protected function saveTemplate($data)
     {
         try {
+            $data = FieldNames::canonical(Template::class, $data);
             // We have to remove the emotions to prevent an assignment from this side!
             unset($data['emotions']);
             if (!empty($data['id'])) {
