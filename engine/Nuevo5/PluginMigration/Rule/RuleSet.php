@@ -29,6 +29,7 @@ use InvalidArgumentException;
  *    return_type (override without the native return type), library_class (class of a library that is not installed),
  *    decimal_column (Doctrine column without precision or scale), attribute_type (type name of a free text field),
  *  - Smarty templates: template, inner_block (new block with the content of its parent); XML files: xml, private_service (private service that the plugin reads with get()),
+ *  - whole plugin: backend_controller (classic backend controller without a check of rights),
  *  - plugin metadata and files: plugin_compatibility, composer_php, encoded_file, parse_error, bundled_smarty.
  */
 final class RuleSet
@@ -37,7 +38,7 @@ final class RuleSet
         'method_call', 'static_call', 'class_constant', 'constant', 'function_call', 'class_reference', 'new',
         'class_method', 'class_property', 'class_declaration', 'closure_argument', 'docblock', 'property_fetch',
         'string_literal', 'implicit_nullable', 'return_type', 'library_class', 'decimal_column', 'attribute_type',
-        'template', 'inner_block', 'xml', 'private_service',
+        'template', 'inner_block', 'xml', 'private_service', 'backend_controller',
         'bundled_smarty', 'plugin_compatibility', 'composer_php', 'encoded_file', 'parse_error',
     ];
 

@@ -1195,6 +1195,17 @@ $rules = [
         ],
         'details' => ['int' => 'string'],
     ],
+    'nuevo5-backend-controller-rights' => [
+        'title' => 'Controller des klassischen Backends ohne eigenes Recht',
+        'step' => 'nuevo5',
+        'severity' => 'warning',
+        'outcome' => 'works',
+        'anchor' => 'plugin-backend-rechte',
+        'hint' => 'Jeder angemeldete Backend-Benutzer darf diesen Controller aufrufen. Der Shop prüft Rechte nur, wenn es eine Ressource mit dem Namen des Controllers gibt (klein geschrieben, ohne Unterstriche); ohne sie wirken auch die Regeln aus `initAcl()` nicht. Ressource und Rechte in `Resources/acl.xml` nennen oder in `install()` und `update()` mit `createResource()` anlegen. Dann in `initAcl()` je Aktion mit `addAclPermission()` das Recht festlegen; Aktionen ohne Regel brauchen `read`. Für eine Ressource mit anderem Namen, auch für mehrere Controller gemeinsam, dort `setAclResourceName()` aufrufen (nur nuevo5). `getWhitelistedCSRFActions()` schaltet nur die Prüfung des CSRF-Tokens ab und ersetzt kein Recht: dort keine Aktion eintragen, die etwas ändert.',
+        'match' => [
+            ['type' => 'backend_controller'],
+        ],
+    ],
     'nuevo5-rounding' => [
         'title' => 'round() oder number_format() (Rundung von Geldbeträgen)',
         'step' => 'nuevo5',

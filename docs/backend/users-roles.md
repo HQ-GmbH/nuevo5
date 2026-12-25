@@ -31,6 +31,7 @@ Fehlt die Bestätigung, antwortet die API `403` mit `code: password_required`. D
 - **Vergleich von Rollen:** Rechte vergleicht `covers()` einschließlich Vererbung. „Ganzer Bereich“ ist mehr als die Summe der heutigen Einzelrechte, weil später Rechte hinzukommen können.
 - **Regeln der Rolle:** Der Server ändert nur Regeln, die sich unterscheiden. Regeln ohne Bereich und geerbte Rechte bleiben unberührt.
 - **Sitzungen:** Beendet wird eine Sitzung durch Leeren von `s_core_auth.sessionID`; beide Backends vergleichen den Wert bei jeder Anfrage. Geänderte Einzelrechte wirken ohne Abmeldung ab der nächsten Anfrage.
+- **Inhalt der Sitzung:** `Nuevo5\Components\Auth\BackendIdentity` hält den angemeldeten Benutzer ohne Anmeldedaten und liest diese Felder bei Zugriff aus `s_core_auth`. `BackendIdentityStorage` entfernt sie auch aus Objekten von Plugins und aus Sitzungen von vor dem Update, dort mit der nächsten Anfrage. Nach einem Rückgang auf eine ältere Version `s_core_sessions_backend` leeren, denn sie kennt die Klasse nicht.
 - **Geheimnisse:** Passwort-Parameter tragen `#[SensitiveParameter]`. Antworten und Protokoll enthalten weder Passwörter noch Schlüssel.
 
 ## Oberfläche

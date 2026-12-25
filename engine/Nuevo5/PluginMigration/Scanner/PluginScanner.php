@@ -113,6 +113,7 @@ final class PluginScanner
         $valueServices = [];
         $php = [];
         $tpl = [];
+        $xmlFiles = [];
         $phpMatchers = $this->entries(RuleSet::PHP_MATCHER_TYPES);
         $analyzer = new PhpFileAnalyzer($phpMatchers, $this->types, $hasLibraries ? null : $this->classExists, $this->shopwareVersion, $this->classExists);
         $templates = new TemplateAnalyzer($this->entries(['template']));
@@ -142,6 +143,7 @@ final class PluginScanner
                 $tpl[$relative] = $content;
                 $findings = array_merge($findings, $this->hitsToFindings($templates->analyze($content), $relative, $content));
             } elseif ($extension === 'xml') {
+                $xmlFiles[$relative] = $content;
                 $findings = array_merge($findings, $this->hitsToFindings($xml->analyze($content), $relative, $content));
                 $services = ServiceDefinitions::fromXml($content);
                 $valueServices = array_merge($valueServices, $services->values);
@@ -175,6 +177,10 @@ final class PluginScanner
                 continue;
             }
             $findings = array_merge($findings, $this->hitsToFindings($hits, $relative, $code));
+        }
+
+        foreach (BackendControllers::withoutRights($php, $xmlFiles) as $controller) {
+            $findings = array_merge($findings, $this->findings('backend_controller', $controller['file'], $controller['line'], $controller['name'], self::line($php[$controller['file']], $controller['line'])));
         }
 
         foreach ($privateServices as $service) {

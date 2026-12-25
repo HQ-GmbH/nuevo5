@@ -1,0 +1,22 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+class Shopware_Controllers_Backend_N5FixtureOrders extends Shopware_Controllers_Backend_ExtJs implements \Shopware\Components\CSRFWhitelistAware // expect: nuevo5-backend-controller-rights
+{
+    public function refundAction(): void
+    {
+        $this->View()->assign('success', true);
+    }
+
+    public function getWhitelistedCSRFActions(): array
+    {
+        return ['refund'];
+    }
+
+    // Without the resource these rules have no effect
+    protected function initAcl(): void
+    {
+        $this->addAclPermission('refund', 'update');
+    }
+}

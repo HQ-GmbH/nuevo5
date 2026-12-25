@@ -20,6 +20,7 @@ namespace Nuevo5\PluginSdk\Internal;
 
 use FilesystemIterator;
 use InvalidArgumentException;
+use Nuevo5\PluginMigration\Scanner\BackendControllers;
 use Nuevo5\PluginSdk\Extension\ExtensionFiles;
 use Nuevo5\PluginSdk\Extension\ExtensionManifest;
 use Nuevo5\PluginSdk\Tags;
@@ -84,6 +85,7 @@ final class ExtensionCheck
         $manifest = ExtensionManifest::read($pluginDirectory);
         $resources = $check->readRights();
         $check->checkServices($manifest);
+        $check->checkControllers();
         if ($manifest !== null) {
             $check->checkManifest($manifest);
             $files = ExtensionFiles::read($pluginDirectory, $manifest);
@@ -143,6 +145,29 @@ final class ExtensionCheck
         }
         if ($manifest === null && ($services->tagged !== [] || $services->fatal !== [])) {
             $this->add('warning', \sprintf('The plugin uses the SDK, but does not name its version. Add %s/%s.', ExtensionManifest::DIRECTORY, ExtensionManifest::FILE));
+        }
+    }
+
+    /**
+     * Controllers of the classic backend that every backend user may call (docs/plugins/sicherheit.md).
+     */
+    private function checkControllers(): void
+    {
+        $contents = ['php' => [], 'xml' => []];
+        foreach (array_keys($contents) as $extension) {
+            foreach ($this->filesOf('', $extension) as $path) {
+                $contents[$extension][$path] = (string) file_get_contents($this->directory . '/' . $path);
+            }
+        }
+        foreach (BackendControllers::withoutRights($contents['php'], $contents['xml']) as ['file' => $file, 'line' => $line, 'name' => $name]) {
+            $this->add('warning', \sprintf(
+                '%s:%d: every backend user may call the controller "%s". The shop checks rights only if there is a resource "%s". Name it with its privileges in %s and assign a privilege to each action in initAcl() with addAclPermission(). For a resource with another name, also one for several controllers, call setAclResourceName() there. getWhitelistedCSRFActions() does not replace a right.',
+                $file,
+                $line,
+                $name,
+                BackendControllers::resourceName($name),
+                AclFile::PATH
+            ));
         }
     }
 

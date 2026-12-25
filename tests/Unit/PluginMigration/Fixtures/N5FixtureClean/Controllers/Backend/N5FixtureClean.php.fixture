@@ -1,0 +1,15 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+class Shopware_Controllers_Backend_N5FixtureClean extends Shopware_Controllers_Backend_Application
+{
+    protected $model = 'N5FixtureClean\Models\Entry';
+
+    protected function initAcl(): void
+    {
+        $this->addAclPermission('create', 'update');
+        $this->addAclPermission('update', 'update');
+        $this->addAclPermission('delete', 'update');
+    }
+}

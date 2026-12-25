@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); test data.
+     SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception -->
+<acl>
+    <resource name="n5fixtureclean">
+        <privilege name="read"/>
+        <privilege name="update" requires="read"/>
+    </resource>
+</acl>

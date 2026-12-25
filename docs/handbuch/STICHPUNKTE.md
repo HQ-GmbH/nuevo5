@@ -2567,6 +2567,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 | `smarty-inner-block-parent` | D3 | geht nach Anpassung (Umbau) | Neuer `{block}` mit `{$smarty.block.parent}` in einem überschriebenen Block |
 | `monolog-processor-array-call` | D5 | blockiert | Prozessor von Monolog mit einem Array aufgerufen |
 | `nuevo5-attribute-type-int` | nuevo5 | geht (Umbau) | Freitextfeld mit dem unbekannten Typ `int`; wird zu `string`, die vorhandene Textspalte bleibt |
+| `nuevo5-backend-controller-rights` | nuevo5 | geht | Controller des klassischen Backends ohne eigenes Recht: [so geht es](#plugin-backend-rechte) |
 
 - `dbal-querybuilder-value`: DBAL 4 verlangt eine Zeichenkette. Gemeldet wird nur in Dateien mit `declare(strict_types=1)`; ohne die Angabe wandelt PHP den Wert um. `values()` prüft die Werte nicht und nimmt weiter Zahlen an.
 - `orm-decimal-precision`: Shopware 5.7.20 (Doctrine DBAL 2.13.9) legte solche Spalten als `NUMERIC(10, 0)` an, also ohne Nachkommastellen; Beträge rundet die Datenbank auf ganze Einheiten. Das Tool schreibt `precision=10, scale=0` und ändert damit nichts am Verhalten. Für Beträge mit Cent muss der Hersteller `scale` erhöhen und vorhandene Tabellen selbst anpassen.
@@ -3075,6 +3076,16 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Regeln: alle Werte einer Seite mit einer Abfrage lesen, keine anderen Server aufrufen, höchstens 2 Sekunden je Dienst. In der Artikelliste keine personenbezogenen Daten.
 - Achtung: Name der Spalte und Präfix des Plugins nie ändern, Benutzer haben sie in Ansichten gespeichert.
 - Anleitung: `docs/plugins/listen.md`.
+
+### Rechte im klassischen Backend
+
+<a id="plugin-backend-rechte"></a>
+- Der Shop prüft Rechte eines Backend-Controllers nur, wenn es eine Ressource mit seinem Namen gibt: klein geschrieben, ohne Unterstriche (`AcmeOrders` → `acmeorders`). Sonst darf jeder angemeldete Benutzer jede Aktion aufrufen, und Regeln aus `initAcl()` wirken nicht.
+- Ressource anlegen: in `Resources/acl.xml` oder in `install()` und `update()` mit `createResource()`.
+- Rechte zuordnen: in `initAcl()` je Aktion `addAclPermission('save', 'update')`. Aktionen ohne Regel brauchen `read`.
+- `getWhitelistedCSRFActions()` ersetzt kein Recht. Dort nur Aktionen nennen, die nichts ändern.
+- `nuevo5:extension:check` und das Migrationstool warnen (`nuevo5-backend-controller-rights`), sperren das Plugin aber nicht.
+- Beispiel und Ausnahmen: [`docs/plugins/sicherheit.md`](../plugins/sicherheit.md#controller-im-klassischen-backend).
 
 ### Plugin-SDK: Server
 
