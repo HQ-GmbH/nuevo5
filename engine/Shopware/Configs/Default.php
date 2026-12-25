@@ -491,6 +491,9 @@ return array_replace_recursive([
         // "dompdf" (default, LGPL-2.1, installed) or "mpdf" (GPL-2.0-only, not shipped; only after
         // "composer require mpdf/mpdf" by the shop operator).
         'renderer' => 'dompdf',
+        // Structure for screen readers in documents of Dompdf (headings, tables, alternative texts, language).
+        // false: documents without structure as before
+        'accessible' => true,
         'tempDir' => $this->getCacheDir() . '/pdf/',
         'fontCache' => $this->getCacheDir() . '/pdf/fonts/',
         // Files of the own shops (e.g. the logo) are read from the asset directories, not over the network.
