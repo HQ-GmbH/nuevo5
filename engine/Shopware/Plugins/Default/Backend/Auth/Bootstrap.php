@@ -26,6 +26,7 @@
  */
 
 use Nuevo5\Components\Acl\ActionRules;
+use Nuevo5\Components\Auth\BackendIdentityStorage;
 use Shopware\Components\DependencyInjection\Bridge\Db;
 use Shopware\Components\DependencyInjection\Container;
 use Shopware\Components\Model\ModelManager;
@@ -420,7 +421,7 @@ class Shopware_Plugins_Backend_Auth_Bootstrap extends Shopware_Components_Plugin
 
         $resource = Shopware_Components_Auth::getInstance();
         $adapter = new Shopware_Components_Auth_Adapter_Default($session);
-        $storage = new Zend_Auth_Storage_Session($session);
+        $storage = new BackendIdentityStorage($session);
         $resource->setBaseAdapter($adapter);
         $resource->addAdapter($adapter);
         $resource->setStorage($storage);

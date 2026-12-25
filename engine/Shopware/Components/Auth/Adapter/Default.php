@@ -20,8 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Auth\BackendIdentity;
 use Symfony\Component\HttpFoundation\Session\Session;
 
 /**
@@ -169,6 +173,21 @@ class Shopware_Components_Auth_Adapter_Default extends Enlight_Components_Auth_A
         }
 
         return $result;
+    }
+
+    /**
+     * nuevo5: the whole row comes without the login data, as it ends up in the session.
+     *
+     * @param string|array<string>|null $returnColumns
+     * @param string|array<string>|null $omitColumns
+     *
+     * @return stdClass|bool
+     */
+    public function getResultRowObject($returnColumns = null, $omitColumns = null)
+    {
+        $row = parent::getResultRowObject($returnColumns, $omitColumns);
+
+        return $returnColumns === null && $row instanceof stdClass ? BackendIdentity::fromRow(get_object_vars($row)) : $row;
     }
 
     /**
