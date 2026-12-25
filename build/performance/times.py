@@ -145,8 +145,11 @@ def run(args, passwords):
             print(f'Not quiet: {load:.1f} cores in use by others', file=sys.stderr)
             return 3
         shops = {name: Shop(path, passwords, pages) for name, path in zip(names, args.shops)}
+        pages = [page for page in pages if any(page['id'] in shop.pages for shop in shops.values())]
         for _ in range(args.warm_up):
             for page in pages:
+                if time.monotonic() >= ends:
+                    break
                 for shop in shops.values():
                     if page['id'] in shop.pages and done.get(page['id'], 0) < args.rounds:
                         shop.session(shop.pages[page['id']]).timed(shop.paths[page['id']])
@@ -263,7 +266,7 @@ def main():
     runs.add_argument('--group', action='append')
     runs.add_argument('--page', action='append')
     runs.add_argument('--rounds', type=int, default=50, help='usable rounds per page, counted over all windows')
-    runs.add_argument('--seconds', type=int, default=570, help='length of the window')
+    runs.add_argument('--seconds', type=int, default=570, help='length of the window, with --settle and the warm-up')
     runs.add_argument('--warm-up', type=int, default=4)
     runs.add_argument('--lock', help='file that tells other work to wait; removed at the end')
     runs.add_argument('--settle', type=int, default=0, help='seconds between creating the lock and the first call')

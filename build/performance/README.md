@@ -60,7 +60,7 @@ build/performance/times.py report werte.jsonl "Shopware 5.7.20" "nuevo5"
 ```
 
 - **Ablauf:** Je Runde kommen die Seiten in zufälliger Reihenfolge, und jede Seite geht nacheinander an alle Shops, ebenfalls zufällig. `--warm-up` (4) ungezählte Aufrufe je Seite füllen vorher die Zwischenspeicher.
-- **Fenster:** `--seconds` begrenzt die Messung (ohne Aufwärmen). Weitere Aufrufe mit derselben Datei ergänzen, was bis `--rounds` fehlt. `--lock` legt für diese Zeit eine Datei an, die andere Arbeit auf dem Rechner beachten kann, und entfernt sie auch nach einem Fehler.
+- **Fenster:** `--seconds` begrenzt das ganze Fenster, also auch `--settle` und das Aufwärmen; eine angefangene Seite läuft noch durch alle Shops. Dauert das Aufwärmen länger als das Fenster, wird nichts gezählt: dann weniger Seiten (`--page`) oder weniger `--warm-up`. Weitere Aufrufe mit derselben Datei ergänzen, was bis `--rounds` fehlt. `--lock` legt für diese Zeit eine Datei an, die andere Arbeit auf dem Rechner beachten kann, und entfernt sie auch nach einem Fehler.
 - **Fremde Last:** Je Runde wird erfasst, wie viele Kerne andere Prozesse belegen. Über `--foreign` (1,5) zählt die Runde nicht und wird wiederholt; ist es schon am Anfang zu unruhig, bricht das Skript ab.
 - **CPU-Zeit** enthält auch Arbeit nach der Antwort und den Aufbau des Aufrufs, auf Mikrosekunden genau.
 - **Ergebnis:** Median und 95. Perzentil. „schneller“ oder „langsamer“ steht nur da, wenn der Unterschied größer ist als das Rauschen (Abstand der Kopien auf dieser Seite, mindestens der auf 90 % aller Seiten) und der 95-%-Bereich der Differenz die Null nicht enthält. Sonst „gleich“.
