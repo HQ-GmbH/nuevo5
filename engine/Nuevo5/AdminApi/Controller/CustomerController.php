@@ -139,7 +139,7 @@ final class CustomerController
             ->leftJoin('u', 's_core_customergroups', 'g', 'g.groupkey = u.customergroup')
             ->leftJoin('u', 's_core_customergroups', 'rg', 'rg.groupkey = u.validation')
             ->leftJoin('u', 's_core_shops', 's', 's.id = u.subshopID');
-        $total = $definition->apply($builder, $query);
+        $total = $definition->apply($builder, $query, true);
 
         $data = [];
         $rows = $builder->executeQuery()->fetchAllAssociative();

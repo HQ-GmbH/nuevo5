@@ -172,8 +172,12 @@ final class ListDefinition
      * Adds filters, search, order, limit and offset (or the keyset condition) to the query, and returns the total
      * number of rows matching filters and search. The query also selects the sort values as nv5_key_<n> for
      * result(); controllers that map the rows explicitly can ignore them.
+     *
+     * With $keysFirst a query of its own finds the page, and the query of the builder only reads these rows. This suits
+     * large tables with many joins, for which the database otherwise reads all rows before it sorts. The tie-breaker
+     * must be "<alias>.<column>" of the table in FROM, and the query without grouping.
      */
-    public function apply(QueryBuilder $builder, ListQuery $query): int
+    public function apply(QueryBuilder $builder, ListQuery $query, bool $keysFirst = false): int
     {
         foreach ($query->filters as $filter) {
             $builder->andWhere(self::condition($builder, $filter['column'], $filter['operator'], $filter['value']));
@@ -192,22 +196,59 @@ final class ListDefinition
             $total = (int) $count->select('COUNT(*)')->resetOrderBy()->executeQuery()->fetchOne();
         }
 
+        // The order ends with the first unique column: the database cannot read further ones from its index
         $keys = [];
-        foreach ($query->sort as $sort) {
-            $keys[] = ['expression' => $sort['column']->expression, 'descending' => $sort['descending']];
+        $unique = $descending = false;
+        foreach ($query->sort as $index => $sort) {
+            $expression = $sort['column']->expression;
+            $descending = $sort['descending'];
+            $builder->addSelect($expression . ' AS ' . self::KEY_ALIAS . $index);
+            if (!$unique) {
+                $keys[] = ['expression' => $expression, 'descending' => $descending];
+                $unique = $sort['column']->unique || $expression === $this->tieBreaker;
+            }
         }
-        $keys[] = ['expression' => $this->tieBreaker, 'descending' => false];
+        $builder->addSelect($this->tieBreaker . ' AS ' . self::KEY_ALIAS . \count($query->sort));
+        if (!$unique) {
+            // In the direction of the last column, as the index holds it: rows of the same time come in the order of the time
+            $keys[] = ['expression' => $this->tieBreaker, 'descending' => $descending];
+        }
 
         if ($query->after !== null) {
-            $builder->andWhere(self::keysetCondition($builder, $keys, $query->after));
+            $values = \array_slice($query->after, 0, \count($keys));
+            if (!$unique) {
+                $values[\count($keys) - 1] = $query->after[\count($query->after) - 1];
+            }
+            $builder->andWhere(self::keysetCondition($builder, $keys, $values));
         }
-        foreach ($keys as $index => $key) {
-            $builder->addSelect($key['expression'] . ' AS ' . self::KEY_ALIAS . $index);
+        foreach ($keys as $key) {
             $builder->addOrderBy($key['expression'], $key['descending'] ? 'DESC' : 'ASC');
         }
         $builder->setMaxResults($query->limit)->setFirstResult($query->offset());
+        if ($keysFirst) {
+            $this->restrictToPage($builder, $query, $keys[0]['expression']);
+        }
 
         return $total;
+    }
+
+    /**
+     * Without a condition and sorted by the table of the tie-breaker, the database is to begin with that table: MariaDB
+     * otherwise begins with a joined table that has fewer rows, and sorts all of them.
+     */
+    private function restrictToPage(QueryBuilder $builder, ListQuery $query, string $firstKey): void
+    {
+        $alias = strstr($this->tieBreaker, '.', true) . '.';
+        $inOrder = $query->filters === [] && $query->search === null && str_starts_with($firstKey, $alias);
+        $page = clone $builder;
+        $rows = $page->select(($inOrder ? 'STRAIGHT_JOIN ' : '') . $this->tieBreaker)->executeQuery()->fetchFirstColumn();
+        if ($rows === []) {
+            $builder->andWhere('1 = 0');
+
+            return;
+        }
+        $builder->andWhere($this->tieBreaker . ' IN (' . $builder->createNamedParameter(array_map('intval', $rows), ArrayParameterType::INTEGER) . ')')
+            ->setFirstResult(0);
     }
 
     /**

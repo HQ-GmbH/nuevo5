@@ -84,6 +84,61 @@ class ListKeysetTest extends TestCase
         static::assertCount(\count($byPage), array_unique($byCursor));
     }
 
+    /**
+     * The page found by its keys first must be the one of the whole query, on every page and with filter and search.
+     */
+    #[DataProvider('sorts')]
+    public function testKeysFirstReadsTheSameRows(string $sort): void
+    {
+        foreach ([[], ['filter' => ['active' => 'true']], ['q' => 'a'], ['q' => 'no plugin has this name']] as $condition) {
+            $after = null;
+            foreach (['1', '2', '50'] as $page) {
+                $parameters = $condition + ['sort' => $sort, 'limit' => (string) self::LIMIT];
+                $whole = $this->list($parameters + ['page' => $page]);
+                static::assertSame($whole, $this->list($parameters + ['page' => $page], true));
+                if ($after !== null) {
+                    static::assertSame($whole['data'], $this->list($parameters + ['after' => $after], true)['data']);
+                }
+                $after = $page === '1' ? $whole['meta']['next'] : null;
+            }
+        }
+    }
+
+    public function testRowsOfTheSameValueFollowTheDirectionOfTheSort(): void
+    {
+        foreach (['ASC' => 'active', 'DESC' => '-active'] as $direction => $sort) {
+            $expected = $this->connection->fetchFirstColumn("SELECT id FROM s_core_plugins ORDER BY active $direction, id $direction LIMIT 20");
+            static::assertSame(array_map('intval', $expected), array_column($this->list(['sort' => $sort, 'limit' => '20'])['data'], 'id'));
+        }
+    }
+
+    /**
+     * Without a further column after a unique one the database reads the page from the index.
+     */
+    public function testUniqueColumnEndsTheOrder(): void
+    {
+        foreach (['number' => 'v.ordernumber ASC', '-number,name' => 'v.ordernumber DESC', '-id' => 'v.id DESC', 'name' => 'v.additionaltext ASC, v.id ASC'] as $sort => $order) {
+            $definition = new ListDefinition([
+                new ListColumn('id', 'v.id', ListColumn::TYPE_INTEGER),
+                new ListColumn('number', 'v.ordernumber', unique: true),
+                new ListColumn('name', 'v.additionaltext'),
+            ], 'number', 'v.id');
+            $builder = $this->connection->createQueryBuilder()->select('v.id')->from('s_articles_details', 'v');
+            $query = $definition->parse(Request::create('/x', 'GET', ['sort' => $sort, 'limit' => '5']));
+            $definition->apply($builder, $query);
+            static::assertStringEndsWith('ORDER BY ' . $order . ' LIMIT 5', $builder->getSQL());
+
+            // The cursor works for these orders as well
+            $first = $builder->executeQuery()->fetchAllAssociative();
+            $next = ListDefinition::result([], 0, $query, $first)['meta']['next'];
+            static::assertNotNull($next);
+            $builder = $this->connection->createQueryBuilder()->select('v.id')->from('s_articles_details', 'v');
+            $definition->apply($builder, $definition->parse(Request::create('/x', 'GET', ['sort' => $sort, 'limit' => '5', 'after' => $next])), true);
+            $expected = $this->connection->fetchFirstColumn('SELECT v.id FROM s_articles_details v ORDER BY ' . $order . ' LIMIT 5 OFFSET 5');
+            static::assertSame(array_map('intval', $expected), array_map('intval', $builder->executeQuery()->fetchFirstColumn()));
+        }
+    }
+
     public function testCursorKeepsFilters(): void
     {
         $first = $this->list(['sort' => 'name', 'limit' => '2', 'filter' => ['active' => 'false']]);
@@ -99,17 +154,17 @@ class ListKeysetTest extends TestCase
      *
      * @return array{data: list<array<string, mixed>>, meta: array{total: int, page: int, limit: int, next: string|null}}
      */
-    private function list(array $parameters): array
+    private function list(array $parameters, bool $keysFirst = false): array
     {
         $definition = new ListDefinition([
-            new ListColumn('name', 'p.name'),
+            new ListColumn('name', 'p.name', searchable: true),
             new ListColumn('active', 'p.active', ListColumn::TYPE_BOOLEAN),
             new ListColumn('installedAt', 'p.installation_date', ListColumn::TYPE_DATETIME),
             new ListColumn('source', 'p.source'),
         ], 'name', 'p.id');
         $query = $definition->parse(Request::create('/x', 'GET', $parameters));
         $builder = $this->connection->createQueryBuilder()->select('p.id')->from('s_core_plugins', 'p');
-        $total = $definition->apply($builder, $query);
+        $total = $definition->apply($builder, $query, $keysFirst);
         $rows = $builder->executeQuery()->fetchAllAssociative();
 
         return ListDefinition::result(array_map(static fn (array $row): array => ['id' => (int) $row['id']], $rows), $total, $query, $rows);

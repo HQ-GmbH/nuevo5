@@ -30,6 +30,9 @@ use Nuevo5\PluginSdk\PluginApi;
  * $slowSort marks sortable columns without a database index, e.g. free text fields (s_articles_attributes has no
  * index on its attr columns): sorting by them reads and sorts all matching rows before the first page is returned.
  * The schema reports it, so that clients can warn or offer a filter first.
+ *
+ * $unique marks columns with a unique index and without NULL: they need no further column to make the order unique, and
+ * with none the database reads a page in the order of that index.
  */
 #[PluginApi]
 final class ListColumn
@@ -70,6 +73,7 @@ final class ListColumn
         private readonly ?array $operators = null,
         public readonly bool $slowSort = false,
         public readonly ?array $options = null,
+        public readonly bool $unique = false,
     ) {
         if (!isset(self::OPERATORS[$type])) {
             throw new InvalidArgumentException(sprintf('Unknown column type "%s".', $type));

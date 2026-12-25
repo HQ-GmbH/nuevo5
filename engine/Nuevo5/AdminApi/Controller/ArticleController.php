@@ -124,7 +124,7 @@ final class ArticleController
         return new ListDefinition([
             new ListColumn('id', 'd.id', ListColumn::TYPE_INTEGER),
             new ListColumn('articleId', 'a.id', ListColumn::TYPE_INTEGER),
-            new ListColumn('number', 'd.ordernumber', searchable: true),
+            new ListColumn('number', 'd.ordernumber', searchable: true, unique: true),
             new ListColumn('name', 'a.name', searchable: true),
             new ListColumn('additionalText', 'd.additionaltext', sortable: false),
             new ListColumn('supplierId', 'a.supplierID', ListColumn::TYPE_INTEGER, sortable: false),
@@ -438,13 +438,14 @@ final class ArticleController
             $builder->addSelect('at.`' . substr($name, \strlen(ArticleFilterFields::ATTRIBUTE_PREFIX)) . '` AS attr_' . $index);
         }
         // Conditions of the filter builder (C3c12), JSON in the query parameter "conditions"
+        $conditions = null;
         if ($this->filterFields !== null) {
             $conditions = $this->filterFields->fromQuery($request->query->all()['conditions'] ?? null);
             if ($conditions !== null) {
                 $this->filterFields->tree()->apply($builder, $conditions);
             }
         }
-        $total = $definition->apply($builder, $query);
+        $total = $definition->apply($builder, $query, $conditions === null);
 
         $rows = $builder->executeQuery()->fetchAllAssociative();
         $optionTexts = $this->optionTexts(array_values(array_map(
