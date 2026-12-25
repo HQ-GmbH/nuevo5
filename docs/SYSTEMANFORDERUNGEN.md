@@ -52,6 +52,8 @@ Apache 2.4 mit `mod_rewrite`, `mod_alias` und `AllowOverride All` (Regeln in den
 
 **Apache:** Die `.htaccess` sperrt neben Konfiguration und Vorlagen auch Quelltext, Bibliotheken und Werkzeuge (`admin-app/`, `vendor/`, `bin/`, `_sql/`, `docs/`, `sbom/`, `tools/` usw.), versteckte Dateien (`.git/`, `.env` usw., außer `.well-known/`), vergessene Kopien (`config.php.bak`, `~`, `.old` usw.) und im Hauptverzeichnis Archive und Datenbank-Dumps (`.zip`, `.gz`, `.sql` usw.). In `media/`, `files/` und `web/` wird kein PHP ausgeführt. Die CI prüft das mit Apache 2.4 für eine Installation im Hauptverzeichnis und in einem Unterverzeichnis (`.github/scripts/check-apache-config.sh`). Soll eine Datei aus dem Hauptverzeichnis doch abrufbar sein, lege sie unter `files/downloads/` ab.
 
+**Komprimierung:** Beide Vorlagen liefern Textdateien mit gzip aus, die `.htaccess` mit Brotli, wenn Apache `mod_brotli`, `mod_filter` und `mod_setenvif` hat. Ohne diese Module läuft der Shop ebenso, nur unkomprimiert. Einrichtung, Messwerte und Prüfung mit curl: [`handbuch/komprimierung.md`](./handbuch/komprimierung.md).
+
 **Vorlage für nginx:** [`nginx.conf.dist`](../nginx.conf.dist) enthält einen vollständigen `server`-Block für nginx mit PHP-FPM. Er bildet die Umschreibregeln und Sperren der `.htaccess`-Dateien ab, unter anderem:
 
 - `/admin-app/` (Quelltext des neuen Backends), `var/`, `files/documents/`, `files/backup/`, `files/update/`, `media/temp/`, `vendor/`, `_sql/`, `sbom/`: Antwort 404. Aus `engine/Library/` sind nur Ext JS und TinyMCE abrufbar, die das klassische Backend braucht.

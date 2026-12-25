@@ -102,6 +102,13 @@ file tests/x.txt
 file build/x.txt
 file snippets/frontend.ini
 file _sql/migrations/1.sql
+# Large enough for every server to compress it
+text="$(printf 'PUBLIC %.0s' $(seq 500))"
+file web/cache/1429684458_t22_text.css "$text"
+file web/cache/1429684458_t22_text.js "$text"
+file files/downloads/text.woff2 "$text"
+file themes/Frontend/Foo/frontend/_public/src/img/text.svg "$text"
+file custom/plugins/Foo/Resources/admin/text.json "$text"
 
 # Starts PHP on 127.0.0.1:$fcgi: php-cgi, or PHP-FPM where only that is installed; sets $cgi_pid
 start_php() {
@@ -151,4 +158,23 @@ expect() {
         echo "FAIL $path: header '$header' missing"; failed=1; return
     fi
     echo "ok   $path → $code"
+}
+
+# expect_encoding <path> <Accept-Encoding of the browser> <expected Content-Encoding, "-" for none>: also checks that
+# caches in between are told about it and that the content is complete
+expect_encoding() {
+    local path="$1" accept="$2" expected="$3" found vary code
+    code="$(curl -s -o "$work/body" -D "$work/head" -w '%{http_code}' -H "Accept-Encoding: $accept" "http://127.0.0.1:$port$path")"
+    found="$(tr -d '\r' < "$work/head" | sed -n 's/^content-encoding: *//Ip' | paste -sd, -)"
+    vary="$(tr -d '\r' < "$work/head" | sed -n 's/^vary: *//Ip' | paste -sd, -)"
+    if [ "$code" != 200 ] || [ "${found:--}" != "$expected" ]; then
+        echo "FAIL $path [$accept]: status $code, encoding '${found:--}', expected '$expected'"; failed=1; return
+    fi
+    if [ "$expected" != - ] && [ "$(grep -io 'accept-encoding' <<< "$vary" | wc -l)" -ne 1 ]; then
+        echo "FAIL $path [$accept]: header 'Vary: $vary'"; failed=1; return
+    fi
+    if [ "$expected" = gzip ] && ! gzip -t < "$work/body" 2>/dev/null; then
+        echo "FAIL $path [$accept]: no gzip content"; failed=1; return
+    fi
+    echo "ok   $path [$accept] → ${found:-uncompressed}"
 }

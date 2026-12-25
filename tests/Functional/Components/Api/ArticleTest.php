@@ -36,6 +36,7 @@ use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
+use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Exception\ParameterMissingException;
 use Shopware\Components\Api\Exception\ValidationException;
@@ -2340,6 +2341,78 @@ class ArticleTest extends TestCase
         static::assertNotEmpty($product->getRelated());
     }
 
+    public function testUpdateWithoutMainDetailKeepsTheMainVariant(): void
+    {
+        $product = $this->resource->create($this->getSimpleTestData());
+        $number = $product->getMainDetail()?->getNumber();
+        static::assertNotNull($number);
+
+        $updated = $this->withoutWarnings(fn (): ProductModel => $this->resource->update($product->getId(), ['name' => 'Other name']));
+
+        static::assertSame('Other name', $updated->getName());
+        static::assertSame($number, $updated->getMainDetail()?->getNumber());
+        static::assertSame(15, $updated->getMainDetail()->getInStock());
+        static::assertCount(1, $updated->getMainDetail()->getPrices());
+    }
+
+    /**
+     * Only what is needed: neither "cross" nor "isMain", numbers or ids alone, no groups of the configurator
+     */
+    public function testOptionalValuesMayBeMissing(): void
+    {
+        [$first, $second] = $this->getEntityOffset(ProductModel::class, 0, 2);
+        $data = $this->getSimpleTestData();
+        $data['related'] = [['id' => $first['id']]];
+        $data['similar'] = [['id' => $second['id']]];
+        $product = $this->withoutWarnings(fn (): ProductModel => $this->resource->create($data));
+        static::assertSame([(int) $first['id']], $product->getRelated()->map(static fn (ProductModel $other): int => (int) $other->getId())->getValues());
+        static::assertSame([(int) $second['id']], $product->getSimilar()->map(static fn (ProductModel $other): int => (int) $other->getId())->getValues());
+
+        $configurator = $this->getSimpleConfiguratorSet(2);
+        $main = 'swMain' . uniqid((string) mt_rand());
+        $data = $this->getSimpleTestData();
+        $data['mainDetail']['number'] = $main;
+        $data['mainDetail']['configuratorOptions'] = $this->getVariantOptionsOfSet($configurator);
+        $data['configuratorSet'] = $configurator;
+        $data['variants'] = [[
+            'number' => 'swOther' . uniqid((string) mt_rand()),
+            'inStock' => 1,
+            'prices' => [['customerGroupKey' => 'EK', 'from' => 1, 'to' => '-', 'price' => 400]],
+            'configuratorOptions' => $this->getVariantOptionsOfSet($configurator),
+        ]];
+        $product = $this->withoutWarnings(fn (): ProductModel => $this->resource->create($data));
+        static::assertSame($main, $product->getMainDetail()?->getNumber());
+        static::assertSame(2, (int) Shopware()->Container()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM s_articles_details WHERE articleID = ?', [$product->getId()]));
+
+        $updated = $this->withoutWarnings(fn (): ProductModel => $this->resource->update($product->getId(), ['configuratorSet' => ['type' => 2]]));
+        static::assertSame(2, $updated->getConfiguratorSet()?->getType());
+    }
+
+    public function testSeoCategoryNeedsItsCategory(): void
+    {
+        $product = $this->resource->create($this->getSimpleTestData());
+        $this->expectException(CustomValidationException::class);
+        $this->expectExceptionMessage("Seo category isn't assigned as normal product category");
+        $this->withoutWarnings(fn (): ProductModel => $this->resource->update($product->getId(), ['seoCategories' => [['shopId' => 1, 'categoryId' => 5]]]));
+    }
+
+    public function testTranslatedProductsWithoutTranslation(): void
+    {
+        $product = $this->resource->create($this->getSimpleTestData());
+        $criteria = [['property' => 'article.id', 'value' => $product->getId()]];
+
+        $read = $this->withoutWarnings(fn () => $this->resource->getOne($product->getId(), ['language' => 2]));
+        static::assertIsArray($read);
+        static::assertSame('Testartikel', $read['name']);
+
+        $list = $this->withoutWarnings(fn (): array => $this->resource->getList(0, 1, $criteria, [], ['language' => 2]));
+        static::assertSame('Testartikel', $list['data'][0]['name']);
+
+        $this->resource->writeTranslations($product->getId(), [['shopId' => 2, 'name' => 'English-Name']]);
+        $list = $this->withoutWarnings(fn (): array => $this->resource->getList(0, 1, $criteria, [], ['language' => 2]));
+        static::assertSame('English-Name', $list['data'][0]['name']);
+    }
+
     public function testDownloads(): void
     {
         $data = $this->getSimpleTestData();
@@ -3175,6 +3248,37 @@ class ArticleTest extends TestCase
         $images[$keys[0]]['main'] = 1;
 
         return $images;
+    }
+
+    /**
+     * No warnings of the resource itself; everything else is left to PHPUnit
+     *
+     * @template TResult
+     *
+     * @param callable(): TResult $call
+     *
+     * @return TResult
+     */
+    private function withoutWarnings(callable $call): mixed
+    {
+        $warnings = [];
+        $previous = set_error_handler(static function (int $level, string $message, string $file = '', int $line = 0) use (&$warnings, &$previous): bool {
+            if ($level === E_WARNING && str_ends_with($file, '/Api/Resource/Article.php')) {
+                $warnings[] = sprintf('%s (line %d)', $message, $line);
+
+                return true;
+            }
+
+            return $previous !== null && $previous($level, $message, $file, $line) !== false;
+        });
+        try {
+            $result = $call();
+        } finally {
+            restore_error_handler();
+            static::assertSame([], $warnings);
+        }
+
+        return $result;
     }
 
     /**

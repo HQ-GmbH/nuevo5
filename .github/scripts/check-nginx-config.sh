@@ -112,6 +112,14 @@ for path in /admin-app /admin-app/ /admin-app/package.json /admin-app/src/main.t
 done
 expect /autodiscover/autodiscover.xml 403
 
+# Compression: text files with gzip, nothing twice, fonts not at all. Brotli needs a module that Ubuntu does not load.
+for path in /web/cache/1429684458_t22_text.css /web/cache/1429684458_t22_text.js \
+    /themes/Frontend/Foo/frontend/_public/src/img/text.svg /custom/plugins/Foo/Resources/admin/text.json '/kategorie?sAction=1'; do
+    expect_encoding "$path" 'gzip, deflate, br' gzip
+    expect_encoding "$path" identity -
+done
+expect_encoding /files/downloads/text.woff2 'gzip, deflate, br' -
+
 if [ "$failed" -ne 0 ]; then
     echo "nginx.conf.dist: at least one check failed" >&2
     cat "$work/error.log" >&2 || true
