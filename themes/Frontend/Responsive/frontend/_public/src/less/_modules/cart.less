@@ -1,3 +1,5 @@
+/* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. */
 /*
 Shopping cart
 ==============================================
@@ -985,6 +987,12 @@ Shopware offers two different shopping cart element options that can be selected
 
         // Hide all inline labels
         .column--label { display: none }
+
+        // nuevo5 (R5, WCAG 1.3.1): but keep them for screen readers, the header row does not name the values
+        .table--tr .column--label {
+            display: block;
+            .is--visually-hidden;
+        }
 
         // Basic header styling
         .table--header {
