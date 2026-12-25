@@ -457,6 +457,9 @@ return array_replace_recursive([
         'name' => 'SHOPWAREBACKEND',
         'cookie_lifetime' => 0,
         'cookie_httponly' => 1,
+        // nuevo5: many servers set 0 for PHP, expired sessions of the backend were never removed there
+        'gc_probability' => 1,
+        'gc_divisor' => 200,
         'use_trans_sid' => 0,
         'locking' => false,
     ],

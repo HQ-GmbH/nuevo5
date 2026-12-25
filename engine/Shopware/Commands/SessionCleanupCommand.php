@@ -27,6 +27,7 @@
 
 namespace Shopware\Commands;
 
+use Doctrine\DBAL\Connection;
 use Shopware\Models\Shop\Shop;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -44,7 +45,7 @@ class SessionCleanupCommand extends ShopwareCommand
             ->setDescription('Removes expired sessions')
             ->setHelp(
                 <<<'EOF'
-The <info>%command.name%</info> command removes expired sessions.
+The <info>%command.name%</info> command removes expired sessions of the storefront and the backend.
 This is most useful combined with <comment>gc_probability: 0</comment> to disable session garbage collection during runtime.
 EOF
             )
@@ -57,6 +58,11 @@ EOF
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
+
+        $backendCount = $this->removeExpiredBackendSessions();
+        if ($backendCount !== null) {
+            $io->success(sprintf('Successfully removed %d expired backend sessions', $backendCount));
+        }
 
         if ($this->container->getParameter('shopware.session.save_handler') === 'file') {
             $io->error('Session save handler "file" is not supported');
@@ -74,5 +80,22 @@ EOF
         $io->success(sprintf('Successfully removed %d expired sessions', $count));
 
         return 0;
+    }
+
+    /**
+     * nuevo5: null if the sessions of the backend are not stored in the database
+     */
+    private function removeExpiredBackendSessions(): ?int
+    {
+        /** @var array<string, mixed> $options */
+        $options = $this->container->getParameter('shopware.backendsession');
+        if (($options['save_handler'] ?? 'db') !== 'db') {
+            return null;
+        }
+
+        return (int) $this->container->get(Connection::class)->executeStatement(
+            'DELETE FROM s_core_sessions_backend WHERE expiry < :now',
+            ['now' => time()]
+        );
     }
 }
