@@ -30,8 +30,6 @@ use Closure;
  * the tests, gets all files at once as before. The same applies if autoload.php was replaced.
  *
  * This file is included before the autoloader exists.
- *
- * @internal
  */
 final class DeferredFiles
 {
