@@ -98,7 +98,7 @@ class ContainerCache extends ConfigCache
             }
         }
 
-        return array_keys($files);
+        return array_map('strval', array_keys($files));
     }
 
     private function listFile(): string

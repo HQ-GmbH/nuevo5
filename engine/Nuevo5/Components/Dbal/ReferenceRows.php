@@ -72,7 +72,7 @@ final class ReferenceRows
      */
     public static function fetch(DbalConnection $connection, string $sql, array $params = [], array $types = []): array
     {
-        $load = static fn (): array => $connection->fetchAllAssociative($sql, $params, $types); // @phpstan-ignore argument.type (as in Connection::executeQuery())
+        $load = static fn (): array => $connection->fetchAllAssociative($sql, $params, $types);
         preg_match_all('/\b(?:from|join)\s+`?(\w+)/i', $sql, $tables);
         // The aliases of FieldHelper::addTranslation() contain a new uniqid() every time
         $key = preg_replace('/(translation)[0-9a-f]{13}/', '$1', $sql . "\0" . serialize([$params, $types]));

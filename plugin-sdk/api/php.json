@@ -462,7 +462,8 @@
                 "$searchable": "readonly bool",
                 "$slowSort": "readonly bool",
                 "$sortable": "readonly bool",
-                "$type": "readonly string"
+                "$type": "readonly string",
+                "$unique": "readonly bool"
             },
             "methods": {
                 "__construct": {
@@ -476,7 +477,8 @@
                         "$exists": "?string = null",
                         "$operators": "?array: list<string>|null = null",
                         "$slowSort": "bool = false",
-                        "$options": "?array: list<array{value: int|string, label: string}>|null = null"
+                        "$options": "?array: list<array{value: int|string, label: string}>|null = null",
+                        "$unique": "bool = false"
                     }
                 },
                 "describe": {
@@ -504,7 +506,8 @@
                 "apply": {
                     "parameters": {
                         "$builder": "Doctrine\\DBAL\\Query\\QueryBuilder",
-                        "$query": "Nuevo5\\AdminApi\\Listing\\ListQuery"
+                        "$query": "Nuevo5\\AdminApi\\Listing\\ListQuery",
+                        "$keysFirst": "bool = false"
                     },
                     "return": "int"
                 },

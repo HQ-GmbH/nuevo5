@@ -97,6 +97,8 @@ class ContainerCacheTest extends TestCase
         static::assertTrue($this->cache->isFresh());
 
         touch($appears);
+        // Symfony remembers its answers for the time of the cache
+        touch($this->directory . '/Container.php', time() + 5);
         clearstatcache();
         static::assertFalse($this->cache->isFresh());
     }

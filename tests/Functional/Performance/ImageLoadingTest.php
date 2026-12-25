@@ -65,7 +65,7 @@ class ImageLoadingTest extends ControllerTestCase
         // A page of a manufacturer has the same boxes as a category, but never a shopping world in front of them
         $manufacturer = $this->connection()->fetchOne('SELECT supplierID FROM s_articles WHERE active = 1 GROUP BY supplierID ORDER BY COUNT(*) DESC, supplierID LIMIT 1');
         foreach (['/listing/manufacturer/sSupplier/' . $manufacturer, '/cat/index/sCategory/5?p=1'] as $address) {
-            $images = array_values(array_filter($this->images($this->page($address)), static fn (string $image): bool => str_contains($image, 'data-extension')));
+            $images = array_values(array_filter($this->images((string) strstr($this->page($address), 'class="listing"')), static fn (string $image): bool => str_contains($image, 'data-extension')));
 
             static::assertGreaterThan(5, \count($images), $address);
             foreach ($images as $index => $image) {

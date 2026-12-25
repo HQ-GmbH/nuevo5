@@ -215,10 +215,8 @@ final class ListDefinition
         }
 
         if ($query->after !== null) {
-            $values = \array_slice($query->after, 0, \count($keys));
-            if (!$unique) {
-                $values[\count($keys) - 1] = $query->after[\count($query->after) - 1];
-            }
+            // The cursor holds the values of all columns and of the tie-breaker at the end
+            $values = $unique ? \array_slice($query->after, 0, \count($keys)) : $query->after;
             $builder->andWhere(self::keysetCondition($builder, $keys, $values));
         }
         foreach ($keys as $key) {
@@ -230,25 +228,6 @@ final class ListDefinition
         }
 
         return $total;
-    }
-
-    /**
-     * Without a condition and sorted by the table of the tie-breaker, the database is to begin with that table: MariaDB
-     * otherwise begins with a joined table that has fewer rows, and sorts all of them.
-     */
-    private function restrictToPage(QueryBuilder $builder, ListQuery $query, string $firstKey): void
-    {
-        $alias = strstr($this->tieBreaker, '.', true) . '.';
-        $inOrder = $query->filters === [] && $query->search === null && str_starts_with($firstKey, $alias);
-        $page = clone $builder;
-        $rows = $page->select(($inOrder ? 'STRAIGHT_JOIN ' : '') . $this->tieBreaker)->executeQuery()->fetchFirstColumn();
-        if ($rows === []) {
-            $builder->andWhere('1 = 0');
-
-            return;
-        }
-        $builder->andWhere($this->tieBreaker . ' IN (' . $builder->createNamedParameter(array_map('intval', $rows), ArrayParameterType::INTEGER) . ')')
-            ->setFirstResult(0);
     }
 
     /**
@@ -282,6 +261,25 @@ final class ListDefinition
     public static function encodeCursor(string $sortKey, array $values): string
     {
         return rtrim(strtr(base64_encode(json_encode(['s' => $sortKey, 'v' => $values], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=');
+    }
+
+    /**
+     * Without a condition and sorted by the table of the tie-breaker, the database is to begin with that table: MariaDB
+     * otherwise begins with a joined table that has fewer rows, and sorts all of them.
+     */
+    private function restrictToPage(QueryBuilder $builder, ListQuery $query, string $firstKey): void
+    {
+        $alias = strstr($this->tieBreaker, '.', true) . '.';
+        $inOrder = $query->filters === [] && $query->search === null && str_starts_with($firstKey, $alias);
+        $page = clone $builder;
+        $rows = $page->select(($inOrder ? 'STRAIGHT_JOIN ' : '') . $this->tieBreaker)->executeQuery()->fetchFirstColumn();
+        if ($rows === []) {
+            $builder->andWhere('1 = 0');
+
+            return;
+        }
+        $builder->andWhere($this->tieBreaker . ' IN (' . $builder->createNamedParameter(array_map('intval', $rows), ArrayParameterType::INTEGER) . ')')
+            ->setFirstResult(0);
     }
 
     /**

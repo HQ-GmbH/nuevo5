@@ -161,14 +161,6 @@ class Enlight_Components_Db_Adapter_Pdo_Mysql extends Zend_Db_Adapter_Pdo_Mysql
     }
 
     /**
-     * This adapter writes past the DBAL connection, which remembers reference data.
-     */
-    private function referenceRows(): ?ReferenceRows
-    {
-        return $this->dbalConnection instanceof NuevoConnection ? $this->dbalConnection->referenceRows() : null;
-    }
-
-    /**
      * Quote a raw string.
      *
      * @param string $value
@@ -238,5 +230,13 @@ class Enlight_Components_Db_Adapter_Pdo_Mysql extends Zend_Db_Adapter_Pdo_Mysql
         }
 
         $this->_connection = $native;
+    }
+
+    /**
+     * This adapter writes past the DBAL connection, which remembers reference data.
+     */
+    private function referenceRows(): ?ReferenceRows
+    {
+        return $this->dbalConnection instanceof NuevoConnection ? $this->dbalConnection->referenceRows() : null;
     }
 }
