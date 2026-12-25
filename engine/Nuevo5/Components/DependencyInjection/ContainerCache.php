@@ -1,0 +1,108 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Nuevo5\Components\DependencyInjection;
+
+use Symfony\Component\Config\ConfigCache;
+use Symfony\Component\Config\Resource\FileResource;
+use Symfony\Component\Config\Resource\ReflectionClassResource;
+use Symfony\Component\Config\Resource\ResourceInterface;
+use Symfony\Component\Filesystem\Exception\IOException;
+use Symfony\Component\Filesystem\Filesystem;
+
+/**
+ * Cache of the container that checks its source files without reading Symfony's description of about 1,000 resources.
+ *
+ * Symfony considers a file or a class fresh as long as none of its files is newer than the cache. The list of these files
+ * is enough for that and stays in the OPcache. Only if a file is newer or missing, Symfony decides as before.
+ */
+class ContainerCache extends ConfigCache
+{
+    public function isFresh(): bool
+    {
+        return $this->allFilesAreOlder() || parent::isFresh();
+    }
+
+    /**
+     * @param array<ResourceInterface>|null $metadata
+     */
+    public function write(string $content, ?array $metadata = null): void
+    {
+        $filesystem = new Filesystem();
+        // An old list must not describe the new container
+        $filesystem->remove($this->listFile());
+        parent::write($content, $metadata);
+
+        $files = self::files($metadata ?? []);
+        if ($files === null) {
+            return;
+        }
+        try {
+            $filesystem->dumpFile($this->listFile(), '<?php return ' . var_export($files, true) . ";\n");
+            $filesystem->chmod($this->listFile(), 0666, umask());
+        } catch (IOException) {
+            // Without the list Symfony checks the resources
+        }
+        if (\function_exists('opcache_invalidate') && filter_var(\ini_get('opcache.enable'), FILTER_VALIDATE_BOOL)) {
+            @opcache_invalidate($this->listFile(), true);
+        }
+    }
+
+    private function allFilesAreOlder(): bool
+    {
+        $time = @filemtime($this->getPath());
+        $files = $time === false || !is_file($this->listFile()) ? null : @include $this->listFile();
+        if (!\is_array($files) || $files === []) {
+            return false;
+        }
+        foreach ($files as $file) {
+            $changed = @filemtime($file);
+            if ($changed === false || $changed > $time) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param array<ResourceInterface> $resources
+     *
+     * @return list<string>|null null: there are resources that need more than the age of files
+     */
+    private static function files(array $resources): ?array
+    {
+        $files = [];
+        foreach ($resources as $resource) {
+            if ($resource instanceof FileResource) {
+                $files[$resource->getResource()] = true;
+            } elseif ($resource instanceof ReflectionClassResource) {
+                $files += array_fill_keys(array_keys($resource->__serialize()['files']), true);
+            } else {
+                return null;
+            }
+        }
+
+        return array_keys($files);
+    }
+
+    private function listFile(): string
+    {
+        return $this->getPath() . '.files.php';
+    }
+}

@@ -96,7 +96,7 @@ class Enlight_Components_Db_Adapter_Pdo_Mysql extends Zend_Db_Adapter_Pdo_Mysql
     /**
      * @param string|Zend_Db_Select $sql
      *
-     * @return Zend_Db_Statement_Pdo
+     * @return PDOStatement
      */
     public function prepare($sql)
     {

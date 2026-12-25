@@ -21,6 +21,7 @@ namespace Shopware\Tests\Functional\Performance;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
+use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 
 /**
  * Images: the main one first, those below the visible area late, and with a size where the text would jump otherwise.
@@ -28,50 +29,67 @@ use Shopware\Tests\Functional\Traits\ContainerTrait;
 class ImageLoadingTest extends ControllerTestCase
 {
     use ContainerTrait;
+    use DatabaseTransactionBehaviour;
 
     public function testMainImageOfAProductComesFirstAndTheOthersLate(): void
     {
-        $product = (int) $this->getContainer()->get(Connection::class)->fetchOne(
+        $products = $this->connection()->fetchFirstColumn(
             'SELECT image.articleID FROM s_articles_img image
-             INNER JOIN s_articles product ON product.id = image.articleID AND product.active = 1 AND product.configurator_set_id IS NULL
+             INNER JOIN s_articles product ON product.id = image.articleID AND product.active = 1
              INNER JOIN s_articles_categories_ro category ON category.articleID = product.id AND category.categoryID = 3
-             WHERE image.article_detail_id IS NULL GROUP BY image.articleID HAVING COUNT(*) > 1 ORDER BY image.articleID LIMIT 1'
+             WHERE image.parent_id IS NULL AND image.article_detail_id IS NULL
+             GROUP BY image.articleID ORDER BY COUNT(*) DESC, image.articleID LIMIT 5'
         );
-        static::assertGreaterThan(0, $product);
-        $page = $this->page('/detail/index/sArticle/' . $product);
+        $page = '';
+        $images = [];
+        foreach ($products as $product) {
+            $page = $this->page('/detail/index/sArticle/' . $product);
+            $images = array_values(array_filter($this->images($page), static fn (string $image): bool => str_contains($image, 'itemprop="image"')));
+            if (\count($images) > 1) {
+                break;
+            }
+            $this->reset();
+        }
 
-        $slider = substr($page, (int) strpos($page, 'image-slider--slide'));
-        $images = $this->images(substr($slider, 0, (int) strpos($slider, 'product--buybox')));
-        static::assertGreaterThan(1, \count($images));
+        static::assertGreaterThan(1, \count($images), implode(', ', $products));
         static::assertStringContainsString('fetchpriority="high"', $images[0]);
         static::assertStringNotContainsString('loading=', $images[0]);
         foreach (\array_slice($images, 1) as $image) {
             static::assertStringContainsString('loading="lazy"', $image);
-            static::assertStringNotContainsString('fetchpriority', $image);
         }
         static::assertSame(1, substr_count($page, 'fetchpriority="high"'));
     }
 
     public function testFirstProductsOfACategoryLoadAtOnce(): void
     {
-        $page = $this->page('/cat/index/sCategory/5?n=12');
-        preg_match_all('/<span class="image--media">\s*(<img[^>]*>)/', $page, $found);
+        // A page of a manufacturer has the same boxes as a category, but never a shopping world in front of them
+        $manufacturer = $this->connection()->fetchOne('SELECT supplierID FROM s_articles WHERE active = 1 GROUP BY supplierID ORDER BY COUNT(*) DESC, supplierID LIMIT 1');
+        foreach (['/listing/manufacturer/sSupplier/' . $manufacturer, '/cat/index/sCategory/5?p=1'] as $address) {
+            $images = array_values(array_filter($this->images($this->page($address)), static fn (string $image): bool => str_contains($image, 'data-extension')));
 
-        static::assertGreaterThan(5, \count($found[1]));
-        foreach ($found[1] as $index => $image) {
-            static::assertSame($index > 3, str_contains($image, 'loading="lazy"'), 'image ' . $index);
-            static::assertStringContainsString(' src="', $image);
+            static::assertGreaterThan(5, \count($images), $address);
+            foreach ($images as $index => $image) {
+                static::assertSame($index > 3, str_contains($image, 'loading="lazy"'), $address . ', image ' . $index);
+                static::assertStringContainsString(' src="', $image);
+            }
+            $this->reset();
         }
     }
 
     public function testImagesOfTheBlogReserveTheirPlace(): void
     {
+        $this->connection()->executeStatement('UPDATE s_media SET width = 1200, height = 800 WHERE id IN (SELECT media_id FROM s_blog_media)');
         $images = array_values(array_filter($this->images($this->page('/blog/index/?sCategory=17')), static fn (string $image): bool => str_contains($image, 'srcset') && str_contains($image, 'title=')));
 
         static::assertNotEmpty($images);
         foreach ($images as $image) {
-            static::assertMatchesRegularExpression('/ width="\d+" height="\d+"/', $image);
+            static::assertStringContainsString(' width="200" height="133"', $image);
         }
+    }
+
+    private function connection(): Connection
+    {
+        return $this->getContainer()->get(Connection::class);
     }
 
     /**

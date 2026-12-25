@@ -37,6 +37,7 @@ use Nuevo5\AdminApi\Routing\AdminPaths;
 use Nuevo5\Components\Cache\CacheDirectory;
 use Nuevo5\Components\Cache\CacheFingerprint;
 use Nuevo5\Components\DependencyInjection\Compiler\ControllerServiceArgumentsTagPass;
+use Nuevo5\Components\DependencyInjection\ContainerCache;
 use Nuevo5\Components\Newsletter\OneClickUnsubscribe;
 use Nuevo5\PluginSdk\Internal\ChangeCollector;
 use Nuevo5\PluginSdk\Internal\ChangeDispatcher;
@@ -673,7 +674,7 @@ class Kernel extends SymfonyKernel
         /** @var class-string<Container> $class */
         $class = $this->getContainerClass();
 
-        $cache = new ConfigCache(
+        $cache = new ContainerCache(
             $this->config['hook']['proxyDir'] . '/' . $class . '.php',
             true // always check for file modified time
         );

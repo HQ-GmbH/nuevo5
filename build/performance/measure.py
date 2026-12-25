@@ -193,8 +193,8 @@ class Assets(html.parser.HTMLParser):
 
 
 class Measurement:
-    def __init__(self, shop, passwords, repeat, times):
-        self.shop, self.repeat, self.times = shop, repeat, times
+    def __init__(self, shop, passwords, repeat, times, warm_up=5):
+        self.shop, self.repeat, self.times, self.warm_up = shop, repeat, times, warm_up
         self.customer_password, self.backend_password, self.api_key = (passwords + ['', '', ''])[:3]
         self.database = Database(shop['database'], shop['schema'])
         self.memory_log = pathlib.Path(shop['memory_log'])
@@ -272,7 +272,7 @@ class Measurement:
         return answer, memory, queries
 
     def page(self, page):
-        for _ in range(2):
+        for _ in range(self.warm_up):
             self.once(page)
         runs = [self.once(page) for _ in range(self.repeat)]
         # A statistic or a cleanup may add queries to a single run: the run in the middle counts.
@@ -393,6 +393,7 @@ def main():
     run.add_argument('--group', action='append', help='only this group of pages, may be repeated')
     run.add_argument('--page', action='append', help='only this page, may be repeated')
     run.add_argument('--repeat', type=int, default=3)
+    run.add_argument('--warm-up', type=int, default=5, help='calls of each page that do not count')
     run.add_argument('--times', action='store_true', help='record times, only on a quiet server')
     both = commands.add_parser('compare')
     both.add_argument('before')
@@ -416,7 +417,7 @@ def main():
     for page in pages:
         page['path'] = re.sub(r'\{(\w+)\}', lambda match: urllib.parse.quote(str(shop['values'][match[1]])), page['path'])
     passwords = [] if sys.stdin.isatty() else sys.stdin.read().splitlines()
-    result = Measurement(shop, passwords, args.repeat, args.times).run(pages)
+    result = Measurement(shop, passwords, args.repeat, args.times, args.warm_up).run(pages)
     result['load'] = os.getloadavg()[0] if args.times else None
     pathlib.Path(args.out).write_text(json.dumps(result, ensure_ascii=False, indent=1))
 

@@ -31471,12 +31471,6 @@ parameters:
 			path: engine/Shopware/Core/sAdmin.php
 
 		-
-			rawMessage: PHPDoc tag @var for variable $orderDetails has no value type specified in iterable type array.
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Core/sAdmin.php
-
-		-
 			rawMessage: PHPDoc tag @var for variable $orders has no value type specified in iterable type array.
 			identifier: missingType.iterableValue
 			count: 1

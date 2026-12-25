@@ -1,0 +1,109 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+
+declare(strict_types=1);
+
+namespace Shopware\Tests\Unit\Components\DependencyInjection;
+
+use Nuevo5\Components\DependencyInjection\ContainerCache;
+use PHPUnit\Framework\TestCase;
+use ReflectionClass;
+use Symfony\Component\Config\Resource\FileExistenceResource;
+use Symfony\Component\Config\Resource\FileResource;
+use Symfony\Component\Config\Resource\ReflectionClassResource;
+use Symfony\Component\Filesystem\Filesystem;
+
+class ContainerCacheTest extends TestCase
+{
+    private string $directory;
+
+    private string $source;
+
+    private ContainerCache $cache;
+
+    protected function setUp(): void
+    {
+        $this->directory = sys_get_temp_dir() . '/container-cache-' . bin2hex(random_bytes(8));
+        mkdir($this->directory);
+        $this->source = $this->directory . '/services.xml';
+        file_put_contents($this->source, 'source');
+        touch($this->source, time() - 100);
+        $this->cache = new ContainerCache($this->directory . '/Container.php', true);
+    }
+
+    protected function tearDown(): void
+    {
+        (new Filesystem())->remove($this->directory);
+    }
+
+    public function testFreshWithoutReadingTheDescription(): void
+    {
+        static::assertFalse($this->cache->isFresh());
+        $this->write();
+        file_put_contents($this->directory . '/Container.php.meta', 'broken');
+
+        static::assertTrue($this->cache->isFresh());
+        static::assertContains(__FILE__, include $this->directory . '/Container.php.files.php');
+        static::assertContains((new ReflectionClass(TestCase::class))->getFileName(), include $this->directory . '/Container.php.files.php', 'parent class');
+    }
+
+    public function testNewerFileIsDecidedBySymfony(): void
+    {
+        $this->write();
+        touch($this->source, time() + 100);
+        clearstatcache();
+
+        static::assertFalse($this->cache->isFresh());
+    }
+
+    public function testNewerClassFileWithTheSameSignatureStaysFresh(): void
+    {
+        $this->write();
+        touch($this->directory . '/Container.php', filemtime(__FILE__) - 100);
+        touch($this->source, filemtime(__FILE__) - 200);
+        clearstatcache();
+
+        static::assertTrue($this->cache->isFresh());
+    }
+
+    public function testMissingFileIsNotFresh(): void
+    {
+        $this->write();
+        unlink($this->source);
+        clearstatcache();
+
+        static::assertFalse($this->cache->isFresh());
+    }
+
+    public function testOtherResourcesAreLeftToSymfony(): void
+    {
+        $this->write();
+        $appears = $this->directory . '/appears';
+        $this->cache->write('<?php', [new FileResource($this->source), new FileExistenceResource($appears)]);
+        static::assertFileDoesNotExist($this->directory . '/Container.php.files.php');
+        static::assertTrue($this->cache->isFresh());
+
+        touch($appears);
+        clearstatcache();
+        static::assertFalse($this->cache->isFresh());
+    }
+
+    private function write(): void
+    {
+        $this->cache->write('<?php', [new FileResource($this->source), new ReflectionClassResource(new ReflectionClass(self::class))]);
+        clearstatcache();
+    }
+}

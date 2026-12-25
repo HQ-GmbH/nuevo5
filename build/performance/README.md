@@ -35,7 +35,7 @@ build/performance/measure.py queries nachher.json product
 ```
 
 - **Zugänge** kommen nur über die Standardeingabe: Passwort des Kunden, Passwort des Backend-Benutzers, Schlüssel der REST-API, je eine Zeile.
-- `--group storefront` und `--page product` beschränken den Lauf, `--repeat 5` ändert die Zahl der Durchläufe. Vorher ruft das Skript jede Seite zweimal ungezählt auf.
+- `--group storefront` und `--page product` beschränken den Lauf, `--repeat 5` ändert die Zahl der Durchläufe. Vorher ruft das Skript jede Seite fünfmal ungezählt auf (`--warm-up`), damit OPcache und Zwischenspeicher gefüllt sind; hat PHP viele Arbeitsprozesse, den Wert erhöhen.
 - `--times` nimmt auch Antwortzeiten auf (Median). Nur auf einem ruhigen Server sinnvoll.
 - `queries` zeigt wiederholte Abfragen einer Seite, mit `--all` alle. Mit `trace.php` (siehe Kommentar in der Datei) zeigt `--callers` auch die aufrufenden Stellen; die Zahlen eines solchen Laufs nicht vergleichen.
 - Seiten stehen in `pages.json`, die Werte in geschweiften Klammern kommen aus `values`.

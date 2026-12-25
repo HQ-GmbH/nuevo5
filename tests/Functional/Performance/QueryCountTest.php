@@ -20,6 +20,7 @@ namespace Shopware\Tests\Functional\Performance;
 
 use Closure;
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Dbal\Connection as NuevoConnection;
 use Nuevo5\Components\Dbal\ReferenceRows;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
@@ -29,6 +30,7 @@ use Shopware\Components\Routing\Matchers\RewriteMatcher;
 use Shopware\Components\SitePageMenu;
 use Shopware\Components\Theme\Inheritance;
 use Shopware\Models\Shop\Shop;
+use Shopware\Models\Shop\Template;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 
@@ -47,6 +49,7 @@ class QueryCountTest extends TestCase
     {
         parent::setUp();
         $this->connection = $this->getContainer()->get(Connection::class);
+        static::assertInstanceOf(NuevoConnection::class, $this->connection);
         $this->connection->referenceRows()->clear();
     }
 
@@ -109,9 +112,11 @@ class QueryCountTest extends TestCase
         $shop = $this->getContainer()->get('models')->getRepository(Shop::class)->getActiveDefault();
         static::assertInstanceOf(Shop::class, $shop);
         $inheritance = $this->getContainer()->get(Inheritance::class);
-        $inheritance->getTemplateDirectories($shop->getTemplate());
+        $template = $shop->getTemplate();
+        static::assertInstanceOf(Template::class, $template);
+        $inheritance->getTemplateDirectories($template);
 
-        static::assertSame(0, $this->queries(static fn () => $inheritance->getTemplateDirectories($shop->getTemplate())));
+        static::assertSame(0, $this->queries(static fn () => $inheritance->getTemplateDirectories($template)));
     }
 
     public function testNoQueriesForAnEmptyListOfProducts(): void

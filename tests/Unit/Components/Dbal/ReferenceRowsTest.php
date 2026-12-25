@@ -39,6 +39,8 @@ class ReferenceRowsTest extends TestCase
         $driver = static::createStub(Driver::class);
         $driver->method('getDatabasePlatform')->willReturn(new MySQLPlatform());
         $driver->method('connect')->willReturn(static::createStub(Driver\Connection::class));
+        // DriverManager only takes the name of a driver class, not a stub
+        // @phpstan-ignore method.internal
         $this->connection = new Connection([], $driver);
     }
 
