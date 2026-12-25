@@ -21,6 +21,7 @@ use Doctrine\DBAL\Connection;
 use Enlight_Controller_Request_RequestTestCase;
 use Nuevo5\Components\Blog\ProductBlogArticles;
 use Nuevo5\Components\Blog\ProductBlogDate;
+use Nuevo5\Components\Dbal\Connection as NuevoConnection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\StoreFrontBundle\Service\BlogServiceInterface;
@@ -193,6 +194,9 @@ class ProductBlogArticlesTest extends TestCase
     private function queries(): int
     {
         $count = fn (): int => (int) ($this->connection->fetchAssociative("SHOW SESSION STATUS LIKE 'Questions'") ?: ['Value' => 0])['Value'];
+        // Nothing remembered from before, or the first measurement counts fewer queries (addresses of the same articles)
+        static::assertInstanceOf(NuevoConnection::class, $this->connection);
+        $this->connection->referenceRows()->clear();
         $before = $count();
         $this->load([ProductBlogArticles::CONFIG_LIMIT => ProductBlogArticles::MAX_LIMIT]);
 
