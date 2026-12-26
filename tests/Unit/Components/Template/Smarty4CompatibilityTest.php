@@ -25,10 +25,12 @@ use Enlight_Template_Default;
 use Enlight_Template_Manager;
 use FilesystemIterator;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Smarty;
+use Smarty_Internal_Runtime_Inheritance;
 use SmartyException;
 
 /**
@@ -111,6 +113,93 @@ class Smarty4CompatibilityTest extends TestCase
         $template = $this->createTemplate($manager, 'tree.tpl');
         $template->extendsTemplate('override.tpl');
         static::assertSame('(1)(2)', $template->fetch());
+    }
+
+    /**
+     * Blocks that no template replaces take a shorter way (\Nuevo5\Components\Template\Inheritance::instanceBlock).
+     * Every template is rendered with that way and with the one of Smarty.
+     */
+    #[DataProvider('provideBlocks')]
+    public function testBlocksAreRenderedAsInSmarty(string $page, string $child, string $expected, ?string $expectedAlone = null): void
+    {
+        $this->writeTemplate('a', 'part.tpl', '{block name=part}<{block name=inner}{$smarty.template}{/block}>{/block}');
+        $this->writeTemplate('a', 'page.tpl', $page);
+        $this->writeTemplate('a', 'child.tpl', $child);
+        $manager = $this->createManager();
+
+        if ($expectedAlone !== null) {
+            static::assertSame($expectedAlone, $manager->fetch('page.tpl'));
+        }
+
+        $template = $this->createTemplate($manager, 'page.tpl');
+        $template->extendsTemplate('child.tpl');
+        static::assertSame($expected, $template->fetch());
+
+        $template = $this->createTemplate($manager, 'page.tpl');
+        $template->extendsTemplate('child.tpl');
+        $template->_loadInheritance();
+        $template->inheritance = new Smarty_Internal_Runtime_Inheritance();
+        static::assertSame($expected, $template->fetch());
+    }
+
+    /**
+     * @return iterable<string, array{0: string, 1: string, 2: string, 3?: string}>
+     */
+    public static function provideBlocks(): iterable
+    {
+        yield 'nested, outer block replaced' => [
+            '{block name=o}1{block name=i}2{/block}3{/block}', '{block name=o}x{/block}', 'x', '123',
+        ];
+        yield 'nested, inner block replaced' => [
+            '{block name=o}1{block name=i}2{/block}3{/block}', '{block name=i}x{$smarty.block.parent}x{/block}', '1x2x3',
+        ];
+        yield 'new block within a replaced block' => [
+            '{block name=o}1{/block}', '{block name=o}{$smarty.block.parent}[{block name=new}n{/block}]{/block}', '1[n]',
+        ];
+        yield 'append and prepend to nested blocks' => [
+            '{block name=o}1{block name=i}2{/block}{block name=j}3{/block}{/block}',
+            '{block name=i append}+{/block}{block name=j prepend}-{/block}',
+            '12+-3',
+        ];
+        yield 'hidden block without child' => ['a{block name=h hide}h{$smarty.block.child}{/block}b', '{block name=x}{/block}', 'ab', 'ab'];
+        yield 'hidden block with child' => ['a{block name=h hide}h{$smarty.block.child}{/block}b', '{block name=h}c{/block}', 'ahcb'];
+        yield 'place for the child' => ['{block name=c}1{$smarty.block.child}2{/block}', '{block name=c}x{/block}', '1x2', '12'];
+        yield 'block in an included file' => [
+            '{block name=o}{include file="part.tpl"}|{$smarty.template}{/block}', '{block name=x}{/block}', '<part.tpl>|page.tpl', '<part.tpl>|page.tpl',
+        ];
+        yield 'replaced block in an included file' => [
+            '{block name=o}{include file="part.tpl"}|{$smarty.template}{/block}',
+            '{block name=inner}{$smarty.template}+{$smarty.block.parent}{/block}',
+            '<child.tpl+part.tpl>|page.tpl',
+        ];
+        yield 'name of a block from a variable' => [
+            '{foreach [1,2] as $n}{block name="b$n"}{$n}{/block}{/foreach}', '{block name=b2}x{/block}', '1x', '12',
+        ];
+        yield 'block with assign' => ['{block name=v assign=w}1{/block}{$w}{$w}', '{block name=x}{/block}', '11', '11'];
+    }
+
+    public function testChangedTemplateIsCompiledAgain(): void
+    {
+        $this->writeTemplate('a', 'part.tpl', '{block name=part}1{/block}');
+        $this->writeTemplate('a', 'page.tpl', '{block name=o}{include file="part.tpl"}{/block}');
+        static::assertSame('1', $this->createManager()->fetch('page.tpl'));
+
+        $this->writeTemplate('a', 'part.tpl', '{block name=part}2{/block}');
+        touch($this->directory . '/a/part.tpl', time() + 10);
+        clearstatcache();
+        static::assertSame('2', $this->createManager()->fetch('page.tpl'));
+    }
+
+    public function testDirectoryAddedLaterReplacesBlocks(): void
+    {
+        $this->writeTemplate('a', 'page.tpl', '{block name=o}{include file="part.tpl"}{/block}');
+        $this->writeTemplate('a', 'part.tpl', '{block name=part}theme{/block}');
+        $this->writeTemplate('c', 'part.tpl', '{extends file="parent:part.tpl"}{block name=part}plugin+{$smarty.block.parent}{/block}');
+        $manager = $this->createManager();
+        static::assertSame('theme', $manager->fetch('page.tpl'));
+
+        $manager->setTemplateDir([$this->directory . '/c', $this->directory . '/a']);
+        static::assertSame('plugin+theme', $manager->fetch('page.tpl'));
     }
 
     public function testLineBreaksAsInSmarty31(): void

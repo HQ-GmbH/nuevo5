@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\Components\Template;
 
+use Smarty_Internal_Block;
 use Smarty_Internal_Runtime_Inheritance;
 use Smarty_Internal_Template;
 
@@ -59,5 +60,35 @@ class Inheritance extends Smarty_Internal_Runtime_Inheritance
         }
 
         parent::init($tpl, $initChild, $blockNames);
+    }
+
+    /**
+     * Most blocks are not replaced by any other template. They are rendered directly, without the search for the block
+     * to use; the result is the same as in the parent class.
+     *
+     * @param string   $className
+     * @param string   $name
+     * @param int|null $tplIndex  index of outer level {block} if nested
+     *
+     * @return void
+     */
+    public function instanceBlock(Smarty_Internal_Template $tpl, $className, $name, $tplIndex = null)
+    {
+        if ($this->state === 1 || isset($this->childRoot[$name])) {
+            parent::instanceBlock($tpl, $className, $name, $tplIndex);
+
+            return;
+        }
+
+        /** @var Smarty_Internal_Block $block */
+        $block = new $className($name, $tplIndex ?? $this->tplIndex);
+        if ($block->hide) {
+            return;
+        }
+
+        $source = $tpl->source;
+        $tpl->source = $this->sources[$block->tplIndex];
+        $block->callBlock($tpl);
+        $tpl->source = $source;
     }
 }
