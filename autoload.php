@@ -40,7 +40,7 @@ if ($deferFiles) {
 $loader = require __DIR__ . '/vendor/autoload.php';
 
 if ($deferFiles) {
-    DeferredFiles::watch();
+    DeferredFiles::watch($loader);
 }
 
 // nuevo5: doctrine/annotations 2 loads annotation classes via the autoloader, AnnotationRegistry::registerLoader() no longer exists

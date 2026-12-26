@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\Components\Autoload;
 
 use Closure;
+use Composer\Autoload\ClassLoader;
 
 /**
  * Composer loads the files of the section "autoload.files" of all packages with every request, and those load more than
@@ -102,6 +103,12 @@ final class DeferredFiles
         'Symfony\Component\HttpKernel\TerminableInterface' => true,
     ];
 
+    /**
+     * Classes the postponed files need themselves. If one of them is requested first, it is loaded before the files: PHP
+     * does not find a class a second time while it is being loaded.
+     */
+    private const NEEDED_BY_FILES = '/^(?:Enlight_Application$|(?:Doctrine|Elasticsearch|League\\\\Flysystem|Nuevo5\\\\Components|Sabberworm)\\\\)/i';
+
     private static bool $allowed = false;
 
     /**
@@ -112,6 +119,11 @@ final class DeferredFiles
     private static string $composerFiles = '';
 
     private static ?Closure $watcher = null;
+
+    /**
+     * True while the watcher loads the requested class itself
+     */
+    private static bool $loadsClass = false;
 
     /**
      * To be called by the entry script before autoload.php is included
@@ -145,10 +157,10 @@ final class DeferredFiles
     /**
      * To be called by autoload.php after the autoloader of Composer was included
      */
-    public static function watch(): void
+    public static function watch(ClassLoader $loader): void
     {
         if (self::$pending !== []) {
-            self::$watcher = self::loadFor(...);
+            self::$watcher = static fn (string $class) => self::loadFor($class, $loader);
             spl_autoload_register(self::$watcher, true, true);
         }
     }
@@ -165,12 +177,24 @@ final class DeferredFiles
         self::loadPending();
     }
 
-    private static function loadFor(string $class): void
+    private static function loadFor(string $class, ClassLoader $loader): void
     {
         // The watcher stays registered: PHP skips the next autoloader if one removes itself while it runs
-        if (self::$pending !== [] && !isset(self::CACHE_CLASSES[$class]) && !str_starts_with($class, 'Symfony\Polyfill\\')) {
-            self::loadPending();
+        if (self::$loadsClass || self::$pending === [] || isset(self::CACHE_CLASSES[$class]) || str_starts_with($class, 'Symfony\Polyfill\\')) {
+            return;
         }
+
+        if (preg_match(self::NEEDED_BY_FILES, $class) === 1) {
+            // If Composer does not know the class, it can be one of the aliases the files create
+            self::$loadsClass = true;
+            try {
+                $loader->loadClass($class);
+            } finally {
+                self::$loadsClass = false;
+            }
+        }
+
+        self::loadPending();
     }
 
     private static function loadPending(): void

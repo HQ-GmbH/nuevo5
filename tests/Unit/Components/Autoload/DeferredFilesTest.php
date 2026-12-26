@@ -20,6 +20,7 @@ namespace Shopware\Tests\Unit\Components\Autoload;
 
 use Monolog\Logger;
 use Nuevo5\Components\Autoload\DeferredFiles;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\CookieBundle\CookieGroupCollection;
 use Shopware\Bundle\CookieBundle\Services\CookieRemoveHandler;
@@ -76,6 +77,42 @@ class DeferredFilesTest extends TestCase
         static::assertSame([true, true, true], $result[2]);
         static::assertSame([], $result[3]);
         static::assertTrue($result[4], 'former class names');
+    }
+
+    /**
+     * PHP does not find a class a second time while it is being loaded, but the postponed files need these themselves
+     */
+    #[DataProvider('getClassesOfTheFiles')]
+    public function testFirstClassCanBeOneTheFilesNeed(string $class): void
+    {
+        $result = $this->runScript(self::START . '$class = ' . var_export($class, true) . ';' . <<<'PHP'
+
+            $result[] = class_exists($class) || interface_exists($class) || trait_exists($class);
+            $result[] = $loaded();
+            foreach (Nuevo5\Components\Model\LegacyDoctrineClasses::ALIASES as $alias => $replacement) {
+                if (!class_exists($alias, false) && !interface_exists($alias, false)) {
+                    $result[] = $alias;
+                }
+            }
+            PHP);
+
+        static::assertSame([true, [true, true]], $result);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function getClassesOfTheFiles(): iterable
+    {
+        yield 'parent class' => ['Doctrine\Common\EventArgs'];
+        yield 'trait' => ['Doctrine\ORM\Mapping\GetReflectionClassImplementation'];
+        yield 'class with a former name' => ['Doctrine\ORM\Mapping\ClassMetadata'];
+        yield 'interface with a former name' => ['Doctrine\ORM\Exception\ORMException'];
+        yield 'former name' => ['Doctrine\ORM\ORMException'];
+        yield 'application' => ['Enlight_Application'];
+        yield 'list of former names' => ['Nuevo5\Components\Model\LegacyDoctrineClasses'];
+        yield 'CSS parser' => ['Sabberworm\CSS\Property\Declaration'];
+        yield 'Elasticsearch' => ['Elasticsearch\Endpoints\AbstractEndpoint'];
     }
 
     public function testWithoutPermissionAllFilesAreLoadedAtOnce(): void
