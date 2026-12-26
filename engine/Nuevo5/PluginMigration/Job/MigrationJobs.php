@@ -204,32 +204,6 @@ final class MigrationJobs
     }
 
     /**
-     * @param list<FilePatch> $patches
-     */
-    private function writeAdaptedCopy(MigrationJob $job, string $root, array $patches, DateTimeImmutable $now): MigrationJob
-    {
-        $directory = $this->path($job->id);
-        foreach (['adapted.zip', 'report-after.json'] as $file) {
-            if (is_file($directory . '/' . $file)) {
-                unlink($directory . '/' . $file);
-            }
-        }
-        if (is_dir($directory . '/adapted')) {
-            Workspace::removeTree($directory . '/adapted');
-        }
-        $written = (new PluginWriter())->write($root, $directory . '/adapted', $patches);
-        $after = $this->scanner()->scan($written);
-        self::writeJson($directory . '/report-after.json', $after->toArray());
-
-        (new PluginArchiver())->pack($written, $this->namespaceFolder($job), $directory . '/adapted.zip');
-
-        $job = new MigrationJob($job->id, $job->userId, $job->createdAt, $job->report, $job->consentRequired, $job->consentRequest, $job->consentGivenAt, $now, $after->toArray(), \count($patches));
-        $this->save($job);
-
-        return $job;
-    }
-
-    /**
      * Path of the adapted plugin as ZIP file.
      *
      * @throws MigrationJobException if apply() did not run yet
@@ -320,6 +294,32 @@ final class MigrationJobs
         $name = \is_string($name) ? preg_replace('/[^A-Za-z0-9_-]/', '', $name) : '';
 
         return ($name !== '' && $name !== null ? $name : 'plugin') . '-nuevo5.zip';
+    }
+
+    /**
+     * @param list<FilePatch> $patches
+     */
+    private function writeAdaptedCopy(MigrationJob $job, string $root, array $patches, DateTimeImmutable $now): MigrationJob
+    {
+        $directory = $this->path($job->id);
+        foreach (['adapted.zip', 'report-after.json'] as $file) {
+            if (is_file($directory . '/' . $file)) {
+                unlink($directory . '/' . $file);
+            }
+        }
+        if (is_dir($directory . '/adapted')) {
+            Workspace::removeTree($directory . '/adapted');
+        }
+        $written = (new PluginWriter())->write($root, $directory . '/adapted', $patches);
+        $after = $this->scanner()->scan($written);
+        self::writeJson($directory . '/report-after.json', $after->toArray());
+
+        (new PluginArchiver())->pack($written, $this->namespaceFolder($job), $directory . '/adapted.zip');
+
+        $job = new MigrationJob($job->id, $job->userId, $job->createdAt, $job->report, $job->consentRequired, $job->consentRequest, $job->consentGivenAt, $now, $after->toArray(), \count($patches));
+        $this->save($job);
+
+        return $job;
     }
 
     private static function notWritable(WriteException $exception): MigrationJobException

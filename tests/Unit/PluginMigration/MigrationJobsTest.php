@@ -224,9 +224,11 @@ class MigrationJobsTest extends TestCase
         $directory = $this->directory . '/jobs/' . $job->id;
         $source = (glob($directory . '/source/*', \GLOB_ONLYDIR) ?: [$directory . '/source'])[0];
         $source = is_file($source . '/plugin.xml') ? $source : $directory . '/source';
-        file_put_contents($source . '/notes.txt', 'text');
-        chmod($source . '/notes.txt', 0);
-        if (is_readable($source . '/notes.txt')) {
+        // The scanner does not read other files of libraries
+        mkdir($source . '/vendor');
+        file_put_contents($source . '/vendor/notes.txt', 'text');
+        chmod($source . '/vendor/notes.txt', 0);
+        if (is_readable($source . '/vendor/notes.txt')) {
             static::markTestSkipped('needs a user without access to all files');
         }
 
@@ -241,7 +243,7 @@ class MigrationJobsTest extends TestCase
         static::assertNotNull($again);
         static::assertNull($again->appliedAt);
 
-        chmod($source . '/notes.txt', 0600);
+        chmod($source . '/vendor/notes.txt', 0600);
         static::assertNotNull($this->jobs->apply($again)->appliedAt, 'works again once the reason is gone');
     }
 
