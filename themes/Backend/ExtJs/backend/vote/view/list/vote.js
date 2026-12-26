@@ -135,6 +135,8 @@ Ext.define('Shopware.apps.Vote.view.list.Vote', {
     acceptVotes: function(records) {
         var me = this;
 
+        // Only one listener, no matter how often reviews are accepted
+        Shopware.app.Application.un('activate-vote', me.activateVote);
         Shopware.app.Application.on('activate-vote', me.activateVote);
         Ext.create('Shopware.apps.Vote.view.list.Progress', {
             configure: function() {
@@ -149,7 +151,7 @@ Ext.define('Shopware.apps.Vote.view.list.Vote', {
             },
             listeners: {
                 'close': function() {
-                    me.getStore.load();
+                    me.getStore().load();
                 }
             }
         }).show();

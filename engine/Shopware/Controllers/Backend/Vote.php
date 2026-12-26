@@ -42,8 +42,14 @@ class Shopware_Controllers_Backend_Vote extends Shopware_Controllers_Backend_App
     {
         $this->denyUnlessFieldsAllowed($data);
 
-        if (!empty($data['answer']) && $data['answer_date'] == null) {
-            $data['answerDate'] = new DateTime();
+        if (\array_key_exists('answer', $data)) {
+            $vote = $this->getRepository()->find((int) ($data['id'] ?? 0));
+            $answer = trim((string) $data['answer']);
+            if ($answer === '') {
+                $data['answer_date'] = $data['answerDate'] = null;
+            } elseif (empty($data['answer_date']) || !$vote instanceof Vote || trim((string) $vote->getAnswer()) !== $answer) {
+                $data['answer_date'] = $data['answerDate'] = new DateTime();
+            }
         }
         if (empty($data['shopId'])) {
             $data['shop'] = null;

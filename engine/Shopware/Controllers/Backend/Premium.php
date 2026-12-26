@@ -152,13 +152,17 @@ class Shopware_Controllers_Backend_Premium extends Shopware_Controllers_Backend_
             $shop = $this->get('models')->find(Shop::class, $params['shopId']);
             $premiumModel->setShop($shop);
 
-            /** @var Detail $productVariant */
             $productVariant = $this->getArticleDetailRepository()->findOneBy(['number' => $params['orderNumber']]);
+            if (!$productVariant instanceof Detail) {
+                $this->View()->assign(['success' => false, 'errorMsg' => $this->reason('unknown')]);
+
+                return;
+            }
             $premiumModel->setArticleDetail($productVariant);
 
             // If the product is already set as a premium-product
             if ($this->isTaken((string) $params['orderNumber'], (int) $params['shopId'])) {
-                $this->View()->assign(['success' => false, 'errorMsg' => 'The product already is a premium-product.']);
+                $this->View()->assign(['success' => false, 'errorMsg' => $this->reason('taken')]);
 
                 return;
             }
@@ -202,13 +206,20 @@ class Shopware_Controllers_Backend_Premium extends Shopware_Controllers_Backend_
             if (($number !== (string) $premiumModel->getOrderNumber() || $shopId !== (int) $premiumModel->getShopId())
                 && $this->isTaken($number, $shopId, (int) $premiumModel->getId())
             ) {
-                $this->View()->assign(['success' => false, 'errorMsg' => 'The product already is a premium-product.']);
+                $this->View()->assign(['success' => false, 'errorMsg' => $this->reason('taken')]);
+
+                return;
+            }
+            if ($number !== (string) $premiumModel->getOrderNumber()
+                && !$this->getArticleDetailRepository()->findOneBy(['number' => $number]) instanceof Detail
+            ) {
+                $this->View()->assign(['success' => false, 'errorMsg' => $this->reason('unknown')]);
 
                 return;
             }
 
             if (empty($params['orderNumberExport'])) {
-                $params['orderNumberExport'] = $params['orderNumber'];
+                $params['orderNumberExport'] = $number;
             }
             // Replace a comma with a dot
             $params['startPrice'] = str_replace(',', '.', $params['startPrice']);
@@ -300,6 +311,15 @@ class Shopware_Controllers_Backend_Premium extends Shopware_Controllers_Backend_
         }
 
         echo true;
+    }
+
+    private function reason(string $reason): string
+    {
+        $namespace = $this->get('snippets')->getNamespace('backend/premium/main');
+
+        return $reason === 'taken'
+            ? (string) $namespace->get('error/taken', 'The product already is a premium-product.')
+            : (string) $namespace->get('error/unknown', 'There is no product with this order number.');
     }
 
     private function isTaken(string $number, int $shopId, int $id = 0): bool

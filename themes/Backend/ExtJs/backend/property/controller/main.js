@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/property/view/main"}
@@ -88,14 +91,14 @@ Ext.define('Shopware.apps.Property.controller.Main', {
         deleteGroupErrorMessage: '{s name="message/delete_group_error_message"}An error has occurred.{/s}',
 
         // Delete set
-        deleteSetConfirmTitle: '{s name="message/delete_group_confirm_title"}Delete selected Group{/s}',
-        deleteSetConfirmMessage: '{s name="message/delete_group_confirm_message"}Are you sure you want to delete the selected group?{/s}',
+        deleteSetConfirmTitle: '{s name="message/delete_set_confirm_title"}Delete selected set{/s}',
+        deleteSetConfirmMessage: '{s name="message/delete_set_confirm_message"}Are you sure you want to delete the selected set?{/s}',
 
-        deleteSetSuccessTitle: '{s name="message/delete_group_success_message"}Successfully{/s}',
-        deleteSetSuccessMessage: '{s name="message/delete_group_success_title"}Group has been removed{/s}',
+        deleteSetSuccessTitle: '{s name="message/delete_set_success_message"}Successfully{/s}',
+        deleteSetSuccessMessage: '{s name="message/delete_set_success_title"}Set has been removed{/s}',
 
-        deleteSetErrorTitle: '{s name="message/delete_group_error_title"}Error{/s}',
-        deleteSetErrorMessage: '{s name="message/delete_group_error_message"}An error has occurred.{/s}',
+        deleteSetErrorTitle: '{s name="message/delete_set_error_title"}Error{/s}',
+        deleteSetErrorMessage: '{s name="message/delete_set_error_message"}An error has occurred.{/s}',
 
         // set assigned
         groupAlreadyAssigned: '{s name="message/group_already_assigned"}The group was already assigned.{/s}',
@@ -243,7 +246,15 @@ Ext.define('Shopware.apps.Property.controller.Main', {
                     },
                     success: function(response, opts) {
                         me.subApplication.groupStore.load();
-                        assignStore.load();
+                        if (!Shopware.helper.Result.isSuccessful(response)) {
+                            assignStore.load();
+                            me.showFailure(response);
+                            return;
+                        }
+                        // Keep the group where it has been dropped
+                        me.saveAssignmentPosition(assignStore, function() {
+                            assignStore.load();
+                        });
                         Shopware.Notification.createGrowlMessage(me.snippets.successfulTitle, me.snippets.groupSuccessfulAssigned, me.snippets.growlMessage);
                     }
                 });
@@ -258,7 +269,7 @@ Ext.define('Shopware.apps.Property.controller.Main', {
     /**
      * Internal helper function to save current postion of values
      */
-    saveAssignmentPosition: function(store) {
+    saveAssignmentPosition: function(store, callback) {
         var me = this;
         if (store.getProxy().extraParams.length == 0) {
             return;
@@ -280,7 +291,11 @@ Ext.define('Shopware.apps.Property.controller.Main', {
                 setId: setId,
                 data: Ext.encode(orderedItems)
             },
+            callback: callback || Ext.emptyFn,
             success: function(response, opts) {
+                if (callback) {
+                    return;
+                }
                 Shopware.Notification.createGrowlMessage(me.snippets.successfulTitle, me.snippets.groupSuccessfulSorted, me.snippets.growlMessage);
             }
         });
@@ -399,6 +414,10 @@ Ext.define('Shopware.apps.Property.controller.Main', {
                 optionId: record.get('id')
             },
             success: function(response, opts) {
+                if (!Shopware.helper.Result.isSuccessful(response)) {
+                    me.showFailure(response);
+                    return;
+                }
                 Shopware.Notification.createGrowlMessage(me.snippets.successfulTitle, me.snippets.successfulRemovedAssignment, me.snippets.growlMessage);
                 me.subApplication.setAssignStore.load();
             }
@@ -425,8 +444,12 @@ Ext.define('Shopware.apps.Property.controller.Main', {
         }
 
         record.save({
-            callback: function() {
-                Shopware.Notification.createGrowlMessage(me.snippets.successfulTitle, me.snippets.successfulSavedSet, me.snippets.growlMessage);
+            callback: function(self, operation) {
+                if (operation.wasSuccessful()) {
+                    Shopware.Notification.createGrowlMessage(me.snippets.successfulTitle, me.snippets.successfulSavedSet, me.snippets.growlMessage);
+                } else {
+                    me.showFailure(operation);
+                }
                 me.subApplication.setStore.load();
                 me.getSetGrid().addBtn.enable();
 
@@ -631,8 +654,13 @@ Ext.define('Shopware.apps.Property.controller.Main', {
             success: function() {
                 me.saveOptionPosition();
             },
-            failure: function() {
-                optionStore.remove(record);
+            failure: function(self, operation) {
+                if (record.phantom) {
+                    optionStore.remove(record);
+                } else {
+                    record.reject();
+                }
+                me.showFailure(operation);
             },
             callback: function() {
                 optionGrid.addBtn.enable();
@@ -663,18 +691,25 @@ Ext.define('Shopware.apps.Property.controller.Main', {
 
         groupGrid.setLoading(true);
         record.save({
-            callback: function(record) {
+            callback: function(record, operation) {
                 groupGrid.addBtn.enable();
                 groupGrid.setLoading(false);
+
+                if (!operation.wasSuccessful()) {
+                    return;
+                }
 
                 optionGrid.getStore().getProxy().setExtraParam('optionId', record.get('id'));
                 groupGrid.getSelectionModel().select(record);
                 optionGrid.enable();
             },
-            failure: function() {
+            failure: function(self, operation) {
                 if (record.phantom) {
                     event.store.remove(record);
+                } else {
+                    record.reject();
                 }
+                me.showFailure(operation);
             }
         });
     },
@@ -709,6 +744,21 @@ Ext.define('Shopware.apps.Property.controller.Main', {
         store.filters.clear();
         store.currentPage = 1;
         store.filter('filter', searchString);
+    },
+
+    /**
+     * Shows why the server refused a change
+     *
+     * @param { Ext.data.Operation|XMLHttpRequest } source
+     */
+    showFailure: function(source) {
+        var me = this;
+
+        Shopware.Notification.createGrowlMessage(
+            me.snippets.deleteGroupErrorTitle,
+            Shopware.helper.Result.getMessage(source, me.snippets.deleteGroupErrorMessage),
+            me.snippets.growlMessage
+        );
     },
 
     openGroupWindow: function (record) {
