@@ -360,6 +360,23 @@ XML;
         yield 'MariaDB 5.5.5 itself' => ['5.5.5-MariaDB', true, '5.5.5', false];
     }
 
+    #[DataProvider('shopwareVersions')]
+    public function testOnlyTheBaseVersionMayBeMigrated(string $version, string $status): void
+    {
+        static::assertSame($status, Checker::shopwareVersion($version)[0]);
+    }
+
+    /**
+     * @return Generator<string, array{string, string}>
+     */
+    public static function shopwareVersions(): Generator
+    {
+        yield '5.6.10' => ['5.6.10', 'FEHLER'];
+        yield '5.7.19' => ['5.7.19', 'FEHLER'];
+        yield '5.7.20' => ['5.7.20', 'OK'];
+        yield '5.8.0' => ['5.8.0', 'FEHLER'];
+    }
+
     #[DataProvider('databaseServers')]
     public function testDatabaseServer(bool $isMariaDb, string $version, string $status, bool $newerRecommended): void
     {

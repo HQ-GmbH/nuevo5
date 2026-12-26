@@ -242,11 +242,11 @@ final class Report
 final class Util
 {
     /**
-     * Whether config.php names the directory of a plugin.
+     * Whether config.php names the directory of a plugin, comments aside.
      */
     public static function configLoads(string $root, string $plugin): bool
     {
-        return preg_match('#/' . preg_quote($plugin, '#') . '/#', (string) @file_get_contents($root . '/config.php')) === 1;
+        return preg_match('#/' . preg_quote($plugin, '#') . '/#', (string) @php_strip_whitespace($root . '/config.php')) === 1;
     }
 
     /**
@@ -1778,6 +1778,25 @@ final class Checker
     }
 
     /**
+     * @return array{string, string, string} status, message, advice
+     */
+    public static function shopwareVersion(string $version): array
+    {
+        if (version_compare($version, '5.8.0', '>=')) {
+            return [STATUS_ERROR, sprintf('Version %s gefunden. Das ist kein Shopware-5.7-Stand.', $version), 'Der Check ist nur für Shopware 5.6 und 5.7 gedacht.'];
+        }
+        if (version_compare($version, BASE_VERSION, '<')) {
+            return [
+                STATUS_ERROR,
+                sprintf('Shopware %s gefunden. nuevo5 baut auf Shopware %s auf; der Umstieg geht nur von dieser Version aus.', $version, BASE_VERSION),
+                sprintf('Den Shop zuerst mit dem Updater von Shopware auf %s bringen (eigene Sicherung vorher), dann den Check wiederholen.', BASE_VERSION),
+            ];
+        }
+
+        return [STATUS_OK, sprintf('Shopware %s – das ist die Basis von nuevo5.', $version), ''];
+    }
+
+    /**
      * Returns service IDs of the core that a services.xml redefines without "decorates".
      *
      * @return list<string>
@@ -1886,11 +1905,18 @@ final class Checker
         if (is_dir($this->root . '/update-assets') || is_file($this->root . '/files/update/update.json')) {
             $this->report->add(
                 'Shop',
-                STATUS_WARNING,
+                STATUS_ERROR,
                 'Unfertiges Update',
                 'Es liegen Dateien eines Updates im Shop (update-assets/ oder files/update/update.json). Solange sie da sind, zeigt der Shop die Wartungsseite.',
                 'Erst das laufende Update abschließen oder die Reste entfernen, dann den Check wiederholen.'
             );
+        }
+
+        $environment = getenv('SHOPWARE_ENV') ?: (getenv('REDIRECT_SHOPWARE_ENV') ?: 'production');
+        foreach (array_unique(['config_production.php', 'config_' . basename($environment) . '.php']) as $file) {
+            if (is_file($this->root . '/' . $file)) {
+                $this->report->add('Shop', STATUS_ERROR, 'Zweite Konfigurationsdatei', sprintf('Der Shop liest %s statt config.php. Check, Sicherung und Updater kennen nur config.php; steht dort eine andere Datenbank, träfe der Umstieg die falsche.', $file), sprintf('Den Inhalt von %1$s nach config.php übernehmen und %1$s umbenennen, zum Beispiel in alt-%1$s. Danach den Shop aufrufen und den Check wiederholen.', $file));
+            }
         }
 
         return true;
@@ -2008,23 +2034,7 @@ final class Checker
             return;
         }
 
-        if (version_compare($version, '5.7.0', '<')) {
-            $status = STATUS_ERROR;
-            $message = sprintf('Shopware %s gefunden. nuevo5 baut auf Shopware %s auf; der Umstieg ist nur von Shopware 5.7 aus vorgesehen.', $version, BASE_VERSION);
-            $advice = 'Den Shop zuerst mit dem Updater von Shopware auf 5.7.20 bringen (eigene Sicherung vorher), dann den Check wiederholen.';
-        } elseif (version_compare($version, '5.8.0', '>=')) {
-            $status = STATUS_ERROR;
-            $message = sprintf('Version %s gefunden. Das ist kein Shopware-5.7-Stand.', $version);
-            $advice = 'Der Check ist nur für Shopware 5.6 und 5.7 gedacht.';
-        } elseif (version_compare($version, BASE_VERSION, '<')) {
-            $status = STATUS_WARNING;
-            $message = sprintf('Shopware %s gefunden. nuevo5 baut auf %s auf. Ob der Umstieg auch direkt von älteren 5.7-Ständen sauber läuft, ist noch zu verifizieren.', $version, BASE_VERSION);
-            $advice = 'Empfohlen: zuerst mit dem Updater von Shopware auf 5.7.20 aktualisieren.';
-        } else {
-            $status = STATUS_OK;
-            $message = sprintf('Shopware %s – das ist die Basis von nuevo5.', $version);
-            $advice = '';
-        }
+        [$status, $message, $advice] = self::shopwareVersion($version);
         if ($schemaMax !== null && version_compare($version, '5.7.0', '>=') && $schemaMax < FIRST_MIGRATION_57) {
             $status = STATUS_ERROR;
             $message .= ' Die Datenbank hat aber noch den Stand vor Shopware 5.7 (Migrationen fehlen).';
@@ -2626,10 +2636,10 @@ final class Checker
         $found = [];
         $files = 0;
         foreach ($directories as $directory) {
-            if (\in_array(basename($directory), ['Bare', 'Responsive'], true) && strpos($directory, $this->root . '/themes/') === 0) {
+            if ((\in_array(basename($directory), ['Bare', 'Responsive'], true) && strpos($directory, $this->root . '/themes/') === 0) || !is_readable($directory)) {
                 continue;
             }
-            $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS));
+            $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::LEAVES_ONLY, RecursiveIteratorIterator::CATCH_GET_CHILD);
             foreach ($iterator as $file) {
                 if (!$file instanceof SplFileInfo || $file->getExtension() !== 'tpl' || ++$files > 5000) {
                     continue;
