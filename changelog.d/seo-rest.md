@@ -13,7 +13,7 @@
   *New setting: the name of the page as an invisible H1 if a page has no heading. On for new shops, off for existing ones.*
 
 ## CHANGELOG: Geändert
-- **Bilder in Bannern, Einkaufswelten, Blog und Inhaltstypen** (2026-12-26; `themes/Frontend/Bare/frontend/{listing/banner,blog/images}.tpl`, `themes/Frontend/Bare/frontend/content_type/`, `themes/Frontend/Bare/widgets/emotion/`): Kategoriebanner und die Banner der Einkaufswelten geben `width` und `height` an und halten ihren Platz frei. Weitere Bilder eines Banner-Sliders, Elemente weit unten in Einkaufswelten, Blog-Vorschaubilder und Bilder in Inhaltstypen laden erst, wenn sie in die Nähe kommen. Das erste Banner einer Einkaufswelt lädt bevorzugt.
+- **Bilder in Bannern, Einkaufswelten, Blog und Inhaltstypen** (2026-12-26; `themes/Frontend/Bare/frontend/{listing/banner,blog/images}.tpl`, `themes/Frontend/Bare/frontend/content_type/`, `themes/Frontend/Bare/widgets/emotion/`, `themes/Frontend/Responsive/frontend/_public/src/less/_modules/listing.less`): Kategoriebanner und die Banner der Einkaufswelten geben `width` und `height` an und halten ihren Platz frei. Weitere Bilder eines Banner-Sliders, Elemente weit unten in Einkaufswelten, Blog-Vorschaubilder und Bilder in Inhaltstypen laden erst, wenn sie in die Nähe kommen. Das erste Banner einer Einkaufswelt lädt bevorzugt.
   *Banners of categories and shopping worlds reserve their place. Further slides, elements far down in shopping worlds, thumbnails of the blog and images of content types load late, the first banner of a shopping world first.*
 
 ## FEATURELISTE: Themes und Frontend
@@ -42,7 +42,7 @@
 - Überschrift: `{include file="frontend/_includes/page-headline.tpl" headline=$name}`. Blöcke `frontend_home_index_headline`, `frontend_listing_index_headline`, `frontend_blog_listing_headline`.
 
 ### Bilder in Themes
-- `{imageSize}` steht jetzt auch am Kategoriebanner. Gibt ein Theme dem Banner eine feste Höhe oder `max-height`, braucht es dazu `width: auto` oder `object-fit: cover`.
+- `{imageSize}` steht jetzt auch am Kategoriebanner. Gibt ein Theme dem Banner nur eine feste Höhe oder `max-height`, bleibt das Bild wie bisher unverzerrt und links ausgerichtet (`object-fit: contain`); für eine andere Ausrichtung `object-position`, zum Füllen `object-fit: cover` setzen. Themes ohne die Stile von „Responsive“ brauchen eine dieser Angaben selbst.
 - Einkaufswelten setzen je Element `$imageLoading` (`lazy`, wenn es auf allen Geräten mindestens 900 Pixel unter dem Anfang beginnt; im Modus `resize`, der das Raster auf dem Handy verkleinert, 3300) und `$imagePriority` (`high` für das erste Banner in der ersten Zeile).
 - Slider mit eigener Kopie von `jquery.image-slider.js`: Die weiteren Bilder eines Banner-Sliders haben `loading="lazy"` und brauchen eine Höhe, sonst lädt der Browser sie nicht. Dafür stehen `width` und `height` am Bild; das Theme-CSS darf die Höhe nicht auf 0 setzen.
 - Die Bildergalerie kopiert ihre Bilder in ein Dokument, das nicht angezeigt wird: Eine Kopie mit `.clone()` lädt der Browser auch mit `loading="lazy"` sofort.
