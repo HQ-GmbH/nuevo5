@@ -71,7 +71,7 @@ final class SecretConversion
                 return self::DISABLED;
             }
             if ($this->keys->current() === null) {
-                if ($this->keys->problem() === null && $this->status()->missing !== []) {
+                if ($this->keys->problem() === null && ($this->status()->missing !== [] || $this->plugins->needMissingKey())) {
                     return self::KEY_LOST;
                 }
                 $this->createKey();

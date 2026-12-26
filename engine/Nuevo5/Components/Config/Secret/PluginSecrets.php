@@ -72,6 +72,18 @@ final class PluginSecrets
     }
 
     /**
+     * Whether a value needs a key that is not there, as far as the plugins can tell.
+     */
+    public function needMissingKey(): bool
+    {
+        try {
+            return array_filter($this->status(), static fn (PluginSecretResult $result): bool => $result->missing !== []) !== [];
+        } catch (SecretKeyException) {
+            return false;
+        }
+    }
+
+    /**
      * Encrypts everything with the current key, also what is encrypted with an older one.
      *
      * @return list<PluginSecretResult>

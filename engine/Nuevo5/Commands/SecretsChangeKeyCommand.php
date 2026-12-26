@@ -61,9 +61,10 @@ class SecretsChangeKeyCommand extends ShopwareCommand
                 $output->writeln('Old keys removed. Copy the key file to every web server.');
             } else {
                 $output->writeln(\sprintf('Key changed, encrypted again: %d', $conversion->changeKey()));
+                // First of all: the key is in use from now on, even if a plugin stops the rest
+                $output->writeln('Back up the key file and copy it to every web server. Old keys stay in it until --forget-old.');
                 $isComplete = PluginSecretOutput::write($output, $conversion->encryptPlugins(), true);
                 PluginSecretOutput::writeAbsent($output, $conversion->absentPlugins());
-                $output->writeln('Back up the key file and copy it to every web server. Old keys stay in it until --forget-old.');
                 if (!$isComplete) {
                     return self::FAILURE;
                 }

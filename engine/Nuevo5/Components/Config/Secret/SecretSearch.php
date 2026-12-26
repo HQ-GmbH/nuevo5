@@ -21,8 +21,8 @@ namespace Nuevo5\Components\Config\Secret;
 use Doctrine\DBAL\Connection;
 
 /**
- * Looks for encrypted values in all tables but those of {@see SecretStorage}: also in the ones of plugins that are
- * switched off, uninstalled or older than the interface for them. Reads every table with texts completely, so it only
+ * Looks for encrypted values nobody has converted, in all tables: also in the ones of plugins that are switched off,
+ * uninstalled or older than the interface for them. Call it after the conversion of {@see SecretStorage}. Reads every table with texts completely, so it only
  * belongs into commands that would otherwise lose something.
  */
 final class SecretSearch
@@ -66,6 +66,14 @@ final class SecretSearch
                     $found[] = $table . '.' . $columns[$index];
                 }
             }
+        }
+        // The shop converts a setting that is encrypted as a whole. A plugin may keep an encrypted value inside other data.
+        $isInSetting = $this->connection->fetchOne(
+            'SELECT 1 FROM s_core_config_values v JOIN s_core_config_elements e ON e.id = v.element_id WHERE v.value NOT LIKE ? AND (' . implode(' OR ', array_fill(0, \count($patterns), 'v.value LIKE ?')) . ') LIMIT 1',
+            ['s:%:"' . SecretEnvelope::PREFIX . '%', ...$patterns]
+        );
+        if ($isInSetting !== false) {
+            $found[] = 's_core_config_values.value';
         }
 
         return $found;

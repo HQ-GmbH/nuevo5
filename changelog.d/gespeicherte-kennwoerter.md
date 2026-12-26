@@ -7,11 +7,11 @@
   *Plugin SDK: plugins can encrypt values in their own tables with the key of the shop; the commands nuevo5:secrets:\* convert them as well. Existing plugins do not have to do anything.*
 
 ## CHANGELOG: Geändert
-- **Klassische Grundeinstellungen: ganz oder gar nicht speichern** (2026-12-26; `engine/Shopware/Controllers/Backend/Config.php`, `snippets/backend/config/controller/main.ini`): Ist ein Wert ungültig oder lehnt ein Plugin ihn ab, speichert der Shop nichts vom Formular, wie im neuen Backend. Bisher blieben die übrigen Werte gespeichert.
+- **Klassische Grundeinstellungen: ganz oder gar nicht speichern** (2026-12-26; `engine/Shopware/Controllers/Backend/Config.php`, `snippets/backend/config/controller/main.ini`): Ist ein Wert ungültig oder lehnt ein Plugin ihn ab, speichert der Shop nichts vom Formular, wie im neuen Backend. Bisher blieben die übrigen Werte gespeichert. Ein unveränderter Wert von früher, der heute außerhalb der Grenzen liegt, hält das Speichern nicht auf.
   *Classic basic settings: if one value is refused, nothing of the form is saved, as in the new backend.*
 
 ## CHANGELOG: Sicherheit und Datenschutz
-- **Alte Schlüssel bleiben, solange etwas sie braucht** (2026-12-26; `engine/Nuevo5/Components/Config/Secret/SecretConversion.php`, `engine/Nuevo5/Commands/SecretsDecryptCommand.php`): `nuevo5:secrets:change-key --forget-old` sucht vorher in allen Tabellen nach Werten mit alten Schlüsseln, auch von ausgeschalteten und deinstallierten Plugins, und hört sonst auf. `nuevo5:secrets:decrypt` hört auf, bevor es etwas ändert, wenn ein betroffenes Plugin ausgeschaltet ist oder scheitert (`--skip-plugins` macht weiter), und nennt übrige verschlüsselte Werte.
+- **Alte Schlüssel bleiben, solange etwas sie braucht** (2026-12-26; `engine/Nuevo5/Components/Config/Secret/SecretConversion.php`, `engine/Nuevo5/Commands/SecretsDecryptCommand.php`): `nuevo5:secrets:change-key --forget-old` sucht vorher in allen Tabellen nach Werten mit alten Schlüsseln, auch von ausgeschalteten und deinstallierten Plugins, und hört sonst auf. `nuevo5:secrets:decrypt` hört auf, bevor es etwas ändert, wenn ein betroffenes Plugin ausgeschaltet ist oder scheitert (`--skip-plugins` macht weiter), und nennt übrige verschlüsselte Werte. Braucht ein eingeschaltetes Plugin einen fehlenden Schlüssel, legt der Updater keinen neuen an.
   *Old keys stay as long as any table needs them, also those of plugins that are switched off or uninstalled. "decrypt" stops first if such a plugin cannot take part.*
 
 ## FEATURELISTE: Sicherheit

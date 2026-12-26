@@ -33,6 +33,7 @@ use Nuevo5\Components\Config\Secret\SecretConversion;
 use Nuevo5\Components\Config\Secret\SecretEnvelope;
 use Nuevo5\Components\Config\Secret\SecretKey;
 use Nuevo5\Components\Config\Secret\SecretKeyException;
+use Nuevo5\Components\Config\Secret\SecretKeyFile;
 use Nuevo5\Components\Config\Secret\SecretKeys;
 use Nuevo5\PluginSdk\Extension\ExtensionRegistry;
 use Nuevo5\PluginSdk\Secret\PluginSecret;
@@ -124,6 +125,41 @@ class PluginSecretsTest extends TestCase
         $this->getContainer()->get(Connection::class)->delete('s_core_snippets', ['namespace' => self::PLUGIN]);
         $conversion->forgetOldKeys();
         static::assertCount(1, $this->world->keyFile()->read()->keys ?? []);
+    }
+
+    /**
+     * The shop only converts settings that are encrypted as a whole.
+     */
+    public function testOldKeysStayForAValueInsideAnotherSetting(): void
+    {
+        $element = $this->world->form('AcmeN5Json', null, ['data' => 'text'])['data'];
+        $conversion = $this->world->conversion();
+        $conversion->createKey();
+        $ring = $this->world->keyFile()->read();
+        static::assertNotNull($ring);
+        $this->world->write($element, ['token' => SecretEnvelope::seal(self::TOKEN, 'acme.token', $ring->keys[$ring->current])]);
+        $this->getContainer()->get(Connection::class)->delete('s_core_plugins', ['name' => self::PLUGIN]);
+        $conversion->changeKey();
+        $this->assertOldKeysStay($conversion, 's_core_config_values.value');
+        static::assertSame(['s_core_config_values.value'], $conversion->encryptedElsewhere());
+
+        $this->world->write($element, []);
+        $conversion->forgetOldKeys();
+    }
+
+    /**
+     * Restoring the lost file later would replace the new key, and everything encrypted with that would be lost.
+     */
+    public function testAnUpdateMakesNoNewKeyWhileAPluginNeedsTheLostOne(): void
+    {
+        $this->store->add('lost', SecretEnvelope::seal(self::TOKEN, 'acme.token', SecretKey::generate()));
+        $conversion = $this->world->conversion([], [$this->store]);
+        static::assertSame(SecretConversion::KEY_LOST, $conversion->setUp());
+        static::assertSame(SecretKeyFile::MISSING, $this->world->keyFile()->state());
+
+        $this->store->fails = true;
+        $this->getContainer()->get(Connection::class)->delete('s_core_snippets', ['namespace' => self::PLUGIN, 'name' => 'lost']);
+        static::assertSame(SecretConversion::DONE, $this->world->conversion([], [$this->store])->setUp());
     }
 
     public function testAPluginThatFailsLosesNothingAndItsMessageIsNotShown(): void

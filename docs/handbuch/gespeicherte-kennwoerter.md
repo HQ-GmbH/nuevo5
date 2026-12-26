@@ -111,7 +111,7 @@ Trage den Schlüssel in der `config.php` ein. Dann schreibt der Shop keine Datei
 
 Nach jeder Änderung die Caches leeren. Werte aus der `config.php` stehen wie das Datenbank-Passwort auch im Container-Cache unter `var/cache`; mit `key_file` steht dort nur der Pfad.
 
-Schlüssel wechseln: neuen Schlüssel als `key`, alten unter `previous_keys` eintragen, Caches leeren, `nuevo5:secrets:encrypt`.
+Schlüssel wechseln: neuen Schlüssel als `key`, alten unter `previous_keys` eintragen, Caches leeren, `nuevo5:secrets:encrypt`. Den alten Schlüssel erst entfernen, wenn `nuevo5:secrets:status` keinen Wert mit älterem Schlüssel und kein ausgeschaltetes Plugin mehr nennt; hier prüft der Shop das nicht selbst.
 
 ## Wer Zugangsdaten ändern darf
 

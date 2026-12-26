@@ -139,6 +139,6 @@ Soll das Plugin auch mit einem Shop ohne diese Klassen laufen, lade die Klasse m
 
 Meldet ein Plugin nichts an, geht trotzdem nichts verloren: Vor dem Entfernen alter Schlüssel sucht der Shop in allen Tabellen nach Werten, die noch einen brauchen, und nennt die Spalten.
 
-Installer und Updater wandeln Werte von Plugins nicht um. Verschlüssele vorhandene Klartexte in `update()` Deines Plugins selbst oder weise auf `nuevo5:secrets:encrypt` hin. Beim Deinstallieren mit Löschen der Daten entfernst Du die Werte wie bisher; bleiben sie stehen, behält der Shop alte Schlüssel.
+Installer und Updater wandeln Werte von Plugins nicht um. Fehlt die Schlüsseldatei und braucht ein eingeschaltetes Plugin sie noch, legt der Updater keinen neuen Schlüssel an. Verschlüssele vorhandene Klartexte in `update()` Deines Plugins selbst oder weise auf `nuevo5:secrets:encrypt` hin. Beim Deinstallieren mit Löschen der Daten entfernst Du die Werte wie bisher; bleiben sie stehen, behält der Shop alte Schlüssel.
 
 Für Betreiber: [Gespeicherte Kennwörter](../handbuch/gespeicherte-kennwoerter.md).
