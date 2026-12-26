@@ -1177,6 +1177,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Viele Hoster sperren PHP-Funktionen wie `proc_open`, damit eingeschleuster Code keine Programme starten kann. Diese Sperre schützt den Shop. Lass sie nur aufheben, wenn dir der Probestart wichtiger ist.
 - Ohne Freigabe: das Plugin auf der Konsole einschalten, `php bin/console sw:plugin:activate <Name>`, mit derselben PHP-Version wie der Webserver. Dort sind Prozesse oft erlaubt. Ob es auf deinem Server so ist, zeigt vorher `php -r "var_dump(function_exists('proc_open'));"` mit `bool(true)`. Konnte die Konsole das Plugin nicht ausprobieren, sagt sie das nach dem Einschalten mit dem Grund.
 - Update auf dem Server (`php bin/console sw:plugin:update <Name>`): Startet der Shop mit den neuen Dateien nicht, holt die Konsole die vorigen Dateien zurück, wenn sie von einem Hochladen im Backend aufgehoben sind. Sonst schaltet sie das Plugin aus und sagt es. Nach der Reparatur: `php bin/console sw:plugin:activate <Name>`. Startet nicht einmal die Konsole: `php bin/console nuevo5:plugin:rescue <Name> --withdraw` schaltet das Plugin aus und holt die vorigen Dateien zurück oder nimmt die defekten aus dem Plugin-Ordner.
+- Die Konsole bricht ab und nennt ein Plugin: `php bin/console nuevo5:plugin:rescue <Name>` schaltet es aus, ohne seinen Code auszuführen. Sind seine Dateien defekt, nimmt `--withdraw` auch sie zurück. Danach die Dateien neu einspielen und das Plugin wieder einschalten.
 
 ### Versandarten und Feiertage im neuen Backend
 
@@ -3284,6 +3285,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Folgerung: Öffentliche Seiten sind nur mit aktivem Plugin „HttpCache“ cachebar. Ein Umbau, der die Sitzung ohne Plugin erst bei Bedarf startet, ist nicht nötig. Für einen externen Varnish muss dessen Konfiguration die Cookies `x-cache-context-hash` und `nocache` so behandeln wie der Reverse Proxy in PHP; das leistet `varnish.vcl.dist` (seit 23.12.2026). Mit `php -S` nicht gemessen: CDN, HTTP/2.
 - **Varnish** (23.12.2026): Anleitung, Messwerte und Tabelle aller Regeln in [`varnish.md`](./varnish.md). Der eingebaute Cache muss dahinter aus sein. Welche Antwort gespeichert werden darf, entscheidet für beide Caches allein der Kern (`CacheControl::useNoCacheControl`, `isForThisVisitorOnly`); Varnish richtet sich nach `Cache-Control`. Seiten, deren Inhalt sich während des Erzeugens geändert hat, speichern beide nicht (`PurgeTimes`). Varnish und Kern müssen `ignored_url_parameters` und `cache_cookies` gleich halten (Test `VarnishConfigurationTest`). Ein BAN mit totem Cache-Server kostet höchstens 3 Sekunden. HEAD braucht in der Storefront kein Formular-Token mehr, vorher antwortete der Shop ohne eingebauten Cache mit 400. Offen: Varnish 6.0 LTS.
 - Fundstellen: `.github/scripts/reference-smoke.sh` (Abschnitt „Caching-Header“), `engine/Shopware/Plugins/Default/Core/HttpCache/`, `engine/Shopware/Components/HttpCache/AppCache.php`, `engine/Shopware/Configs/Default.php` (`httpcache`).
+- Seit 26.12.2026 tragen die Blöcke `onerror="continue"`: Ein Block mit Fehler bleibt leer, der Fehler steht in `var/log/core_<Umgebung>-<Datum>.log`. Zum Entwickeln `front.throwExceptions` einschalten, dann bricht die Seite mit dem Fehler ab.
 
 <a id="barrierefreiheitstest-der-storefront"></a>
 
@@ -3637,3 +3639,9 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Der Assistent läuft mit PHP 7.4 bis 8.5, ohne Code des Shops, in kurzen Stücken; der Stand steht in `stand.json` bei der Sicherung. Den liest auch der Prüfbericht (`Nuevo5\AdminApi\Migration`).
 - Die Kennzahlen stehen im Assistenten (`Figures`) und in `KeyFigures`; `UmstiegsAssistentTest` vergleicht beide und die Regeln für den Inhalt des Pakets.
 - `build/umstiegs-check/generate.php` schreibt Regeln, Dienste und Prüfsummen an das Ende des Umstiegs-Checks; `build/update/package.sh` baut das Paket ([Anleitung](../../build/update/README.md)).
+
+### Fehler auf der Konsole
+
+- Seit 26.12.2026 zeigt `bin/console` auch Fehler von PHP (`Error`, Syntaxfehler, Speicherende) und schreibt sie ins Log. Exitcode 1, bei nicht abfangbaren Fehlern 255.
+- Stammt der Fehler aus einem Plugin, stehen dessen Name und der Befehl zum Ausschalten dabei. Vor dem Start des Befehls zählen auch die Aufrufer im Stacktrace, danach nur die Datei, in der der Fehler entstand.
+- Fundstellen: `engine/Shopware/Components/Console/Application.php` (`reportErrors()`), `engine/Nuevo5/Components/Plugin/PluginOfError.php`, [`../backend/plugin-management.md`](../backend/plugin-management.md#notfall-zugang).
