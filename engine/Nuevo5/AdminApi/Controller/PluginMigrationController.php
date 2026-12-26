@@ -48,6 +48,11 @@ use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 final class PluginMigrationController
 {
     /**
+     * Checking thousands of files, and activating a plugin that builds the theme, can take longer than a usual request.
+     */
+    private const SECONDS = 300;
+
+    /**
      * @param array{enabled?: bool}               $config
      * @param (Closure(): TestShopInstaller)|null $installer
      */
@@ -75,11 +80,15 @@ final class PluginMigrationController
         $userId = $this->guard($context);
         $file = $request->files->get('plugin');
         if (!$file instanceof UploadedFile) {
+            // PHP drops the whole body above post_max_size
+            if ((int) $request->headers->get('Content-Length', '0') > (int) UploadedFile::getMaxFilesize()) {
+                throw self::tooLarge();
+            }
             throw ProblemException::badRequest('Send the ZIP file of the plugin as multipart/form-data in the field "plugin".');
         }
         if (!$file->isValid()) {
             if (\in_array($file->getError(), [\UPLOAD_ERR_INI_SIZE, \UPLOAD_ERR_FORM_SIZE], true)) {
-                throw new ProblemException(413, 'Content Too Large', 'The file is larger than the upload limit of the server (upload_max_filesize, post_max_size).');
+                throw self::tooLarge();
             }
             throw ProblemException::badRequest('The upload failed.');
         }
@@ -88,6 +97,7 @@ final class PluginMigrationController
         }
 
         try {
+            self::allowTime();
             $job = $this->jobs->create($file->getPathname(), $userId);
         } catch (MigrationJobException $exception) {
             throw self::problem($exception);
@@ -136,6 +146,7 @@ final class PluginMigrationController
     {
         $job = $this->job($request, $context);
         try {
+            self::allowTime();
             $patches = $this->jobs->changes($job);
         } catch (MigrationJobException $exception) {
             throw self::problem($exception);
@@ -156,6 +167,8 @@ final class PluginMigrationController
     {
         $job = $this->job($request, $context);
         try {
+            self::allowTime();
+
             return self::present($this->jobs->apply($job));
         } catch (MigrationJobException $exception) {
             throw self::problem($exception);
@@ -181,6 +194,8 @@ final class PluginMigrationController
             $namespace = $value;
         }
         try {
+            self::allowTime();
+
             return self::present($this->installer()->install($this->jobs, $job, $namespace));
         } catch (MigrationJobException $exception) {
             throw self::problem($exception);
@@ -198,6 +213,8 @@ final class PluginMigrationController
     {
         $job = $this->job($request, $context);
         try {
+            self::allowTime();
+
             return self::present($this->installer()->activate($this->jobs, $job));
         } catch (MigrationJobException $exception) {
             throw self::problem($exception);
@@ -308,6 +325,18 @@ final class PluginMigrationController
         }
 
         return $job;
+    }
+
+    private static function tooLarge(): ProblemException
+    {
+        return new ProblemException(413, 'Content Too Large', 'The file is larger than the upload limit of the server (upload_max_filesize, post_max_size).', extensions: ['code' => 'size']);
+    }
+
+    private static function allowTime(): void
+    {
+        if (\function_exists('set_time_limit')) {
+            @set_time_limit(self::SECONDS);
+        }
     }
 
     private function installer(): TestShopInstaller

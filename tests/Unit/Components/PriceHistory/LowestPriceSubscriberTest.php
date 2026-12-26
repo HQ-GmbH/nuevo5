@@ -108,6 +108,15 @@ class LowestPriceSubscriberTest extends TestCase
         $subscriber->preloadList(new Enlight_Event_EventArgs(['products' => [$list]]));
     }
 
+    public function testNothingIsLoadedForFromPrices(): void
+    {
+        $this->provider->expects(static::never())->method('preload');
+        $product = $this->product(8.0, 12.0);
+        $product->setDisplayFromPrice(true);
+
+        $this->subscriber->preloadList(new Enlight_Event_EventArgs(['products' => [$product]]));
+    }
+
     public function testNothingIsAddedForFromPrices(): void
     {
         $this->provider->expects(static::never())->method('get');

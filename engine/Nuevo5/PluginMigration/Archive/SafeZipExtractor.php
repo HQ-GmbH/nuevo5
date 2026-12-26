@@ -255,7 +255,9 @@ final class SafeZipExtractor
                     if ($total > $this->maxTotalBytes) {
                         throw new ExtractionException(ExtractionException::TOO_LARGE, 'Der Inhalt der ZIP-Datei ist zu groß.');
                     }
-                    fwrite($handle, $chunk);
+                    if (@fwrite($handle, $chunk) !== \strlen($chunk)) {
+                        throw self::refused(ExtractionException::NOT_WRITABLE, 'Datei kann nicht vollständig geschrieben werden', $entry['name']);
+                    }
                 }
             } finally {
                 fclose($handle);

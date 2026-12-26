@@ -27,6 +27,11 @@ use PhpParser\Node\Identifier;
  */
 final class ReceiverName
 {
+    /**
+     * Stands for a receiver without a simple name: "(new Foo())->a()", "$this->get('logger')->a()".
+     */
+    public const OTHER = '?';
+
     public static function of(Expr $receiver): ?string
     {
         if ($receiver instanceof Expr\Variable && \is_string($receiver->name)) {
@@ -39,5 +44,10 @@ final class ReceiverName
         }
 
         return null;
+    }
+
+    public static function orOther(Expr $receiver): string
+    {
+        return self::of($receiver) ?? self::OTHER;
     }
 }

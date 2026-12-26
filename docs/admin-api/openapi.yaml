@@ -15688,7 +15688,9 @@ paths:
       description: >-
         Needs the privilege config/update. Only the fields in "values" change. null removes the value of the
         shop, so the inherited value or the default applies again. Global fields can only be written for shop 1.
-        Nothing is saved if one value is not valid (422 with one entry per field).
+        Nothing is saved if one value is not valid (422 with one entry per field). A plugin can require another
+        privilege for its credentials (credentialRights in extension.json): without it, changing them answers 422 with
+        the code forbidden for the field, also while the plugin is switched off.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {$ref: '#/components/parameters/PluginName'}
@@ -29250,7 +29252,8 @@ components:
         default: {description: 'default of the element; null for passwords'}
         value: {description: 'value in effect for the shop; for a stored password always "********", which changes nothing if it is saved'}
         inherited: {type: boolean, description: 'the shop has no value of its own'}
-        readOnly: {type: boolean, description: 'global field shown for another shop than 1'}
+        readOnly: {type: boolean, description: 'global field shown for another shop than 1, or forbidden'}
+        forbidden: {type: boolean, description: 'only in the configuration of a plugin, true if the role may not change these credentials (credentialRights in extension.json)'}
         isSet: {type: boolean, description: 'only for passwords: a value is stored'}
         multiline: {type: boolean, description: 'only for passwords: the value may have several lines'}
         maxLength: {type: integer}

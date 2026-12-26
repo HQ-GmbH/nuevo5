@@ -120,6 +120,10 @@ class ExtensionCheckTest extends TestCase
         yield 'defaults' => [['Resources/services.xml' => self::services('<defaults>' . $tag . '</defaults>')], 'error', '<defaults>'];
         yield 'usage provider without a type' => [['Resources/services.xml' => self::services('<service id="AcmeX\Usages"><tag name="nuevo5.admin_api.usage_provider"/></service>')], 'warning', 'has no attribute "record-type"'];
         yield 'prototype over tagged classes' => [['Resources/services.xml' => self::services('<service id="AcmeX\Report\A">' . $tag . '</service><prototype namespace="AcmeX\" resource="../"/>')], 'warning', 'Exclude their directory'];
+        yield 'secrets without a statement' => [['Resources/services.xml' => self::services('<service id="AcmeX\Secrets"><tag name="nuevo5.plugin_sdk.secret_store"/></service>')], 'warning', 'does not say "storesSecrets"'];
+        yield 'secrets without a service' => [$file('extension.json', '{"sdk": "1.0", "prefix": "acme-x", "entry": "index.js", "storesSecrets": true}'), 'warning', 'No service has the tag nuevo5.plugin_sdk.secret_store'];
+        yield 'credentials with a mistake in the name' => [$file('extension.json', '{"sdk": "1.0", "prefix": "acme-x", "entry": "index.js", "credentialRights": [["acme_x", "credentials"]], "credentialSettings": ["publicKey", "publickey"]}')
+            + ['Resources/config.xml' => '<config><elements><element type="text"><name>publicKey</name></element></elements></config>'], 'warning', 'names "publickey"'];
         yield 'import of another file' => [[
             'Resources/services.xml' => '<container xmlns="http://symfony.com/schema/dic/services"><imports><import resource="services/*.xml"/></imports></container>',
             'Resources/services/admin.xml' => self::services('<prototype namespace="AcmeX\" resource="../">' . $tag . '</prototype>'),

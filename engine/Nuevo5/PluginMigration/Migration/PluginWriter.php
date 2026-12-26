@@ -25,6 +25,7 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RuntimeException;
 use SplFileInfo;
+use Throwable;
 
 /**
  * Writes an adapted plugin: copies the plugin directory into a new directory and replaces the patched files there.
@@ -56,11 +57,23 @@ final class PluginWriter
         if ($parent !== false && str_starts_with($parent . \DIRECTORY_SEPARATOR, $realRoot . \DIRECTORY_SEPARATOR)) {
             throw new RuntimeException('Das Ausgabeverzeichnis darf nicht im Plugin-Verzeichnis liegen.');
         }
-        if (!mkdir($target, 0755, true)) {
-            throw new RuntimeException('Das Ausgabeverzeichnis kann nicht angelegt werden: ' . $target);
+        FileWriter::directory($target);
+        try {
+            return $this->copy($realRoot, $target, $patches);
+        } catch (Throwable $exception) {
+            // Half a plugin must not be taken for the adapted copy
+            Workspace::removeTree($target);
+            throw $exception;
         }
+    }
+
+    /**
+     * @param list<FilePatch> $patches
+     */
+    private function copy(string $realRoot, string $target, array $patches): string
+    {
         $destination = $target . '/' . PluginInfoReader::pluginName($realRoot);
-        mkdir($destination, 0755);
+        FileWriter::directory($destination);
 
         $iterator = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($realRoot, FilesystemIterator::SKIP_DOTS),
@@ -72,9 +85,9 @@ final class PluginWriter
             }
             $relative = substr($file->getPathname(), \strlen($realRoot) + 1);
             if ($file->isDir()) {
-                mkdir($destination . '/' . $relative, 0755);
+                FileWriter::directory($destination . '/' . $relative);
             } elseif ($file->isFile()) {
-                copy($file->getPathname(), $destination . '/' . $relative);
+                FileWriter::copy($file->getPathname(), $destination . '/' . $relative);
             }
         }
         foreach ($patches as $patch) {
@@ -82,7 +95,7 @@ final class PluginWriter
             if (!is_file($path) || is_link($path)) {
                 throw new RuntimeException('Datei fehlt in der Kopie: ' . $patch->file);
             }
-            file_put_contents($path, $patch->after);
+            FileWriter::put($path, $patch->after);
         }
 
         return $destination;

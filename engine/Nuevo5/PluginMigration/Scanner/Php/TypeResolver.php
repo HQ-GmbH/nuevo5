@@ -134,6 +134,11 @@ final class TypeResolver
     {
         $type = $this->resolve($assign->expr);
         $var = $assign->var;
+        if ($var instanceof Expr\List_ || $var instanceof Expr\Array_) {
+            $this->forget($var);
+
+            return;
+        }
         if ($var instanceof Expr\Variable && \is_string($var->name)) {
             $last = \count($this->scopes) - 1;
             if ($type !== null) {
@@ -148,6 +153,28 @@ final class TypeResolver
             $last = array_key_last($this->classes);
             if ($last !== null && !isset($this->classes[$last]['properties'][$var->name->toString()])) {
                 $this->classes[$last]['properties'][$var->name->toString()] = $type;
+            }
+        }
+    }
+
+    /**
+     * The variable of a catch block; several types count as Throwable.
+     */
+    public function catch(Stmt\Catch_ $catch): void
+    {
+        if ($catch->var instanceof Expr\Variable && \is_string($catch->var->name)) {
+            $this->scopes[\count($this->scopes) - 1][$catch->var->name] = \count($catch->types) === 1 ? (string) $this->className($catch->types[0]) : 'Throwable';
+        }
+    }
+
+    /**
+     * Variables that get a value of unknown type: in a loop or by destructuring.
+     */
+    public function forget(?Expr ...$targets): void
+    {
+        foreach ((new NodeFinder())->findInstanceOf(array_values(array_filter($targets)), Expr\Variable::class) as $variable) {
+            if (\is_string($variable->name)) {
+                unset($this->scopes[\count($this->scopes) - 1][$variable->name]);
             }
         }
     }

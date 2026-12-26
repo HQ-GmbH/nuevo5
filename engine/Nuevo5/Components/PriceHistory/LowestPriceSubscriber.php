@@ -70,7 +70,8 @@ class LowestPriceSubscriber implements SubscriberInterface
         $ids = [];
         $groups = [];
         foreach ((array) $args->get('products') as $product) {
-            if (!$product instanceof ListProduct) {
+            // onListProduct() needs no lowest price for a price shown as "from"
+            if (!$product instanceof ListProduct || $product->displayFromPrice()) {
                 continue;
             }
             $price = $product->getListingPrice();

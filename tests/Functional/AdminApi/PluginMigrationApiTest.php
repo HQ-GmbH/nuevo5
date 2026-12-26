@@ -254,6 +254,28 @@ class PluginMigrationApiTest extends TestCase
         }
     }
 
+    /**
+     * The backend shows its own text for this, so both ways of PHP to refuse a large file need the code.
+     */
+    public function testNamesTheUploadLimit(): void
+    {
+        $controller = $this->controller();
+        $context = $this->context(true);
+        $tooLarge = new UploadedFile('', 'plugin.zip', 'application/zip', \UPLOAD_ERR_INI_SIZE, true);
+        $dropped = Request::create('/', 'POST', [], [], [], ['HTTP_CONTENT_LENGTH' => (string) \PHP_INT_MAX]);
+
+        foreach ([Request::create('/', 'POST', [], [], ['plugin' => $tooLarge]), $dropped] as $request) {
+            try {
+                $controller->create($request, $context);
+                static::fail('expected size');
+            } catch (ProblemException $problem) {
+                static::assertSame(413, $problem->getStatus());
+                static::assertSame('size', $problem->toArray()['code'] ?? null);
+            }
+        }
+        $this->assertProblem(400, fn () => $controller->create(Request::create('/', 'POST'), $context));
+    }
+
     public function testNamesWhatPreventsCopyingIntoTheShop(): void
     {
         $context = $this->context(true);

@@ -1,12 +1,12 @@
 <!-- nuevo5 – Copyright (c) 2026 HQ GmbH and contributors – SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception -->
 # Shopware-5-Plugin für nuevo5 anpassen
 
-Stand: 22.12.2026 · Diese Anleitung beschreibt, wie Du ein Plugin für Shopware 5 mit dem Plugin-Migrationstool an nuevo5 anpasst und testest.
+Stand: 26.12.2026 · Diese Anleitung beschreibt, wie Du ein Plugin für Shopware 5 mit dem Plugin-Migrationstool an nuevo5 anpasst und testest.
 
 *English summary at the end.*
 
 > [!WARNING]
-> **Entwicklungsstand (17.12.2026):** Das Plugin-Migrationstool gibt es im neuen Backend und auf der Kommandozeile, aber nuevo5 selbst ist eine Vorabversion und nicht für den Produktivbetrieb freigegeben (siehe [`README.md`](../../README.md)). Einzelheiten können sich bis zum ersten Release ändern. Noch nicht umgesetzt: die Prüfung großer Plugins im Hintergrund mit Fortschrittsanzeige (Abschnitt 4).
+> **Entwicklungsstand (26.12.2026):** Das Plugin-Migrationstool ist im neuen Backend und auf der Kommandozeile fertig für das erste Release, aber nuevo5 selbst ist eine Vorabversion und nicht für den Produktivbetrieb freigegeben (siehe [`README.md`](../../README.md)). Einzelheiten können sich bis zum ersten Release ändern. Noch nicht umgesetzt: die Prüfung großer Plugins im Hintergrund mit Fortschrittsanzeige (Abschnitt 4).
 
 > [!NOTE]
 > **Auf der Kommandozeile (für Entwicklerinnen und Entwickler):** In einer nuevo5-Testinstallation prüft `bin/console nuevo5:plugin:migrate:check <Plugin-Ordner oder ZIP-Datei>` ein Plugin und zeigt die Funde mit den drei Ergebnissen aus Abschnitt 5. `bin/console nuevo5:plugin:migrate:apply <Plugin-Ordner oder ZIP-Datei>` zeigt die automatischen Änderungen als Vergleich; erst mit `--output=<neues Verzeichnis>` schreibt er eine angepasste Kopie, das Original bleibt unverändert. Ohne erkannte Open-Source-Lizenz brechen beide Befehle ab und zeigen eine Vorlage für die Anfrage an den Hersteller (Abschnitt 2); liegt die schriftliche Zustimmung vor, gibst Du zusätzlich `--vendor-consent` an. Einzelheiten: [Plugin-Migrationstool](STICHPUNKTE.md#plugin-migrationstool). Für eigene Werkzeuge gibt es dieselben Schritte als Endpunkte der Admin-API (`docs/admin-api/plugin-migration.md`).
@@ -59,7 +59,18 @@ Stand: 22.12.2026 · Diese Anleitung beschreibt, wie Du ein Plugin für Shopware
 - Nimm die ZIP-Datei des Plugins, wie Du sie vom Hersteller bekommen hast, oder packe den Plugin-Ordner aus `custom/plugins/` Deines alten Shops als ZIP.
 - Öffne im neuen Backend **„Plugin anpassen“** und lade die ZIP-Datei hoch.
 - Das Tool liest den Code nur; es führt ihn nicht aus. Uploads sieht nur, wer sie hochgeladen hat; sie werden nach 24 Stunden gelöscht.
-- Geplant: Größere Plugins sollen im Hintergrund geprüft werden, mit Fortschrittsanzeige. Bis dahin läuft die Prüfung beim Hochladen; bei sehr großen Plugins kann das dauern.
+- Die Prüfung läuft beim Hochladen und dauert meist wenige Sekunden. Lass die Seite so lange offen. Geplant: große Plugins im Hintergrund prüfen, mit Fortschrittsanzeige.
+
+**Wenn das Hochladen scheitert:**
+
+| Meldung | Was Du tust |
+|---|---|
+| Die ZIP-Datei lässt sich nicht lesen. | Datei beim Hersteller noch einmal herunterladen. |
+| Die Datei ist größer, als der Server erlaubt. | `upload_max_filesize` und `post_max_size` in PHP erhöhen oder den Befehl auf der Kommandozeile nehmen. |
+| Der Shop konnte nicht alle Dateien schreiben. | Freien Speicherplatz und Schreibrechte des Arbeitsordners prüfen, dann noch einmal versuchen. Eine halb geschriebene Kopie behält das Tool nicht. |
+| Verschlüsselte Datei (im Bericht) | Beim Hersteller nach einer Fassung für nuevo5 fragen; das Tool ändert verschlüsselten Code nicht. |
+| Zustimmung des Herstellers fehlt | Lizenz klären, siehe Abschnitt 2. Den Bericht siehst Du erst nach der Bestätigung. |
+| Du hast zu viele Uploads. | Ältere Uploads in der Liste löschen (höchstens 10). |
 
 ## 5. Ausgaben lesen
 
@@ -74,12 +85,15 @@ Das Tool teilt jeden Fund in eine von drei Gruppen ein:
 - Jede Änderung siehst Du **vorher als Vergleich** (alter Code, neuer Code, über „Änderungen ansehen“). Erst „Angepasste Kopie erstellen“ schreibt eine Kopie; der Upload selbst bleibt unverändert.
 - Das Gesamtergebnis ist das schlechteste Ergebnis aller Funde. Stellen in der Testsuite des Plugins (Ordner `tests/`) zählen nicht mit, weil dieser Code nicht im Shop läuft.
 - „Klasse, die nuevo5 nicht enthält“ heißt oft: Die ZIP-Datei ist der reine Quellcode von GitHub ohne den Ordner `vendor/`. Nimm dann das fertige Paket des Herstellers.
+- **Funde zur Sicherheit:** Der Bericht nennt auch Stellen, die laufen, aber besser werden sollten: REST-API ohne eigenes Recht, ändernde Aktionen ohne Schutz vor fremden Aufrufen (CSRF), Zugangsdaten im Klartext oder unverschlüsselt gespeicherte Einstellungen. Das Tool ändert sie nicht; gib sie dem Hersteller weiter.
 - Lies auch die Hinweise zu jedem Fund. Sie sagen, warum etwas geändert wird, und verweisen auf die Liste der Änderungen für Plugins in [`docs/handbuch/STICHPUNKTE.md`](STICHPUNKTE.md).
 
 ## 6. Angepasstes Plugin testen und herunterladen
 
 - Installiere und aktiviere das angepasste Plugin **im Testshop** direkt aus dem Tool: **„Im Testshop installieren“**. Dabei läuft der Code des Plugins – vorher eine Sicherung des Testshops anlegen. Das Tool kopiert das Plugin nach `custom/plugins/` (Plugins im alten Format nach `engine/Shopware/Plugins/Community/`), installiert und aktiviert es. Fehlt bei einem Plugin im alten Format im ZIP der Ordner `Frontend`, `Backend` oder `Core`, fragt das Tool danach; im Zweifel weiß der Hersteller, wohin das Plugin gehört.
 - Ein Plugin gleichen Namens, das schon im Shop liegt, wird **nie überschrieben**. Entferne es vorher im Plugin-Manager oder installiere die heruntergeladene ZIP-Datei dort selbst.
+- Nennt der Bericht noch blockierte Funde, weist der Dialog vor dem Installieren darauf hin.
+- Vor dem Aktivieren probiert der Shop das Plugin aus. Startet er damit nicht, bleibt es ausgeschaltet und der Shop läuft weiter.
 - Scheitert die Installation, bleiben die Dateien im Shop. Die Meldung steht im Tool; danach kannst Du es mit „Installation abschließen“ erneut versuchen oder das Plugin im Plugin-Manager prüfen und entfernen.
 - Teste alles, was das Plugin tut, in Storefront und Backend: zum Beispiel Bestellung mit einer Zahlungsart, Versand, Einstellungen im Backend, E-Mails. Sieh danach in die Protokolle unter `var/log/` und in die Browser-Konsole.
 - Läuft alles, lade das angepasste Plugin **als ZIP-Datei herunter**. So kannst Du es später, nach dem Umstieg, in Deinem Live-Shop installieren. Vorher dort eine Sicherung anlegen.
@@ -119,7 +133,7 @@ Das Tool teilt jeden Fund in eine von drei Gruppen ein:
 
 ## English summary
 
-**Development status (17 Dec 2026):** the plugin migration tool is part of nuevo5 (a pre-release, not for production use), switched off by default, and available in the new backend ("Plugin anpassen") and as console commands; checking large plugins in the background is not implemented yet. Workflow: (1) if the plugin has no open-source licence, ask the vendor in writing for consent to adapt it to PHP 8.x and to use it under nuevo5 – the tool asks for this and offers a request template to copy, it sends nothing; (2) install nuevo5 in a test environment (ideally a migrated test copy of your shop) and switch the tool on in `config.php` with `'plugin_migration' => ['enabled' => true]` (administrators only); with nginx, block `var/` in the server configuration (example in `docs/SYSTEMANFORDERUNGEN.md`); (3) upload the plugin ZIP in the new backend – the upload stays in your own shop, nothing is transferred to the nuevo5 project or third parties, and the code is only read, never executed; (4) review the findings ("works", "works after adaptation", "blocked") and the changes as a diff, then create the adapted copy; (5) install and activate the adapted copy in the test shop with "Im Testshop installieren" (this runs the plugin's code; an existing plugin of the same name is never overwritten), test it and download it as a ZIP for later use in the live shop. Encoded plugins are not changed; licence and copyright notices stay unchanged; use and distribution of the adapted plugin only within the licence or the vendor's consent.
+**Development status (26 Dec 2026):** the plugin migration tool is ready for the first release. It is part of nuevo5 (a pre-release, not for production use), switched off by default, and available in the new backend ("Plugin anpassen") and as console commands. Checking large plugins in the background is not implemented yet; the check runs during the upload. The report also names security findings (REST API without a privilege, changing actions without a CSRF token, secrets in plain text), which the tool does not change. Workflow: (1) if the plugin has no open-source licence, ask the vendor in writing for consent to adapt it to PHP 8.x and to use it under nuevo5 – the tool asks for this and offers a request template to copy, it sends nothing; (2) install nuevo5 in a test environment (ideally a migrated test copy of your shop) and switch the tool on in `config.php` with `'plugin_migration' => ['enabled' => true]` (administrators only); with nginx, block `var/` in the server configuration (example in `docs/SYSTEMANFORDERUNGEN.md`); (3) upload the plugin ZIP in the new backend – the upload stays in your own shop, nothing is transferred to the nuevo5 project or third parties, and the code is only read, never executed; (4) review the findings ("works", "works after adaptation", "blocked") and the changes as a diff, then create the adapted copy; (5) install and activate the adapted copy in the test shop with "Im Testshop installieren" (this runs the plugin's code; an existing plugin of the same name is never overwritten), test it and download it as a ZIP for later use in the live shop. Encoded plugins are not changed; licence and copyright notices stay unchanged; use and distribution of the adapted plugin only within the licence or the vendor's consent.
 
 Please do not use jQuery in new plugins any more, but plain JavaScript or Vue; existing jQuery plugins keep working. The events of the storefront are described in [`storefront-ereignisse.md`](storefront-ereignisse.md). The theme loads flatpickr on demand; all its known names keep working. `picturefill()` is an empty function now, the polyfills for `CustomEvent` and `Symbol` are gone, jquery.transit, jquery.event.move, jquery.event.swipe and Modernizr stay.
 

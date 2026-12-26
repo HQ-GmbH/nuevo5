@@ -144,6 +144,19 @@ final class BackendControllers
     }
 
     /**
+     * Controllers of the REST API that check no right of the role: every backend user with an API key may call them.
+     *
+     * @param array<string, string> $php
+     * @param array<string, string> $xml
+     *
+     * @return list<array{file: string, line: int, name: string}>
+     */
+    public static function apiWithoutRights(array $php, array $xml): array
+    {
+        return preg_grep('/' . self::API_PREFIX . '|\\\\Controllers\\\\Api\b/i', array_values($php)) === [] ? [] : self::read($php, $xml)->findApi();
+    }
+
+    /**
      * The same for a plugin that is installed in this shop, whose resources are known, and its controllers of the REST
      * API that check no right of the role: every backend user with an API key may call them.
      *

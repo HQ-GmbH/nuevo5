@@ -23,6 +23,11 @@
         </service>
         <service id="n5_fixture.private" class="N5FixtureLegacy\Components\DoctrineUsage"/> <!-- expect: symfony-private-service -->
         <service class="N5FixtureLegacy\Components\DoctrineUsage" public='false' id='n5_fixture.closed'/> <!-- expect: symfony-private-service -->
+        <service id="n5_fixture.missing" class="Symfony\Component\Fixture\MissingLibrary"/> <!-- expect: library-service-class-missing -->
+        <service id="n5_fixture.library" class="Symfony\Component\Finder\Finder"/>
+        <service id="n5_fixture.made" class="Symfony\Component\Fixture\MissingLibrary">
+            <factory service="n5_fixture.public" method="create"/>
+        </service>
         <service id="n5_fixture.public" class="N5FixtureLegacy\Components\DoctrineUsage" public="true"/>
         <service id="shopware_storefront.list_product_service" class="N5FixtureLegacy\Components\DoctrineUsage"/> <!-- expect: nuevo5-core-service-override -->
         <service id="n5_fixture.decorator" class="N5FixtureLegacy\Components\DoctrineUsage" decorates="shopware_storefront.list_product_service"/>

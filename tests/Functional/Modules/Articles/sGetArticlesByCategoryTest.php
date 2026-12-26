@@ -31,7 +31,10 @@ namespace Shopware\Tests\Functional\Modules\Articles;
 
 use Enlight_Components_Test_TestCase;
 use Enlight_Controller_Request_RequestTestCase;
+use Enlight_Event_EventArgs;
+use Enlight_Event_Handler_Default;
 use sArticles;
+use Shopware\Bundle\StoreFrontBundle\Struct\ListProduct;
 
 class sGetArticlesByCategoryTest extends Enlight_Components_Test_TestCase
 {
@@ -63,5 +66,42 @@ class sGetArticlesByCategoryTest extends Enlight_Components_Test_TestCase
                 static::assertSame($key, $article['ordernumber']);
             }
         }
+    }
+
+    /**
+     * Subscribers can load data for all products of a category with one query
+     */
+    public function testAllProductsAreAnnouncedBeforeTheyAreConverted(): void
+    {
+        $calls = [];
+        $list = new Enlight_Event_Handler_Default('Legacy_Struct_Converter_Convert_List_Product_List', static function (Enlight_Event_EventArgs $args) use (&$calls): void {
+            foreach ((array) $args->get('products') as $product) {
+                static::assertInstanceOf(ListProduct::class, $product);
+                $calls[] = 'list ' . $product->getNumber();
+            }
+        });
+        $single = new Enlight_Event_Handler_Default('Legacy_Struct_Converter_Convert_List_Product', static function (Enlight_Event_EventArgs $args) use (&$calls): void {
+            $calls[] = 'product ' . $args->get('product')->getNumber();
+        });
+        $events = Shopware()->Events();
+        $events->registerListener($list);
+        $events->registerListener($single);
+        try {
+            $data = $this->module->sGetArticlesByCategory(5);
+        } finally {
+            $events->removeListener($list);
+            $events->removeListener($single);
+        }
+
+        static::assertIsArray($data);
+        $numbers = array_map('strval', array_keys($data['sArticles']));
+        static::assertGreaterThan(1, \count($numbers));
+        static::assertSame(
+            array_merge(
+                array_map(static fn (string $number): string => 'list ' . $number, $numbers),
+                array_map(static fn (string $number): string => 'product ' . $number, $numbers)
+            ),
+            $calls
+        );
     }
 }

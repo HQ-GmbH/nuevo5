@@ -2373,6 +2373,11 @@ class sArticles implements Enlight_Hook
             $searchResult = $this->searchService->search($criteria, $context);
         }
 
+        // nuevo5: lets subscribers load data for all products with one query (lowest price of 30 days, § 11 PAngV)
+        $this->eventManager->notify('Legacy_Struct_Converter_Convert_List_Product_List', [
+            'products' => $searchResult->getProducts(),
+        ]);
+
         $products = [];
         foreach ($searchResult->getProducts() as $productStruct) {
             $product = $this->legacyStructConverter->convertListProductStruct($productStruct);

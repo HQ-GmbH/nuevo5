@@ -28,8 +28,12 @@ use InvalidArgumentException;
  *    class_property, class_declaration, closure_argument, docblock, property_fetch, string_literal, implicit_nullable,
  *    return_type (override without the native return type), library_class (class of a library that is not installed),
  *    decimal_column (Doctrine column without precision or scale), attribute_type (type name of a free text field),
- *  - Smarty templates: template, inner_block (new block with the content of its parent); XML files: xml, private_service (private service that the plugin reads with get()),
- *  - whole plugin: backend_controller (classic backend controller without a check of rights),
+ *    null_argument (null for a parameter of a PHP function that does not take it), optional_before_required (default value
+ *    without effect), dynamic_property (undeclared property), entity_parent (entity that extends an entity),
+ *    csrf_whitelist (writing action without check of the CSRF token),
+ *  - Smarty templates: template, script (JavaScript files), inner_block (new block with the content of its parent); XML files: xml, private_service (private service that the plugin reads with get()),
+ *  - whole plugin: backend_controller and api_controller (controller without a check of rights), config_plain_secret and
+ *    config_unencrypted (access data in config.xml),
  *  - plugin metadata and files: plugin_compatibility, composer_php, encoded_file, parse_error, bundled_smarty.
  */
 final class RuleSet
@@ -38,7 +42,9 @@ final class RuleSet
         'method_call', 'static_call', 'class_constant', 'constant', 'function_call', 'class_reference', 'new',
         'class_method', 'class_property', 'class_declaration', 'closure_argument', 'docblock', 'property_fetch',
         'string_literal', 'implicit_nullable', 'return_type', 'library_class', 'decimal_column', 'attribute_type',
-        'template', 'inner_block', 'xml', 'private_service', 'backend_controller',
+        'null_argument', 'optional_before_required', 'dynamic_property', 'entity_parent', 'csrf_whitelist',
+        'template', 'script', 'inner_block', 'xml', 'private_service', 'backend_controller',
+        'api_controller', 'config_plain_secret', 'config_unencrypted',
         'bundled_smarty', 'plugin_compatibility', 'composer_php', 'encoded_file', 'parse_error',
     ];
 
@@ -46,6 +52,7 @@ final class RuleSet
         'method_call', 'static_call', 'class_constant', 'constant', 'function_call', 'class_reference', 'new',
         'class_method', 'class_property', 'class_declaration', 'closure_argument', 'docblock', 'property_fetch',
         'string_literal', 'implicit_nullable', 'return_type', 'library_class', 'decimal_column', 'attribute_type',
+        'null_argument', 'optional_before_required', 'dynamic_property', 'entity_parent', 'csrf_whitelist',
     ];
 
     /**
@@ -75,7 +82,7 @@ final class RuleSet
 
         return self::fromArray(
             require $directory . '/rules.php',
-            ['php-functions' => require $directory . '/php-functions.php', 'core-services' => require $directory . '/core-services.php']
+            ['php-functions' => require $directory . '/php-functions.php', 'core-services' => require $directory . '/core-services.php', 'core-entities' => require $directory . '/core-entities.php']
         );
     }
 

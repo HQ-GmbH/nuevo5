@@ -80,6 +80,14 @@ final class PhpFileAnalyzer
     }
 
     /**
+     * Whether one of the collected files declares the class.
+     */
+    public function isDeclared(string $class): bool
+    {
+        return $this->index->isDeclared($class);
+    }
+
+    /**
      * Second pass: checks a file.
      *
      * @param string       $file          path relative to the plugin root (for path-restricted matchers)

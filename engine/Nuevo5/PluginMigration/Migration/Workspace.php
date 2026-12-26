@@ -49,21 +49,23 @@ final class Workspace
 
     public function create(): string
     {
-        if (!is_dir($this->baseDirectory) && !mkdir($this->baseDirectory, 0750, true) && !is_dir($this->baseDirectory)) {
-            throw new RuntimeException('Cannot create ' . $this->baseDirectory);
-        }
+        FileWriter::directory($this->baseDirectory, 0750);
         if (is_link($this->baseDirectory)) {
             throw new RuntimeException('The work directory must not be a symbolic link: ' . $this->baseDirectory);
         }
         // Extracted plugin code must never be reachable over HTTP (the directory is below the shop root).
         $htaccess = $this->baseDirectory . '/.htaccess';
         if (!is_file($htaccess)) {
-            file_put_contents($htaccess, self::HTACCESS);
+            try {
+                FileWriter::put($htaccess, self::HTACCESS);
+            } catch (WriteException $exception) {
+                // Half a file would not protect the directory and would never be written again
+                @unlink($htaccess);
+                throw $exception;
+            }
         }
         $directory = $this->baseDirectory . '/' . date('Ymd-His') . '-' . bin2hex(random_bytes(8));
-        if (!mkdir($directory, 0750)) {
-            throw new RuntimeException('Cannot create ' . $directory);
-        }
+        FileWriter::directory($directory, 0750);
 
         return $directory;
     }

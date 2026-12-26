@@ -117,7 +117,7 @@ final class PluginScanner
         $phpMatchers = $this->entries(RuleSet::PHP_MATCHER_TYPES);
         $analyzer = new PhpFileAnalyzer($phpMatchers, $this->types, $hasLibraries ? null : $this->classExists, $this->shopwareVersion, $this->classExists);
         $templates = new TemplateAnalyzer($this->entries(['template']));
-        $xml = new XmlAnalyzer($this->entries(['xml']));
+        $scripts = new TemplateAnalyzer($this->entries(['script']));
 
         foreach ($files as $relative => $thirdParty) {
             $path = $root . '/' . $relative;
@@ -142,9 +142,10 @@ final class PluginScanner
             if ($extension === 'tpl') {
                 $tpl[$relative] = $content;
                 $findings = array_merge($findings, $this->hitsToFindings($templates->analyze($content), $relative, $content));
+            } elseif ($extension === 'js') {
+                $findings = array_merge($findings, $this->hitsToFindings($scripts->analyze($content), $relative, $content));
             } elseif ($extension === 'xml') {
                 $xmlFiles[$relative] = $content;
-                $findings = array_merge($findings, $this->hitsToFindings($xml->analyze($content), $relative, $content));
                 $services = ServiceDefinitions::fromXml($content);
                 $valueServices = array_merge($valueServices, $services->values);
                 foreach ($services->private as $id => $line) {
@@ -164,6 +165,13 @@ final class PluginScanner
             }
         }
 
+        // After all PHP files: a class of a library may be part of the plugin itself
+        $classExists = $hasLibraries ? null : $this->classExists;
+        $xml = new XmlAnalyzer($this->entries(['xml']), $classExists === null ? null : static fn (string $class): bool => $analyzer->isDeclared($class) || $classExists($class));
+        foreach ($xmlFiles as $relative => $content) {
+            $findings = array_merge($findings, $this->hitsToFindings($xml->analyze($content), $relative, $content));
+        }
+
         foreach ($this->innerBlocks($tpl) as $relative => $blocks) {
             foreach ($blocks as $block) {
                 $findings = array_merge($findings, $this->findings('inner_block', (string) $relative, $block['line'], $block['name'], self::line($tpl[$relative], $block['line']), $block['name']));
@@ -181,6 +189,21 @@ final class PluginScanner
 
         foreach (BackendControllers::withoutRights($php, $xmlFiles) as $controller) {
             $findings = array_merge($findings, $this->findings('backend_controller', $controller['file'], $controller['line'], $controller['name'], self::line($php[$controller['file']], $controller['line'])));
+        }
+
+        foreach (BackendControllers::apiWithoutRights($php, $xmlFiles) as $controller) {
+            $findings = array_merge($findings, $this->findings('api_controller', $controller['file'], $controller['line'], $controller['name'], self::line($php[$controller['file']], $controller['line'])));
+        }
+
+        $config = $xmlFiles['Resources/config.xml'] ?? null;
+        if ($config !== null) {
+            $manifest = $root . '/Resources/admin/extension.json';
+            $secrets = ConfigSecrets::find($config, isset($files['Resources/admin/extension.json']) ? (string) file_get_contents($manifest) : null);
+            foreach (['plain' => 'config_plain_secret', 'unencrypted' => 'config_unencrypted'] as $kind => $type) {
+                foreach ($secrets[$kind] as $element) {
+                    $findings = array_merge($findings, $this->findings($type, 'Resources/config.xml', $element['line'], $element['name'], self::line($config, $element['line'])));
+                }
+            }
         }
 
         foreach ($privateServices as $service) {
