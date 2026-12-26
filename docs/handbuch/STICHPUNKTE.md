@@ -3202,6 +3202,8 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 ### Verschlüsselte Einstellungen von Plugins
 
 - Plugins stimmen mit `"encryptSettings": true` in der `extension.json` zu. Voraussetzungen: [`../plugins/sicherheit.md`](../plugins/sicherheit.md#verschlüsselt-speichern).
+- Eigenes Recht für Zugangsdaten: `credentialRights` und `credentialSettings` in der `extension.json`. Der Shop prüft es, auch bei ausgeschaltetem Plugin: [`../plugins/sicherheit.md`](../plugins/sicherheit.md#eigenes-recht-für-zugangsdaten).
+- Verschlüsselte Werte in eigenen Tabellen: Dienst `SecretCipher`, Tag `nuevo5.plugin_sdk.secret_store` und `"storesSecrets": true`. Anleitung: [`../plugins/geheimnisse.md`](../plugins/geheimnisse.md).
 
 ---
 
