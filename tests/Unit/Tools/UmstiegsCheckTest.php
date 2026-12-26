@@ -19,13 +19,18 @@ declare(strict_types=1);
 namespace Shopware\Tests\Unit\Tools;
 
 use Generator;
+use Nuevo5\PluginMigration\Rule\CheckRules;
+use Nuevo5\PluginMigration\Rule\RuleSet;
+use Nuevo5\UmstiegsCheck\CheckData;
 use Nuevo5\UmstiegsCheck\Checker;
 use Nuevo5\UmstiegsCheck\Constraint;
+use Nuevo5\UmstiegsCheck\CoreFiles;
 use Nuevo5\UmstiegsCheck\EncoderDetector;
 use Nuevo5\UmstiegsCheck\GrantParser;
 use Nuevo5\UmstiegsCheck\PluginMetaParser;
 use Nuevo5\UmstiegsCheck\Redactor;
 use Nuevo5\UmstiegsCheck\Report;
+use Nuevo5\UmstiegsCheck\RuleScanner;
 use Nuevo5\UmstiegsCheck\TemplateLabelScanner;
 use Nuevo5\UmstiegsCheck\Util;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -161,6 +166,7 @@ XML;
             'minVersion' => '5.2.0',
             'maxVersion' => '5.6.99',
             'blacklist' => ['5.7.20'],
+            'license' => null,
         ], PluginMetaParser::parsePluginXml($xml));
     }
 
@@ -182,6 +188,7 @@ XML;
             'minVersion' => '5.0.0',
             'maxVersion' => '5.7.99',
             'blacklist' => ['5.7.5'],
+            'license' => null,
         ], PluginMetaParser::parsePluginJson($json));
         static::assertNull(PluginMetaParser::parsePluginJson('no json'));
     }
@@ -399,6 +406,94 @@ XML;
     }
 
     /**
+     * The plugin rules in the check are a copy of those of the plugin migration tool.
+     */
+    public function testRulesMatchThePluginMigrationTool(): void
+    {
+        $rules = CheckRules::export(RuleSet::createDefault());
+        static::assertGreaterThan(30, \count($rules));
+        static::assertEquals($rules, CheckData::rules(), 'Run php build/umstiegs-check/generate.php');
+        static::assertEquals(CheckRules::services($rules), json_decode(CheckData::section('services'), true), 'Run php build/umstiegs-check/generate.php');
+    }
+
+    /**
+     * @param list<string> $expected rules that must be found
+     */
+    #[DataProvider('pluginCode')]
+    public function testRuleScanner(string $extension, string $code, array $expected): void
+    {
+        $found = array_keys((new RuleScanner(CheckData::rules()))->scan($extension, $code));
+        sort($found);
+        sort($expected);
+        static::assertSame($expected, $found);
+    }
+
+    /**
+     * @return Generator<string, array{string, string, list<string>}>
+     */
+    public static function pluginCode(): Generator
+    {
+        yield 'nothing' => ['php', '<?php namespace A; class B { public function c(): int { return $this->fetchAll(); } }', []];
+        yield 'connection from the container' => ['php', '<?php $x = $this->get(\'dbal_connection\')->fetchAll(\'SELECT 1\');', ['dbal-fetch-methods']];
+        yield 'Zend adapter keeps the method' => ['php', '<?php $x = Shopware()->Db()->fetchAll(\'SELECT 1\');', []];
+        yield 'connection as parameter' => ['php', '<?php use Doctrine\DBAL\Connection; class A { public function __construct(Connection $db) { $this->db = $db; } public function b() { return $this->db->fetchColumn(\'SELECT 1\'); } }', ['dbal-fetch-methods']];
+        yield 'other type of the same name' => ['php', '<?php class A { public function __construct(Connection $db) { $this->db = $db; } public function b() { return $this->db->fetchColumn(\'SELECT 1\'); } }', []];
+        yield 'comments and strings' => ['php', "<?php // mysql_query('x')\n\$a = 'mysql_query(1)';", []];
+        yield 'removed function' => ['php', "<?php mysql_query('x');", ['php-removed-functions']];
+        yield 'method of the same name' => ['php', '<?php $a->mysql_query(1); class B { function mysql_query() {} }', []];
+        yield 'broken file' => ['php', '<?php class { function ( use {{', []];
+        yield 'not XML' => ['xml', '<container><services>', []];
+        yield 'template comment' => ['tpl', '{* {php}echo 1;{/php} *}', []];
+    }
+
+    public function testCoreFiles(): void
+    {
+        $delivered = CoreFiles::delivered();
+        static::assertGreaterThan(15000, \count($delivered));
+        static::assertArrayHasKey('engine/Shopware/Kernel.php', $delivered);
+        static::assertSame([5], array_values(array_unique(array_map('strlen', $delivered))));
+
+        $root = sys_get_temp_dir() . '/umstiegs-check-' . bin2hex(random_bytes(6));
+        mkdir($root . '/engine/Shopware/Plugins/Local', 0777, true);
+        $kernel = "<?php\n'version' => '%s',\n";
+        file_put_contents($root . '/engine/Shopware/Kernel.php', \sprintf($kernel, '5.7.20'));
+        file_put_contents($root . '/engine/Shopware/a.php', 'changed');
+        file_put_contents($root . '/engine/Shopware/new.php', 'new');
+        file_put_contents($root . '/engine/Shopware/Plugins/Local/own.php', 'own');
+        file_put_contents($root . '/shopware.php', "a\r\nb\r\n");
+        $sum = static fn (string $content): string => substr(md5($content, true), 0, 5);
+        try {
+            static::assertSame(
+                ['changed' => ['engine/Shopware/a.php'], 'missing' => ['engine/Shopware/gone.php'], 'added' => ['engine/Shopware/new.php']],
+                CoreFiles::compare($root, [
+                    'engine/Shopware/Kernel.php' => $sum(\sprintf($kernel, '')),
+                    'engine/Shopware/a.php' => $sum('delivered'),
+                    'engine/Shopware/gone.php' => $sum('gone'),
+                    'shopware.php' => $sum("a\nb\n"),
+                    'vendor/tests-left-out.php' => $sum(''),
+                ])
+            );
+        } finally {
+            foreach (['engine/Shopware/Kernel.php', 'engine/Shopware/a.php', 'engine/Shopware/new.php', 'engine/Shopware/Plugins/Local/own.php', 'shopware.php'] as $file) {
+                unlink($root . '/' . $file);
+            }
+            foreach (['engine/Shopware/Plugins/Local', 'engine/Shopware/Plugins', 'engine/Shopware', 'engine', ''] as $directory) {
+                rmdir($root . '/' . $directory);
+            }
+        }
+    }
+
+    public function testLicenseOfPlugin(): void
+    {
+        $meta = PluginMetaParser::parsePluginXml('<plugin><version>1</version><license>MIT</license></plugin>');
+        static::assertNotNull($meta);
+        static::assertSame('MIT', $meta['license']);
+        static::assertSame('MIT', PluginMetaParser::licenseOfText("Any title\n\nPermission is hereby granted, free  of\ncharge, to any person"));
+        static::assertSame('AGPL-3.0', PluginMetaParser::licenseOfText("GNU AFFERO GENERAL PUBLIC LICENSE\n Version 3, 19 November 2007"));
+        static::assertNull(PluginMetaParser::licenseOfText('All rights reserved'));
+    }
+
+    /**
      * The check must know the PHP versions, database minimums, extensions and the upstream base of nuevo5.
      */
     public function testRequirementsMatchTheRepository(): void
@@ -447,7 +542,7 @@ XML;
      */
     public function testScriptUsesNoSyntaxOrFunctionsNewerThanPhp74(): void
     {
-        $code = (string) file_get_contents(self::SCRIPT);
+        $code = self::code();
         $forbiddenTokens = ['T_MATCH', 'T_NULLSAFE_OBJECT_OPERATOR', 'T_ATTRIBUTE', 'T_ENUM', 'T_READONLY'];
         $forbiddenFunctions = ['str_contains', 'str_starts_with', 'str_ends_with', 'get_debug_type', 'fdiv', 'get_resource_id', 'preg_last_error_msg', 'array_is_list', 'array_find', 'array_any', 'array_all', 'json_validate', 'mb_trim'];
         $tokens = token_get_all($code);
@@ -474,7 +569,7 @@ XML;
      */
     public function testScriptIsReadOnlyAndOffline(): void
     {
-        $code = (string) file_get_contents(self::SCRIPT);
+        $code = self::code();
         preg_match_all('/(?:->query|->exec|->rows|->scalar|->scalarInt)\(\s*\'([^\']*)/', $code, $matches);
         static::assertNotEmpty($matches[1]);
         foreach ($matches[1] as $sql) {
@@ -483,5 +578,15 @@ XML;
         static::assertDoesNotMatchRegularExpression('/->prepare\(|curl_init|fsockopen|stream_socket_client|https?:\/\//', $code);
         static::assertSame(1, preg_match_all('/file_put_contents\(/', $code), 'Only the explicit report file may be written');
         static::assertMatchesRegularExpression('/PHP_SAPI !== \'cli\'/', $code);
+    }
+
+    /**
+     * The script without the generated data at its end.
+     */
+    private static function code(): string
+    {
+        $code = (string) file_get_contents(self::SCRIPT);
+
+        return substr($code, 0, (int) strrpos($code, '__halt_compiler();'));
     }
 }

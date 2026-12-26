@@ -124,6 +124,9 @@ Thumbs.db
 # nuevo5: generator for the PHP function data of the plugin migration rules
 !/build/plugin-migration/
 !/build/plugin-migration/**
+# nuevo5: generator for the data of the migration check (rules, checksums of Shopware 5.7.20)
+!/build/umstiegs-check/
+!/build/umstiegs-check/**
 # nuevo5: checks of the test shops after an update (build/testshop/README.md)
 !/build/testshop/
 !/build/testshop/**
