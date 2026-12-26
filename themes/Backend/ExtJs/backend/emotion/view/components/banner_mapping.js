@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/emotion/view/detail"}
@@ -33,7 +36,8 @@ Ext.define('Shopware.apps.Emotion.view.components.BannerMapping', {
     width: '80%',
     height: '90%',
     basePath: '',
-    resizeCollection: Ext.create('Ext.util.MixedCollection'),
+    resizeCollection: null,
+    nextResizerIndex: 0,
 
     initComponent: function() {
         var me = this;
@@ -47,6 +51,8 @@ Ext.define('Shopware.apps.Emotion.view.components.BannerMapping', {
         }];
         me.items = [ me.createImage(), me.createMappingGrid() ]
         me.addEvents('saveBannerMapping');
+        // The areas belong to this window, not to the class
+        me.resizeCollection = Ext.create('Ext.util.MixedCollection');
         me.callParent(arguments);
 
         me.on('afterrender', function() {
@@ -120,7 +126,7 @@ Ext.define('Shopware.apps.Emotion.view.components.BannerMapping', {
                         newValues = event.newValues,
                         oldValues = event.originalValues;
 
-                    var cmp = me.resizeCollection.getAt(record.get('resizerIndex'));
+                    var cmp = me.resizeCollection.getByKey(record.get('resizerIndex'));
 
                     if (newValues.width !== oldValues.width || newValues.height !== oldValues.height) {
                         cmp.setSize(newValues.width, newValues.height);
@@ -290,7 +296,7 @@ Ext.define('Shopware.apps.Emotion.view.components.BannerMapping', {
             store: Ext.create('Ext.data.Store', {
                 fields: [ 'value', 'display' ],
                 data: [
-                    { value: 'interal', display: '{s name="banner_mapping/column/location/interal"}Internal link{/s}' },
+                    { value: 'internal', display: '{s name="banner_mapping/column/location/internal"}Internal link{/s}' },
                     { value: 'external', display: '{s name="banner_mapping/column/location/external"}External link{/s}' }
                 ]
             }),
@@ -313,7 +319,7 @@ Ext.define('Shopware.apps.Emotion.view.components.BannerMapping', {
                 if (value === 'external') {
                     return '{s name="banner_mapping/column/location/external"}External link{/s}';
                 }
-                return '{s name="banner_mapping/column/location/interal"}Internal link{/s}';
+                return '{s name="banner_mapping/column/location/internal"}Internal link{/s}';
             }
         }, {
             dataIndex: 'x',
@@ -379,9 +385,10 @@ Ext.define('Shopware.apps.Emotion.view.components.BannerMapping', {
                 iconCls: 'sprite-minus-circle',
                 tooltip: '{s name="banner_mapping/column/actions_info"}Delete mapping{/s}',
                 handler: function(grid, rowIndex) {
-                    var cmp = me.resizeCollection.getAt(rowIndex);
+                    var cmp = me.resizeCollection.getByKey(me.mappingStore.getAt(rowIndex).get('resizerIndex'));
 
                     me.mappingStore.removeAt(rowIndex);
+                    me.resizeCollection.remove(cmp);
                     cmp.resizer.destroy();
                     cmp.destroy();
                 }
@@ -484,7 +491,7 @@ Ext.define('Shopware.apps.Emotion.view.components.BannerMapping', {
                 link: ''
             };
         }
-        var cmp = me.resizeCollection.add(Ext.create('Ext.Component', {
+        var cmp = Ext.create('Ext.Component', {
             floating: true,
             renderTo: me.image.getEl(),
             height: config.height,
@@ -497,8 +504,10 @@ Ext.define('Shopware.apps.Emotion.view.components.BannerMapping', {
                 delegate: '.inner-component'
             },
             html: '<div class="inner-component" style="background:rgba(255, 255, 255, .5);display:block;width:100%;height:100%"></div>'
-        }));
-        var id = cmp.collectionId = me.resizeCollection.getCount() - 1;
+        });
+        // The row keeps this number when others are deleted
+        var id = cmp.collectionId = me.nextResizerIndex++;
+        me.resizeCollection.add(id, cmp);
 
         cmp.resizer = Ext.create('Ext.resizer.Resizer', {
             el: cmp.getEl(),

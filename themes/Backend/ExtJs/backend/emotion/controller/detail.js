@@ -314,7 +314,7 @@ Ext.define('Shopware.apps.Emotion.controller.Detail', {
                             } else {
                                 Shopware.Notification.createGrowlMessage(
                                     me.snippets.errorTitle,
-                                    me.snippets.saveErrorMessage + '<br>' + rawData.message,
+                                    me.snippets.saveErrorMessage + '<br>' + Ext.String.htmlEncode(Shopware.helper.Result.getMessage(operation, '')),
                                     me.snippets.growlMessage
                                 );
                             }
@@ -609,6 +609,24 @@ Ext.define('Shopware.apps.Emotion.controller.Detail', {
             return false;
         }
 
+        if (!record.get('id')) {
+            me.openPresetForm(record);
+            return true;
+        }
+
+        // The template is made from the stored shopping world, so the present state is saved first
+        Ext.Msg.confirm(
+            '{s name="preset/save_emotion_title"}Save shopping world?{/s}',
+            '{s name="preset/save_emotion_message"}Your changes to this shopping world are saved as well when you store it as a template and are then visible in the shop. Continue?{/s}',
+            function (btn) {
+                if (btn === 'yes') {
+                    me.openPresetForm(record);
+                }
+            }
+        );
+    },
+
+    openPresetForm: function(record) {
         Ext.create('Shopware.apps.Emotion.view.presets.Form', {
             emotion: record
         }).show();
@@ -644,9 +662,10 @@ Ext.define('Shopware.apps.Emotion.controller.Detail', {
         // save emotion for transformation, will be deleted automatically
         record.save({
             callback: function(records, operation) {
-                var result = Ext.JSON.decode(operation.response.responseText);
+                var result = Shopware.helper.Result.isSuccessful(operation.response) ? Ext.JSON.decode(operation.response.responseText) : { success: false, message: Shopware.helper.Result.getMessage(operation, '') };
 
                 if (!result.success) {
+                    win.setLoading(false);
                     return Shopware.Notification.createGrowlMessage(
                         me.snippets.errorTitle,
                         me.snippets.saveErrorMessage + '<br>' + result.message,
@@ -753,8 +772,15 @@ Ext.define('Shopware.apps.Emotion.controller.Detail', {
 
         detailStore.load({
             callback: function(records, operation) {
-                if (operation.success) {
+                if (operation.success && records && records.length) {
                     Ext.callback(callback, me, [ records[0] ]);
+                } else {
+                    me.getMainWindow().setLoading(false);
+                    Shopware.Notification.createGrowlMessage(
+                        me.snippets.errorTitle,
+                        Ext.String.htmlEncode(Shopware.helper.Result.getMessage(operation, me.snippets.emotionNotFoundMsg)),
+                        me.snippets.growlMessage
+                    );
                 }
             }
         });
@@ -916,7 +942,7 @@ Ext.define('Shopware.apps.Emotion.controller.Detail', {
 
         Ext.Ajax.request({
             url: '{url controller=emotionPreset action=importAsset}',
-            methid: 'POST',
+            method: 'POST',
             timeout: 4000000,
             params: {
                 id: presetId,

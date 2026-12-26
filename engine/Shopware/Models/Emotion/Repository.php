@@ -93,7 +93,11 @@ class Repository extends ModelRepository
             'emotions.parent_id as parentId',
             'emotions.modified',
             'emotions.listing_visibility as listingVisibility',
-            'GROUP_CONCAT(categories.description ORDER BY categories.description ASC) AS categoriesNames',
+            // All categories, the joined ones are only those that match the filters
+            '(SELECT GROUP_CONCAT(allCategories.description ORDER BY allCategories.description ASC)
+                FROM s_emotion_categories allEmotionCategories
+                INNER JOIN s_categories allCategories ON allCategories.id = allEmotionCategories.category_id
+                WHERE allEmotionCategories.emotion_id = emotions.id) AS categoriesNames',
         );
 
         $builder->from('s_emotion', 'emotions')

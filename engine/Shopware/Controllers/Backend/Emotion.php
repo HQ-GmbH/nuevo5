@@ -943,13 +943,14 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
             }
             $result = $this->deleteTemplate($record['id']);
             if ($result['success'] === false) {
-                $errors[] = [$result['error']];
+                $errors[] = $result['error'];
             }
         }
 
         return [
             'success' => empty($errors),
             'error' => $errors,
+            'message' => implode(' ', array_unique($errors)),
         ];
     }
 
@@ -1000,6 +1001,12 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
         $builder->select(['templates'])
             ->from(Template::class, 'templates');
 
+        $search = $this->Request()->getParam('search');
+        if (\is_string($search) && $search !== '') {
+            $builder->where('templates.name LIKE :search')
+                ->setParameter('search', '%' . $search . '%');
+        }
+
         if ($id !== null) {
             $builder->where('templates.id = :id')
                 ->setParameter('id', $id);
@@ -1041,6 +1048,13 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
             if (!$template instanceof Template) {
                 return ['success' => false, 'error' => 'The passed template id exist no more!'];
             }
+            if ($this->isDefaultTemplate($template)) {
+                return ['success' => false, 'error' => $this->getTemplateMessage('alert', 'Default templates could not be deleted.')];
+            }
+            if ($this->get('models')->getRepository(Emotion::class)->count(['templateId' => $template->getId(), 'previewId' => null]) > 0) {
+                return ['success' => false, 'error' => sprintf($this->getTemplateMessage('in_use', 'The template "%s" is used by shopping worlds.'), $template->getName())];
+            }
+
             $this->get('models')->remove($template);
             $this->get('models')->flush();
         } catch (Exception $e) {
@@ -1547,13 +1561,12 @@ FROM `s_core_translations`
 WHERE objectkey = :oldObjectKey AND `objecttype` = 'emotionElement'
 EOD;
 
+        // The copy has the elements in the same order. The position does not identify them, several can have the same.
         foreach ($emotion->getElements() as $el) {
-            $key = $this->getElementIdentifier($el);
-            $oldObjectKeys[$key] = $el->getId();
+            $oldObjectKeys[] = $el->getId();
         }
 
-        foreach ($clonedEmotion->getElements() as $el) {
-            $key = $this->getElementIdentifier($el);
+        foreach (array_values($clonedEmotion->getElements()->toArray()) as $key => $el) {
 
             Shopware()->Db()->executeQuery($sql, [
                 'objectKey' => $el->getId(),
@@ -1562,28 +1575,23 @@ EOD;
         }
     }
 
-    /**
-     * creates a unique identifier string based on the grid position
-     */
-    private function getElementIdentifier(Element $el): string
+    private function isDefaultTemplate(Template $template): bool
     {
-        $identifier = '';
+        return (int) $template->getId() === 1;
+    }
 
-        foreach ($el->getViewports() as $viewport) {
-            $identifier .= $viewport->getAlias()
-                . $viewport->getStartRow()
-                . $viewport->getStartCol()
-                . $viewport->getEndRow()
-                . $viewport->getEndCol();
-        }
-
-        $identifier .= $el->getStartCol() . $el->getStartRow() . $el->getEndCol() . $el->getEndRow();
-
-        return $identifier;
+    private function getTemplateMessage(string $name, string $default): string
+    {
+        return (string) $this->get('snippets')->getNamespace('backend/emotion/templates/main')->get('global/' . $name, $default);
     }
 
     private function generateEmotionSeoUrls(Emotion $emotion): void
     {
+        if (!$emotion->getIsLandingPage()) {
+            // Only landing pages have an own address
+            return;
+        }
+
         $seoIndexer = Shopware()->Container()->get('seoindex');
         $module = Shopware()->Modules()->RewriteTable();
         $shops = $emotion->getShops();

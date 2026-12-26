@@ -25,6 +25,9 @@
  * @subpackage  View
  * @version     $Id$
  * @author      shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/emotion/view/detail"}
@@ -113,7 +116,7 @@ Ext.define('Shopware.apps.Emotion.view.detail.Window', {
             me.emotion = emotion;
 
             if (me.emotion.get('name')) {
-                me.title = me.title + ' - ' + me.emotion.get('name');
+                me.setTitle(me.snippets.windowTitle + ' - ' + Ext.String.htmlEncode(me.emotion.get('name')));
             }
 
             me.removeAll();

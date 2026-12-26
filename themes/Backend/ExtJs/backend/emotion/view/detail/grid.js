@@ -25,6 +25,9 @@
  * @subpackage  View
  * @version     $Id$
  * @author      shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/emotion/view/detail"}
@@ -654,6 +657,7 @@ Ext.define('Shopware.apps.Emotion.view.detail.Grid', {
             rows = end - start + 1,
             affectedElementRecords = [],
             movedElements = [],
+            shortenedElements = [],
             startRow, endRow, gridSettings;
 
         Ext.iterate(me.elements, function(elementId, element) {
@@ -670,10 +674,18 @@ Ext.define('Shopware.apps.Emotion.view.detail.Grid', {
 
             if (startRow > end) {
                 movedElements.push(element);
+            } else if (startRow < start && endRow > end) {
+                shortenedElements.push(element);
             }
         });
 
         me.emotion.set('rows', me.emotion.get('rows') - rows);
+
+        Ext.each(shortenedElements, function(element) {
+            element.setGridSettings({
+                'endRow': element.getGridSettings(me.state).endRow - rows
+            }, me.stateConnections);
+        });
 
         Ext.each(affectedElementRecords, function(element) {
             element.setGridSettings({
