@@ -494,7 +494,7 @@ class Shopware_Controllers_Backend_Voucher extends Shopware_Controllers_Backend_
 
         // A general code of another voucher would be found first in the checkout
         Shopware()->Db()->query(
-            'DELETE codes FROM s_emarketing_voucher_codes AS codes INNER JOIN s_emarketing_vouchers AS vouchers ON vouchers.vouchercode = codes.code WHERE codes.voucherID = ? AND vouchers.modus = 0',
+            'DELETE codes FROM s_emarketing_voucher_codes AS codes INNER JOIN s_emarketing_vouchers AS vouchers ON vouchers.vouchercode = codes.code WHERE codes.voucherID = ? AND codes.cashed = 0 AND vouchers.modus = 0',
             [$voucherId]
         );
     }

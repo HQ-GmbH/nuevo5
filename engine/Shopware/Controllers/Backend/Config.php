@@ -1977,8 +1977,12 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             // Simple data validation
             if (!$this->validateData($elementData, $valueData['value'])) {
                 // An invalid value does not remove the current one.
-                $isValid = false;
-                if (!\array_key_exists($shop->getId(), $currentValues)) {
+                $hasValue = \array_key_exists($shop->getId(), $currentValues);
+                // An empty field of a shop without own value only means that it goes on using the inherited one
+                if ($hasValue || ($valueData['value'] !== null && $valueData['value'] !== '')) {
+                    $isValid = false;
+                }
+                if (!$hasValue) {
                     continue;
                 }
                 $values[$shop->getId()] = $this->createValue($element, $shop, null)->takeOver($currentValues[$shop->getId()]);

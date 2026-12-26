@@ -72,6 +72,37 @@ class ClassicModulesTest extends Enlight_Components_Test_Controller_TestCase
         $this->assertRefused('Config/saveValues', ['_repositoryClass' => 'currency', 'currency' => 'us'] + $currency);
     }
 
+    public function testAnEmptySettingOfAShopKeepsUsingTheInheritedValue(): void
+    {
+        $this->connection->insert('s_core_config_elements', ['form_id' => 1, 'name' => 'n5Number', 'value' => 'i:30;', 'label' => 'n5', 'type' => 'number', 'required' => 0, 'position' => 0, 'scope' => 1, 'options' => serialize(['minValue' => 6])]);
+        $id = (int) $this->connection->lastInsertId();
+        $this->connection->insert('s_core_shops', ['main_id' => 1, 'name' => 'n5', 'position' => 0, 'secure' => 0, 'category_id' => 3, 'locale_id' => 1, 'currency_id' => 1, 'customer_group_id' => 1, 'customer_scope' => 0, '`default`' => 0, 'active' => 1]);
+        $shop = (int) $this->connection->lastInsertId();
+        $save = fn ($value) => ['id' => 1, 'elements' => [['id' => $id, 'name' => 'n5Number', 'type' => 'number', 'value' => 30, 'values' => [['shopId' => $shop, 'value' => $value]]]]];
+        $stored = fn () => $this->connection->fetchOne('SELECT value FROM s_core_config_values WHERE element_id = ? AND shop_id = ?', [$id, $shop]);
+
+        $this->assertAccepted('Config/saveForm', $save(''));
+        $this->assertAccepted('Config/saveForm', $save(null));
+        $this->assertRefused('Config/saveForm', $save(3));
+        static::assertFalse($stored());
+        $this->assertAccepted('Config/saveForm', $save(10));
+        $this->assertRefused('Config/saveForm', $save(''));
+        static::assertSame('i:10;', $stored());
+    }
+
+    public function testNewVoucherCodesKeepRedeemedOnes(): void
+    {
+        $voucher = ['description' => 'n5', 'numberofunits' => 5, 'value' => 1, 'minimumcharge' => 0, 'shippingfree' => 0, 'valid_from' => null, 'valid_to' => null, 'ordercode' => '', 'percental' => 0, 'numorder' => 1, 'strict' => 0, 'taxconfig' => 'default'];
+        $this->connection->insert('s_emarketing_vouchers', ['vouchercode' => 'N5GENERAL', 'modus' => 0, 'ordercode' => 'n5a'] + $voucher);
+        $this->connection->insert('s_emarketing_vouchers', ['vouchercode' => '', 'modus' => 1, 'ordercode' => 'n5b'] + $voucher);
+        $id = (int) $this->connection->lastInsertId();
+        $this->connection->insert('s_emarketing_voucher_codes', ['voucherID' => $id, 'code' => 'N5GENERAL', 'cashed' => 1]);
+
+        $this->assertAccepted('Voucher/createVoucherCodes', ['voucherId' => $id, 'numberOfUnits' => 5, 'codePattern' => 'N5%d%d%d%d%d%d', 'deletePreviousVoucherCodes' => 'false']);
+        static::assertSame('1', (string) $this->connection->fetchOne("SELECT COUNT(*) FROM s_emarketing_voucher_codes WHERE voucherID = ? AND code = 'N5GENERAL'", [$id]));
+        static::assertSame('5', (string) $this->connection->fetchOne("SELECT COUNT(*) FROM s_emarketing_voucher_codes WHERE voucherID = ? AND code <> 'N5GENERAL'", [$id]));
+    }
+
     public function testDiscountsOfACustomerGroupAreChangedInPlace(): void
     {
         $group = (int) $this->connection->fetchOne("SELECT id FROM s_core_customergroups WHERE groupkey = 'H'");
