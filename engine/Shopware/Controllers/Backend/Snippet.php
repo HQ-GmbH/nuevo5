@@ -294,8 +294,11 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
         // Batch mode
         if (!empty($snippets)) {
             foreach ($snippets as $snippet) {
-                /** @var Snippet $snippetModel */
-                $snippetModel = $this->get('models')->getRepository(Snippet::class)->find($snippet['id']);
+                $snippetModel = $this->get('models')->getRepository(Snippet::class)->find((int) ($snippet['id'] ?? 0));
+                if (!$snippetModel instanceof Snippet) {
+                    // Deleted in the meantime, the others are saved
+                    continue;
+                }
                 $dirty = $snippetModel->getDirty() || strcmp($snippetModel->getValue(), $snippet['value']) != 0;
                 $snippetModel->setDirty($dirty);
                 $snippetModel->setValue($snippet['value']);
@@ -398,7 +401,7 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
         }
 
         $fileName = basename($_FILES['file']['name']);
-        $extension = pathinfo($fileName, PATHINFO_EXTENSION);
+        $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
 
         if (!\in_array($extension, ['csv', 'txt'])) {
             echo json_encode([
@@ -505,10 +508,11 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
                     $dirty = trim(ltrim($snippet['dirty-' . $translation['both']], "'"));
                 }
 
+                // nuevo5: a changed text belongs to the shop, updates leave it alone; "dirty" is set before "value" changes
                 $sql = '
                     INSERT INTO `s_core_snippets` (`namespace`, `name`, `localeID`, `shopID`, `value`, `updated`, `created`, `dirty`)
                     VALUES (?, ?, ?, ?, ?, NOW(), NOW(), ?)
-                    ON DUPLICATE KEY UPDATE `value`=VALUES(`value`), `updated`=NOW()
+                    ON DUPLICATE KEY UPDATE `dirty`=IF(BINARY `value` <=> BINARY VALUES(`value`), GREATEST(`dirty`, VALUES(`dirty`)), 1), `value`=VALUES(`value`), `updated`=NOW()
                 ';
 
                 $this->database->query($sql, [

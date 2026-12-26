@@ -11,11 +11,11 @@
                 {$name = null}
                 {if $category['controller']}{$name = $category['controller']}{/if}
                 {if $category['action'] && $category['action'] != 'Index'}{$name = "{$category['controller']}/{$category['action']}"}{/if}
-                text: "{if $name}{$category['label']|unescape|snippet:$name:'backend/index/view/main'}{else}{$category['label']|unescape}{/if}{if $category['shortcut']}&nbsp;<span class='shortcut'>({$category['shortcut']|snippet:$name:'backend/index/view/shortcuts'})</span>{/if}",
+                text: Ext.String.simpleHtml("{if $name}{$category['label']|unescape|snippet:$name:'backend/index/view/main'|escape:'javascript'}{else}{$category['label']|unescape|escape:'javascript'}{/if}{if $category['shortcut']}&nbsp;<span class='shortcut'>({$category['shortcut']|snippet:$name:'backend/index/view/shortcuts'|escape:'javascript'})</span>{/if}"),
                 {if $category['controller'] && $category['action']}handler: function() {
                     Shopware.app.Application.addSubApplication({
                     name: 'Shopware.apps.{$category['controller']}',
-                    localizedName: "{if $name}{$category['label']|unescape|snippet:$name:'backend/index/view/main'}{else}{$category['label']|unescape}{/if}"
+                    localizedName: Ext.String.simpleHtml("{if $name}{$category['label']|unescape|snippet:$name:'backend/index/view/main'|escape:'javascript'}{else}{$category['label']|unescape|escape:'javascript'}{/if}")
                     {if $category['action'] && $category['action'] != 'Index'}, action: '{$category['action']}'{/if}
                     });
                     },

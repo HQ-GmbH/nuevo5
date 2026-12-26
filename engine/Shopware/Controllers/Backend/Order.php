@@ -201,11 +201,13 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
      */
     public function getWhitelistedCSRFActions()
     {
-        return [
-            'openPdf',
-            'createDocument',
-            'mergeDocuments',
-        ];
+        $actions = ['openPdf', 'mergeDocuments'];
+        // The preview is opened as a link and stores nothing, as in the document settings
+        if ($this->Request()->getParam('preview')) {
+            $actions[] = 'createDocument';
+        }
+
+        return $actions;
     }
 
     /**
@@ -1132,18 +1134,17 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         $filesystem = $this->container->get('shopware.filesystem.private');
         $documentId = $this->request->getParam('documentId');
         $connection = $this->container->get(Connection::class);
-        $queryBuilder = $connection->createQueryBuilder();
 
         try {
             // nuevo5: documents exported finally to DATEV are kept
             (new DatevLock($connection))->assertChangeable((int) $documentId);
 
-            $documentHash = $queryBuilder->select('hash')
-                ->from('s_order_documents')
-                ->where('id = :documentId')
-                ->setParameter('documentId', $documentId)
-                ->executeQuery()
-                ->fetchOne();
+            $document = $connection->fetchAssociative('SELECT hash, orderID FROM s_order_documents WHERE id = ?', [$documentId]);
+            $orderId = (int) $this->request->getParam('orderId', 0);
+            if ($document !== false && $orderId > 0 && $orderId !== (int) $document['orderID']) {
+                throw new RuntimeException('The document belongs to another order.');
+            }
+            $documentHash = $document['hash'] ?? '';
 
             $changes = $this->container->get(ChangeReports::class);
             $orderIds = $changes->ids('SELECT orderID FROM s_order_documents WHERE id = ?', [$documentId]);
@@ -1325,7 +1326,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         );
 
         $response = $this->Response();
-        $response->headers->set('cache-control', 'public', true);
+        $response->headers->set('cache-control', 'private, no-store', true);
         $response->headers->set('content-description', 'File Transfer');
         $response->headers->set('content-disposition', 'attachment; filename=' . $fileName . '.pdf');
         $response->headers->set('content-type', 'application/pdf');
@@ -1389,7 +1390,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
 
         $fileName = preg_replace('/[^A-Za-z0-9._-]/', '_', sprintf('%s-%s.xml', $eInvoice['format'], $eInvoice['number']));
         $response = $this->Response();
-        $response->headers->set('cache-control', 'private', true);
+        $response->headers->set('cache-control', 'private, no-store', true);
         $response->headers->set('content-disposition', 'attachment; filename="' . $fileName . '"');
         $response->headers->set('content-type', 'application/xml; charset=utf-8');
         $response->headers->set('x-content-type-options', 'nosniff');
@@ -1916,6 +1917,9 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         $filesystem = $this->container->get('shopware.filesystem.private');
 
         foreach ($attachments as $attachment) {
+            if ($this->isDocumentOfAnotherOrder((string) $attachment['hash'], $orderId)) {
+                continue;
+            }
             $filePath = sprintf('documents/%s.pdf', $attachment['hash']);
             $fileName = $this->getFileName($orderId, (int) $attachment['type'][0]['id']);
 
@@ -1935,6 +1939,20 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         }
 
         return $mail;
+    }
+
+    /**
+     * Files without an entry among the documents, e.g. of plugins, belong to no order.
+     */
+    private function isDocumentOfAnotherOrder(string $hash, int $orderId): bool
+    {
+        $connection = $this->container->get(Connection::class);
+        // The hash has no index, the order has one
+        if (\in_array($hash, $connection->fetchFirstColumn('SELECT hash FROM s_order_documents WHERE orderID = ?', [$orderId]), true)) {
+            return false;
+        }
+
+        return $connection->fetchOne('SELECT 1 FROM s_order_documents WHERE hash = ? LIMIT 1', [$hash]) !== false;
     }
 
     /**

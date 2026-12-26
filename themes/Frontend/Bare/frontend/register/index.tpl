@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {extends file="frontend/index/index.tpl"}
 
 {block name="frontend_index_header"}
@@ -83,6 +85,10 @@
 
 {* Register content *}
 {block name='frontend_index_content'}
+    {* Main heading for assistive technology, the page shows none *}
+    {block name='frontend_register_index_headline'}
+        <h1 class="is--visually-hidden">{if $toAccount}{s name="RegisterTitle"}{/s}{else}{s name="CheckoutStepAddressText" namespace="frontend/register/steps"}{/s}{/if}</h1>
+    {/block}
     {block name='frontend_register_index_registration_optin_message'}
         <div class="register--message content block">
             <div class="register--headline">

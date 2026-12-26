@@ -78,28 +78,11 @@ final class CustomerLoginController
             throw self::conflict('The shop of the customer is inactive.', 'shop_inactive');
         }
 
-        $token = $this->service->issue($userId, $customerId, (int) $shop->getId());
-        $this->service->log('link issued', $userId, $customerId, (int) $shop->getId(), $request);
-
         return [
-            'url' => self::shopUrl($shop, $request) . '/loginascustomer?' . http_build_query(['customerId' => $customerId, 'token' => $token]),
+            'url' => $this->service->issueLink($userId, $customerId, $shop, $request),
             'expiresIn' => LoginAsCustomerService::TTL,
             'shop' => ['id' => (int) $shop->getId(), 'name' => (string) $shop->getName()],
         ];
-    }
-
-    /**
-     * Base URL of the shop or language shop without trailing slash; the host of the request if the shop has none
-     * (as Shopware_Controllers_Backend_Customer::performOrderAction()).
-     */
-    private static function shopUrl(Shop $shop, Request $request): string
-    {
-        $host = (string) $shop->getHost();
-        $origin = $host !== ''
-            ? ($shop->getSecure() ? 'https://' : 'http://') . $host
-            : $request->getSchemeAndHttpHost();
-
-        return $origin . rtrim((string) $shop->getBaseUrl(), '/');
     }
 
     private static function conflict(string $detail, string $code): ProblemException

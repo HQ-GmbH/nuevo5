@@ -138,7 +138,7 @@ Ext.define('Shopware.apps.Performance.view.tabs.settings.fields.Home', {
             sprite = 'sprite-cross';
         }
 
-        return Ext.String.format('<div class="[0]" title="[1]" style="width:16px; height:16px;"></div>', sprite, record.get('description'));
+        return Ext.String.format('<div class="[0]" title="[1]" style="width:16px; height:16px;"></div>', sprite, Ext.String.htmlEncode(record.get('description')));
     }
 
 });

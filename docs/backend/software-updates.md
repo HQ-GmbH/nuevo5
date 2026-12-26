@@ -68,7 +68,11 @@ Fehler halten das Update an, Hinweise muss der Benutzer bestätigen: bisherige V
 
 ## Updater
 
-`update.json` in `files/update/` enthält Sprache, Version, Rücksprungadresse und den Hash eines Zugangscodes. Der Browser schickt den Code einmal per POST, danach steht er in einem Cookie (`recovery/update/src/AccessGuard.php`). Das Cookie gilt einen Tag, auch wenn der Browser zwischendurch geschlossen wird. Sonst geht es auf der Konsole weiter: `php recovery/update/index.php`; danach ist der Shop wieder offen. Hat der Betreiber den Installer gelöscht, kommt er mit dem Paket gesperrt zurück. Updates von Hand brauchen keinen Code.
+`update.json` in `files/update/` enthält Sprache, Version, Rücksprungadresse und den Hash eines Zugangscodes. Der Browser schickt den Code einmal per POST, danach steht er in einem Cookie (`recovery/update/src/AccessGuard.php`). Das Cookie gilt einen Tag, auch wenn der Browser zwischendurch geschlossen wird. Sonst geht es auf der Konsole weiter: `php recovery/update/index.php`; danach ist der Shop wieder offen. Hat der Betreiber den Installer gelöscht, kommt er mit dem Paket gesperrt zurück.
+
+Zusätzlich gilt der Code aus der Datei `access-code.php` (`AccessCodeFile`): bei Updates von Hand in `update-assets/`, sonst in `files/update/`. Der Updater legt sie beim ersten Aufruf im Browser an und nennt sie auf der Startseite, auf Deutsch und Englisch. Damit kann weitermachen, wer Zugriff auf die Dateien des Shops hat, auch in einem anderen Browser oder nach einem Abbruch. Kann der Updater die Datei nicht anlegen, zeigt er den Inhalt; ein eigener Code hat mindestens 12 Zeichen. Ein Aufruf der Datei im Browser zeigt nichts. Am Ende verschwindet sie mit den übrigen Dateien des Updates. Updates aus dem Backend und auf der Konsole brauchen diesen Schritt nicht.
+
+Reihenfolge im Browser und auf der Konsole: Dateien ersetzen (nur bei Updates aus dem Backend), `.htaccess`, Migrationen, Textbausteine, alte Dateien entfernen und Caches leeren, Themes abgleichen, Kennwörter verschlüsseln ([Gespeicherte Kennwörter](../handbuch/gespeicherte-kennwoerter.md)). Die Kennwörter kommen zuletzt, weil sie die neuen Tabellen und Klassen brauchen. Misslingt dieser Schritt, bleibt alles lesbar, wie es war, und die Systemprüfung nennt den Grund.
 
 Ersetzte Dateien legt der Updater bis zum Ende des Updates in `files/backup/auto_update` ab. Setzt man ihn nach einer Unterbrechung fort, bekommt der erste Teil den Namen `auto_update_…`; am Ende werden alle Teile gelöscht.
 

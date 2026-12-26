@@ -21,6 +21,7 @@ namespace Shopware\Tests\Unit\AdminApi;
 use Nuevo5\AdminApi\ImportExport\ImageDownloader;
 use Nuevo5\AdminApi\ImportExport\ImportImages;
 use Nuevo5\Components\Http\PublicAddress;
+use Nuevo5\Components\Http\PublicDownload;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -125,11 +126,11 @@ class ImportImagesTest extends TestCase
 
     public function testRedirectTargets(): void
     {
-        static::assertSame('https://cdn.example/b.jpg', ImageDownloader::absolute('https://cdn.example/b.jpg', 'http://bilder.example/x/a.jpg'));
-        static::assertSame('http://cdn.example/b.jpg', ImageDownloader::absolute('//cdn.example/b.jpg', 'http://bilder.example/x/a.jpg'));
-        static::assertSame('http://bilder.example:8080/b.jpg', ImageDownloader::absolute('/b.jpg', 'http://bilder.example:8080/x/a.jpg'));
-        static::assertSame('http://bilder.example/x/b.jpg', ImageDownloader::absolute('b.jpg', 'http://bilder.example/x/a.jpg'));
-        static::assertSame('file:///etc/passwd', ImageDownloader::absolute('file:///etc/passwd', 'http://bilder.example/'), 'refused by the check of the next request');
+        static::assertSame('https://cdn.example/b.jpg', PublicDownload::absolute('https://cdn.example/b.jpg', 'http://bilder.example/x/a.jpg'));
+        static::assertSame('http://cdn.example/b.jpg', PublicDownload::absolute('//cdn.example/b.jpg', 'http://bilder.example/x/a.jpg'));
+        static::assertSame('http://bilder.example:8080/b.jpg', PublicDownload::absolute('/b.jpg', 'http://bilder.example:8080/x/a.jpg'));
+        static::assertSame('http://bilder.example/x/b.jpg', PublicDownload::absolute('b.jpg', 'http://bilder.example/x/a.jpg'));
+        static::assertSame('file:///etc/passwd', PublicDownload::absolute('file:///etc/passwd', 'http://bilder.example/'), 'refused by the check of the next request');
         static::assertSame('image_url', ImageDownloader::urlError('file:///etc/passwd'));
         static::assertNull(ImageDownloader::urlError('https://bilder.example/a.jpg?groesse=1'));
     }

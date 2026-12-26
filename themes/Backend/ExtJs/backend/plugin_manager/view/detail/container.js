@@ -25,6 +25,9 @@
  * @subpackage Detail
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 //{namespace name="backend/plugin_manager/translation"}
 
@@ -160,7 +163,7 @@ Ext.define('Shopware.apps.PluginManager.view.detail.Container', {
         me.installationManualContainer.add({
             xtype: 'component',
             padding: 10,
-            html: plugin.get('installationManual')
+            html: Ext.String.simpleHtml(plugin.get('installationManual'))
         });
         me.installationManualContainer.show();
     },
@@ -242,6 +245,7 @@ Ext.define('Shopware.apps.PluginManager.view.detail.Container', {
 
         me.localDescriptionContainer.add({
             xtype: 'component',
+            // Written by the installed plugin itself, may contain its own styles
             html: description
         });
     },
@@ -262,7 +266,7 @@ Ext.define('Shopware.apps.PluginManager.view.detail.Container', {
 
         me.descriptionContainer.add({
             xtype: 'component',
-            html: '<h1 class="store-plugin-detail-description-headline">{s name="product_information"}Product information{/s} <span class="plugin-name">' + plugin.get('label') + '</span></h1>' + plugin.get('description')
+            html: '<h1 class="store-plugin-detail-description-headline">{s name="product_information"}Product information{/s} <span class="plugin-name">' + Ext.String.htmlEncode(plugin.get('label')) + '</span></h1>' + Ext.String.simpleHtml(plugin.get('description'))
         });
     },
 
@@ -362,7 +366,7 @@ Ext.define('Shopware.apps.PluginManager.view.detail.Container', {
         me.informationTab.showTab(me.tabIndex.changelog);
 
         Ext.each(changelog, function(value) {
-            var version = value.version;
+            var version = Ext.String.htmlEncode(value.version);
 
             if (value.creationDate) {
                 var date = me.formatDate(value.creationDate.date);
@@ -381,7 +385,7 @@ Ext.define('Shopware.apps.PluginManager.view.detail.Container', {
                 }, {
                     xtype: 'component',
                     cls: 'version-changelog',
-                    html: value.text,
+                    html: Ext.String.simpleHtml(value.text),
                     flex: 1
                 }]
             });

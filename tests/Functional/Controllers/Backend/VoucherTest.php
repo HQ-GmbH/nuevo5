@@ -110,6 +110,43 @@ class VoucherTest extends Enlight_Components_Test_Controller_TestCase
         $this->manager->flush();
     }
 
+    public function testSearchStaysWithinTheVoucher(): void
+    {
+        $connection = $this->manager->getConnection();
+        $connection->beginTransaction();
+        try {
+            $ids = [];
+            foreach (['a' => 1, 'b' => 0, 'c' => 5] as $name => $modus) {
+                $connection->insert('s_emarketing_vouchers', [
+                    'description' => 'N5 ' . $name, 'vouchercode' => '', 'numberofunits' => 1, 'value' => 5, 'minimumcharge' => 0, 'shippingfree' => 0,
+                    'ordercode' => 'n5-search-' . $name, 'modus' => $modus, 'percental' => 0, 'numorder' => 1, 'restrictarticles' => '', 'strict' => 0, 'taxconfig' => 'none',
+                ]);
+                $ids[$name] = (int) $connection->lastInsertId();
+                $connection->insert('s_emarketing_voucher_codes', ['voucherID' => $ids[$name], 'code' => 'N5CODE' . $name, 'cashed' => 0]);
+            }
+            $customer = $connection->fetchAssociative('SELECT id, lastname FROM s_user WHERE lastname <> "" LIMIT 1');
+            static::assertIsArray($customer);
+            $connection->update('s_emarketing_voucher_codes', ['userID' => (int) $customer['id']], ['voucherID' => $ids['b']]);
+
+            foreach (['N5CODE' => ['N5CODEa'], $customer['lastname'] => [], '' => ['N5CODEa']] as $filter => $expected) {
+                $codes = $this->repository->getVoucherCodeListQuery($ids['a'], (string) $filter)->getArrayResult();
+                static::assertSame($expected, array_column($codes, 'code'), (string) $filter);
+            }
+
+            // Other modes, e.g. of plugins, stay out of the list also when searching
+            $this->reset();
+            Shopware()->Plugins()->Backend()->Auth()->setNoAuth();
+            Shopware()->Plugins()->Backend()->Auth()->setNoAcl();
+            $this->Request()->setParam('filter', [['property' => 'filter', 'value' => 'N5 ']]);
+            $this->Request()->setParam('limit', 20);
+            $this->dispatch('backend/voucher/getVoucher');
+            static::assertTrue($this->View()->getAssign('success'));
+            static::assertEqualsCanonicalizing([$ids['a'], $ids['b']], array_map(intval(...), array_column($this->View()->getAssign('data'), 'id')));
+        } finally {
+            $connection->rollBack();
+        }
+    }
+
     /**
      * test adding a voucher
      *

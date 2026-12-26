@@ -27,7 +27,9 @@
 
 namespace Shopware\Components\DependencyInjection\Bridge;
 
+use Closure;
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Config\Secret\SettingSecrets;
 use Shopware\Components\ShopwareReleaseStruct;
 use Shopware_Components_Config;
 use Zend_Cache_Core;
@@ -35,7 +37,8 @@ use Zend_Cache_Core;
 class Config
 {
     /**
-     * @param array $config
+     * @param array                            $config
+     * @param (Closure(): SettingSecrets)|null $secrets
      *
      * @return Shopware_Components_Config|null
      */
@@ -43,7 +46,8 @@ class Config
         Zend_Cache_Core $cache,
         ?Connection $db,
         $config,
-        ShopwareReleaseStruct $release
+        ShopwareReleaseStruct $release,
+        ?Closure $secrets = null
     ) {
         if (!$db) {
             return null;
@@ -54,6 +58,7 @@ class Config
         }
         $config['db'] = $db;
         $config['release'] = $release;
+        $config['secrets'] = $secrets;
 
         return new Shopware_Components_Config($config);
     }

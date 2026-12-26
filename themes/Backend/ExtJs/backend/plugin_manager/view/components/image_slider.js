@@ -25,6 +25,9 @@
  * @subpackage Components
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{block name="backend/plugin_manager/view/components/image_slider"}
@@ -164,7 +167,7 @@ Ext.define('Shopware.apps.PluginManager.view.components.ImageSlider', {
         return new Ext.XTemplate(
             '{literal}',
             '<tpl for=".">',
-            '<img class="preview-image" src="{remoteLink}" />',
+            '<img class="preview-image" src="{remoteLink:htmlEncode}" />',
             '</tpl>',
             '{/literal}'
         );
@@ -231,7 +234,7 @@ Ext.define('Shopware.apps.PluginManager.view.components.ImageSlider', {
             cls: 'slider-item',
             width: 60,
             height: 60,
-            html: '<img src="' + record.get('remoteLink') + '" class="slider-item-image" />',
+            html: '<img src="' + Ext.String.htmlEncode(record.get('remoteLink')) + '" class="slider-item-image" />',
             listeners: {
                 afterrender: function(comp) {
                     comp.el.on('click', function() {

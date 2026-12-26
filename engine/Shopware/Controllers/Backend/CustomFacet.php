@@ -25,6 +25,7 @@
  * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\AdminApi\SearchSettings\ListingElements;
 use Shopware\Models\Search\CustomFacet;
 
 /**
@@ -36,22 +37,16 @@ class Shopware_Controllers_Backend_CustomFacet extends Shopware_Controllers_Back
 
     public function changePositionAction()
     {
-        $id = (int) $this->Request()->getParam('id');
-        $position = (int) $this->Request()->getParam('position');
-
-        $connection = $this->container->get(\Doctrine\DBAL\Connection::class);
-
-        $connection->executeStatement(
-            'UPDATE s_search_custom_facet SET position = position - 1 WHERE position <= :position',
-            ['position' => $position]
+        $target = $this->Request()->getParam('targetId');
+        $moved = $this->get(ListingElements::class)->move(
+            ListingElements::FACET,
+            (int) $this->Request()->getParam('id'),
+            (int) $this->Request()->getParam('position'),
+            is_numeric($target) ? (int) $target : null,
+            $this->Request()->getParam('dropPosition') === 'before'
         );
 
-        $connection->executeStatement(
-            'UPDATE s_search_custom_facet SET position = :position WHERE id = :id',
-            ['position' => $position, 'id' => $id]
-        );
-
-        $this->View()->assign('success', true);
+        $this->View()->assign('success', $moved);
     }
 
     public function copyCategorySettingsAction()

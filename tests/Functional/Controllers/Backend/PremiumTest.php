@@ -29,9 +29,12 @@ namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Enlight_Components_Test_Controller_TestCase;
 use PHPUnit\Framework\Attributes\Depends;
+use Shopware\Tests\Functional\Traits\ClassicBackendTrait;
 
 class PremiumTest extends Enlight_Components_Test_Controller_TestCase
 {
+    use ClassicBackendTrait;
+
     private $premiumData = [
         'orderNumber' => 'SW2001_test',
         'pseudoOrderNumber' => 'SW123',
@@ -152,5 +155,31 @@ class PremiumTest extends Enlight_Components_Test_Controller_TestCase
         $jsonBody = $this->View()->getAssign();
 
         static::assertArrayHasKey('success', $jsonBody);
+    }
+
+    public function testDuplicatesAndUnknownIds(): void
+    {
+        $ids = [];
+        // The second row of the same article must be found as well
+        foreach ([2, 1] as $shopId) {
+            Shopware()->Db()->insert('s_addon_premiums', ['startprice' => 10, 'ordernumber' => 'SW10239_reste', 'ordernumber_export' => 'x', 'subshopID' => $shopId]);
+            $ids[$shopId] = Shopware()->Db()->lastInsertId();
+        }
+        Shopware()->Db()->insert('s_addon_premiums', ['startprice' => 10, 'ordernumber' => 'other_reste', 'ordernumber_export' => 'x', 'subshopID' => 1]);
+        $other = Shopware()->Db()->lastInsertId();
+
+        try {
+            $data = ['orderNumber' => 'SW10239_reste', 'startPrice' => 5, 'shopId' => 1];
+            static::assertFalse($this->callBackend('premium/createPremiumArticle', $data)['success']);
+            $result = $this->callBackend('premium/editPremiumArticle', ['id' => $other] + $data);
+            static::assertFalse($result['success']);
+            static::assertNotEmpty($result['errorMsg']);
+            static::assertFalse($this->callBackend('premium/editPremiumArticle', ['id' => 99999999] + $data)['success']);
+            static::assertFalse($this->callBackend('premium/deletePremiumArticle', ['id' => 99999999])['success']);
+            static::assertTrue($this->callBackend('premium/deletePremiumArticle', [['id' => $ids[1]], ['id' => 99999999]])['success']);
+            static::assertFalse(Shopware()->Db()->fetchOne('SELECT 1 FROM s_addon_premiums WHERE id = ?', [$ids[1]]));
+        } finally {
+            Shopware()->Db()->query("DELETE FROM s_addon_premiums WHERE ordernumber IN ('SW10239_reste', 'other_reste')");
+        }
     }
 }

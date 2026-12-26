@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Snippet;
 
 use Enlight_Template_Manager;
 use Nuevo5\AdminApi\MailTemplate\MailTemplateError;
+use Nuevo5\Components\Template\StorefrontTexts;
 use Smarty_Internal_Template;
 use Throwable;
 
@@ -53,6 +54,13 @@ class SnippetTextCheck
     {
         if (!str_contains($text, '{')) {
             return null;
+        }
+        if (StorefrontTexts::hasRules($this->template)) {
+            // On the page, the text would appear without the command
+            $blocked = StorefrontTexts::firstBlocked(StorefrontTexts::engine($this->template), $text, true)?->getPrevious();
+            if ($blocked !== null) {
+                return MailTemplateError::fromThrowable($field, $blocked);
+            }
         }
         $text = self::withoutNestedSnippets($text);
         for ($attempt = 0; $attempt <= self::MAX_UNKNOWN; ++$attempt) {

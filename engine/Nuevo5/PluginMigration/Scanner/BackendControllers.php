@@ -46,7 +46,7 @@ use PhpParser\PhpVersion;
  *
  * @phpstan-type ControllerClass array{
  *     name: string, file: string, line: int, abstract: bool, parents: list<string>, actions: array<string, bool>,
- *     writes: bool, checks: bool, shared: list<Expr|null>
+ *     writes: bool, checks: bool, api: bool, shared: list<Expr|null>
  * }
  */
 final class BackendControllers
@@ -63,6 +63,13 @@ final class BackendControllers
     ];
 
     private const PREFIX = 'Shopware_Controllers_Backend_';
+
+    private const API_PREFIX = 'Shopware_Controllers_Api_';
+
+    /**
+     * Resources of the REST API check the rights of the role; what others do is not known here
+     */
+    private const API_CHECKS = ['getresource', 'checkprivilege', 'hasprivilege'];
 
     /**
      * Calls that decide about the access, no matter whether a resource with the name of the controller exists
@@ -131,6 +138,46 @@ final class BackendControllers
         if (preg_grep('/' . self::PREFIX . '|\\\\Controllers\\\\Backend\b|shopware\.controller/i', [...array_values($php), ...array_values($xml)]) === []) {
             return [];
         }
+        $check = self::read($php, $xml);
+
+        return $check->resourcesUnknown ? [] : $check->find();
+    }
+
+    /**
+     * The same for a plugin that is installed in this shop, whose resources are known, and its controllers of the REST
+     * API that check no right of the role: every backend user with an API key may call them.
+     *
+     * @param array<string, string> $php
+     * @param array<string, string> $xml
+     * @param list<string>          $resources names of the resources of the shop
+     *
+     * @return array{backend: list<array{file: string, line: int, name: string}>, api: list<array{file: string, line: int, name: string}>}
+     */
+    public static function ofInstalledPlugin(array $php, array $xml, array $resources): array
+    {
+        if (preg_grep('/' . self::PREFIX . '|' . self::API_PREFIX . '|\\\\Controllers\\\\(?:Backend|Api)\b|shopware\.controller/i', [...array_values($php), ...array_values($xml)]) === []) {
+            return ['backend' => [], 'api' => []];
+        }
+        $check = self::read($php, $xml);
+        $check->resources += array_fill_keys($resources, true);
+
+        return ['backend' => $check->find(), 'api' => $check->findApi()];
+    }
+
+    /**
+     * What the messages recommend as name of the resource.
+     */
+    public static function resourceName(string $controller): string
+    {
+        return ActionRules::normalizeName($controller);
+    }
+
+    /**
+     * @param array<string, string> $php
+     * @param array<string, string> $xml
+     */
+    private static function read(array $php, array $xml): self
+    {
         $check = new self();
         foreach ($xml as $file => $content) {
             $check->readXml($file, $content);
@@ -140,15 +187,7 @@ final class BackendControllers
         }
         $check->nameResources();
 
-        return $check->resourcesUnknown ? [] : $check->find();
-    }
-
-    /**
-     * What the messages recommend as name of the resource.
-     */
-    public static function resourceName(string $controller): string
-    {
-        return ActionRules::normalizeName($controller);
+        return $check;
     }
 
     /**
@@ -174,6 +213,28 @@ final class BackendControllers
             $reads = $actions !== [] || self::coreController($core) !== null;
             if ($writes || ($reads && stripos($controller, 'widget') === false)) {
                 $found[] = ['file' => $class['file'], 'line' => $class['line'], 'name' => $controller];
+            }
+        }
+        usort($found, static fn (array $a, array $b): int => [$a['file'], $a['line']] <=> [$b['file'], $b['line']]);
+
+        return $found;
+    }
+
+    /**
+     * @return list<array{file: string, line: int, name: string}>
+     */
+    private function findApi(): array
+    {
+        $found = [];
+        foreach ($this->classes as $key => $class) {
+            $name = preg_match('/^(?:' . self::API_PREFIX . '|.*\\\\Controllers\\\\Api\\\\)([^\\\\]+)$/i', $class['name'], $match) === 1 ? $match[1] : null;
+            if ($name === null || $class['abstract']) {
+                continue;
+            }
+            [$own, $core] = $this->ancestry($key);
+            $isCovered = array_filter($own, static fn (array $ancestor): bool => $ancestor['checks'] || $ancestor['api']) !== [];
+            if (!$isCovered && $core === [strtolower(self::API_PREFIX) . 'rest'] && array_filter(array_merge(...array_column($own, 'actions'))) !== []) {
+                $found[] = ['file' => $class['file'], 'line' => $class['line'], 'name' => $name];
             }
         }
         usort($found, static fn (array $a, array $b): int => [$a['file'], $a['line']] <=> [$b['file'], $b['line']]);
@@ -327,6 +388,7 @@ final class BackendControllers
         }
         $writes = preg_grep(self::WRITING_ACTIONS, array_map(strval(...), array_keys(array_filter($actions)))) !== [];
         $checks = $class->getMethod('getAclResourceName') !== null;
+        $api = false;
         $shared = [];
         $parents = $class instanceof Stmt\Class_ && $class->extends instanceof Name ? [$class->extends->toString()] : [];
         foreach ($class->getTraitUses() as $use) {
@@ -346,6 +408,7 @@ final class BackendControllers
             if ($node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall || $node instanceof Expr\StaticCall) {
                 $method = $node->name instanceof Identifier ? $node->name->toLowerString() : '';
                 $checks = $checks || self::isCheck($method, $node->args);
+                $api = $api || \in_array($method, self::API_CHECKS, true);
                 $writes = $writes || \in_array($method, self::WRITING_CALLS, true);
                 $argument = $node->args[0] ?? null;
                 $value = $argument instanceof Arg ? $argument->value : null;
@@ -356,6 +419,7 @@ final class BackendControllers
                 }
             } elseif ($node instanceof Expr\PropertyFetch || $node instanceof Expr\NullsafePropertyFetch) {
                 $checks = $checks || ($node->name instanceof Identifier && \in_array($node->name->toLowerString(), self::ROLE_FIELDS, true));
+                $api = $api || ($node->name instanceof Identifier && $node->name->toLowerString() === 'resource');
             } elseif ($node instanceof Expr\FuncCall) {
                 $writes = $writes || ($node->name instanceof Name && \in_array(strtolower($node->name->getLast()), self::WRITING_FUNCTIONS, true));
             } elseif ($node instanceof String_ || $node instanceof InterpolatedString) {
@@ -372,6 +436,7 @@ final class BackendControllers
             'actions' => $actions,
             'writes' => $writes,
             'checks' => $checks,
+            'api' => $api,
             'shared' => $shared,
         ];
     }

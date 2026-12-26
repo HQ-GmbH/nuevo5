@@ -103,6 +103,7 @@ const PAGES: Record<string, PageLink> = {
   'support-php': { to: { name: 'system-info', query: { tab: 'libraries' } }, right: ['systeminfo', 'read'] },
   'support-database': { to: { name: 'system-info', query: { tab: 'libraries' } }, right: ['systeminfo', 'read'] },
   plugins: { to: { name: 'plugins' }, right: ['pluginmanager', 'read'] },
+  'plugin-controllers': { to: { name: 'plugins' }, right: ['pluginmanager', 'read'] },
   'extensions-off': { to: { name: 'plugins' }, right: ['pluginmanager', 'read'] },
   'article-variant-image': { to: { name: 'missing-images', query: { tab: 'variants' } }, right: ['article', 'read'] },
   'article-image-file': { to: { name: 'missing-images', query: { tab: 'originals' } }, right: ['article', 'read'] },
@@ -130,10 +131,28 @@ const RECORDS: Record<RecordType, [route: string, resource: string, privilege: s
   integration_token: ['integration-tokens', 'usermanager', 'read'],
   cronjob: ['cronjob', 'config', 'read'],
   mail_template: ['mail-template', 'mail', 'read'],
+  document_type: ['document-type', 'config', 'read'],
+  newsletter: ['newsletter', 'newslettermanager', 'read'],
+  product_export: ['product-export', 'productfeed', 'read'],
+  emotion: ['emotion-designer', 'emotion', 'read'],
+  shop_page: ['shop-page', 'site', 'read'],
+  snippet: ['snippets', 'snippet', 'read'],
+  setting: ['settings-form', 'config', 'read'],
+  content_type: ['content-type', 'contenttypemanager', 'read'],
 };
+
+function recordRoute(name: string, record: CheckRecord): RouteLocationRaw {
+  switch (record.type) {
+    case 'integration_token': return { name };
+    case 'snippet': return { name, query: { q: record.name ?? '' } };
+    case 'content_type':
+    case 'setting': return { name, params: { name: record.name ?? '' } };
+    default: return { name, params: { id: String(record.id) } };
+  }
+}
 
 export function recordPage(record: CheckRecord): PageLink {
   const [name, resource, privilege] = RECORDS[record.type];
 
-  return { to: record.type === 'integration_token' ? { name } : { name, params: { id: String(record.id) } }, right: [resource, privilege] };
+  return { to: recordRoute(name, record), right: [resource, privilege] };
 }

@@ -24,6 +24,7 @@ use Doctrine\DBAL\Connection;
 use Enlight_Event_EventManager;
 use Nuevo5\AdminApi\Cache\ContentRefresh;
 use Nuevo5\AdminApi\Cache\TaggedCache;
+use Nuevo5\Components\Config\Secret\SettingSecrets;
 use Shopware\Components\CacheManager;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Config\Element;
@@ -52,6 +53,7 @@ class SettingsStore
         private readonly Zend_Cache_Core $cache,
         private readonly ContentRefresh $contentRefresh,
         private readonly iterable $handlers,
+        private readonly SettingSecrets $secrets,
     ) {
     }
 
@@ -66,7 +68,7 @@ class SettingsStore
     {
         $order = array_values(array_unique([$shopId, $mainShopId ?? self::DEFAULT_SHOP_ID, self::DEFAULT_SHOP_ID]));
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT e.name, v.shop_id, v.value
+            'SELECT e.id, e.name, v.shop_id, v.value
                FROM s_core_config_values v
                JOIN s_core_config_elements e ON e.id = v.element_id
               WHERE e.form_id = :form AND v.shop_id IN (:shops)',
@@ -75,7 +77,7 @@ class SettingsStore
         );
         $found = [];
         foreach ($rows as $row) {
-            $found[(string) $row['name']][(int) $row['shop_id']] = (string) $row['value'];
+            $found[(string) $row['name']][(int) $row['shop_id']] = $this->secrets->openSerialized((int) $row['id'], (string) $row['value']);
         }
         $values = [];
         foreach ($found as $name => $byShop) {

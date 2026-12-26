@@ -2090,7 +2090,7 @@ class Repository extends ModelRepository
         $summarize = null
     ) {
         $builder = $this->getArticlesWithRegisteredNotificationsBuilder($filter, $order, $summarize);
-        if (empty($summarize) && !empty($limit) && !empty($offset)) {
+        if (empty($summarize) && !empty($limit)) {
             $builder->setFirstResult((int) $offset)
                 ->setMaxResults((int) $limit);
         }
@@ -2160,7 +2160,7 @@ class Repository extends ModelRepository
     public function getNotificationCustomerByArticleQuery($articleOrderNumber, $filter, $offset, $limit, $order)
     {
         $builder = $this->getNotificationCustomerByArticleBuilder($articleOrderNumber, $filter, $order);
-        if (!empty($limit) && !empty($offset)) {
+        if (!empty($limit)) {
             $builder->setFirstResult((int) $offset)
                     ->setMaxResults((int) $limit);
         }

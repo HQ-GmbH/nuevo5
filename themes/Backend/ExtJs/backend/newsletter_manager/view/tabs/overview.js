@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/newsletter_manager/main"}
@@ -139,7 +142,7 @@ Ext.define('Shopware.apps.NewsletterManager.view.tabs.Overview', {
                 dataIndex: 'mailing.subject',
                 flex: 2,
                 renderer: function(value, metaData, record) {
-                    return '<strong>' + record.get('subject') + '</strong>';
+                    return '<strong>' + Ext.String.htmlEncode(record.get('subject')) + '</strong>';
                 }
             },
             {

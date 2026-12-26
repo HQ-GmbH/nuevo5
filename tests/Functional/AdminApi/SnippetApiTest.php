@@ -173,6 +173,18 @@ class SnippetApiTest extends TestCase
         static::assertSame([], $failed);
     }
 
+    public function testCommandsThatAreNotAllowedOnPagesAreRejected(): void
+    {
+        $this->signIn();
+        $text = "n5\n{fetch file='n5'}";
+        $errors = $this->requestJson(200, 'POST', '/v1/snippets/check', ['text' => $text])['errors'];
+        static::assertSame([['blocked', 2]], array_map(static fn (array $error): array => [$error['code'], $error['line']], $errors));
+        static::assertSame([], $this->requestJson(200, 'POST', '/v1/snippets/check', ['text' => 'n5 {$name|upper} {if $name}1{/if}'])['errors']);
+        $this->insert('n5', 'N5');
+        $problem = $this->requestJson(422, 'PUT', '/v1/snippets/values', ['force' => true, 'items' => [self::item(['name' => 'n5', 'text' => $text])]]);
+        static::assertSame(['items.0.text' => 'blocked'], array_column($problem['errors'], 'code', 'field'));
+    }
+
     public function testTextsThatContainThemselvesAreRejected(): void
     {
         $this->signIn();

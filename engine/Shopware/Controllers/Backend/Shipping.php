@@ -80,7 +80,6 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
      */
     public function getShippingCostsAction()
     {
-        $this->deleteDispatchWithDeletedShops();
         $dispatchID = $this->Request()->getParam('dispatchID');
         $limit = $this->Request()->getParam('limit', 20);
         $offset = $this->Request()->getParam('start', 0);
@@ -708,23 +707,6 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
         }
 
         return $shippingCosts;
-    }
-
-    /**
-     * Deletes dispatch configurations which are associated to deleted shops.
-     */
-    private function deleteDispatchWithDeletedShops(): void
-    {
-        $builder = $this->getRepository()->getDispatchWithDeletedShopsQuery();
-        $result = $builder->getResult();
-
-        $modelManager = Shopware()->Container()->get(ModelManager::class);
-
-        foreach ($result as $dispatch) {
-            $modelManager->remove($dispatch);
-        }
-
-        $modelManager->flush();
     }
 
     /**

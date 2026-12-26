@@ -73,6 +73,30 @@ final class StoredTemplates
     }
 
     /**
+     * What an engine with the rules is made from: it has to be made again if this changes.
+     *
+     * @return array<int, mixed>
+     */
+    public static function state(Enlight_Template_Manager $engine): array
+    {
+        $policy = $engine->security_policy;
+
+        return [
+            $engine->registered_plugins,
+            $engine->registered_classes,
+            $engine->registered_objects,
+            $engine->registered_filters,
+            $engine->registered_resources,
+            $engine->getTemplateDir(),
+            $engine->getPluginsDir(),
+            $engine->getCompileDir(),
+            $engine->compile_id,
+            $engine->caching,
+            $policy instanceof Smarty_Security ? array_diff_key(get_object_vars($policy), ['smarty' => true]) : [],
+        ];
+    }
+
+    /**
      * Replaces the settings of the shop in the variables of the template and of its parents.
      */
     private static function protectSettings(Smarty_Internal_Template $template): void
@@ -90,27 +114,5 @@ final class StoredTemplates
                 }
             }
         }
-    }
-
-    /**
-     * @return array<int, mixed>
-     */
-    private static function state(Enlight_Template_Manager $engine): array
-    {
-        $policy = $engine->security_policy;
-
-        return [
-            $engine->registered_plugins,
-            $engine->registered_classes,
-            $engine->registered_objects,
-            $engine->registered_filters,
-            $engine->registered_resources,
-            $engine->getTemplateDir(),
-            $engine->getPluginsDir(),
-            $engine->getCompileDir(),
-            $engine->compile_id,
-            $engine->caching,
-            $policy instanceof Smarty_Security ? array_diff_key(get_object_vars($policy), ['smarty' => true]) : [],
-        ];
     }
 }

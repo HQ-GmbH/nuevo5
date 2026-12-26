@@ -56,6 +56,9 @@ return array_replace_recursive($this->loadConfig($this->AppPath() . 'Configs/Def
         'date.timezone' => 'Europe/Berlin',
         'max_execution_time' => 0,
     ],
+    'nuevo5_api_files' => [
+        'directories' => [1 => __DIR__ . '/Api/fixtures'],
+    ],
     'csrfprotection' => [
         'frontend' => false,
         'backend' => false,

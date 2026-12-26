@@ -25,6 +25,9 @@
  * @subpackage Config
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -39,7 +42,10 @@ Ext.define('Shopware.apps.Config.model.form.Number', {
         { name: 'id', type: 'int' },
         { name: 'description', type: 'string' },
         { name: 'name', type: 'string' },
-        { name: 'number', type: 'string' }
+        { name: 'number', type: 'string' },
+        // nuevo5: number the form was loaded with, the shop may give numbers meanwhile
+        { name: 'numberLoaded', mapping: 'number', type: 'string' },
+        { name: 'confirmed', type: 'boolean' }
     ]
 });
 //{/block}

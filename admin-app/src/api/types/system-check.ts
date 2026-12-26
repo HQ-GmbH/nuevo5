@@ -69,11 +69,14 @@ export interface CheckRun {
 }
 
 export type RecordType = 'article' | 'variant' | 'category' | 'product_stream' | 'shipping_method' | 'country' | 'payment_method'
-  | 'shop' | 'currency' | 'customer' | 'order' | 'user' | 'integration_token' | 'cronjob' | 'mail_template';
+  | 'shop' | 'currency' | 'customer' | 'order' | 'user' | 'integration_token' | 'cronjob' | 'mail_template'
+  | 'document_type' | 'newsletter' | 'product_export' | 'emotion' | 'shop_page' | 'snippet' | 'setting' | 'content_type';
 
 export interface CheckRecord {
   type: RecordType;
   id: number;
+  /** For a page that opens with a name: form of a setting, name of a snippet or content type */
+  name: string | null;
 }
 
 export interface CheckFinding {

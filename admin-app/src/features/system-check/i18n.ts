@@ -210,6 +210,15 @@ export default {
             outdated: 'Die Angaben stammen vom {asOf} und können veraltet sein. Aktualisiere den Shop.',
           },
         },
+        'plugin-controllers': {
+          title: 'Funktionen von Plugins ohne eigenes Recht',
+          meaning: 'Der Shop prüft Rechte nur für Funktionen, für die ein Plugin ein Recht angelegt hat. Fehlt es, kann jeder angemeldete Backend-Benutzer die Funktion aufrufen, bei der REST-API jeder Benutzer mit API-Schlüssel. Shopware 5 verhält sich genauso, der Shop ändert daran nichts. Gelesen wird nur der Programmcode. Prüft ein Plugin auf ungewöhnliche Weise, kann es trotzdem hier stehen.',
+          advice: 'Frage den Hersteller des Plugins nach einer Version mit eigenen Rechten. Haben nur Benutzer Zugang zum Backend, die alles dürfen, kannst Du den Eintrag als gewollt kennzeichnen.',
+          finding: {
+            backend: 'Eine Funktion im klassischen Backend hat kein eigenes Recht. | {count} Funktionen im klassischen Backend haben kein eigenes Recht.',
+            api: 'Eine Funktion der REST-API prüft kein Recht. | {count} Funktionen der REST-API prüfen kein Recht.',
+          },
+        },
         'extensions-off': {
           title: 'Erweiterungen, die aus sind',
           meaning: 'Plugins können eigene Seiten, Kacheln, Prüfungen und Schnittstellen mitbringen. Passt etwas daran nicht, lässt der Shop nur diese Erweiterung weg. Der übrige Shop läuft weiter.',
@@ -472,12 +481,28 @@ export default {
         },
         'config-permissions': {
           title: 'Schutz der Zugangsdaten',
-          meaning: 'In diesen Dateien steht das Passwort der Datenbank. Andere Benutzer des Servers dürfen sie nicht ändern und möglichst nicht lesen.',
+          meaning: 'In diesen Dateien steht das Passwort der Datenbank oder der Schlüssel für gespeicherte Kennwörter. Andere Benutzer des Servers dürfen sie nicht ändern und möglichst nicht lesen.',
           advice: 'Bitte deinen Hoster, die Dateirechte auf 640 zu setzen.',
           finding: {
             writable: 'Jeder Benutzer des Servers kann die Datei ändern. | Jeder Benutzer des Servers kann {count} Dateien ändern.',
             readable: 'Andere Benutzer des Servers können die Datei lesen. | Andere Benutzer des Servers können {count} Dateien lesen.',
+            shared: 'Andere Benutzer des Servers können die Datei mit dem Schlüssel lesen. Das lässt sich erst ändern, wenn Webserver und Konsole dieselbe Benutzergruppe haben. Bitte deinen Hoster, das einzurichten.',
             unknown: 'Die Rechte lassen sich auf diesem Server nicht prüfen. | Die Rechte von {count} Dateien lassen sich auf diesem Server nicht prüfen.',
+          },
+        },
+        'stored-secrets': {
+          title: 'Gespeicherte Kennwörter',
+          meaning: 'Der Shop speichert Kennwörter und Schlüssel für andere Dienste, zum Beispiel für den Mailserver. Verschlüsselt nützen sie niemandem, der nur eine Kopie der Datenbank hat.',
+          advice: 'Bitte deinen Hoster oder Entwickler, auf dem Server „bin/console nuevo5:secrets:status“ aufzurufen. Der Befehl nennt den nächsten Schritt.',
+          finding: {
+            unreadable: 'Dieser Wert lässt sich nicht entschlüsseln und gilt als leer. Spiele die Datei mit dem Schlüssel aus deiner Sicherung zurück oder gib den Wert neu ein. | {count} Werte lassen sich nicht entschlüsseln und gelten als leer. Spiele die Datei mit dem Schlüssel aus deiner Sicherung zurück oder gib die Werte neu ein.',
+            off: 'Die Verschlüsselung ist ausgeschaltet.',
+            config_invalid: 'In der Datei „config.php“ steht ein ungültiger Schlüssel.',
+            file_unreadable: 'Der Shop darf die Datei mit dem Schlüssel nicht lesen. Sie braucht dieselben Rechte wie „config.php“.',
+            file_invalid: 'Die Datei mit dem Schlüssel ist beschädigt. Spiele sie aus deiner Sicherung zurück.',
+            no_key: 'Es gibt noch keinen Schlüssel, Kennwörter stehen unverschlüsselt in der Datenbank. Den Schlüssel legt „bin/console nuevo5:secrets:encrypt“ an.',
+            plain: 'Ein Kennwort ist noch nicht verschlüsselt. Das erledigt „bin/console nuevo5:secrets:encrypt“. | {count} Kennwörter sind noch nicht verschlüsselt. Das erledigt „bin/console nuevo5:secrets:encrypt“.',
+            old_key: 'Ein Kennwort ist noch mit einem alten Schlüssel verschlüsselt. | {count} Kennwörter sind noch mit einem alten Schlüssel verschlüsselt.',
           },
         },
         'code-permissions': {
@@ -718,6 +743,40 @@ export default {
             blocked: 'Ein Befehl ist nicht erlaubt, die E-Mail wird nicht verschickt (Zeile {line}). | {count} Vorlagen enthalten einen Befehl, der nicht erlaubt ist, und werden nicht verschickt.',
             blocked_translation: 'Die Übersetzung enthält einen Befehl, der nicht erlaubt ist (Zeile {line}). | {count} Übersetzungen enthalten einen Befehl, der nicht erlaubt ist.',
             blocked_setting: 'Kopf oder Fuß aller E-Mails enthält einen Befehl, der nicht erlaubt ist (Grundeinstellungen). | {count} Texte für Kopf oder Fuß aller E-Mails enthalten einen Befehl, der nicht erlaubt ist.',
+          },
+        },
+        'mail-template-values': {
+          title: 'Kundendaten in E-Mail-Vorlagen',
+          meaning: 'Im HTML-Teil einer E-Mail müssen Namen, Anschriften und Kommentare als reiner Text stehen. Sonst zerstören Zeichen wie „<“ die Darstellung. Die mitgelieferten Vorlagen sind so eingerichtet, selbst geänderte passt ein Update nicht an.',
+          advice: "Öffne den HTML-Teil der Vorlage und ergänze die Variablen um „{'|'}escape“, zum Beispiel {'{'}$firstname{'|'}escape{'}'}. Danach zeigt die Vorschau, ob alles stimmt.",
+          finding: {
+            plain: '{name} steht ohne „escape“ im HTML-Teil. | {count} Vorlagen geben Kundendaten im HTML-Teil ohne „escape“ aus.',
+            plain_translation: '{name} steht ohne „escape“ im HTML-Teil der Übersetzung. | {count} Übersetzungen geben Kundendaten im HTML-Teil ohne „escape“ aus.',
+          },
+        },
+        'stored-template-commands': {
+          title: 'Befehle in Dokumenten, Newslettern und Exporten',
+          meaning: 'Für diese Texte gelten dieselben Regeln wie für E-Mail-Vorlagen: Aus Sicherheitsgründen sind nicht alle Befehle erlaubt. Mit einem gesperrten Befehl erstellt der Shop das Dokument, den Newsletter, den Export oder die SEO-Adressen nicht.',
+          advice: 'Öffne den Eintrag und entferne den Befehl in der genannten Zeile, oder frage den Hersteller des Plugins, von dem der Text stammt. Auch Übersetzungen werden geprüft.',
+          finding: {
+            document: 'Ein Text des Dokuments enthält einen Befehl, der nicht erlaubt ist (Zeile {line}). | {count} Dokumentarten enthalten einen Befehl, der nicht erlaubt ist.',
+            newsletter: 'Der Newsletter enthält einen Befehl, der nicht erlaubt ist (Zeile {line}). | {count} Newsletter enthalten einen Befehl, der nicht erlaubt ist.',
+            product_export: 'Der Export enthält einen Befehl, der nicht erlaubt ist (Zeile {line}). | {count} Produktexporte enthalten einen Befehl, der nicht erlaubt ist.',
+            setting: 'Die Vorlage für SEO-Adressen enthält einen Befehl, der nicht erlaubt ist (Zeile {line}). | {count} Vorlagen für SEO-Adressen enthalten einen Befehl, der nicht erlaubt ist.',
+            content_type: 'Die Vorlage für die Adressen des Inhaltstyps enthält einen Befehl, der nicht erlaubt ist (Zeile {line}). | {count} Inhaltstypen enthalten einen Befehl, der nicht erlaubt ist.',
+          },
+        },
+        'page-text-commands': {
+          title: 'Befehle in Texten der Shopseiten',
+          meaning: 'Auch für Texte, die der Shop auf seinen Seiten als Vorlage ausführt, gelten die Regeln der E-Mail-Vorlagen. Die Seite erscheint weiter, aber ohne den gesperrten Befehl.',
+          advice: 'Öffne den Eintrag und entferne den Befehl in der genannten Zeile. Auch Übersetzungen werden geprüft. Braucht dein Shop den Befehl, kann ihn die technische Betreuung in der config.php erlauben.',
+          finding: {
+            country: 'Der Hinweis zum Land enthält einen Befehl, der nicht erlaubt ist (Zeile {line}). | Die Hinweise zu {count} Ländern enthalten einen Befehl, der nicht erlaubt ist.',
+            payment_method: 'Die Beschreibung der Zahlungsart enthält einen Befehl, der nicht erlaubt ist (Zeile {line}). | Die Beschreibungen von {count} Zahlungsarten enthalten einen Befehl, der nicht erlaubt ist.',
+            emotion: 'Ein Code-Element der Einkaufswelt enthält einen Befehl, der nicht erlaubt ist (Zeile {line}). | {count} Einkaufswelten enthalten einen Befehl, der nicht erlaubt ist.',
+            shop_page: 'Eine Vorlage der Shopseite enthält einen Befehl, der nicht erlaubt ist (Zeile {line}). | {count} Shopseiten enthalten einen Befehl, der nicht erlaubt ist.',
+            setting: 'Die Grundeinstellung enthält einen Befehl, der nicht erlaubt ist (Zeile {line}). | {count} Grundeinstellungen enthalten einen Befehl, der nicht erlaubt ist.',
+            snippet: 'Der Textbaustein enthält einen Befehl, der nicht erlaubt ist (Zeile {line}). | {count} Textbausteine enthalten einen Befehl, der nicht erlaubt ist.',
           },
         },
         'webhooks-disabled': {
@@ -973,6 +1032,15 @@ export default {
             soon: 'Security updates for version {version} end on {until} (as of {asOf}).',
             unknown: 'This version of the shop has no information about version {version} (as of {asOf}).',
             outdated: 'The dates are from {asOf} and may be outdated. Update the shop.',
+          },
+        },
+        'plugin-controllers': {
+          title: 'Functions of plugins without a right of their own',
+          meaning: 'The shop checks rights only for functions for which a plugin has created a right. Without one, every signed-in backend user can call the function, in the REST API every user with an API key. Shopware 5 behaves in the same way, the shop does not change this. Only the program code is read. A plugin that checks rights in an unusual way can still be listed here.',
+          advice: 'Ask the manufacturer of the plugin for a version with rights of its own. If only users who may do everything have access to the backend, you can mark the entry as intended.',
+          finding: {
+            backend: 'A function in the classic backend has no right of its own. | {count} functions in the classic backend have no right of their own.',
+            api: 'A function of the REST API checks no right. | {count} functions of the REST API check no right.',
           },
         },
         'extensions-off': {
@@ -1237,12 +1305,28 @@ export default {
         },
         'config-permissions': {
           title: 'Protection of the access data',
-          meaning: 'These files contain the password of the database. Other users of the server must not change them and should not read them.',
+          meaning: 'These files contain the password of the database or the key for stored passwords. Other users of the server must not change them and should not read them.',
           advice: 'Ask your hosting provider to set the file permissions to 640.',
           finding: {
             writable: 'Every user of the server can change the file. | Every user of the server can change {count} files.',
             readable: 'Other users of the server can read the file. | Other users of the server can read {count} files.',
+            shared: 'Other users of the server can read the file with the key. That can only be changed once the web server and the console have the same user group. Ask your hosting provider to set that up.',
             unknown: 'The permissions cannot be checked on this server. | The permissions of {count} files cannot be checked on this server.',
+          },
+        },
+        'stored-secrets': {
+          title: 'Stored passwords',
+          meaning: 'The shop stores passwords and keys for other services, for example for the mail server. Encrypted, they are of no use to anyone who only has a copy of the database.',
+          advice: 'Ask your hosting provider or developer to run "bin/console nuevo5:secrets:status" on the server. The command names the next step.',
+          finding: {
+            unreadable: 'This value cannot be decrypted and counts as empty. Restore the file with the key from your backup or enter the value again. | {count} values cannot be decrypted and count as empty. Restore the file with the key from your backup or enter the values again.',
+            off: 'Encryption is switched off.',
+            config_invalid: 'The file "config.php" contains a key that is not valid.',
+            file_unreadable: 'The shop must not read the file with the key. It needs the same permissions as "config.php".',
+            file_invalid: 'The file with the key is damaged. Restore it from your backup.',
+            no_key: 'There is no key yet, passwords are not encrypted in the database. "bin/console nuevo5:secrets:encrypt" makes the key.',
+            plain: 'One password is not encrypted yet. "bin/console nuevo5:secrets:encrypt" does that. | {count} passwords are not encrypted yet. "bin/console nuevo5:secrets:encrypt" does that.',
+            old_key: 'One password is still encrypted with an old key. | {count} passwords are still encrypted with an old key.',
           },
         },
         'code-permissions': {
@@ -1483,6 +1567,40 @@ export default {
             blocked: 'A command is not allowed, the e-mail is not sent (line {line}). | {count} templates contain a command that is not allowed and are not sent.',
             blocked_translation: 'The translation contains a command that is not allowed (line {line}). | {count} translations contain a command that is not allowed.',
             blocked_setting: 'The header or footer of all e-mails contains a command that is not allowed (basic settings). | {count} texts for the header or footer of all e-mails contain a command that is not allowed.',
+          },
+        },
+        'mail-template-values': {
+          title: 'Customer data in e-mail templates',
+          meaning: 'In the HTML part of an e-mail, names, addresses and comments have to be plain text. Otherwise characters such as "<" break the display. The templates delivered with the shop do this; an update does not change templates you have edited.',
+          advice: "Open the HTML part of the template and add \"{'|'}escape\" to the variables, for example {'{'}$firstname{'|'}escape{'}'}. The preview then shows whether everything is right.",
+          finding: {
+            plain: '{name} has no "escape" in the HTML part. | {count} templates show customer data in the HTML part without "escape".',
+            plain_translation: '{name} has no "escape" in the HTML part of the translation. | {count} translations show customer data in the HTML part without "escape".',
+          },
+        },
+        'stored-template-commands': {
+          title: 'Commands in documents, newsletters and exports',
+          meaning: 'These texts have the same rules as e-mail templates: for security reasons, not every command is allowed. With a blocked command, the shop does not create the document, the newsletter, the export or the SEO addresses.',
+          advice: 'Open the entry and remove the command in the line given, or ask the vendor of the plugin the text comes from. Translations are checked as well.',
+          finding: {
+            document: 'A text of the document contains a command that is not allowed (line {line}). | {count} document types contain a command that is not allowed.',
+            newsletter: 'The newsletter contains a command that is not allowed (line {line}). | {count} newsletters contain a command that is not allowed.',
+            product_export: 'The export contains a command that is not allowed (line {line}). | {count} product exports contain a command that is not allowed.',
+            setting: 'The template for SEO addresses contains a command that is not allowed (line {line}). | {count} templates for SEO addresses contain a command that is not allowed.',
+            content_type: 'The template for the addresses of the content type contains a command that is not allowed (line {line}). | {count} content types contain a command that is not allowed.',
+          },
+        },
+        'page-text-commands': {
+          title: 'Commands in texts of the shop pages',
+          meaning: 'Texts the shop runs as a template on its pages have the rules of the e-mail templates, too. The page still appears, but without the blocked command.',
+          advice: 'Open the entry and remove the command in the line given. Translations are checked as well. If your shop needs the command, the technical staff can allow it in config.php.',
+          finding: {
+            country: 'The note of the country contains a command that is not allowed (line {line}). | The notes of {count} countries contain a command that is not allowed.',
+            payment_method: 'The description of the payment method contains a command that is not allowed (line {line}). | The descriptions of {count} payment methods contain a command that is not allowed.',
+            emotion: 'A code element of the shopping world contains a command that is not allowed (line {line}). | {count} shopping worlds contain a command that is not allowed.',
+            shop_page: 'A template of the shop page contains a command that is not allowed (line {line}). | {count} shop pages contain a command that is not allowed.',
+            setting: 'The basic setting contains a command that is not allowed (line {line}). | {count} basic settings contain a command that is not allowed.',
+            snippet: 'The snippet contains a command that is not allowed (line {line}). | {count} snippets contain a command that is not allowed.',
           },
         },
         'webhooks-disabled': {

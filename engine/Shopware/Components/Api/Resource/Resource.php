@@ -485,7 +485,7 @@ abstract class Resource implements ContainerAwareInterface
     {
         $key = '__options_' . $optionName;
         if (isset($data[$key])) {
-            if ($data[$key]['replace']) {
+            if (!empty($data[$key]['replace'])) {
                 $collection->clear();
             }
         } elseif ($defaultReplace) {
@@ -665,7 +665,10 @@ abstract class Resource implements ContainerAwareInterface
                 throw new CustomValidationException(sprintf('%s by %s %s not found', $entityType, $property, $data[$property]));
             }
 
-            $collection->add($item);
+            // The id can also be a text ("5"), which the comparison above does not find
+            if (!$collection->contains($item)) {
+                $collection->add($item);
+            }
 
             return $item;
         }

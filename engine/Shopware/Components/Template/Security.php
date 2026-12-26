@@ -68,6 +68,23 @@ class Security extends Smarty_Security
     public array $mail_settings = [];
 
     /**
+     * Exceptions for texts within a page, see \Nuevo5\Components\Template\StorefrontTexts: tags, e.g. "action"
+     *
+     * @var array<array-key, mixed>
+     */
+    public array $storefront_tags = [];
+
+    /**
+     * false: texts within a page have no rules of their own
+     */
+    public bool $storefront_rules = true;
+
+    /**
+     * Whether the engine is the one for texts within a page, set by \Nuevo5\Components\Template\StorefrontTexts
+     */
+    public bool $storefront = false;
+
+    /**
      * Whether the engine has the rules for mail templates, set by \Nuevo5\Components\Mail\MailTemplateEngine
      */
     public bool $restricted = false;
@@ -76,6 +93,9 @@ class Security extends Smarty_Security
     {
         if (\is_array($config)) {
             foreach ($config as $key => $value) {
+                if ($key === 'storefront_rules') {
+                    $value = (bool) $value;
+                }
                 if (property_exists($this, $key)) {
                     $this->$key = $value;
                 }
@@ -83,6 +103,7 @@ class Security extends Smarty_Security
         }
 
         $this->restricted = false;
+        $this->storefront = false;
 
         parent::__construct($smarty);
     }

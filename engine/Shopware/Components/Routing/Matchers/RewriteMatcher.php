@@ -81,11 +81,11 @@ class RewriteMatcher implements MatcherInterface
         $params = $context->getParams();
         $params = $this->queryAliasMapper->replaceShortParams($params);
 
-        if (isset($params['sAction'])) {
+        if (isset($params['sAction']) && !\is_array($params['sAction'])) {
             $params['action'] = $params['sAction'];
         }
 
-        if (isset($params['sViewport'])) {
+        if (isset($params['sViewport']) && !\is_array($params['sViewport'])) {
             $params['controller'] = $params['sViewport'];
         }
 

@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -54,7 +57,7 @@ Ext.define('Shopware.apps.Config.view.form.Locale', {
             text: '{s name="locale/table/name_text"}Name{/s}',
             flex: 1,
             renderer: function (v, p, record){
-                return record.data.language + ' (' + record.data.territory + ')';
+                return Ext.String.htmlEncode(record.data.language + ' (' + record.data.territory + ')');
             }
         }, {
             xtype: 'gridcolumn',

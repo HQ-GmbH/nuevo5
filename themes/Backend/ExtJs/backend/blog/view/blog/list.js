@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/blog/view/blog"}
@@ -291,7 +294,7 @@ Ext.define('Shopware.apps.Blog.view.blog.List', {
      * @param value
      */
     titleRenderer: function (value) {
-        return Ext.String.format('{literal}<strong style="font-weight: 700">{0}</strong>{/literal}', value);
+        return Ext.String.format('{literal}<strong style="font-weight: 700">{0}</strong>{/literal}', Ext.String.htmlEncode(value));
     },
 
     /**

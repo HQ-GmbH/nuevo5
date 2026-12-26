@@ -123,6 +123,9 @@ class ChangePlacesTest extends TestCase
             'Shopware/Components/Theme/DBALTimestampPersistor.php:updateTimestamp',
             'Shopware/Plugins/Default/Core/RebuildIndex/Components/SeoIndex.php:setCachedTime',
         ],
+        'the same value, only stored in another way' => [
+            'Nuevo5/Components/Config/Secret/SecretStorage.php:write',
+        ],
         'assignments that follow from a change of a category' => [
             'Nuevo5/AdminApi/Category/CategoryCopies.php:copy',
             'Nuevo5/AdminApi/Category/CategoryPaths.php:repair',

@@ -25,6 +25,9 @@
  * @subpackage Order
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 // {namespace name="backend/customer/view/order"}
@@ -274,7 +277,7 @@ Ext.define('Shopware.apps.Customer.view.order.List', {
 
         if (me.orderStatusStore) {
             var orderStatus = me.orderStatusStore.getById(value);
-            return orderStatus.get('description');
+            return Ext.String.htmlEncode(orderStatus.get('description'));
         } else {
             return '';
         }
@@ -289,7 +292,7 @@ Ext.define('Shopware.apps.Customer.view.order.List', {
         if (me.paymentStatusStore) {
             var paymentStatus = me.paymentStatusStore.getById(value);
             if (paymentStatus instanceof Ext.data.Model) {
-                return paymentStatus.get('description');
+                return Ext.String.htmlEncode(paymentStatus.get('description'));
             } else {
                 return '';
             }
@@ -309,7 +312,7 @@ Ext.define('Shopware.apps.Customer.view.order.List', {
             if (!dispatch) {
                 return '';
             }
-            return dispatch.get('name');
+            return Ext.String.htmlEncode(dispatch.get('name'));
         } else {
             return '';
         }
@@ -326,7 +329,7 @@ Ext.define('Shopware.apps.Customer.view.order.List', {
             if (!payment) {
                 return '';
             }
-            return payment.get('description');
+            return Ext.String.htmlEncode(payment.get('description'));
         } else {
             return '';
         }

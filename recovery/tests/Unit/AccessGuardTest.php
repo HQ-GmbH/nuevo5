@@ -18,30 +18,64 @@ declare(strict_types=1);
 namespace Shopware\Recovery\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
+use Shopware\Recovery\Update\AccessCodeFile;
 use Shopware\Recovery\Update\AccessGuard;
 use Shopware\Recovery\Update\CleanupFilesFinder;
 
 class AccessGuardTest extends TestCase
 {
-    public function testOnlyTheCodeOfTheBackendOpensTheUpdater(): void
+    public function testOnlyACodeOpensTheUpdater(): void
     {
-        $guard = new AccessGuard(['accessHash' => hash('sha256', 'code')]);
-        static::assertTrue($guard->isActive());
+        $guard = new AccessGuard(['accessHash' => hash('sha256', 'code')], 'ABCD-EFGH-JKLM');
         static::assertTrue($guard->isAllowed('code'));
-        foreach (['', 'Code', null, ['code'], hash('sha256', 'code')] as $code) {
+        static::assertTrue($guard->isAllowed('ABCD-EFGH-JKLM'));
+        foreach (['', 'Code', null, ['code'], hash('sha256', 'code'), 'ABCD-EFGH-JKLX'] as $code) {
             static::assertFalse($guard->isAllowed($code));
         }
-        foreach (['', 5, []] as $damaged) {
-            static::assertTrue((new AccessGuard(['accessHash' => $damaged]))->isActive());
+        foreach (['', 5, [], null] as $damaged) {
             static::assertFalse((new AccessGuard(['accessHash' => $damaged]))->isAllowed('code'));
         }
     }
 
-    public function testUpdatesByHandNeedNoCode(): void
+    public function testWithoutACodeOnlyTheConsoleRemains(): void
     {
         $guard = new AccessGuard(['locale' => 'de_DE', 'version' => '1.2.0']);
-        static::assertFalse($guard->isActive());
-        static::assertTrue($guard->isAllowed(null));
+        static::assertFalse($guard->isAllowed(null));
+        static::assertFalse($guard->isAllowed(''));
+        static::assertFalse((new AccessGuard([], ''))->isAllowed(''));
+    }
+
+    public function testCreatesTheCodeOnce(): void
+    {
+        $directory = sys_get_temp_dir() . '/nuevo5-access-' . bin2hex(random_bytes(6));
+        $file = new AccessCodeFile($directory);
+        static::assertNull($file->code(), 'no directory, no code');
+        mkdir($directory);
+        try {
+            $code = $file->code();
+            static::assertMatchesRegularExpression('/^[A-Z2-9]{4}(-[A-Z2-9]{4}){3}$/D', (string) $code);
+            static::assertSame($code, (new AccessCodeFile($directory))->code());
+            static::assertSame([AccessCodeFile::NAME], array_values(array_diff((array) scandir($directory), ['.', '..'])));
+            // Opened in the browser, the file shows nothing
+            static::assertStringStartsWith('<?php exit; ?>', (string) file_get_contents($file->path()));
+
+            file_put_contents($file->path(), "<?php exit; ?>\r\ncode: my-own-code-1\r\n");
+            static::assertSame('my-own-code-1', $file->code());
+            $examples = array_map(
+                static fn (string $language): string => AccessCodeFile::content((require __DIR__ . '/../../update/data/lang/' . $language . '.php')['access_example']),
+                ['de', 'en', 'nl']
+            );
+            foreach (["<?php exit; ?>\nCode: short\n", "<?php exit; ?>\n", '', ...$examples] as $unusable) {
+                file_put_contents($file->path(), $unusable);
+                static::assertNull($file->code());
+            }
+            $file->delete();
+            static::assertFileDoesNotExist($file->path());
+            static::assertNotSame($code, $file->code());
+        } finally {
+            $file->delete();
+            rmdir($directory);
+        }
     }
 
     public function testLeadsBackToAPageOfTheShopOnly(): void

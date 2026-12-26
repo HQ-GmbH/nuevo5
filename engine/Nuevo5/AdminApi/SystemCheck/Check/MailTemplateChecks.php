@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\SystemCheck\Check;
 
 use Nuevo5\AdminApi\MailTemplate\BlockedMailTexts;
+use Nuevo5\AdminApi\MailTemplate\UnencodedMailValues;
 use Nuevo5\AdminApi\SystemCheck\Acknowledgements;
 use Nuevo5\AdminApi\SystemCheck\CheckFinding;
 use Nuevo5\AdminApi\SystemCheck\ListCheck;
@@ -28,13 +29,15 @@ use Nuevo5\AdminApi\SystemCheck\SystemCheck;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckProvider;
 
 /**
- * Mail templates the shop cannot send because of a command that is not allowed there, e.g. after an update.
+ * Mail templates the shop cannot send because of a command that is not allowed there, e.g. after an update, and those
+ * that show values of customers without encoding them.
  */
 final class MailTemplateChecks implements SystemCheckProvider
 {
     public function __construct(
         private readonly Acknowledgements $acknowledgements,
         private readonly BlockedMailTexts $texts,
+        private readonly UnencodedMailValues $values,
     ) {
     }
 
@@ -44,6 +47,19 @@ final class MailTemplateChecks implements SystemCheckProvider
     public function checks(): iterable
     {
         yield new ListCheck('mail-template-commands', SystemCheck::GROUP_DATA, [['mail', 'read']], $this->acknowledgements, $this->commands(...), listed: true);
+        yield new ListCheck('mail-template-values', SystemCheck::GROUP_DATA, [['mail', 'read']], $this->acknowledgements, $this->unencoded(...), listed: true);
+    }
+
+    /**
+     * @return iterable<CheckFinding>
+     */
+    private function unencoded(): iterable
+    {
+        foreach ($this->values->templates() as $id => $found) {
+            $code = $found['isTranslation'] ? 'plain_translation' : 'plain';
+            $reason = $code . '_' . substr(sha1(implode('|', $found['names'])), 0, 12);
+            yield new CheckFinding($reason, Severity::Warning, $code, $id, RecordLabels::MAIL_TEMPLATE, params: ['name' => $found['names'][0]]);
+        }
     }
 
     /**

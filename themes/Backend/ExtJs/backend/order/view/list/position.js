@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/order/main"}
@@ -264,7 +267,7 @@ Ext.define('Shopware.apps.Order.view.list.Position', {
 
         record = me.statusStore.getAt(value);
         if (record !== Ext.undefined) {
-            return record.get('description');
+            return Ext.String.htmlEncode(record.get('description'));
         } else {
             return value;
         }

@@ -30,10 +30,21 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query\Expr\Join;
+use Nuevo5\AdminApi\Controller\CountryAreaController;
+use Nuevo5\AdminApi\Controller\CountryController;
+use Nuevo5\AdminApi\Controller\CurrencyController;
+use Nuevo5\AdminApi\Controller\LocaleController;
+use Nuevo5\AdminApi\Controller\PriceGroupController;
+use Nuevo5\AdminApi\Controller\UnitController;
 use Nuevo5\AdminApi\CustomerGroup\CustomerGroupKeyUsage;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\NumberRange\NumberRangeRule;
+use Nuevo5\AdminApi\NumberRange\NumberRanges;
+use Nuevo5\AdminApi\NumberRange\NumberRangeWriter;
+use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Shop\ShopDeletion;
 use Nuevo5\AdminApi\Usage\UsageCheck;
+use Nuevo5\Components\Config\Secret\SettingSecrets;
 use Nuevo5\Components\Config\SecretSetting;
 use Nuevo5\Components\Document\DocumentTypes;
 use Nuevo5\Components\Model\FieldNames;
@@ -66,6 +77,7 @@ use Shopware\Models\Tax\Tax;
 use Shopware\Models\User\User;
 use Shopware\Models\Widget\View;
 use Shopware\Models\Widget\Widget;
+use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 
 class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_ExtJs
 {
@@ -102,6 +114,18 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
         'documentTemplate' => [
             'read' => ['theme', 'read'],
         ],
+    ];
+
+    /**
+     * Records the new backend deletes as well, with the controller that knows their usages and leftovers
+     */
+    private const DELETING_CONTROLLERS = [
+        'country' => CountryController::class,
+        'countryArea' => CountryAreaController::class,
+        'currency' => CurrencyController::class,
+        'locale' => LocaleController::class,
+        'priceGroup' => PriceGroupController::class,
+        'unit' => UnitController::class,
     ];
 
     /**
@@ -377,6 +401,15 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
         $elements = (array) $this->Request()->getParam('elements', []);
 
         $defaultShop = $shopRepository->getDefault();
+
+        foreach ($elements as $elementData) {
+            if (!$this->get('models')->find(ConfigElement::class, (int) ($elementData['id'] ?? 0)) instanceof ConfigElement) {
+                // The form is from before an update or the removal of a plugin; nothing is saved by halves
+                $this->assignProblem('not_found');
+
+                return;
+            }
+        }
 
         foreach ($elements as $elementData) {
             $this->saveElement($elementData, $defaultShop);
@@ -682,6 +715,12 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
 
         if (!empty($data['id'])) {
             $model = $repository->find($data['id']);
+            if ($model === null) {
+                // Deleted in the meantime, e.g. in another window
+                $this->assignProblem('not_found');
+
+                return;
+            }
         } else {
             unset($data['id']);
             $model = $repository->getClassName();
@@ -691,6 +730,12 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             throw new RuntimeException('Model object could not be created correctly');
         }
         $data = FieldNames::canonical($model, $data);
+
+        if ($model instanceof Number) {
+            $this->saveNumberRange($data, $model);
+
+            return;
+        }
 
         switch ($name) {
             case 'tax':
@@ -1008,6 +1053,11 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
         }
 
         if ($id !== null) {
+            if (Shopware()->Db()->fetchOne('SELECT 1 FROM ' . $table . ' WHERE id = ?', [$id]) === false) {
+                $this->assignProblem('not_found');
+
+                return;
+            }
             $result = Shopware()->Db()->update($table, $data, ['id=?' => $id]);
         } else {
             $result = Shopware()->Db()->insert($table, $data);
@@ -1079,19 +1129,21 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             return;
         }
 
-        try {
-            $manager->remove($model);
-            $manager->flush();
-        } catch (Exception $ex) {
-            switch ($name) {
-                case 'country':
-                    $this->View()->assign(['success' => false, 'message' => 'The country is still being used.']);
+        if ($model instanceof Number) {
+            $this->answerProblems(fn () => $this->get(NumberRangeWriter::class)->delete((int) $model->getId(), $this->createApiContext(), $this->Request()));
 
-                    return;
-                default:
-                    throw $ex;
-            }
+            return;
         }
+        if (isset(self::DELETING_CONTROLLERS[$name])) {
+            // As for shops, what is deleted with the record is not listed here, only usages that block it count
+            $request = new SymfonyRequest(['force' => '1'], [], ['id' => (string) (int) $data['id']]);
+            $this->answerProblems(fn () => $this->get(self::DELETING_CONTROLLERS[$name])->delete($request, $this->createApiContext()));
+
+            return;
+        }
+
+        $manager->remove($model);
+        $manager->flush();
 
         $this->View()->assign(['success' => true]);
     }
@@ -1247,6 +1299,110 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
     }
 
     /**
+     * The number is written only if the user has changed it, and only while the shop has not given another one since the
+     * form was loaded ("numberLoaded"). Callers without that field can raise the number, but not lower it.
+     *
+     * @param array<array-key, mixed> $data
+     */
+    private function saveNumberRange(array $data, Number $model): void
+    {
+        $isNew = !$model->getId();
+        $number = (string) ($data['number'] ?? ($isNew ? '' : $model->getNumber()));
+        $loaded = $data['numberLoaded'] ?? null;
+        $loaded = is_numeric($loaded) ? (int) $loaded : null;
+        $confirmed = !empty($data['confirmed']) && $data['confirmed'] !== 'false';
+        unset($data['id'], $data['number'], $data['numberLoaded'], $data['confirmed']);
+        // An unchanged number is always accepted, even one that plugins or old shops have set below zero
+        if ((!ctype_digit($number) && ($loaded === null || (string) $loaded !== $number)) || (int) $number > NumberRanges::MAX) {
+            $this->assignProblem('number_invalid');
+
+            return;
+        }
+        $number = (int) $number;
+        $name = $data['name'] ?? ($isNew ? '' : $model->getName());
+        if (($isNew || $name !== $model->getName()) && !$this->isFreeRangeName($name, (int) $model->getId())) {
+            $this->assignProblem('range_name_invalid');
+
+            return;
+        }
+
+        $this->answerProblems(function () use ($data, $model, $isNew, $number, $loaded, $confirmed): void {
+            $this->get('dbal_connection')->transactional(function () use ($data, $model, $isNew, $number, $loaded, $confirmed): void {
+                $manager = $this->get('models');
+                $writer = $this->get(NumberRangeWriter::class);
+                if ($isNew) {
+                    $model->fromArray($data);
+                    $model->setNumber($number);
+                    $check = $this->get(NumberRanges::class)->check((string) $model->getName(), \PHP_INT_MAX, $number);
+                    if ($check['issuedAbove'] > 0 && $check['decision'] !== NumberRangeRule::ALLOWED) {
+                        throw new ProblemException(409, 'Conflict', extensions: ['code' => 'numbers_issued']);
+                    }
+                    $manager->persist($model);
+                    $manager->flush();
+
+                    return;
+                }
+
+                $id = (int) $model->getId();
+                $stored = $writer->row($id, true);
+                $current = (int) $stored['number'];
+                if ($loaded === null && $number < $current) {
+                    throw new ProblemException(409, 'Conflict', extensions: ['code' => 'number_changed']);
+                }
+                if ($number !== ($loaded ?? $current)) {
+                    $writer->setNumber($id, $number, $loaded ?? $current, $confirmed, $this->createApiContext(), $this->Request());
+                }
+                if (isset($data['name']) && $data['name'] !== $stored['name'] && !$writer->isDeletable((string) $stored['name'])) {
+                    // Shop, document types and plugins find the range by its name
+                    throw new ProblemException(409, 'Conflict', extensions: ['code' => 'range_name']);
+                }
+                $writer->range($id)->fromArray($data);
+                $manager->flush();
+            });
+        });
+    }
+
+    private function isFreeRangeName(mixed $name, int $id): bool
+    {
+        return \is_string($name) && trim($name) !== ''
+            && $this->get('dbal_connection')->fetchOne('SELECT 1 FROM s_order_number WHERE name = ? AND id <> ?', [$name, $id]) === false;
+    }
+
+    /**
+     * Answers with success, or with the message for what the new backend refuses. "code" tells the form what happened.
+     *
+     * @param callable(): mixed $change
+     */
+    private function answerProblems(callable $change): void
+    {
+        try {
+            $change();
+        } catch (ProblemException $exception) {
+            $this->assignProblem((string) ($exception->toArray()['code'] ?? 'not_found'));
+
+            return;
+        }
+
+        $this->View()->assign(['success' => true]);
+    }
+
+    private function assignProblem(string $code): void
+    {
+        $this->View()->assign([
+            'success' => false,
+            'code' => $code,
+            'message' => $this->get('snippets')->getNamespace('backend/config/controller/main')->get('form/message/' . $code),
+        ]);
+    }
+
+    private function createApiContext(): AdminApiContext
+    {
+        $identity = $this->get('auth')->getIdentity();
+
+        return new AdminApiContext($identity instanceof stdClass ? $identity : null, null, $this->get('acl'));
+    }
+
+    /**
      * What keeps the record from being deleted is the same as in the new backend, e.g. articles, customers or orders.
      *
      * @param CustomerGroup|Tax $model
@@ -1377,6 +1533,11 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             return $element;
         }
         if (!SecretSetting::isSecret((string) ($element['type'] ?? ''), $options)) {
+            // nuevo5: encrypted while the setting was still secret
+            foreach ($element['values'] ?? [] as $key => $value) {
+                $element['values'][$key]['value'] = $this->get(SettingSecrets::class)->openSetting((int) $element['id'], $value['value'] ?? null);
+            }
+
             return $element;
         }
         $element['value'] = SecretSetting::mask($element['value'] ?? null);
@@ -1729,7 +1890,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
         $currentValues = [];
         foreach ($element->getValues() as $currentValue) {
             if ($currentValue->getShop() !== null) {
-                $currentValues[$currentValue->getShop()->getId()] = $currentValue->getValue();
+                $currentValues[$currentValue->getShop()->getId()] = $currentValue;
             }
         }
 
@@ -1758,7 +1919,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                 || ($isHidden && \in_array($valueData['value'], [null, '', false], true));
             if ($isUnchanged) {
                 if (\array_key_exists($shop->getId(), $currentValues)) {
-                    $values[$shop->getId()] = $this->createValue($element, $shop, $currentValues[$shop->getId()]);
+                    $values[$shop->getId()] = $this->createValue($element, $shop, null)->takeOver($currentValues[$shop->getId()]);
                 }
                 continue;
             }
@@ -1784,7 +1945,8 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                 if (!\array_key_exists($shop->getId(), $currentValues)) {
                     continue;
                 }
-                $valueData['value'] = $currentValues[$shop->getId()];
+                $values[$shop->getId()] = $this->createValue($element, $shop, null)->takeOver($currentValues[$shop->getId()]);
+                continue;
             }
 
             $valueData['value'] = $this->prepareValue($elementData, $valueData['value']);
@@ -1796,7 +1958,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             foreach ($element->getValues() as $currentValue) {
                 $shop = $currentValue->getShop();
                 if ($shop !== null && !isset($values[$shop->getId()])) {
-                    $values[$shop->getId()] = $this->createValue($element, $shop, $currentValue->getValue());
+                    $values[$shop->getId()] = $this->createValue($element, $shop, null)->takeOver($currentValue);
                 }
             }
         }

@@ -25,6 +25,9 @@
  * @subpackage Detail
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -209,7 +212,7 @@ Ext.define('Shopware.apps.Article.view.image.List', {
             '<div class="article-thumb-wrap middle" >',
             // If the type is image, then show the image
             '<div class="thumb">',
-            '<div class="inner-thumb"><img src="{literal}{thumbnail}{/literal}" /></div>',
+            '<div class="inner-thumb"><img src="{literal}{thumbnail:htmlEncode}{/literal}" /></div>',
             '<tpl if="main===1">',
             '<div class="preview"><span>' + me.snippets.mainImage  + '</span></div>',
             '</tpl>',

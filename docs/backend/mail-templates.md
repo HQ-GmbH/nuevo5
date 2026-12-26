@@ -30,6 +30,16 @@ Vorschau, Testmail, die Prüfung beim Speichern, das klassische Modul und der Ve
 
 Die Vorschau im Browser steht in einem Rahmen ohne Skripte, Formulare und Links (`SandboxPreview`).
 
+## Angaben von Kunden
+
+Der HTML-Teil gibt Namen, Anschriften, Kommentare und Artikelnamen mit `|escape` aus, der Textteil ohne. In den mitgelieferten Vorlagen ist das so, auch nach einem Update (Migration 3251). Vorlagen und Übersetzungen, deren HTML-Teil geändert wurde, bleiben unverändert; die Systemprüfung „Kundendaten in E-Mail-Vorlagen“ (`mail-template-values`) nennt sie.
+
+```smarty
+Hallo {$sUser.billing_firstname|escape} {$sUser.billing_lastname|escape},
+```
+
+`escape` steht als letzter Modifier, z. B. `{$sUser.salutation|salutation|escape}`. Nicht ergänzen bei Beträgen mit `currency` und bei Texten, die HTML enthalten dürfen, z. B. der Beschreibung der Zahlungsart.
+
 ## Erlaubte Befehle
 
 E-Mail-Vorlagen laufen mit der Sicherheitsrichtlinie des Shops (`template_security` in `config.php`) und zusätzlichen Regeln: `Nuevo5\Components\Mail\MailTemplateEngine`, eingesetzt von `Shopware_Components_StringCompiler`. Alle mitgelieferten Vorlagen ergeben denselben Text wie zuvor.
@@ -58,13 +68,41 @@ E-Mail-Vorlagen laufen mit der Sicherheitsrichtlinie des Shops (`template_securi
 
 **Einstellungen des Shops:** `{config name=…}` und `$sConfig` geben Einstellungen aus, die im Backend als Passwort oder Schlüssel geführt werden, leer aus. Braucht eine Vorlage eine davon, steht ihr Name in `config.php`: `'template_security' => ['mail_settings' => ['meineEinstellung']]`.
 
-**Weitere Texte mit denselben Regeln:** Newsletter samt ihren Vorlagen, Textbausteine und Stile der Belege, Kopf, Inhalt und Fuß der Produktexporte sowie die Vorlagen für SEO-Adressen (`Nuevo5\Components\Template\StoredTemplates`). Die Ausnahmen in `config.php` gelten auch dort. Ein gesperrter Befehl beendet den Vorgang mit einer Meldung, die ihn nennt. Die Vorlagendateien des Themes, auch die der Belege, sind nicht betroffen. Plugins, die solche Texte selbst ausführen, können `StoredTemplates::fetch($template, $text, $daten)` verwenden.
+<a id="weitere-texte"></a>
+**Weitere Texte mit denselben Regeln:** Newsletter samt ihren Vorlagen, Textbausteine und Stile der Belege, Kopf, Inhalt und Fuß der Produktexporte sowie die Vorlagen für SEO-Adressen (`Nuevo5\Components\Template\StoredTemplates`). Die Ausnahmen in `config.php` gelten auch dort. Ein gesperrter Befehl beendet den Vorgang mit einer Meldung, die ihn nennt. Die Vorlagendateien des Themes, auch die der Belege, sind nicht betroffen. Plugins, die solche Texte selbst ausführen, können `StoredTemplates::fetch($template, $text, $daten)` verwenden. Die Systemprüfung „Befehle in Dokumenten, Newslettern und Exporten“ (`stored-template-commands`) nennt jeden Eintrag mit einem gesperrten Befehl.
 
 Plugins brauchen keine Ausnahme: Sie melden an, was ihre Vorlagen brauchen, z. B. im Ereignis `TemplateMail_CreateMail_MailContext`.
 
 ```php
 Shopware()->Container()->get('template')->registerPlugin('modifier', 'mein_format', [$this, 'format']);
 ```
+
+## Texte auf Shopseiten
+
+Auch Texte, die der Shop innerhalb einer Seite als Vorlage ausführt, folgen diesen Regeln (`Nuevo5\Components\Template\StorefrontTexts`):
+
+| Text | Wo er läuft |
+|---|---|
+| alles, was eine Vorlage mit `{include file="string:…"}`, `{include file="snippet:string:…"}` oder `{eval}` ausführt: Hinweis zum Land, Zusatzbeschreibung der Zahlungsart, Code-Element der Einkaufswelten, Einstellung `mainFeatures`; ebenso in eigenen Themes und Vorlagen von Plugins | Bestellabschluss, Registrierung, Warenkorb, Einkaufswelten |
+| Textbausteine, auch die für Meldungen von Formularen | überall |
+| Shopseiten, deren Vorlage mit `string:` beginnt | Shopseite |
+
+Beschreibungen von Versandarten, HTML-Elemente, Inhalte von Shopseiten und Kategorietexte führt der Shop nicht aus, er gibt sie nur aus. Den Hinweis zum Land führt das mitgelieferte Theme beim Prüfen, ob er leer ist, und beim Anzeigen aus.
+
+**Was passiert bei einem gesperrten Befehl?** Die Seite erscheint ohne ihn. Aus einer gesperrten Bedingung wird eine, die nicht zutrifft, damit der übrige Text vollständig bleibt. Lässt sich ein einzelner Befehl nicht herauslösen, erscheint der Text ganz ohne Befehle. Das Log des Kerns nennt Befehl, Zeile und Anfang des Textes, einmal bis zum nächsten Leeren des Caches. Die Systemprüfung „Befehle in Texten der Shopseiten“ (`page-text-commands`) nennt jede Stelle. Textbausteine lehnt das neue Backend beim Speichern und beim Import mit `blocked` ab. Dateien, die ein Text mit `{include}` einbindet, laufen mit den Rechten des Themes. Schreibfehler verhalten sich wie bisher; ein Befehl in einem Textbaustein, dessen Anführungszeichen nicht geschlossen sind, erscheint als Text. Der Text, der als Vorgabe in einer Vorlagendatei steht, ist nicht betroffen.
+
+**Ausnahmen** in `config.php`, zusätzlich zu denen für E-Mail-Vorlagen, die hier ebenso gelten. Danach den Template-Cache leeren.
+
+```php
+'template_security' => [
+    // Befehle, die nur in Texten auf Shopseiten erlaubt sind
+    'storefront_tags' => ['action'],
+    // false: keine eigenen Regeln für diese Texte
+    'storefront_rules' => true,
+],
+```
+
+Führt ein Plugin mit PHP einen Text selbst aus (`$view->fetch('string:…')`), gelten die Regeln dort nicht. Es sollte `StorefrontTexts::fetch($template, $text, $daten)` verwenden.
 
 ## Testmail
 

@@ -44,6 +44,7 @@ use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\Tax;
 use Shopware\Components\CacheManager;
+use Shopware\Components\Captcha\CaptchaValidator;
 use Shopware\Components\HttpCache\CacheRouteGenerationService;
 use Shopware\Components\HttpCache\CacheTimeServiceInterface;
 use Shopware\Components\HttpCache\DefaultCacheTimeService;
@@ -60,6 +61,8 @@ class BootstrapTest extends Enlight_Components_Test_Controller_TestCase
 {
     use DatabaseTransactionBehaviour;
 
+    private const BLOG_COMMENT = ['name' => 'N5 Name', 'eMail' => 'n5@example.org', 'headline' => 'N5 Titel', 'comment' => 'N5 Text', 'points' => '10'];
+
     /**
      * @var Connection
      */
@@ -74,6 +77,11 @@ class BootstrapTest extends Enlight_Components_Test_Controller_TestCase
      * @var CacheManager
      */
     private $cacheManager;
+
+    /**
+     * Setting of the shop, restored after the test
+     */
+    private ?bool $optInVote = null;
 
     public function setUp(): void
     {
@@ -96,6 +104,101 @@ class BootstrapTest extends Enlight_Components_Test_Controller_TestCase
         Shopware()->Container()->load('plugins');
 
         parent::setUp();
+    }
+
+    protected function tearDown(): void
+    {
+        if ($this->optInVote !== null) {
+            $this->setConfig('optinvote', $this->optInVote);
+            Shopware()->Container()->reset('shopware.captcha.validator');
+        }
+        parent::tearDown();
+    }
+
+    /**
+     * A block with the input of a form belongs to this one answer and is rendered with the page.
+     */
+    public function testInputOfAFormIsNoPartOfABlockAddress(): void
+    {
+        $page = function (array $post): string {
+            $this->reset();
+            $this->Request()->setHeader('Surrogate-Capability', 'ESI/1.0');
+            $this->Request()->setMethod('POST');
+            $this->Request()->setPost($post);
+            $this->dispatch('/blog/rating/?blogArticle=3');
+
+            $body = $this->Response()->getBody();
+            static::assertIsString($body);
+
+            return $body;
+        };
+        $body = $page(['name' => 'N5 Name', 'headline' => 'N5 Titel', 'comment' => '', 'eMail' => 'n5@example.org', 'points' => '10']);
+        static::assertStringContainsString('value="N5 Name"', $body);
+        static::assertStringContainsString('has--error', $body);
+        preg_match_all('/<esi:include src="([^"]*)"/', $body, $blocks);
+        static::assertNotSame([], $blocks[1]);
+        foreach ($blocks[1] as $address) {
+            static::assertDoesNotMatchRegularExpression('/N5|n5(%40|@)example|formData/', $address);
+        }
+    }
+
+    public function testResultOfABlogCommentIsPartOfThePage(): void
+    {
+        $this->optInVote = (bool) Shopware()->Config()->get('optinvote');
+        $this->setConfig('optinvote', false);
+        $captcha = static::createStub(CaptchaValidator::class);
+        $captcha->method('validate')->willReturn(true);
+        Shopware()->Container()->set('shopware.captcha.validator', $captcha);
+        $this->connection->insert('s_core_optin', [
+            'type' => 'swComment',
+            'datum' => date('Y-m-d H:i:s'),
+            'hash' => 'n5-blog-comment',
+            'data' => serialize(self::BLOG_COMMENT),
+        ]);
+        $page = function (string $address, array $post = []): string {
+            $this->reset();
+            // The blog keeps its values for all templates of a request, here also for the next request
+            Shopware()->Template()->clearAllAssign();
+            $this->resetHttpCache(['cacheControllers' => "frontend/blog 100\r\n"]);
+            $this->Request()->setHeader('Surrogate-Capability', 'ESI/1.0');
+            $this->Request()->setMethod($post === [] ? 'GET' : 'POST');
+            $this->Request()->setPost($post);
+            $this->dispatch($address);
+
+            $body = $this->Response()->getBody();
+            static::assertIsString($body);
+
+            return $body;
+        };
+        $snippets = Shopware()->Snippets()->getNamespace('frontend/blog/comments');
+        $success = (string) $snippets->get('BlogInfoSuccess');
+        $failure = (string) $snippets->get('BlogInfoFailureFields');
+        static::assertNotSame('', $success);
+        static::assertNotSame('', $failure);
+        $block = '/<esi:include src="[^"]*controller=blog/';
+
+        $body = $page('/blog/rating/?blogArticle=3', self::BLOG_COMMENT);
+        static::assertStringContainsString($success, $body);
+        static::assertDoesNotMatchRegularExpression($block, $body);
+
+        // Nothing entered at all
+        $body = $page('/blog/rating/?blogArticle=3', ['name' => '', 'headline' => '', 'comment' => '', 'points' => '']);
+        static::assertStringContainsString($failure, $body);
+        static::assertStringNotContainsString($success, $body);
+
+        // Link in the mail
+        $body = $page('/blog/rating/?blogArticle=3&sConfirmation=n5-blog-comment');
+        static::assertStringContainsString($success, $body);
+        static::assertStringNotContainsString('public', (string) $this->getHeader('Cache-Control', $this->Response()));
+
+        // Pages without a comment are stored as before, with the form as a block of its own
+        foreach (['/blog/detail/?blogArticle=3', '/blog/rating/?blogArticle=3'] as $address) {
+            $body = $page($address);
+            static::assertStringNotContainsString($success, $body);
+            static::assertMatchesRegularExpression($block, $body);
+            static::assertStringContainsString('public', (string) $this->getHeader('Cache-Control', $this->Response()));
+        }
+        static::assertSame(2, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_blog_comments WHERE headline = ?', [self::BLOG_COMMENT['headline']]));
     }
 
     public function testCacheableRoute(): void

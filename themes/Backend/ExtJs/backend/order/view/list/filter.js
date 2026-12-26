@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/order/main"}
@@ -240,7 +243,7 @@ Ext.define('Shopware.apps.Order.view.list.Filter', {
                 '<i class="sprite-cross-small" style="width:12px;height:12px;display:inline-block;margin:0 6px 5px 0;vertical-align:middle;"></i>' +
                 '</tpl>' +
 
-                ' {literal}{description}{/literal}' +
+                ' {literal}{description:htmlEncode}{/literal}' +
                 '</div>',
                 '</tpl>'
             );

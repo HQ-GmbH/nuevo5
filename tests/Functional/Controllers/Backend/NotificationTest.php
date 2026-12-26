@@ -20,14 +20,20 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Enlight_Components_Test_Controller_TestCase;
+use Shopware\Tests\Functional\Traits\ClassicBackendTrait;
 
 class NotificationTest extends Enlight_Components_Test_Controller_TestCase
 {
+    use ClassicBackendTrait;
+
     /**
      * Standard set up for every test - just disable auth
      */
@@ -106,5 +112,16 @@ class NotificationTest extends Enlight_Components_Test_Controller_TestCase
         static::assertEquals('test@example.com', $returnData[0]['mail']);
         static::assertNotEmpty($returnData[0]['name']);
         static::assertNotEmpty($returnData[0]['customerId']);
+    }
+
+    public function testFirstPageHasTheRequestedSize(): void
+    {
+        $products = $this->callBackend('Notification/getArticleList', ['start' => 0, 'limit' => 1]);
+        static::assertCount(1, $products['data']);
+        static::assertSame(2, $products['totalCount']);
+
+        $customers = $this->callBackend('Notification/getCustomerList', ['orderNumber' => 'SW2001', 'start' => 0, 'limit' => 1]);
+        static::assertCount(1, $customers['data']);
+        static::assertEquals(2, $customers['totalCount']);
     }
 }

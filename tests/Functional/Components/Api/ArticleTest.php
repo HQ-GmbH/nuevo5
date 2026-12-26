@@ -31,6 +31,7 @@ namespace Shopware\Tests\Functional\Components\Api;
 
 use Doctrine\Common\Collections\Criteria;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 use PHPUnit\Framework\Attributes\RunInSeparateProcess;
@@ -2386,6 +2387,53 @@ class ArticleTest extends TestCase
 
         $updated = $this->withoutWarnings(fn (): ProductModel => $this->resource->update($product->getId(), ['configuratorSet' => ['type' => 2]]));
         static::assertSame(2, $updated->getConfiguratorSet()?->getType());
+        static::assertCount(\count($configurator['groups']), $updated->getConfiguratorSet()->getGroups());
+        static::assertGreaterThan(0, $updated->getConfiguratorSet()->getOptions()->count());
+
+        $updated = $this->resource->update($product->getId(), ['configuratorSet' => ['groups' => []]]);
+        static::assertInstanceOf(Set::class, $updated->getConfiguratorSet());
+        static::assertCount(0, $updated->getConfiguratorSet()->getGroups());
+        static::assertCount(0, $updated->getConfiguratorSet()->getOptions());
+    }
+
+    /**
+     * "cross" also adds the opposite direction, which can exist already
+     */
+    #[DataProvider('linkedProducts')]
+    public function testCrossWithExistingOppositeDirection(string $name, string $table): void
+    {
+        $connection = Shopware()->Container()->get(Connection::class);
+        $first = (int) $this->resource->create($this->getSimpleTestData())->getId();
+        $second = (int) $this->resource->create($this->getSimpleTestData())->getId();
+        $links = static fn (): array => $connection->fetchAllNumeric(
+            sprintf('SELECT CAST(articleID AS UNSIGNED), CAST(relatedarticle AS UNSIGNED) FROM %s WHERE articleID IN (:first, :second) ORDER BY articleID', $table),
+            ['first' => $first, 'second' => $second]
+        );
+        $both = [[$first, $second], [$second, $first]];
+
+        $this->resource->update($second, [$name => [['id' => $first]]]);
+        $this->resource->update($first, [$name => [['id' => $second, 'cross' => true]]]);
+        static::assertEquals($both, $links());
+
+        // Once more, with the id as text and without replacing the existing ones
+        Shopware()->Models()->clear();
+        $this->withoutWarnings(fn (): ProductModel => $this->resource->update($first, [
+            $name => [['id' => (string) $second, 'cross' => true], ['id' => $second, 'cross' => true]],
+            '__options_' . $name => ['replace' => false],
+        ]));
+        static::assertEquals($both, $links());
+
+        // Options without "replace" do not remove anything
+        $this->withoutWarnings(fn (): ProductModel => $this->resource->update($first, [$name => [], '__options_' . $name => ['other' => 1]]));
+        static::assertEquals($both, $links());
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function linkedProducts(): array
+    {
+        return ['related' => ['related', 's_articles_relationships'], 'similar' => ['similar', 's_articles_similar']];
     }
 
     public function testSeoCategoryNeedsItsCategory(): void
@@ -3263,7 +3311,7 @@ class ArticleTest extends TestCase
     {
         $warnings = [];
         $previous = set_error_handler(static function (int $level, string $message, string $file = '', int $line = 0) use (&$warnings, &$previous): bool {
-            if ($level === E_WARNING && str_ends_with($file, '/Api/Resource/Article.php')) {
+            if ($level === E_WARNING && str_contains($file, '/Api/Resource/')) {
                 $warnings[] = sprintf('%s (line %d)', $message, $line);
 
                 return true;

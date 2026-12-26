@@ -25,6 +25,9 @@
  * @subpackage Component
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -162,9 +165,9 @@ Ext.define('Shopware.Notification', {
         '</tpl>',
         '<p>',
         '<tpl if="title">',
-        '<strong>[Ext.String.getText(title)]</strong>&nbsp;',
+        '<strong>{[Ext.String.simpleHtml(values.title)]}</strong>&nbsp;',
         '</tpl>',
-        '{text}',
+        '{[Ext.String.simpleHtml(values.text)]}',
         '</p>',
         '</div>',
         '</tpl>{/literal}'
@@ -178,7 +181,7 @@ Ext.define('Shopware.Notification', {
     blockMsgTpl: [
         '{literal}<tpl for=".">',
         '<p>',
-        '{text}',
+        '{[Ext.String.simpleHtml(values.text)]}',
         '</p>',
         '</tpl>{/literal}'
     ],
@@ -193,9 +196,9 @@ Ext.define('Shopware.Notification', {
         '<div class="growl-icon {iconCls}"></div>',
         '<div class="alert">',
         '<tpl if="title">',
-        '<div class="title">{title}</div>',
+        '<div class="title">{[Ext.String.simpleHtml(values.title)]}</div>',
         '</tpl>',
-        '<p class="text">{text}</p>',
+        '<p class="text">{[Ext.String.simpleHtml(values.text)]}</p>',
         '</div>',
         '</tpl>{/literal}'
     ],

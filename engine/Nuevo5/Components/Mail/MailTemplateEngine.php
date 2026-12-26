@@ -146,6 +146,14 @@ final class MailTemplateEngine
     }
 
     /**
+     * Whether a setting is secret and no exception of the shop.
+     */
+    public static function isSecretSetting(Smarty $engine, string $name): bool
+    {
+        return self::secrets($engine->security_policy)($name);
+    }
+
+    /**
      * Smarty asks the policy only when it needs the class of a tag for the first time in a process.
      */
     public static function forgetTags(): void

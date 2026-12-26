@@ -34,6 +34,7 @@ use Nuevo5\AdminApi\SystemCheck\SystemCheck;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckOverview;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckProvider;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry;
+use Nuevo5\Components\Config\Secret\SecretKeyFile;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadObstacle;
 use Nuevo5\PluginSdk\Check\PluginCheckFinding;
 use Nuevo5\PluginSdk\Check\PluginCheckInfo;
@@ -275,10 +276,19 @@ class SystemCheckTest extends TestCase
         }
         mkdir($directory . '/themes');
         chmod($directory . '/themes', 0755);
-        $files = new FileChecks($directory, 'staging');
+        file_put_contents($directory . '/shop-key.php', '');
+        chmod($directory . '/shop-key.php', 0644);
+        $files = new FileChecks($directory, 'staging', new SecretKeyFile($directory, 'staging', $directory . '/shop-key.php'));
         $pairs = static fn (iterable $findings): array => array_map(static fn (CheckFinding $finding): array => [$finding->label, $finding->code], [...$findings]);
-        static::assertSame([['config_staging.php', 'readable'], ['.env', 'writable']], $pairs($files->configPermissions()));
+        static::assertSame([['config_staging.php', 'readable'], ['.env', 'writable'], ['shop-key.php', 'readable']], $pairs($files->configPermissions()));
         static::assertSame([['shopware.php', 'writable']], $pairs($files->codePermissions()));
+
+        // Everybody may write into the cache: perhaps the web server is somebody who could not read the file otherwise
+        mkdir($directory . '/var/cache', 0755, true);
+        chmod($directory . '/var/cache', 0777);
+        $found = $pairs($files->configPermissions());
+        rmdir($directory . '/var/cache');
+        static::assertContains(['shop-key.php', 'shared'], $found);
     }
 
     private function directory(): string

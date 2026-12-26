@@ -141,6 +141,126 @@ class SystemCheckApiTest extends TestCase
     }
 
     /**
+     * @param callable(Connection, string): int $save stores the text and returns the id of the record
+     */
+    #[DataProvider('storedTexts')]
+    public function testStoredTextsWithCommandsThatAreNotAllowedAreFound(string $key, string $code, string $record, callable $save, bool $hasName = false): void
+    {
+        $this->signIn();
+        $findings = fn (int $id): array => array_values(array_filter(
+            $this->requestJson(200, 'GET', '/v1/system-checks/results/' . $key . '/findings')['data'],
+            static fn (array $finding): bool => $finding['entityId'] === $id && $finding['code'] === $code
+        ));
+        $id = $save($this->connection, 'n5 {$name|upper} {if $name}1{/if}');
+        static::assertSame([], $findings($id));
+
+        $save($this->connection, "n5\n{fetch file=\"n5\"}");
+        $found = $findings($id);
+        static::assertCount(1, $found);
+        static::assertSame(2, $found[0]['params']['line']);
+        static::assertSame($record, $found[0]['record']['type']);
+        static::assertSame($id, $found[0]['record']['id']);
+        static::assertSame($hasName, $found[0]['record']['name'] !== null);
+        static::assertSame($key === 'page-text-commands' ? 'warning' : 'error', $found[0]['severity']);
+    }
+
+    /**
+     * @return iterable<string, array{0: string, 1: string, 2: string, 3: callable(Connection, string): int, 4?: bool}>
+     */
+    public static function storedTexts(): iterable
+    {
+        $translation = static fn (string $type, int $id, callable $data): callable => static function (Connection $connection, string $text) use ($type, $id, $data): int {
+            $connection->delete('s_core_translations', ['objecttype' => $type]);
+            $connection->insert('s_core_translations', ['objecttype' => $type, 'objectkey' => 1, 'objectlanguage' => '2', 'objectdata' => serialize($data($text))]);
+
+            return $id;
+        };
+        $setting = static fn (string $name): callable => static function (Connection $connection, string $text) use ($name): int {
+            $id = (int) $connection->fetchOne('SELECT id FROM s_core_config_elements WHERE name = ?', [$name]);
+            $connection->delete('s_core_config_values', ['element_id' => $id]);
+            $connection->insert('s_core_config_values', ['element_id' => $id, 'shop_id' => 1, 'value' => serialize($text)]);
+
+            return $id;
+        };
+
+        yield 'document' => ['stored-template-commands', 'document', 'document_type', static function (Connection $connection, string $text): int {
+            $connection->executeStatement("UPDATE s_core_documents_box SET value = ? WHERE documentID = 1 AND name = 'Header'", [$text]);
+
+            return 1;
+        }];
+        yield 'translation of a document' => ['stored-template-commands', 'document', 'document_type', $translation('documents', 1, static fn (string $text): array => [1 => ['Header_Value' => $text]])];
+        yield 'newsletter' => ['stored-template-commands', 'newsletter', 'newsletter', static function (Connection $connection, string $text): int {
+            $id = (int) $connection->fetchOne("SELECT id FROM s_campaigns_mailings WHERE subject = 'N5'");
+            if ($id === 0) {
+                $connection->insert('s_campaigns_mailings', [
+                    'datum' => '2026-01-01', '`groups`' => '', 'subject' => 'N5', 'sendermail' => '', 'sendername' => '', 'plaintext' => 0, 'templateID' => 1,
+                    'languageID' => 1, 'status' => 0, 'locked' => null, 'recipients' => 0, 'clicked' => 0, 'customergroup' => 'EK', 'publish' => 0,
+                ]);
+                $id = (int) $connection->lastInsertId();
+                $connection->insert('s_campaigns_containers', ['promotionID' => $id, 'value' => '', 'type' => 'ctText', 'description' => '', 'position' => 1]);
+                $connection->insert('s_campaigns_html', ['parentID' => (int) $connection->lastInsertId(), 'headline' => '', 'html' => '', 'image' => '', 'link' => '', 'alignment' => '']);
+            }
+            $connection->executeStatement('UPDATE s_campaigns_html h INNER JOIN s_campaigns_containers c ON c.id = h.parentID SET h.html = ? WHERE c.promotionID = ?', [$text, $id]);
+
+            return $id;
+        }];
+        yield 'product export' => ['stored-template-commands', 'product_export', 'product_export', static function (Connection $connection, string $text): int {
+            $id = (int) $connection->fetchOne('SELECT MIN(id) FROM s_export');
+            $connection->update('s_export', ['active' => 1, 'body' => $text], ['id' => $id]);
+
+            return $id;
+        }];
+        yield 'SEO address' => ['stored-template-commands', 'setting', 'setting', $setting('routerarticletemplate'), true];
+        yield 'content type' => ['stored-template-commands', 'content_type', 'content_type', static function (Connection $connection, string $text): int {
+            $connection->delete('s_content_types', ['internalName' => 'n5texts']);
+            $connection->insert('s_content_types', ['id' => 900001, 'internalName' => 'n5texts', 'name' => 'N5', 'config' => json_encode(['showInFrontend' => true, 'seoUrlTemplate' => $text], JSON_THROW_ON_ERROR)]);
+
+            return 900001;
+        }, true];
+        yield 'country' => ['page-text-commands', 'country', 'country', static function (Connection $connection, string $text): int {
+            $id = (int) $connection->fetchOne('SELECT MIN(id) FROM s_core_countries');
+            $connection->update('s_core_countries', ['notice' => $text], ['id' => $id]);
+
+            return $id;
+        }];
+        yield 'translation of a country' => ['page-text-commands', 'country', 'country', $translation('config_countries', 2, static fn (string $text): array => [2 => ['notice' => $text]])];
+        yield 'payment method' => ['page-text-commands', 'payment_method', 'payment_method', static function (Connection $connection, string $text): int {
+            $id = (int) $connection->fetchOne('SELECT MIN(id) FROM s_core_paymentmeans');
+            $connection->update('s_core_paymentmeans', ['additionaldescription' => $text], ['id' => $id]);
+
+            return $id;
+        }];
+        yield 'code element' => ['page-text-commands', 'emotion', 'emotion', static function (Connection $connection, string $text): int {
+            $id = (int) $connection->fetchOne('SELECT MIN(id) FROM s_emotion WHERE preview_id IS NULL');
+            $field = $connection->fetchAssociative("SELECT id, componentID FROM s_library_component_field WHERE name = 'smarty'");
+            static::assertIsArray($field);
+            $component = (int) $field['componentID'];
+            $element = (int) $connection->fetchOne('SELECT id FROM s_emotion_element WHERE emotionID = ? AND componentID = ?', [$id, $component]);
+            if ($element === 0) {
+                $connection->insert('s_emotion_element', ['emotionID' => $id, 'componentID' => $component, 'start_row' => 1, 'start_col' => 1, 'end_row' => 1, 'end_col' => 1]);
+                $element = (int) $connection->lastInsertId();
+                $connection->insert('s_emotion_element_value', ['emotionID' => $id, 'elementID' => $element, 'componentID' => $component, 'fieldID' => (int) $field['id'], 'value' => '']);
+            }
+            $connection->update('s_emotion_element_value', ['value' => $text], ['elementID' => $element, 'fieldID' => (int) $field['id']]);
+
+            return $id;
+        }];
+        yield 'shop page' => ['page-text-commands', 'shop_page', 'shop_page', static function (Connection $connection, string $text): int {
+            $id = (int) $connection->fetchOne('SELECT MIN(id) FROM s_cms_static');
+            $connection->update('s_cms_static', ['tpl1variable' => 'n5', 'tpl1path' => 'string:' . $text], ['id' => $id]);
+
+            return $id;
+        }];
+        yield 'setting' => ['page-text-commands', 'setting', 'setting', $setting('mainFeatures'), true];
+        yield 'snippet' => ['page-text-commands', 'snippet', 'snippet', static function (Connection $connection, string $text): int {
+            $id = (int) $connection->fetchOne('SELECT MIN(id) FROM s_core_snippets');
+            $connection->update('s_core_snippets', ['value' => $text], ['id' => $id]);
+
+            return $id;
+        }, true];
+    }
+
+    /**
      * @param callable(self): int        $break  creates the broken record and returns its id
      * @param callable(self, int): mixed $repair
      */

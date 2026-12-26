@@ -202,6 +202,20 @@ class SwagUpdateTest extends TestCase
         static::assertSame('v5.8.12', $version->version);
     }
 
+    public function testMarksSecurityReleases(): void
+    {
+        foreach (['Text [SECURITY_RELEASE] text' => true, 'Text' => false, '' => false] as $body => $isSecurityUpdate) {
+            $releases = json_decode($this->getSingleVersionJson('v5.8.13'), true, 512, JSON_THROW_ON_ERROR);
+            $releases[0]['body'] = $body === '' ? null : $body;
+            $clientMock = static::createStub(Zend_Http_Client::class);
+            $clientMock->method('request')->willReturn(new Zend_Http_Response(200, [], json_encode($releases, JSON_THROW_ON_ERROR)));
+
+            $version = (new UpdateCheck($clientMock, false, false))->checkUpdate('v5.7.13');
+            static::assertInstanceOf(Version::class, $version);
+            static::assertSame($isSecurityUpdate, $version->security_update);
+        }
+    }
+
     private function getSingleVersionJson(string $version, bool $prerelease = false): string
     {
         return json_encode([

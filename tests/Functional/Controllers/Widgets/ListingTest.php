@@ -103,6 +103,27 @@ class ListingTest extends TestCase
         static::assertStringContainsString('<div class="product--box box--basic"', $html);
     }
 
+    /**
+     * The request names the category "categoryId", so no filters are found for it
+     */
+    public function testProductNavigation(): void
+    {
+        $controller = $this->getController();
+        $controller->Request()->setControllerName('listing');
+        $controller->Request()->setParam('ordernumber', 'SW10008');
+        $controller->Request()->setParam('categoryId', '14');
+
+        $controller->productNavigationAction();
+
+        static::assertSame(200, $controller->Response()->getHttpResponseCode());
+        $body = $controller->Response()->getBody();
+        static::assertIsString($body);
+        $navigation = json_decode($body, true);
+        static::assertIsArray($navigation);
+        static::assertArrayHasKey('currentListing', $navigation);
+        static::assertArrayHasKey('nextProduct', $navigation);
+    }
+
     private function getController(): ListingController
     {
         $controller = new ListingController();

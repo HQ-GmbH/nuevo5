@@ -63,6 +63,18 @@ class Enlight_Template_Manager extends Smarty
     public ?array $storedTemplates = null;
 
     /**
+     * The same for texts within a page, only for \Nuevo5\Components\Template\StorefrontTexts.
+     *
+     * @var array{engine: Enlight_Template_Manager, state: array<int, mixed>}|null
+     */
+    public ?array $storefrontTexts = null;
+
+    /**
+     * Set in the engine for texts within a page: the engine of the page, which renders template files.
+     */
+    public ?Enlight_Template_Manager $shopEngine = null;
+
+    /**
      * @var Enlight_Event_EventManager
      */
     protected $eventManager;
@@ -149,6 +161,7 @@ class Enlight_Template_Manager extends Smarty
     public function __clone()
     {
         $this->storedTemplates = null;
+        $this->storefrontTexts = null;
         if ($this->security_policy !== null) {
             $this->security_policy = clone $this->security_policy;
             if ($this->security_policy instanceof \Shopware\Components\Template\Security) {
@@ -551,6 +564,8 @@ class Enlight_Template_Manager extends Smarty
      *   plugin ({/snippet}, i.e. {/s}, {/replace}, ...), Smarty 4 drops it, because PHP removes a
      *   line break directly after "?>". The compiled code gets the line break of Smarty 3.1 back.
      *
+     * The text of {eval} has the rules of \Nuevo5\Components\Template\StorefrontTexts.
+     *
      * @param string $code compiled template code
      */
     public static function postfilterCompatibility($code): string
@@ -562,6 +577,7 @@ class Enlight_Template_Manager extends Smarty
             "\\1?>\n",
             (string) $code
         );
+        $code = (string) preg_replace('/(\$_template = new )[\w\\\\]+(\(\'eval:\'\.)/', '\\1\\\\' . \Nuevo5\Components\Template\EvalTemplate::class . '\\2', $code);
 
         return str_replace(
             [

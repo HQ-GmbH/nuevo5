@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/order/main"}
@@ -203,7 +206,7 @@ Ext.define('Shopware.apps.Order.view.batch.List', {
         var orderStatus = record.getOrderStatus().first();
 
         if (orderStatus instanceof Ext.data.Model) {
-            return orderStatus.get('description');
+            return Ext.String.htmlEncode(orderStatus.get('description'));
         } else {
             return value;
         }
@@ -224,7 +227,7 @@ Ext.define('Shopware.apps.Order.view.batch.List', {
         }
 
         if (paymentStatus instanceof Ext.data.Model) {
-            return paymentStatus.get('description');
+            return Ext.String.htmlEncode(paymentStatus.get('description'));
         } else {
             return value;
         }

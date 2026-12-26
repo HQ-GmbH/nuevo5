@@ -241,28 +241,28 @@ Ext.define('Shopware.apps.PluginManager.view.list.LocalPluginListingPage', {
     },
 
     nameRenderer: function(value, metaData, record) {
-        var name = record.get('label');
+        var name = Ext.String.htmlEncode(record.get('label'));
 
         if (!record.get('localIcon') || record.get('localIcon') == 'false') {
             return name;
         }
 
-        return '<div style="display: inline-block; position:relative; top: 2px; margin-right: 6px; width:16px; height:16px; background:url(' + record.get('localIcon') + ') no-repeat"></div>' + name;
+        return '<div style="display: inline-block; position:relative; top: 2px; margin-right: 6px; width:16px; height:16px; background:url(' + Ext.String.htmlEncode(record.get('localIcon')) + ') no-repeat"></div>' + name;
     },
 
     authorRenderer: function(value, metaData, record) {
         if (!record || !record['getProducerStore']) {
-            return value;
+            return Ext.String.htmlEncode(value);
         }
 
         var producer = record['getProducerStore'].first();
         var website = producer.get('website');
 
         // nuevo5: no website of shopware AG as fallback; without a website only the name is shown
-        if (website && website.length > 0) {
-            return '<a href="' + website + '" target="_blank">' + producer.get('name') + '</a>';
+        if (website && /^https?:/i.test(website)) {
+            return '<a href="' + Ext.String.htmlEncode(website) + '" target="_blank" rel="noopener">' + Ext.String.htmlEncode(producer.get('name')) + '</a>';
         } else {
-            return producer.get('name');
+            return Ext.String.htmlEncode(producer.get('name'));
         }
     },
 

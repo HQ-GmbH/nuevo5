@@ -70,6 +70,11 @@
 {block name='frontend_index_content'}
     <div class="content confirm--content">
 
+    {* Main heading for assistive technology, the page shows none *}
+    {block name='frontend_checkout_confirm_headline'}
+        <h1 class="is--visually-hidden">{s name="CheckoutStepConfirmText" namespace="frontend/register/steps"}{/s}</h1>
+    {/block}
+
     {* Error messages *}
     {block name='frontend_checkout_confirm_error_messages'}
         {include file="frontend/checkout/error_messages.tpl"}
@@ -140,7 +145,7 @@
                                             {* Service articles checkbox *}
                                             {block name='frontend_checkout_confirm_service_checkbox'}
                                                 <span class="block column--checkbox">
-                                                    <input type="checkbox" required="required" aria-required="true" name="serviceAgreementChecked" id="serviceAgreementChecked"{if $serviceAgreementChecked} checked="checked"{/if} />
+                                                    <input type="checkbox" required="required" aria-required="true" name="serviceAgreementChecked" id="serviceAgreementChecked"{if $serviceAgreementChecked} checked="checked"{/if}{if $agreementErrors && $agreementErrors.serviceError} aria-invalid="true" aria-describedby="serviceAgreementChecked--error"{/if} />
                                                 </span>
                                             {/block}
 
@@ -150,6 +155,10 @@
                                                     <label for="serviceAgreementChecked"{if $agreementErrors && $agreementErrors.serviceError} class="has--error"{/if}>
                                                         {s name="AcceptServiceMessage"}{/s}
                                                     </label>
+                                                    {if $agreementErrors && $agreementErrors.serviceError}
+                                                        {s name="A11yCheckboxRequired" namespace="frontend/index/accessibility" assign="snippetCheckboxRequired"}{/s}
+                                                        {include file="frontend/_includes/form_field_error.tpl" fieldId="serviceAgreementChecked" message=$snippetCheckboxRequired}
+                                                    {/if}
                                                 </span>
                                             {/block}
                                         </li>
@@ -164,7 +173,7 @@
                                             {* ESD articles checkbox *}
                                             {block name='frontend_checkout_confirm_esd_checkbox'}
                                                 <span class="block column--checkbox">
-                                                    <input type="checkbox" required="required" aria-required="true" name="esdAgreementChecked" id="esdAgreementChecked"{if $esdAgreementChecked} checked="checked"{/if} />
+                                                    <input type="checkbox" required="required" aria-required="true" name="esdAgreementChecked" id="esdAgreementChecked"{if $esdAgreementChecked} checked="checked"{/if}{if $agreementErrors && $agreementErrors.esdError} aria-invalid="true" aria-describedby="esdAgreementChecked--error"{/if} />
                                                 </span>
                                             {/block}
 
@@ -174,6 +183,10 @@
                                                     <label for="esdAgreementChecked"{if $agreementErrors && $agreementErrors.esdError} class="has--error"{/if}>
                                                         {s name="AcceptEsdMessage"}{/s}
                                                     </label>
+                                                    {if $agreementErrors && $agreementErrors.esdError}
+                                                        {s name="A11yCheckboxRequired" namespace="frontend/index/accessibility" assign="snippetCheckboxRequired"}{/s}
+                                                        {include file="frontend/_includes/form_field_error.tpl" fieldId="esdAgreementChecked" message=$snippetCheckboxRequired}
+                                                    {/if}
                                                 </span>
                                             {/block}
                                         </li>

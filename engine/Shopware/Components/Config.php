@@ -26,6 +26,7 @@
  */
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Config\Secret\SettingSecrets;
 use Shopware\Components\CacheManager;
 use Shopware\Components\ShopwareReleaseStruct;
 use Shopware\Models\Shop\Shop;
@@ -70,6 +71,16 @@ class Shopware_Components_Config implements ArrayAccess
      */
     protected $release;
 
+    /**
+     * @var (Closure(): SettingSecrets)|null made on demand, most pages need no encrypted setting
+     */
+    private ?Closure $secrets = null;
+
+    /**
+     * Whether the settings come from the cache
+     */
+    private bool $isCached = false;
+
     public function __construct(array $config)
     {
         $this->release = $config['release'];
@@ -81,6 +92,10 @@ class Shopware_Components_Config implements ArrayAccess
         if (isset($config['db'])
             && $config['db'] instanceof Connection) {
             $this->_db = $config['db'];
+        }
+        if (isset($config['secrets'])
+            && $config['secrets'] instanceof Closure) {
+            $this->secrets = $config['secrets'];
         }
         if (isset($config['shop'])) {
             $this->setShop($config['shop']);
@@ -210,7 +225,7 @@ class Shopware_Components_Config implements ArrayAccess
             $this->_data[$name] = &$this->_data[$baseName];
         }
 
-        return $this->_data[$name];
+        return self::isSecret($this->_data[$name]) ? $this->open($name) : $this->_data[$name];
     }
 
     /**
@@ -239,10 +254,10 @@ class Shopware_Components_Config implements ArrayAccess
         if (!isset($this->_data[$name])) {
             $baseName = $this->formatName($name);
 
-            return isset($this->_data[$baseName]);
+            return isset($this->_data[$baseName]) && $this->offsetGet($baseName) !== null;
         }
 
-        return true;
+        return $this->offsetGet($name) !== null;
     }
 
     /**
@@ -266,20 +281,17 @@ class Shopware_Components_Config implements ArrayAccess
     protected function load()
     {
         if ($this->_cache !== null) {
-            $cacheId = CacheManager::ITEM_TAG_CONFIG;
-            if ($this->_shop !== null) {
-                $cacheId .= '_' . $this->_shop->getId();
+            $cacheId = $this->cacheId();
+            // nuevo5: encrypted settings stay encrypted in the cache and here, see open()
+            $data = $this->_cache->load($cacheId);
+            $this->isCached = \is_array($data);
+            if (!$this->isCached) {
+                $data = $this->readData();
+                $this->saveData($data, $cacheId);
             }
-            if (($this->_data = $this->_cache->load($cacheId)) === false) {
-                $this->_data = $this->readData();
-                $this->_cache->save(
-                    $this->_data,
-                    $cacheId,
-                    $this->_cacheTags,
-                    $this->_cacheTime
-                );
-            }
+            $this->_data = $data;
         } else {
+            $this->isCached = false;
             $this->_data = $this->readData();
         }
     }
@@ -294,6 +306,7 @@ class Shopware_Components_Config implements ArrayAccess
         $builder = $this->_db->createQueryBuilder();
         $builder
             ->select(
+                'e.id',
                 'LOWER(REPLACE(e.name, "_", "")) as name',
                 'COALESCE(currentShop.value, parentShop.value, fallbackShop.value, e.value) as value',
                 'LOWER(REPLACE(forms.name, "_", "")) as form',
@@ -335,6 +348,10 @@ class Shopware_Components_Config implements ArrayAccess
         $result = [];
         foreach ($data as $row) {
             $value = !empty($row['value']) ? @unserialize($row['value'], ['allowed_classes' => false]) : null;
+            // nuevo5: encrypted values stay encrypted here, open() decrypts them
+            if (self::isSecret($value)) {
+                $value = $this->secrets !== null ? ($this->secrets)()->own((int) $row['id'], $value) : null;
+            }
             $result[$row['name']] = $value;
             // Take namespaces (form names) into account
             $result[$row['form'] . '::' . $row['name']] = $value;
@@ -345,5 +362,54 @@ class Shopware_Components_Config implements ArrayAccess
         $result['versiontext'] = $this->release->getVersionText();
 
         return $result;
+    }
+
+    /**
+     * Opens an encrypted setting when it is needed: most pages need none.
+     */
+    private function open(string $name): mixed
+    {
+        $stored = $this->_data[$name];
+        $secrets = $this->secrets !== null ? ($this->secrets)() : null;
+        $value = $secrets?->openOwn($stored);
+        if ($value === null && $this->isCached && $this->_cache !== null) {
+            // The key may have changed since the settings were cached
+            $this->isCached = false;
+            $data = $this->readData();
+            // Names of plugins contain the name of the form, others may be written differently
+            $key = isset($data[$name]) ? $name : $this->formatName($name);
+            if (($data[$key] ?? null) !== $stored) {
+                $this->saveData($data, $this->cacheId());
+                foreach ($data as $other => $new) {
+                    if (self::isSecret($this->_data[$other] ?? null)) {
+                        $this->_data[$other] = $new;
+                    }
+                }
+                $value = $secrets?->openOwn($data[$key] ?? null);
+            }
+        }
+
+        return $this->_data[$name] = $value;
+    }
+
+    /**
+     * Same as SecretEnvelope::isEnvelope(), without loading a class with every page.
+     */
+    private static function isSecret(mixed $value): bool
+    {
+        return \is_string($value) && str_starts_with($value, 'nuevo5-secret:');
+    }
+
+    private function cacheId(): string
+    {
+        return CacheManager::ITEM_TAG_CONFIG . ($this->_shop !== null ? '_' . $this->_shop->getId() : '');
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function saveData(array $data, string $cacheId): void
+    {
+        $this->_cache?->save($data, $cacheId, $this->_cacheTags, $this->_cacheTime);
     }
 }

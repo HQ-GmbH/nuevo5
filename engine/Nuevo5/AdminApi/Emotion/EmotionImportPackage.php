@@ -73,7 +73,7 @@ final class EmotionImportPackage
     {
         $files = $directory . '/' . self::FILES;
         try {
-            (new SafeZipExtractor(self::MAX_ENTRIES, self::MAX_FILE_BYTES, self::MAX_TOTAL_BYTES))->extract($zipFile, $files);
+            self::extractor()->extract($zipFile, $files);
         } catch (ExtractionException $exception) {
             throw ArchiveProblem::from($exception);
         }
@@ -113,6 +113,14 @@ final class EmotionImportPackage
             'presetData' => $data,
             'translations' => self::translations($content['emotionTranslations'] ?? null, \count($data['elements'])),
         ];
+    }
+
+    /**
+     * Rules and limits for the files of an exported shopping world, also for the classic module
+     */
+    public static function extractor(): SafeZipExtractor
+    {
+        return new SafeZipExtractor(self::MAX_ENTRIES, self::MAX_FILE_BYTES, self::MAX_TOTAL_BYTES);
     }
 
     public static function unreadable(): ProblemException

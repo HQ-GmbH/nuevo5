@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -98,7 +101,7 @@ Ext.define('Shopware.apps.ArticleList.view.main.NavigationGrid', {
         return [
             {
                 ftype: 'grouping',
-                groupHeaderTpl: '{literal}{name} ({rows.length}){/literal}'
+                groupHeaderTpl: '{literal}{name:htmlEncode} ({rows.length}){/literal}'
             }
         ];
     },
@@ -114,9 +117,14 @@ Ext.define('Shopware.apps.ArticleList.view.main.NavigationGrid', {
             dataIndex: 'name',
             allowHtml: true,
             renderer: function (value, meta, record) {
-                meta.tdAttr = 'data-qtip="' + Ext.String.format(me.toolTipTemplate, record.get('description').replace(/"/g, ''), record.get('filterString').replace(/"/g, '')) + '"';
+                // In an attribute and read as markup by the tooltip
+                var encodeTip = function (text) {
+                    return Ext.String.htmlEncode(Ext.String.htmlEncode((text || '').replace(/"/g, '')));
+                };
 
-                return value;
+                meta.tdAttr = 'data-qtip="' + Ext.String.format(me.toolTipTemplate, encodeTip(record.get('description')), encodeTip(record.get('filterString'))) + '"';
+
+                return Ext.String.htmlEncode(Ext.String.getText(value));
             }
         };
     },

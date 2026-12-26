@@ -439,7 +439,7 @@ class SnippetImportRuns implements BackgroundRunHandler, RunProgressProvider
                 'state' => ArticleMassEditController::STATE_FAILED,
                 'result' => RunStore::json(['before' => $before]),
                 'errors' => RunStore::json($problem instanceof MailTemplateError
-                    ? ['code' => 'template', 'line' => $problem->templateLine, 'message' => $problem->getMessage()]
+                    ? ['code' => $problem->reason === 'blocked' ? 'blocked' : 'template', 'line' => $problem->templateLine, 'message' => $problem->getMessage()]
                     : ['code' => $problem, 'line' => null, 'message' => null]),
             ];
         }

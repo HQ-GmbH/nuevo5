@@ -35,6 +35,7 @@
             <argument type="service" id="cache"/>
             <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
             <argument type="tagged_iterator" tag="nuevo5.admin_api.settings_save_handler"/>
+            <argument type="service" id="Nuevo5\Components\Config\Secret\SettingSecrets"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Settings\CoreFormExtension" class="Nuevo5\AdminApi\Settings\CoreFormExtension">

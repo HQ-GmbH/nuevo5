@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -43,12 +46,12 @@ Ext.define('Shopware.apps.Theme.view.list.extensions.Info', {
         return {
             model: 'Shopware.apps.Theme.model.Theme',
             fields: {
-                screen: '{literal}<div class="screen"><img src="{screen}" alt="{name}" /></div>{/literal}',
-                name: '<div class="info-item"> <p class="label">{s name="name"}Name{/s}:</p> <p class="value">{literal}{name}{/literal}</p> </div>',
-                author: '<div class="info-item"> <p class="label">{s name="author"}Author{/s}:</p> <p class="value">{literal}{author}{/literal}</p> </div>',
-                license: '<div class="info-item"> <p class="label">{s name="license"}License{/s}:</p> <p class="value">{literal}{license}{/literal}</p> </div>',
-                path: '<div class="info-item"> <p class="label">{s name="path"}Path{/s}:</p> <p class="value" style="word-wrap:break-word;">{literal}{path}{/literal}</p> </div>',
-                description: '<div class="info-item"> <p class="label">{s name="description"}Description{/s}:</p> <p class="value">{literal}{description}{/literal}</p> </div>'
+                screen: '{literal}<div class="screen"><img src="{screen:htmlEncode}" alt="{name:htmlEncode}" /></div>{/literal}',
+                name: '<div class="info-item"> <p class="label">{s name="name"}Name{/s}:</p> <p class="value">{literal}{name:htmlEncode}{/literal}</p> </div>',
+                author: '<div class="info-item"> <p class="label">{s name="author"}Author{/s}:</p> <p class="value">{literal}{author:htmlEncode}{/literal}</p> </div>',
+                license: '<div class="info-item"> <p class="label">{s name="license"}License{/s}:</p> <p class="value">{literal}{license:htmlEncode}{/literal}</p> </div>',
+                path: '<div class="info-item"> <p class="label">{s name="path"}Path{/s}:</p> <p class="value" style="word-wrap:break-word;">{literal}{path:htmlEncode}{/literal}</p> </div>',
+                description: '<div class="info-item"> <p class="label">{s name="description"}Description{/s}:</p> <p class="value">{literal}{description:htmlEncode}{/literal}</p> </div>'
             }
         };
     },

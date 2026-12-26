@@ -89,3 +89,45 @@ Der Shop bringt Vue noch nicht mit. [`storefront-vue`](../../plugin-sdk/template
 ## 3. Daten der Kunden
 
 Was im Browser berechnet werden kann, muss den Browser nicht verlassen: Der [Größenberater](../../plugin-sdk/examples/AcmeSizeAdvisor/Resources/frontend/js/size-table.js) schickt keine Maße an den Shop. Brauchst Du Cookies oder fremde Dienste, melde sie beim Cookie-Hinweis an.
+
+### Cookies anmelden
+
+Ein Subscriber (Dienst mit dem Tag `shopware.event_subscriber`) antwortet auf `CookieCollector_Collect_Cookies`. Das geht wie in Shopware 5.6 und 5.7:
+
+*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+
+```php
+<?php
+// SPDX-License-Identifier: MIT-0
+
+declare(strict_types=1);
+
+namespace AcmeExample\Subscriber;
+
+use Enlight\Event\SubscriberInterface;
+use Shopware\Bundle\CookieBundle\CookieCollection;
+use Shopware\Bundle\CookieBundle\Structs\CookieGroupStruct;
+use Shopware\Bundle\CookieBundle\Structs\CookieStruct;
+
+class Cookies implements SubscriberInterface
+{
+    public static function getSubscribedEvents(): array
+    {
+        return ['CookieCollector_Collect_Cookies' => 'addCookies'];
+    }
+
+    public function addCookies(): CookieCollection
+    {
+        // Name, pattern for the names of the cookies, text for the visitor, group
+        return new CookieCollection([
+            new CookieStruct('acme_example', '/^acme_example$/', 'Acme: chosen size', CookieGroupStruct::COMFORT),
+        ]);
+    }
+}
+```
+
+- **Gruppen:** `TECHNICAL` (immer erlaubt, nur für Cookies, ohne die der Shop nicht funktioniert), `COMFORT`, `PERSONALIZATION`, `STATISTICS`, `OTHERS`. Eigene Gruppen kommen über `CookieCollector_Collect_Cookie_Groups` dazu.
+- **Text je Sprache:** Nimm in einem echten Plugin einen Textbaustein statt des festen Textes.
+- **In PHP** setzt Du das Cookie über die Antwort: `$this->Response()->headers->setCookie(...)`. Der Shop hält es zurück, bis der Besucher es erlaubt. Ein nicht angemeldetes Cookie hält er immer zurück, wenn der Besucher Cookies einzeln wählt und nicht alle auf einmal erlaubt hat.
+- **Nicht `setcookie()` benutzen:** Die PHP-Funktion geht an der Antwort vorbei. Der Shop kann ein solches Cookie nicht verlässlich zurückhalten, auch wenn es angemeldet ist.
+- **Im Browser** prüfst Du vor `document.cookie` selbst: `window.$.getCookiePreference('acme_example')` ist `true`, wenn der Besucher das Cookie einzeln erlaubt hat; hat er alle erlaubt, gibt es das Cookie `allowCookie=1`. Steht der Cookie-Hinweis-Modus auf „Nur Hinweis anzeigen“, wartet der Shop nicht auf eine Erlaubnis.

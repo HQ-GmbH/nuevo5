@@ -80,7 +80,7 @@ Ein Feld mit einem unbekannten Store oder Ext-JS-Baustein erscheint nicht im For
 - Gespeichert wird nur, was sich geändert hat; das klassische Backend schreibt das ganze Formular. Ereignisse laufen deshalb nur für geänderte Felder.
 - Werte behalten ihr gespeichertes Format (Zahlen in Textfeldern bleiben Text), damit klassisches Backend, Kern und Plugins sie wie bisher lesen.
 - Nach dem Speichern wird der Config-Cache geleert und auf Wunsch (Vorgabe: ja) der Seiten-Cache. Das klassische Backend fragt dafür nach.
-- SMTP-Passwort und Ordnername der ESD-Dateien sind geheim: Die API meldet nur, ob ein Wert gesetzt ist.
+- SMTP-Passwort und Ordnername der ESD-Dateien sind geheim: Die API meldet nur, ob ein Wert gesetzt ist. Das SMTP-Passwort steht [verschlüsselt](../handbuch/gespeicherte-kennwoerter.md) in der Datenbank.
 - `premiumshippiungasketselect` (SQL) ist nur lesbar; ändern lässt es sich im klassischen Backend mit dem Recht für Versand-SQL.
 - Formulare ohne Inhalt aus Shopware 5 (`CoreLicense`, `SwagUpdate`, `Sitemap`) und Formulare nicht installierter Plugins fehlen im Baum.
 - Der Menüeintrag „Grundeinstellungen“ öffnet weiter das klassische Modul, die neue Seite steht als Vorschau daneben. Umgestellt wird, wenn alle Bereiche eine Seite haben (`preview` in `admin-app/src/features/settings/module.ts` entfernen).

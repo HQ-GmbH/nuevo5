@@ -25,6 +25,9 @@
  * @subpackage Detail
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 // {namespace name="backend/customer/view/detail"}
@@ -194,11 +197,11 @@ Ext.define('Shopware.apps.Customer.view.detail.Additional', {
             '</p>',
             '<p>',
             '<strong>' + me.snippets.language + '</strong>',
-            '<span>{language}</span>',
+            '<span>{language:htmlEncode}</span>',
             '</p>',
             '<p>',
             '<strong>' + me.snippets.shop + '</strong>',
-            '<span>{shopName}</span>',
+            '<span>{shopName:htmlEncode}</span>',
             '</p>',
             '<p>',
             '<strong>' + me.snippets.orders + '</strong>',

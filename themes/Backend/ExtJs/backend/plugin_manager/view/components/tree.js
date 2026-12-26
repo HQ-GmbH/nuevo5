@@ -25,6 +25,9 @@
  * @subpackage Components
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{block name="backend/plugin_manager/view/components/tree"}
@@ -66,7 +69,7 @@ Ext.define('Shopware.apps.PluginManager.view.components.Tree', {
 
         Ext.each(records, function(record) {
             var itemSubContainer = null;
-            var content = '<div class="content">' + record.get('name') + '</div>';
+            var content = '<div class="content">' + Ext.String.htmlEncode(record.get('name')) + '</div>';
 
             if (record.get('parentId')) {
                 content = '<div class="node-lines">&nbsp;</div>' + content;

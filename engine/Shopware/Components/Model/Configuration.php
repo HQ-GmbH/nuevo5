@@ -48,6 +48,7 @@ use DoctrineExtensions\Query\Mysql\Replace;
 use Exception;
 use Nuevo5\Components\Cache\CacheDirectory;
 use Nuevo5\Components\Cache\CacheFingerprint;
+use Nuevo5\Components\Cache\CacheMark;
 use Nuevo5\Components\Dbal\Types\JsonArrayType;
 use Nuevo5\Doctrine\Dbal\ObjectType;
 use Redis;
@@ -104,7 +105,7 @@ class Configuration extends BaseConfiguration
      * @throws \Doctrine\ORM\Exception\ORMException
      * @throws \Doctrine\DBAL\Exception
      */
-    public function __construct(array $options, Zend_Cache_Core $cache, RepositoryFactory $repositoryFactory, ShopwareReleaseStruct $release, string $cacheFingerprint = '')
+    public function __construct(array $options, Zend_Cache_Core $cache, RepositoryFactory $repositoryFactory, ShopwareReleaseStruct $release, string $cacheFingerprint = '', private readonly string $cacheDirectory = '')
     {
         // Doctrine DBAL 4 initializes the schema asset filter in the constructor
         parent::__construct();
@@ -165,7 +166,11 @@ class Configuration extends BaseConfiguration
      */
     public function setCache(CacheProvider $cache)
     {
-        $cache->setNamespace('dc2_' . $this->getCacheNamespace() . '_');
+        $namespace = 'dc2_' . $this->getCacheNamespace() . '_';
+        if ($cache instanceof ApcuCache && ($mark = CacheMark::forApcu($this->cacheDirectory)) !== '') {
+            $namespace .= $mark . '_';
+        }
+        $cache->setNamespace($namespace);
 
         // Doctrine ORM 3 and DBAL 4 only accept PSR-6 caches; the adapter keeps the Doctrine cache providers usable.
         $this->doctrineCache = $cache;
@@ -190,6 +195,14 @@ class Configuration extends BaseConfiguration
         }
 
         return md5($this->proxyDirectory . $this->release->getRevision() . $this->cacheFingerprint);
+    }
+
+    /**
+     * Metadata in the memory of PHP-FPM is out of reach for the command line, clearing the cache is not enough there.
+     */
+    public function renewCacheMark(): void
+    {
+        CacheMark::renew($this->cacheDirectory);
     }
 
     /**

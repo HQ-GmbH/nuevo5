@@ -85,6 +85,8 @@ class ConfigGetFormTest extends ControllerTestCase
     public function tearDown(): void
     {
         $this->formLocaleTestCleanup();
+        // The user was removed, too
+        $this->getContainer()->get('auth')->clearIdentity();
         // The snippets keep the locale of the last backend user; it was just removed and has no ID any more
         $entityManager = $this->getContainer()->get('models');
         $this->getContainer()->get('snippets')->setLocale($entityManager->getRepository(Shop::class)->getDefault()->getLocale());

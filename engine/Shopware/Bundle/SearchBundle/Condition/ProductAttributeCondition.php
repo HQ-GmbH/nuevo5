@@ -20,18 +20,24 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundle\Condition;
 
 use Assert\Assertion;
 use JsonSerializable;
+use ReturnTypeWillChange;
 use Shopware\Bundle\SearchBundle\ConditionInterface;
 use Shopware\Components\ObjectJsonSerializeTraitDeprecated;
 
 class ProductAttributeCondition implements ConditionInterface, JsonSerializable
 {
-    use ObjectJsonSerializeTraitDeprecated;
+    use ObjectJsonSerializeTraitDeprecated {
+        jsonSerialize as private serializeProperties;
+    }
 
     /**
      * @var string
@@ -47,6 +53,11 @@ class ProductAttributeCondition implements ConditionInterface, JsonSerializable
      * @var string
      */
     protected $operator;
+
+    /**
+     * Name of the filter the condition belongs to if a list has several filters for the same field
+     */
+    private ?string $name = null;
 
     /**
      * @param string                $field
@@ -66,7 +77,20 @@ class ProductAttributeCondition implements ConditionInterface, JsonSerializable
      */
     public function getName()
     {
-        return 'product_attribute_' . $this->field;
+        return $this->name ?? 'product_attribute_' . $this->field;
+    }
+
+    /**
+     * Copy with its own name: a Criteria object only keeps one condition per name.
+     *
+     * @return static
+     */
+    public function withName(string $name)
+    {
+        $condition = clone $this;
+        $condition->name = $name;
+
+        return $condition;
     }
 
     /**
@@ -115,5 +139,21 @@ class ProductAttributeCondition implements ConditionInterface, JsonSerializable
     public function setOperator($operator)
     {
         $this->operator = $operator;
+    }
+
+    /**
+     * The name only exists within a request.
+     *
+     * @return array<string, mixed>
+     *
+     * @deprecated - Native return type will be added with Shopware 5.8
+     */
+    #[ReturnTypeWillChange]
+    public function jsonSerialize()
+    {
+        $properties = $this->serializeProperties();
+        unset($properties['name']);
+
+        return $properties;
     }
 }

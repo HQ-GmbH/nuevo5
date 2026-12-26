@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/risk_management/main"}
@@ -109,7 +112,7 @@ Ext.define('Shopware.apps.RiskManagement.view.risk_management.Panel', {
                         'sprite-cross-small',
                         '</tpl>',
                         '" style="width:12px;height:12px;display:inline-block;margin:0 6px 5px 0;vertical-align:middle;">&nbsp;</div>',
-                        '{literal}{description}{/literal}',
+                        '{literal}{description:htmlEncode}{/literal}',
                         '</div>',
                         '</tpl>',
                         {

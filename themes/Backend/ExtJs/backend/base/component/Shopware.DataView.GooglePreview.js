@@ -25,6 +25,9 @@
  * @subpackage Component
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -162,11 +165,11 @@ Ext.define('Shopware.DataView.GooglePreview', {
             '{literal}' +
             '<tpl for=".">',
             '<div class="preview">',
-            '<strong class="title">{title}</strong>',
-            '<span class="url">{url}</span>',
+            '<strong class="title">{title:htmlEncode}</strong>',
+            '<span class="url">{url:htmlEncode}</span>',
             '<div class="desc">',
             '<span class="date">{date}</span>',
-            '{metaDescription}',
+            '{metaDescription:plainText}',
             '</div>',
             '</div>',
             '</tpl>',

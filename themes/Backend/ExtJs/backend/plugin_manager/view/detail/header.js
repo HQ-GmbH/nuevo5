@@ -25,6 +25,9 @@
  * @subpackage Detail
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 //{namespace name="backend/plugin_manager/translation"}
 
@@ -57,7 +60,7 @@ Ext.define('Shopware.apps.PluginManager.view.detail.Header', {
             producer = Ext.create('Ext.Component', {
                 cls: 'headline-author',
                 margin: '5 0 0',
-                html: '<span class="prefix">{s name="from_producer"}Developed by{/s}:</span> ' + record.get('name')
+                html: '<span class="prefix">{s name="from_producer"}Developed by{/s}:</span> ' + Ext.String.htmlEncode(record.get('name'))
             });
         }
 
@@ -69,7 +72,7 @@ Ext.define('Shopware.apps.PluginManager.view.detail.Header', {
                 cls: 'headline-image',
                 width: 128,
                 height: 128,
-                html: '<img src="' + me.plugin.get('iconPath') + '" />'
+                html: '<img src="' + Ext.String.htmlEncode(me.plugin.get('iconPath')) + '" />'
             };
         }
 
@@ -84,7 +87,7 @@ Ext.define('Shopware.apps.PluginManager.view.detail.Header', {
             items: [
                 {
                     xtype: 'component',
-                    html: '<div>' + me.plugin.get('label') + '</div>',
+                    html: '<div>' + Ext.String.htmlEncode(me.plugin.get('label')) + '</div>',
                     cls: 'headline-name',
                     width: 750
                 },

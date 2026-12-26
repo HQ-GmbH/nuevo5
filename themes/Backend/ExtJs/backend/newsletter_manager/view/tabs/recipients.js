@@ -76,6 +76,9 @@ Ext.define('Shopware.apps.NewsletterManager.view.tabs.Recipients', {
         me.columns = me.getColumns();
         me.tbar = me.getToolbar();
         me.bbar = me.getPagingbar();
+        /*{if {acl_is_allowed privilege=write}}*/
+        me.dockedItems = [me.createConsentNote()];
+        /*{/if}*/
 
         // register events
         me.addEvents(
@@ -228,7 +231,7 @@ Ext.define('Shopware.apps.NewsletterManager.view.tabs.Recipients', {
                 },
                 renderer: function(value) {
                     if (!Ext.isDefined(value)) {
-                        return value;
+                        return Ext.String.htmlEncode(value);
                     }
                     return Ext.util.Format.date(value) + ' ' + Ext.util.Format.date(value, timeFormat);
                 }
@@ -243,7 +246,7 @@ Ext.define('Shopware.apps.NewsletterManager.view.tabs.Recipients', {
                 },
                 renderer: function(value) {
                     if (!Ext.isDefined(value)) {
-                        return value;
+                        return Ext.String.htmlEncode(value);
                     }
                     return Ext.util.Format.date(value) + ' ' + Ext.util.Format.date(value, timeFormat);
                 }
@@ -271,7 +274,7 @@ Ext.define('Shopware.apps.NewsletterManager.view.tabs.Recipients', {
 
         lastNewsletter = me.mailingStore.getById(lastNewsletterId);
         if (lastNewsletter instanceof Ext.data.Model) {
-            return lastNewsletter.get('subject');
+            return Ext.String.htmlEncode(lastNewsletter.get('subject'));
         }
 
         return '';
@@ -297,17 +300,17 @@ Ext.define('Shopware.apps.NewsletterManager.view.tabs.Recipients', {
 
         // Recipient is a customer
         if (customer !== null && customer.first() instanceof Ext.data.Model) {
-            return "<strong>" + customer.first().get('groupKey') + '{s name="customerGroup"} (Customer group){/s}</strong>' ;
+            return "<strong>" + Ext.String.htmlEncode(customer.first().get('groupKey')) + '{s name="customerGroup"} (Customer group){/s}</strong>' ;
         }
 
         //  Non-Customer recipient
         group = me.newsletterGroupStore.findRecord('id', record.get('groupId'));
         if (group !== null) {
-            return group.get('name');
+            return Ext.String.htmlEncode(group.get('name'));
         }
 
         if (group !== null && group.first() instanceof Ext.data.Model) {
-            return group.first().get('name');
+            return Ext.String.htmlEncode(group.first().get('name'));
             //            return group.first().get('id');
         }
 
@@ -406,6 +409,19 @@ Ext.define('Shopware.apps.NewsletterManager.view.tabs.Recipients', {
 
         return me.toolbar;
 
+    },
+
+    /**
+     * nuevo5: note for recipients that are added here
+     *
+     * @return Ext.container.Container
+     */
+    createConsentNote: function() {
+        var note = Shopware.Notification.createBlockMessage('{s name="addRecipientConsent"}Only add recipients whose consent you can prove. The shop does not send them a confirmation email.{/s}', 'notice');
+
+        note.dock = 'top';
+
+        return note;
     },
 
     /**

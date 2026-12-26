@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/newsletter_manager/main"}
@@ -273,7 +276,8 @@ Ext.define('Shopware.apps.NewsletterManager.controller.Admin', {
                         record.set(record.data);
                         store.save();
                     } else {
-                        Shopware.Notification.createGrowlMessage(me.snippets.saveRecipient.errorTitle, me.snippets.saveRecipient.errorMessage, me.snippets.growl);
+                        var rawData = record.getProxy().getReader().rawData;
+                        Shopware.Notification.createGrowlMessage(me.snippets.saveRecipient.errorTitle, (rawData && rawData.message) || me.snippets.saveRecipient.errorMessage, me.snippets.growl);
                     }
                 }
             });

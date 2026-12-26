@@ -271,7 +271,9 @@ class Enlight_Controller_Dispatcher_Default extends Enlight_Controller_Dispatche
         $controllerName = $request->getControllerName();
         $controllerName = $this->formatControllerName($controllerName);
         $moduleName = $this->formatModuleName($this->curModule);
-        $controllerId = $this->getControllerServiceId($moduleName, $controllerName);
+        // nuevo5: services registered with underscores in their name, e.g. of the content type "my_type", first by exact name
+        $controllerId = $this->getControllerServiceId($moduleName, (string) $request->getControllerName())
+            ?? $this->getControllerServiceId($moduleName, $controllerName);
         $request->unsetAttribute('controllerId');
 
         if ($event = Shopware()->Events()->notifyUntil(

@@ -30,6 +30,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Nuevo5\Components\Dbal\GroupedResult;
+use Nuevo5\Components\Template\StorefrontTexts;
 use Nuevo5\Math\Rounding;
 use Shopware\Bundle\CartBundle\CartKey;
 use Shopware\Bundle\CartBundle\CartPositionsMode;
@@ -910,10 +911,7 @@ class sBasket implements \Enlight_Hook
                 'The minimum charge for this voucher is {$sMinimumCharge|currency}'
             );
             $smarty = Shopware()->Container()->get(\Enlight_Template_Manager::class);
-            $template = $smarty->createTemplate(sprintf('string:%s', $snippet));
-            $template->assign('sMinimumCharge', $voucherDetails['minimumcharge']);
-
-            $sErrorMessages[] = $template->fetch();
+            $sErrorMessages[] = StorefrontTexts::fetch($smarty, (string) $snippet, ['sMinimumCharge' => $voucherDetails['minimumcharge']]);
 
             return ['sErrorFlag' => true, 'sErrorMessages' => $sErrorMessages];
         }

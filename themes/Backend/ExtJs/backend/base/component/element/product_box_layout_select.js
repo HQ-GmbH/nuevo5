@@ -18,6 +18,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 //{namespace name="backend/base/product_box_layout"}
 
@@ -49,8 +52,8 @@ Ext.define('Shopware.apps.Base.view.element.ProductBoxLayoutSelect', {
             '<div class="layout-select-item">' +
                 '<img src="{image}" width="70" height="50" class="layout-picto" />' +
                     '<div class="layout-info">' +
-                        '<h1>{label}</h1>' +
-                        '<div>{description}</div>' +
+                        '<h1>{label:htmlEncode}</h1>' +
+                        '<div>{description:htmlEncode}</div>' +
                     '</div>' +
                     '<div class="x-clear" />' +
             '</div>' +

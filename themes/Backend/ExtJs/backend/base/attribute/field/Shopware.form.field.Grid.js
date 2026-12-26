@@ -25,6 +25,9 @@
  * @subpackage  Attribute
  * @version     $Id$
  * @author      shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/attributes/fields"}
@@ -477,9 +480,9 @@ Ext.define('Shopware.form.field.Grid', {
     labelRenderer: function(value, meta, record) {
         var field = this.getLabelField(record);
         if (!field) {
-            return value;
+            return Ext.String.htmlEncode(value);
         }
-        return record.get(field);
+        return Ext.String.htmlEncode(record.get(field));
     },
 
     renderSorthandleColumn: function (value, metadata) {

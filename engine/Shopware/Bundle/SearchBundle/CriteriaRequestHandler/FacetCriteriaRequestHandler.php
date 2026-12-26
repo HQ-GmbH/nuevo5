@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundle\CriteriaRequestHandler;
@@ -31,6 +34,7 @@ use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\CriteriaRequestHandlerInterface;
 use Shopware\Bundle\SearchBundle\Facet\CombinedConditionFacet;
 use Shopware\Bundle\SearchBundle\Facet\ProductAttributeFacet;
+use Shopware\Bundle\SearchBundle\FacetInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\CustomFacetServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\Search\CustomFacet;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
@@ -66,17 +70,14 @@ class FacetCriteriaRequestHandler implements CriteriaRequestHandlerInterface
         } elseif ($this->isCategoryListing($request)) {
             $categoryId = (int) $request->getParam('sCategory');
             $customFacets = $this->facetService->getFacetsOfCategories([$categoryId], $context);
-            /** @var CustomFacet[] $customFacets */
+            /** @var CustomFacet[]|null $customFacets */
             $customFacets = array_shift($customFacets);
         } else {
             $customFacets = $this->facetService->getAllCategoryFacets($context);
         }
 
-        foreach ($customFacets as $customFacet) {
-            if (!$customFacet->getFacet()) {
-                continue;
-            }
-            $facet = $customFacet->getFacet();
+        // Nothing is found for a category without filters or for a request without a category
+        foreach (self::getFacets($customFacets ?? []) as $facet) {
             $criteria->addFacet($facet);
 
             if ($facet instanceof ProductAttributeFacet) {
@@ -85,6 +86,44 @@ class FacetCriteriaRequestHandler implements CriteriaRequestHandlerInterface
                 $this->handleCombinedConditionFacet($request, $criteria, $facet);
             }
         }
+    }
+
+    /**
+     * Facets of the filters as they belong into the criteria.
+     *
+     * Facets and conditions are named after the field. A further filter for the same field needs its own name, or it
+     * would take the place of the first one. The first filter keeps the usual name. Filters that share their request
+     * parameter cannot be told apart; of these the last one still counts.
+     *
+     * @param iterable<CustomFacet> $customFacets
+     *
+     * @return array<string, FacetInterface> by name
+     */
+    public static function getFacets(iterable $customFacets): array
+    {
+        $facets = [];
+        $names = [];
+        foreach ($customFacets as $customFacet) {
+            $facet = $customFacet->getFacet();
+            if (!$facet) {
+                continue;
+            }
+            $name = $facet->getName();
+            if ($facet instanceof ProductAttributeFacet) {
+                $range = $facet->getMode() === ProductAttributeFacet::MODE_RANGE_RESULT ? 'min' : '';
+                $key = $facet->getField() . '|' . $range . $facet->getFormFieldName();
+                for ($i = 2; !isset($names[$key]) && isset($facets[$name]); ++$i) {
+                    $name = $facet->getName() . '_' . $i;
+                }
+                $name = $names[$key] ??= $name;
+                if ($name !== $facet->getName()) {
+                    $facet = $facet->withName($name);
+                }
+            }
+            $facets[$name] = $facet;
+        }
+
+        return $facets;
     }
 
     /**
@@ -110,64 +149,65 @@ class FacetCriteriaRequestHandler implements CriteriaRequestHandlerInterface
         Criteria $criteria,
         ProductAttributeFacet $facet
     ) {
-        if (!$this->isAttributeInRequest($facet, $request)) {
-            return;
+        $condition = $this->createAttributeCondition($request, $facet);
+        if ($condition !== null) {
+            $criteria->addCondition($condition->withName($facet->getName()));
         }
-        $data = $request->getParam($facet->getFormFieldName());
+    }
+
+    private function createAttributeCondition(Request $request, ProductAttributeFacet $facet): ?ProductAttributeCondition
+    {
+        $field = $facet->getField();
+        $parameter = $facet->getFormFieldName();
 
         switch ($facet->getMode()) {
             case ProductAttributeFacet::MODE_BOOLEAN_RESULT:
-                $criteria->addCondition(
-                    new ProductAttributeCondition(
-                        $facet->getField(),
-                        ProductAttributeCondition::OPERATOR_NOT_IN,
-                        [false]
-                    )
-                );
+                if (!\array_key_exists($parameter, $request->getParams())) {
+                    return null;
+                }
 
-                return;
+                return new ProductAttributeCondition($field, ProductAttributeCondition::OPERATOR_NOT_IN, [false]);
 
             case ProductAttributeFacet::MODE_RADIO_LIST_RESULT:
-                $criteria->addCondition(
-                    new ProductAttributeCondition(
-                        $facet->getField(),
-                        ProductAttributeCondition::OPERATOR_EQ,
-                        $data
-                    )
-                );
+                $value = $this->getFilledParam($request, $parameter);
+                if ($value === null) {
+                    return null;
+                }
 
-                return;
+                return new ProductAttributeCondition($field, ProductAttributeCondition::OPERATOR_EQ, $value);
 
             case ProductAttributeFacet::MODE_RANGE_RESULT:
-                $range = [];
-                if ($request->has('min' . $facet->getFormFieldName())) {
-                    $range['min'] = $request->getParam('min' . $facet->getFormFieldName());
+                $range = array_filter([
+                    'min' => $this->getFilledParam($request, 'min' . $parameter),
+                    'max' => $this->getFilledParam($request, 'max' . $parameter),
+                ], static fn (?string $value): bool => $value !== null);
+                if ($range === []) {
+                    return null;
                 }
-                if ($request->has('max' . $facet->getFormFieldName())) {
-                    $range['max'] = $request->getParam('max' . $facet->getFormFieldName());
-                }
-                $condition = new ProductAttributeCondition(
-                    $facet->getField(),
-                    ProductAttributeCondition::OPERATOR_BETWEEN,
-                    $range
-                );
-                $criteria->addCondition($condition);
 
-                return;
+                return new ProductAttributeCondition($field, ProductAttributeCondition::OPERATOR_BETWEEN, $range);
 
             case ProductAttributeFacet::MODE_VALUE_LIST_RESULT:
-                $criteria->addCondition(
-                    new ProductAttributeCondition(
-                        $facet->getField(),
-                        ProductAttributeCondition::OPERATOR_IN,
-                        explode('|', $data)
-                    )
-                );
+                $value = $this->getFilledParam($request, $parameter);
+                if ($value === null) {
+                    return null;
+                }
 
-                return;
+                return new ProductAttributeCondition($field, ProductAttributeCondition::OPERATOR_IN, explode('|', $value));
+
             default:
-                return;
+                return null;
         }
+    }
+
+    /**
+     * The filter form also sends the fields of the filters nobody has used, and those are empty.
+     */
+    private function getFilledParam(Request $request, string $parameter): ?string
+    {
+        $value = $request->getParam($parameter);
+
+        return \is_scalar($value) && (string) $value !== '' ? (string) $value : null;
     }
 
     private function handleCombinedConditionFacet(
@@ -183,24 +223,5 @@ class FacetCriteriaRequestHandler implements CriteriaRequestHandlerInterface
                 $facet->getConditions()
             )
         );
-    }
-
-    /**
-     * @return bool
-     */
-    private function isAttributeInRequest(ProductAttributeFacet $facet, Request $request)
-    {
-        $params = $request->getParams();
-
-        if (\array_key_exists($facet->getFormFieldName(), $params)) {
-            return true;
-        }
-        if ($facet->getMode() !== ProductAttributeFacet::MODE_RANGE_RESULT) {
-            return false;
-        }
-
-        return \array_key_exists('min' . $facet->getFormFieldName(), $params)
-            || \array_key_exists('max' . $facet->getFormFieldName(), $params)
-        ;
     }
 }

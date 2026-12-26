@@ -68,6 +68,10 @@ Die Pfade `/admin/` und `/admin-api/` (bzw. die eigenen Pfade aus `config.php`) 
 
 **Selbsttest:** Unter *Einstellungen > Systeminfo* zeigt die Gruppe „Webserver“, ob `/admin-app/`, `var/`, `files/documents/`, `.git/`, `.env` und `vendor/` von außen gesperrt sind. Der Shop ruft dazu seine eigene Adresse (Hauptshop, ohne Proxy-Umgehung) auf und legt für `var/` und `files/documents/` kurz eine Prüfdatei an, die danach wieder gelöscht wird. Ein Pfad gilt nur dann als erreichbar, wenn der Inhalt tatsächlich ausgeliefert wird. Kann der Shop sich selbst nicht erreichen (z. B. Firewall, interner DNS), steht der Status auf „nicht geprüft“. Dasselbe gilt, wenn der Shop hinter einem Passwortschutz liegt (HTTP 401): Dann lässt sich die Sperre nicht beurteilen; prüfe erneut, sobald der Schutz entfernt ist. Dieselbe Prüfung auf der Konsole: `bin/console nuevo5:webserver:check` (Rückgabewert 1, wenn ein Pfad erreichbar ist, 2, wenn nicht geprüft werden konnte; ein Passwortschutz vor dem Shop zählt nicht als Fehler). Der Selbsttest warnt außerdem, wenn in den Theme-Einstellungen Source-Maps für den Theme-Compiler eingeschaltet sind.
 
+## Schlüssel für gespeicherte Kennwörter
+
+nuevo5 verschlüsselt Kennwörter in der Datenbank. Der Schlüssel liegt in `config_secrets.php` neben der `config.php`; das Verzeichnis muss dafür bei Installation und Update beschreibbar sein. Alternativ steht er in der `config.php` (`nuevo5_secrets`), nötig bei schreibgeschützter Konfiguration und in Containern. Mehrere Webserver brauchen denselben Schlüssel. Sicherung und Umzug: [`handbuch/gespeicherte-kennwoerter.md`](./handbuch/gespeicherte-kennwoerter.md).
+
 ## Optional: Varnish
 
 Für Shops mit vielen gleichzeitigen Besuchern kann Varnish 7 fertige Seiten ausliefern (getestet mit 7.1.1, 6.0 LTS ungetestet). Vorlage [`varnish.vcl.dist`](../varnish.vcl.dist), Anleitung [`handbuch/varnish.md`](./handbuch/varnish.md).

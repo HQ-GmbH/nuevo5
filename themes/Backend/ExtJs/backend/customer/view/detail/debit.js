@@ -25,6 +25,9 @@
  * @subpackage Detail
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 // {namespace name="backend/customer/view/detail"}
@@ -156,9 +159,9 @@ Ext.define('Shopware.apps.Customer.view.detail.Debit', {
             tpl: Ext.create('Ext.XTemplate',
                 '<tpl for=".">',
                 '<tpl if="this.doHighlight(id)">',
-                '<div class="x-boundlist-item" style="background-color:#F2DEDE; color: #A94442">{literal}{description}{/literal}</div>',
+                '<div class="x-boundlist-item" style="background-color:#F2DEDE; color: #A94442">{literal}{description:htmlEncode}{/literal}</div>',
                 '<tpl else>',
-                '<div class="x-boundlist-item">{literal}{description}{/literal}</div>',
+                '<div class="x-boundlist-item">{literal}{description:htmlEncode}{/literal}</div>',
                 '</tpl>',
                 '</tpl>',
                 {

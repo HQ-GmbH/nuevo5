@@ -25,6 +25,9 @@
  * @subpackage Main
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /* {namespace name="backend/category/main"} */
@@ -62,7 +65,7 @@ Ext.define('Shopware.apps.Category.view.fields.ShopGrid', {
      */
     shopRenderer: function(value) {
         if (value && value.length) {
-            return '{s name="shop/grid/shop_label"}Shop{/s}: ' + value;
+            return '{s name="shop/grid/shop_label"}Shop{/s}: ' + Ext.String.htmlEncode(value);
         }
 
         return '';

@@ -27,7 +27,10 @@
 
 namespace Shopware\Components\Plugin;
 
+use Closure;
+use Nuevo5\Components\Config\Secret\SettingSecrets;
 use Shopware\Components\CacheManager;
+use Shopware\Components\Plugin\Configuration\CachedReader;
 use Shopware\Models\Shop\Shop;
 use Zend_Cache_Core as Cache;
 
@@ -46,8 +49,17 @@ class CachedConfigReader implements ConfigReader
      */
     private $cache;
 
-    public function __construct(ConfigReader $reader, Cache $cache)
+    /**
+     * @var (Closure(): SettingSecrets)|null
+     */
+    private ?Closure $secrets;
+
+    /**
+     * @param (Closure(): SettingSecrets)|null $secrets only needed for encrypted settings, therefore made on demand
+     */
+    public function __construct(ConfigReader $reader, Cache $cache, ?Closure $secrets = null)
     {
+        $this->secrets = $secrets;
         $this->reader = $reader;
         $this->cache = $cache;
     }
@@ -66,15 +78,23 @@ class CachedConfigReader implements ConfigReader
         if ($this->cache->test($cacheKey)) {
             $config = $this->cache->load($cacheKey, true);
 
-            // nuevo5: the cache can be cleared after the check
+            // nuevo5: the cache can be cleared after the check, and the key of encrypted settings can change
+            if (\is_array($config) && $this->secrets !== null && CachedReader::hasSecrets($config)) {
+                $config = ($this->secrets)()->openFromCache($pluginName, $config);
+            }
             if (\is_array($config)) {
                 return $config;
             }
         }
 
+        $secrets = $this->secrets !== null ? ($this->secrets)() : null;
+        $failures = $secrets?->failures();
         $config = $this->reader->getByPluginName($pluginName, $shop);
+        if ($secrets?->failures() !== $failures) {
+            return $config;
+        }
 
-        $this->cache->save($config, $cacheKey, [CacheManager::ITEM_TAG_CONFIG, CacheManager::ITEM_TAG_PLUGIN_CONFIG . strtolower($pluginName)], 86400);
+        $this->cache->save($secrets?->sealForCache($pluginName, $config) ?? $config, $cacheKey, [CacheManager::ITEM_TAG_CONFIG, CacheManager::ITEM_TAG_PLUGIN_CONFIG . strtolower($pluginName)], 86400);
 
         return $config;
     }

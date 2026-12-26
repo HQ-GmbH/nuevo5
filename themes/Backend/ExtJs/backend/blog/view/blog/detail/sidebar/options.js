@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 //{namespace name="backend/blog/view/blog"}
 /**
@@ -247,7 +250,7 @@ Ext.define('Shopware.apps.Blog.view.blog.detail.sidebar.Options', {
             '{literal}<tpl for=".">',
             '<div class="article-thumb-wrap small">',
             '<div class="thumb">',
-            '<div class="inner-thumb"><img src="{path}" style="height: 70px; width: 90px;" />' +
+            '<div class="inner-thumb"><img src="{path:htmlEncode}" style="height: 70px; width: 90px;" />' +
                                 '<tpl if="preview===true">',
             '<div class="preview"><span>{/literal}{s name="detail/sidebar/options/preview"}Preview{/s}{literal}</span></div>' +
                                 '</tpl>',

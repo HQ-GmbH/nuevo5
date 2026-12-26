@@ -44,6 +44,7 @@ final class ExtensionProblem
         'entry' => ['In „extension.json“ ist der Einstieg keine zulässige Angabe (Feld „entry“).', 'In "extension.json" the entry is not valid (field "entry").'],
         'styles' => ['In „extension.json“ sind die CSS-Dateien keine zulässige Angabe (Feld „styles“, höchstens ' . ExtensionManifest::MAX_STYLES . ').', 'In "extension.json" the CSS files are not valid (field "styles", at most ' . ExtensionManifest::MAX_STYLES . ').'],
         'rights' => ['In „extension.json“ sind die Rechte keine zulässige Angabe (Feld „rights“).', 'In "extension.json" the rights are not valid (field "rights").'],
+        'encryptSettings' => ['In „extension.json“ muss das Feld „encryptSettings“ true oder false sein.', 'In "extension.json" the field "encryptSettings" has to be true or false.'],
         'prefix_taken' => ['Ihr Präfix gehört schon dem Plugin „%s“.', 'Its prefix already belongs to the plugin "%s".'],
         'not_public' => ['Ihre Dateien liegen außerhalb des Shop-Ordners, der Browser kann sie nicht laden.', 'Its files are outside the directory of the shop, the browser cannot load them.'],
         'path' => ['Der Dateiname „%s“ aus „extension.json“ ist nicht zulässig.', 'The file name "%s" in "extension.json" is not allowed.'],

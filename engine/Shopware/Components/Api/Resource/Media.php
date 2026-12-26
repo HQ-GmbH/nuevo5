@@ -33,6 +33,7 @@ use Doctrine\ORM\Query;
 use Exception;
 use InvalidArgumentException;
 use Nuevo5\AdminApi\Media\SvgCheck;
+use Nuevo5\Components\Api\ApiFileSource;
 use Nuevo5\Components\Model\FieldNames;
 use RuntimeException;
 use Shopware\Bundle\MediaBundle\MediaReplaceServiceInterface;
@@ -330,6 +331,9 @@ class Media extends Resource
      */
     public function load($url, $baseFilename = null)
     {
+        $source = $this->getContainer()->get(ApiFileSource::class);
+        $source->assertAllowed((string) $url);
+
         $destPath = tempnam(sys_get_temp_dir(), '');
         unlink($destPath);
 
@@ -339,12 +343,25 @@ class Media extends Resource
 
         $this->getContainer()->get('shopware.components.stream_protocol_validator')->validate($url);
 
-        if (str_contains($url, 'data:image')) {
+        $isDownload = $source->isDownload($url);
+        if (!$isDownload && str_contains($url, 'data:image')) {
             return $this->uploadBase64File($url, $destPath, $baseFilename);
         }
 
         $filename = $this->getUniqueFileName($destPath, $baseFilename);
         $filePath = sprintf('%s/%s', $destPath, $filename);
+        if ($isDownload) {
+            try {
+                $source->download($url, $filePath);
+            } catch (CustomValidationException $e) {
+                @unlink($filePath);
+                @rmdir($destPath);
+
+                throw $e;
+            }
+
+            return $filePath;
+        }
 
         $put_handle = fopen($filePath, 'wb+');
         if (!\is_resource($put_handle)) {
@@ -510,6 +527,7 @@ class Media extends Resource
             $originalName = $params['file'];
 
             $this->getContainer()->get('shopware.components.stream_protocol_validator')->validate($params['file']);
+            $this->getContainer()->get(ApiFileSource::class)->assertAllowed((string) $params['file']);
 
             if (!file_exists($params['file']) || str_starts_with($params['file'], 'ftp://')) {
                 try {
@@ -518,6 +536,8 @@ class Media extends Resource
                     if (str_contains($params['file'], 'data:image')) {
                         $originalName = $params['name'];
                     }
+                } catch (CustomValidationException $e) {
+                    throw $e;
                 } catch (Exception $e) {
                     throw new Exception(sprintf('Could not load image %s', $params['file']), $e->getCode(), $e);
                 }

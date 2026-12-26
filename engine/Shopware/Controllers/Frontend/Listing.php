@@ -30,7 +30,7 @@ use Nuevo5\Components\HttpCache\PageParameters;
 use Shopware\Bundle\ControllerBundle\Exceptions\ResourceNotFoundException;
 use Shopware\Bundle\EmotionBundle\Service\StoreFrontEmotionDeviceConfigurationInterface;
 use Shopware\Bundle\SearchBundle\Criteria;
-use Shopware\Bundle\SearchBundle\FacetInterface;
+use Shopware\Bundle\SearchBundle\CriteriaRequestHandler\FacetCriteriaRequestHandler;
 use Shopware\Bundle\SearchBundle\FacetResultInterface;
 use Shopware\Bundle\SearchBundle\ProductNumberSearchInterface;
 use Shopware\Bundle\SearchBundle\StoreFrontCriteriaFactoryInterface;
@@ -557,12 +557,8 @@ class Shopware_Controllers_Frontend_Listing extends Enlight_Controller_Action
             $facets = [];
         }
 
-        foreach ($facets as $facet) {
-            $customFacet = $facet->getFacet();
-
-            if ($customFacet instanceof FacetInterface) {
-                $criteria->addFacet($customFacet);
-            }
+        foreach (FacetCriteriaRequestHandler::getFacets($facets) as $facet) {
+            $criteria->addFacet($facet);
         }
 
         $this->facetFilter->add($criteria);

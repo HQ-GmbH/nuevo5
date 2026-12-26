@@ -128,7 +128,7 @@ class UpdateCheck
             'uri' => $installPackage['browser_download_url'],
             'changelog' => $latestRelease['html_url'],
             'isNewer' => true,
-            'security_update' => str_contains(self::SECURITY_IDENTIFIER, $latestRelease['body']),
+            'security_update' => str_contains((string) ($latestRelease['body'] ?? ''), self::SECURITY_IDENTIFIER),
             'sha1' => str_replace('.zip', '', $sha1),
         ]);
     }

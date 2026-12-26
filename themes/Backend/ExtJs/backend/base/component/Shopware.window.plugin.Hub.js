@@ -25,6 +25,9 @@
  * @subpackage Plugin
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -86,7 +89,7 @@ Ext.define('Shopware.window.plugin.Hud', {
      * Template for the libray view
      * @string
      */
-    tpl: '{literal}<ul><tpl for="."><li class="drag-item">{name}</li></tpl></ul>{/literal}',
+    tpl: '{literal}<ul><tpl for="."><li class="drag-item">{name:htmlEncode}</li></tpl></ul>{/literal}',
 
     /**
      * Item selector for the library view

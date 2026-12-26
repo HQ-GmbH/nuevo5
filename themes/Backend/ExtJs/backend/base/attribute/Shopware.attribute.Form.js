@@ -25,6 +25,9 @@
  * @subpackage  Attribute
  * @version     $Id$
  * @author      shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/attributes/main"}
@@ -344,9 +347,9 @@ Ext.define('Shopware.attribute.Form', {
             var field = {
                 name: '__attribute_' + attribute.get('columnName'),
                 translatable: attribute.get('translatable'),
-                fieldLabel: attribute.get('label'),
-                supportText: attribute.get('supportText'),
-                helpText: attribute.get('helpText'),
+                fieldLabel: Ext.String.simpleHtml(attribute.get('label')),
+                supportText: Ext.String.simpleHtml(attribute.get('supportText')),
+                helpText: Ext.String.simpleHtml(attribute.get('helpText')),
                 labelWidth: 155,
                 value: attribute.get('defaultValue'),
                 readOnly: attribute.get('readonly')

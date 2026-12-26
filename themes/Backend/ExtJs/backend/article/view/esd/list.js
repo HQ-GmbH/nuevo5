@@ -296,8 +296,8 @@ Ext.define('Shopware.apps.Article.view.esd.List', {
             displayTpl: Ext.create('Ext.XTemplate',
                 '<tpl for=".">',
                 '{literal}' +
-                    '{name}' +
-                    '<tpl if="additionalText"> - {additionalText}</tpl>' +
+                    '{name:htmlEncode}' +
+                    '<tpl if="additionalText"> - {additionalText:htmlEncode}</tpl>' +
                 '{/literal}',
                 '</tpl>'
             ),
@@ -358,10 +358,10 @@ Ext.define('Shopware.apps.Article.view.esd.List', {
      */
     articleNameColumnRenderer: function (value, metaData, record) {
         if (!record.get('additionalText')) {
-            return value;
+            return Ext.String.htmlEncode(value);
         }
 
-        return Ext.String.format('{literal}{0} - {1}{/literal}', value, record.get('additionalText'));
+        return Ext.String.format('{literal}{0} - {1}{/literal}', Ext.String.htmlEncode(value), Ext.String.htmlEncode(record.get('additionalText')));
     },
 
     /**

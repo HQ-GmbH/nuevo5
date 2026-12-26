@@ -36,7 +36,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Replaces Shopware_Controllers_Backend_Customer::performOrderAction()/performOrderRedirectAction() of the Ext JS
  * backend for the new backend. As there: the session starts anew, is marked as "Admin" (no HTTP cache, no
  * statistics) and the browser is sent to the start page of the shop. Unlike there, the password hash of the
- * customer is not used: the session is set up like sAdmin::loginUser() does after a successful login.
+ * customer is not used: the session is set up like sAdmin::loginUser() does after a successful login, with the event
+ * "Shopware_Modules_Admin_Login_Successful" for plugins.
  */
 class LoginAsCustomerController extends Enlight_Controller_Action
 {
@@ -125,7 +126,17 @@ class LoginAsCustomerController extends Enlight_Controller_Action
 
         /** @var Shopware_Components_Modules $modules */
         $modules = $this->get('modules');
-        $modules->Admin()->sCheckUser();
+        $admin = $modules->Admin();
+        $user = $this->get(Connection::class)->fetchAssociative(
+            'SELECT id, customergroup, password, encoder, password_change_date FROM s_user WHERE id = ?',
+            [$customer['id']]
+        ) ?: [];
+        // As in sAdmin::loginUser(): "password" is the stored hash there
+        $this->get('events')->notify(
+            'Shopware_Modules_Admin_Login_Successful',
+            ['subject' => $admin, 'email' => $customer['email'], 'password' => $user['password'] ?? '', 'user' => $user]
+        );
+        $admin->sCheckUser();
         $session->offsetSet('sNotesQuantity', $modules->Basket()->sCountNotes());
 
         $this->get(CSRFTokenValidator::class)->clearExistingCookie();

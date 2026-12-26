@@ -27,9 +27,10 @@
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
 
+use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase;
-use Enlight_Controller_Response_Response;
-use Enlight_Controller_Response_ResponseTestCase;
+use Enlight_Event_EventArgs;
+use Nuevo5\Components\CustomerLogin\LoginAsCustomerService;
 use PHPUnit\Framework\Attributes\Depends;
 use ReflectionMethod;
 use Shopware\Components\Model\ModelManager;
@@ -341,27 +342,44 @@ class CustomerTest extends Enlight_Components_Test_Controller_TestCase
     }
 
     /**
-     * Test that performOrderAction() sets the correct cookie settings
+     * The button opens the shop with the one-time link, which signs in as the customer
      */
     public function testPerformOrderAction(): void
     {
         $customer = $this->createDummyCustomer();
+        $connection = Shopware()->Container()->get(Connection::class);
+        $auth = Shopware()->Container()->get('auth');
+        $logins = [];
+        $listener = static function (Enlight_Event_EventArgs $args) use (&$logins): void {
+            $logins[] = $args->get('user')['id'] ?? null;
+        };
 
-        $this->Request()->setParams(['id' => $customer->getId()]);
+        try {
+            $connection->update('s_user', ['active' => 1], ['id' => $customer->getId()]);
+            $userId = (int) $connection->fetchOne("SELECT id FROM s_core_auth WHERE username = 'demo'");
+            $auth->getStorage()->write((object) ['id' => $userId]);
+            $location = $this->performOrder((int) $customer->getId());
+            static::assertStringContainsString('/loginascustomer?customerId=' . $customer->getId() . '&token=', $location);
 
-        /** @var Enlight_Controller_Response_ResponseTestCase $response */
-        $response = $this->dispatch('backend/Customer/performOrder');
+            $this->reset();
+            Shopware()->Events()->addListener('Shopware_Modules_Admin_Login_Successful', $listener);
+            $parts = parse_url($location);
+            static::assertIsArray($parts);
+            $this->dispatch('/loginascustomer?' . ($parts['query'] ?? ''));
+            static::assertSame(302, $this->Response()->getStatusCode());
+            static::assertSame($customer->getId(), Shopware()->Session()->offsetGet('sUserId'));
+            static::assertEquals([$customer->getId()], $logins);
 
-        $headerLocation = $response->getHeader('Location');
-        $this->reset();
-        static::assertNotEmpty($headerLocation);
-        $newLocation = explode('/backend/', $headerLocation);
-        $response = $this->dispatch('backend/' . $newLocation[1]);
-
-        $cookie = $this->getCookie($response, 'session-1');
-        static::assertIsArray($cookie);
-        static::assertNotEmpty($cookie);
-        static::assertEquals(0, $cookie['expire']);
+            // An inactive customer cannot sign in, the shop opens as for a guest
+            $connection->update('s_user', ['active' => 0], ['id' => $customer->getId()]);
+            static::assertStringNotContainsString('loginascustomer', $this->performOrder((int) $customer->getId()));
+        } finally {
+            $auth->clearIdentity();
+            foreach (['sUserId', 'sUserMail', 'sUserPasswordChangeDate', 'Admin'] as $key) {
+                Shopware()->Session()->offsetUnset($key);
+            }
+            $connection->delete('s_core_optin', ['type' => LoginAsCustomerService::OPTIN_TYPE]);
+        }
     }
 
     /**
@@ -407,20 +425,6 @@ class CustomerTest extends Enlight_Components_Test_Controller_TestCase
         static::assertEquals('1', $customer->getGroup()->getId());
     }
 
-    /**
-     * @return array<string, mixed>|null
-     */
-    private function getCookie(Enlight_Controller_Response_Response $response, string $name): ?array
-    {
-        foreach ($response->getCookies() as $cookie) {
-            if ($cookie['name'] === $name) {
-                return $cookie;
-            }
-        }
-
-        return null;
-    }
-
     private function createDummyCustomer(): Customer
     {
         $dummyData = new Customer();
@@ -447,5 +451,20 @@ class CustomerTest extends Enlight_Components_Test_Controller_TestCase
         $this->manager->flush();
 
         return $dummyData;
+    }
+
+    private function performOrder(int $customerId): string
+    {
+        $this->reset();
+        Shopware()->Plugins()->Backend()->Auth()->setNoAuth();
+        Shopware()->Plugins()->Backend()->Auth()->setNoAcl();
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost(['id' => $customerId]);
+        $this->dispatch('backend/Customer/performOrder');
+        $location = $this->Response()->getHeader('Location');
+        static::assertIsString($location);
+        static::assertNotSame('', $location);
+
+        return $location;
     }
 }

@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/partner/view/partner"}
@@ -179,7 +182,7 @@ Ext.define('Shopware.apps.Partner.view.partner.List', {
      * @return { String }
      */
     partnerLinkRenderer: function(value) {
-        return '<a href="{url controller=partner action=redirectToPartnerLink}' + '?sPartner=' + value + '" target="_blank">' + 'link' + '</a>';
+        return '<a href="{url controller=partner action=redirectToPartnerLink}' + '?sPartner=' + encodeURIComponent(value) + '" target="_blank">' + 'link' + '</a>';
     },
     /**
      * Creates the items of the action column

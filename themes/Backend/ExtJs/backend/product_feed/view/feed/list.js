@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/product_feed/view/feed"}
@@ -272,10 +275,10 @@ Ext.define('Shopware.apps.ProductFeed.view.feed.List', {
      */
     fileNameRenderer: function (value, p, record) {
         /*{if {acl_is_allowed privilege=generate}}*/
-        return '<a href="{url controller=export}' + '/index/' + record.get('fileName') +
-                '?feedID=' + record.get('id') + '&hash=' + record.get('hash') + '" target="_blank">' + value + '</a>';
+        return '<a href="{url controller=export}' + '/index/' + encodeURIComponent(record.get('fileName')) +
+                '?feedID=' + record.get('id') + '&hash=' + encodeURIComponent(record.get('hash')) + '" target="_blank">' + Ext.String.htmlEncode(value) + '</a>';
         /*{else}*/
-        return value;
+        return Ext.String.htmlEncode(value);
         /*{/if}*/
     },
 

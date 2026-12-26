@@ -28,6 +28,7 @@
 namespace Shopware\Commands;
 
 use Nuevo5\Components\Cache\CacheDirectory;
+use Nuevo5\Components\Cache\CacheMark;
 use Nuevo5\Components\HttpCache\CacheServers;
 use RuntimeException;
 use Symfony\Component\Console\Input\InputInterface;
@@ -89,6 +90,8 @@ class CacheClearCommand extends ShopwareCommand
 
         // Requests that are running or start in the meantime find an empty cache directory at every moment
         CacheDirectory::clear($realCacheDir, $this->getSubdirectories($realCacheDir));
+        // Requests in the meantime may have kept old settings in the memory of PHP-FPM
+        CacheMark::renew($realCacheDir);
         if ($outputIsVerbose) {
             $io->comment('Finished');
         }

@@ -25,7 +25,7 @@
  * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
-use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Routing\AdminPaths;
 use Nuevo5\AdminApi\Theme\ThemeFileManager;
 use Nuevo5\Components\Theme\ContrastCheck;
 use Shopware\Components\CSRFWhitelistAware;
@@ -38,7 +38,6 @@ use Shopware\Components\Theme\Service;
 use Shopware\Components\Theme\Util;
 use Shopware\Models\Shop\Shop;
 use Shopware\Models\Shop\Template;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
  * @extends Shopware_Controllers_Backend_Application<Template>
@@ -254,34 +253,26 @@ class Shopware_Controllers_Backend_Theme extends Shopware_Controllers_Backend_Ap
     }
 
     /**
-     * Controller action which is used to upload a theme zip file
-     * and extract it into the themes/Frontend folder.
-     *
-     * @throws Exception
+     * nuevo5: themes are uploaded on the page of the new backend only, which checks the package and asks for the
+     * password. The action stays for callers that still use it and answers where to go.
      *
      * @return void
      */
     public function uploadAction()
     {
-        $file = Symfony\Component\HttpFoundation\Request::createFromGlobals()->files->get('fileId');
-        if (!$file instanceof UploadedFile || !$file->isValid()) {
-            throw new Exception('The upload failed.');
-        }
-        if (strtolower($file->getClientOriginalExtension()) !== 'zip') {
-            throw new Exception(sprintf('Uploaded file %s is no zip file', $file->getClientOriginalName()));
-        }
+        $this->View()->assign([
+            'success' => false,
+            'error' => 'Themes are uploaded in the new backend: ' . $this->container->get(AdminPaths::class)->getAdminPath() . '/shop-themes',
+        ]);
+    }
 
-        // nuevo5: the same checks as in the new backend; as before, an own theme with this name is replaced
-        try {
-            $this->container->get(ThemeFileManager::class)->upload($file->getPathname(), true);
-        } catch (ProblemException $exception) {
-            $problem = $exception->toArray();
-            $this->View()->assign(['success' => false, 'error' => trim(($problem['detail'] ?? $problem['title']) . ' ' . ($problem['reason'] ?? $problem['archive']['reason'] ?? ''))]);
-
-            return;
-        }
-
-        $this->View()->assign('success', true);
+    /**
+     * @return void
+     */
+    public function loadAction()
+    {
+        parent::loadAction();
+        $this->View()->assign('nuevo5ThemeUploadUrl', $this->Request()->getBaseUrl() . '/' . $this->container->get(AdminPaths::class)->getAdminPath() . '/shop-themes');
     }
 
     /**

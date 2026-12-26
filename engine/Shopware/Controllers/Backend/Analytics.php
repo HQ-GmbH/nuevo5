@@ -392,14 +392,14 @@ class Shopware_Controllers_Backend_Analytics extends Shopware_Controllers_Backen
             }
         }
 
-        // Sort the multidimensional array
+        // Highest turnover first, as in all lists of this module
         usort($referrer, static function ($a, $b) {
-            return $a['turnover'] <=> $b['turnover'];
+            return $b['turnover'] <=> $a['turnover'];
         });
 
         $this->send(
             array_values($referrer),
-            (int) $this->Request()->getParam('limit', 25)
+            \count($referrer)
         );
     }
 
@@ -514,29 +514,29 @@ class Shopware_Controllers_Backend_Analytics extends Shopware_Controllers_Backen
 
         foreach ($result->getData() as $row) {
             $week = $row['orderTime'];
+            $customers[$week] ??= [
+                'orderCount' => 0,
+                'week' => $week,
+                'female' => 0,
+                'male' => 0,
+                'registration' => 0,
+                'newCustomersOrders' => 0,
+                'oldCustomersOrders' => 0,
+                // nuevo5: any other or no salutation, was counted as female
+                'otherSalutation' => 0,
+            ];
+
             ++$customers[$week]['orderCount'];
-            $customers[$week]['week'] = $week;
-            $customers[$week]['female'] = (int) $customers[$week]['female'];
-            $customers[$week]['male'] = (int) $customers[$week]['male'];
-            $customers[$week]['registration'] = (int) $customers[$week]['registration'];
-            $customers[$week]['newCustomersOrders'] = (int) $customers[$week]['newCustomersOrders'];
-            $customers[$week]['oldCustomersOrders'] = (int) $customers[$week]['oldCustomersOrders'];
-            $users[$week] = (array) $users[$week];
+            ++$customers[$week][match (strtolower((string) $row['salutation'])) {
+                'mr' => 'male',
+                'ms', 'mrs' => 'female',
+                default => 'otherSalutation',
+            }];
 
-            switch (strtolower($row['salutation'])) {
-                case 'mr':
-                    $customers[$week]['male']++;
-                    break;
-                default:
-                    $customers[$week]['female']++;
-                    break;
-            }
-
-            if ($row['isNewCustomerOrder'] && !\in_array($row['userId'], $users[$week])) {
+            if ($row['isNewCustomerOrder'] && !isset($users[$week][$row['userId']])) {
                 ++$customers[$week]['registration'];
             }
-
-            $users[$week][] = $row['userId'];
+            $users[$week][$row['userId']] = true;
 
             if ($row['isNewCustomerOrder']) {
                 ++$customers[$week]['newCustomersOrders'];
@@ -547,7 +547,7 @@ class Shopware_Controllers_Backend_Analytics extends Shopware_Controllers_Backen
 
         $this->send(
             array_values($customers),
-            (int) $this->Request()->getParam('limit', 25)
+            \count($customers)
         );
     }
 
@@ -565,8 +565,9 @@ class Shopware_Controllers_Backend_Analytics extends Shopware_Controllers_Backen
 
         $subShopCounts = [];
         $ages = [];
+        $today = new DateTime('today');
         foreach ($result->getData() as $row) {
-            $age = floor((time() - strtotime($row['birthday'])) / (60 * 60 * 24 * 365));
+            $age = (new DateTime($row['birthday']))->diff($today)->y;
 
             if (!\array_key_exists("$age", $ages)) {
                 $ages["$age"] = [
@@ -615,7 +616,7 @@ class Shopware_Controllers_Backend_Analytics extends Shopware_Controllers_Backen
 
         $this->send(
             array_values($ages),
-            (int) $this->Request()->getParam('limit', 0)
+            \count($ages)
         );
     }
 
@@ -649,7 +650,7 @@ class Shopware_Controllers_Backend_Analytics extends Shopware_Controllers_Backen
 
         $this->send(
             $this->formatOrderAnalyticsData($result->getData()),
-            (int) $this->Request()->getParam('limit', 0)
+            $result->getTotalCount()
         );
     }
 

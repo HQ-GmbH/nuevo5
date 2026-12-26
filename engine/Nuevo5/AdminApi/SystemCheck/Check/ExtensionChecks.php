@@ -30,7 +30,7 @@ use Nuevo5\AdminApi\SystemCheck\SystemCheckProvider;
 use Nuevo5\PluginSdk\Extension\ExtensionRegistry;
 
 /**
- * Extensions of plugins that are off without anyone having switched them off.
+ * Extensions of plugins that are off without anyone having switched them off, and controllers of plugins without rights.
  */
 final class ExtensionChecks implements SystemCheckProvider
 {
@@ -39,6 +39,7 @@ final class ExtensionChecks implements SystemCheckProvider
         private readonly ExtensionRegistry $extensions,
         private readonly Connection $connection,
         private readonly bool $isEnabled,
+        private readonly PluginControllers $controllers,
     ) {
     }
 
@@ -48,6 +49,7 @@ final class ExtensionChecks implements SystemCheckProvider
     public function checks(): iterable
     {
         yield new ListCheck('extensions-off', SystemCheck::GROUP_PLUGINS, [['systeminfo', 'read'], ['pluginmanager', 'read']], $this->acknowledgements, $this->extensions(...), listed: true);
+        yield new ListCheck('plugin-controllers', SystemCheck::GROUP_PLUGINS, [['systeminfo', 'read'], ['pluginmanager', 'read']], $this->acknowledgements, $this->controllers->findings(...), listed: true);
     }
 
     /**

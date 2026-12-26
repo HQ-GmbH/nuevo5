@@ -262,6 +262,10 @@ class ModelManager extends EntityManager
         if ($metaDataCache !== null) {
             $metaDataCache->clear();
         }
+        $configuration = $this->getConfiguration();
+        if (\PHP_SAPI === 'cli' && $configuration instanceof Configuration) {
+            $configuration->renewCacheMark();
+        }
 
         $allMetaData = $this->getMetadataFactory()->getAllMetadata();
         $proxyFactory = $this->getProxyFactory();

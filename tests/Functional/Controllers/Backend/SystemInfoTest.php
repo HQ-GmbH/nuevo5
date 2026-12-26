@@ -64,6 +64,22 @@ class SystemInfoTest extends Enlight_Components_Test_Controller_TestCase
         static::assertArrayHasKey('status', $jsonBody['data'][0]);
     }
 
+    public function testInfoShowsPhpOnly(): void
+    {
+        $_SERVER['N5_INFO_TEST'] = 'n5-value';
+        try {
+            ob_start();
+            $answer = $this->dispatch('backend/systeminfo/info')->getBody();
+            static::assertIsString($answer);
+            $body = ob_get_clean() . $answer;
+        } finally {
+            unset($_SERVER['N5_INFO_TEST']);
+        }
+
+        static::assertStringContainsString('memory_limit', $body);
+        static::assertStringNotContainsString('n5-value', $body);
+    }
+
     public function testGetPathList(): void
     {
         $response = $this->dispatch('backend/systeminfo/getPathList');

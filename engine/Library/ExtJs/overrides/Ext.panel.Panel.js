@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -40,7 +43,12 @@ Ext.override(Ext.panel.Panel, {
         var me = this;
 
         me.animCollapse = Ext.isChrome;
+        me.title = Ext.String.simpleHtml(me.title);
         me.callOverridden(arguments);
+    },
+
+    setTitle: function(title) {
+        this.callOverridden([ Ext.String.simpleHtml(title) ]);
     },
 
      // private - used for dragging

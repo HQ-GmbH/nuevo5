@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /** @lends Ext.String */
@@ -47,6 +50,48 @@ Ext.override(Ext.String, {
             .querySelectorAll('div');
 
         return me._getText(elementNodes);
+    },
+
+    /**
+     * Elements that messages and titles may contain; of all others only the text remains.
+     */
+    _simpleElements: ('a abbr article b big blockquote br button caption center cite code col colgroup dd del div dl dt em fieldset figcaption figure font ' +
+        'footer h1 h2 h3 h4 h5 h6 header hr i iframe img input ins kbd label legend li mark ol option p picture pre q s section select small ' +
+        'source span strike strong sub sup table tbody td textarea tfoot th thead time tr tt u ul video').split(' '),
+
+    /**
+     * Markup for messages and titles: formatting and links stay, scripts and event attributes do not.
+     *
+     * @param { String } value
+     * @returns { String }
+     */
+    simpleHtml: function(value) {
+        var me = this, body;
+
+        if (typeof value !== 'string' || value.indexOf('<') === -1) {
+            return value;
+        }
+
+        body = me._domParser.parseFromString('<!DOCTYPE html><body>' + value, 'text/html').body;
+        Ext.Array.each(Array.prototype.slice.call(body.querySelectorAll('*')), function(element) {
+            if (me._simpleElements.indexOf(element.nodeName.toLowerCase()) === -1) {
+                element.parentNode.replaceChild(document.createTextNode(element.textContent), element);
+                return;
+            }
+            Ext.Array.each(Array.prototype.slice.call(element.attributes), function(attribute) {
+                var name = attribute.name.toLowerCase(),
+                    // Browsers skip control characters and spaces in the scheme of an address
+                    address = attribute.value.replace(/[\u0000-\u0020]/g, '').toLowerCase(),
+                    isAddress = ['href', 'src', 'action', 'formaction'].indexOf(name) !== -1;
+
+                if (/^on/.test(name) || name === 'srcdoc' || (isAddress && /^[a-z][a-z0-9+.\-]*:/.test(address) &&
+                    !/^(https?|mailto|tel|blob):|^data:image\/(png|jpe?g|gif|webp);/.test(address))) {
+                    element.removeAttribute(attribute.name);
+                }
+            });
+        });
+
+        return body.innerHTML;
     },
 
     /**

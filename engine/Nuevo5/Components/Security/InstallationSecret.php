@@ -19,11 +19,18 @@ declare(strict_types=1);
 namespace Nuevo5\Components\Security;
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Config\Secret\SecretStorage;
+use Nuevo5\Components\Config\Secret\SettingSecrets;
+use Nuevo5\PluginSdk\Webhook\IncomingSecrets;
 use RuntimeException;
+use SensitiveParameter;
 
 /**
  * Random secrets of the installation (256 bits, table s_nuevo5_secret), one for each use and made on first use. They
  * sign links in mails and check incoming webhooks; without its secret all links of a use become invalid.
+ *
+ * Secrets of incoming webhooks are encrypted: another service knows them as well. The others are only of use together
+ * with this database, and the pages of the shop must not depend on a key.
  */
 final class InstallationSecret
 {
@@ -32,7 +39,7 @@ final class InstallationSecret
      */
     private array $secrets = [];
 
-    public function __construct(private readonly Connection $connection)
+    public function __construct(private readonly Connection $connection, private readonly ?SettingSecrets $encryption = null)
     {
     }
 
@@ -45,7 +52,7 @@ final class InstallationSecret
         if ($secret === '') {
             $this->connection->executeStatement(
                 'INSERT IGNORE INTO s_nuevo5_secret (`name`, `value`, created_at) VALUES (?, ?, ?)',
-                [$name, bin2hex(random_bytes(32)), date('Y-m-d H:i:s')]
+                [$name, $this->seal($name, bin2hex(random_bytes(32))), date('Y-m-d H:i:s')]
             );
             // Another process may have been faster
             $secret = $this->read($name);
@@ -65,7 +72,7 @@ final class InstallationSecret
         $secret = bin2hex(random_bytes(32));
         $this->connection->executeStatement(
             'INSERT INTO s_nuevo5_secret (`name`, `value`, created_at) VALUES (:name, :value, :now) ON DUPLICATE KEY UPDATE `value` = :value, created_at = :now',
-            ['name' => $name, 'value' => $secret, 'now' => date('Y-m-d H:i:s')]
+            ['name' => $name, 'value' => $this->seal($name, $secret), 'now' => date('Y-m-d H:i:s')]
         );
 
         return $this->secrets[$name] = $secret;
@@ -73,6 +80,19 @@ final class InstallationSecret
 
     private function read(string $name): string
     {
-        return (string) $this->connection->fetchOne('SELECT `value` FROM s_nuevo5_secret WHERE `name` = ?', [$name]);
+        $stored = (string) $this->connection->fetchOne('SELECT `value` FROM s_nuevo5_secret WHERE `name` = ?', [$name]);
+        if ($this->encryption === null || !str_starts_with($name, IncomingSecrets::USE)) {
+            return $stored;
+        }
+
+        return $this->encryption->open(SecretStorage::incomingContext($name), $stored)
+            ?? throw new RuntimeException('The secret of an incoming webhook cannot be decrypted. See "bin/console nuevo5:secrets:status".');
+    }
+
+    private function seal(string $name, #[SensitiveParameter] string $secret): string
+    {
+        return $this->encryption === null || !str_starts_with($name, IncomingSecrets::USE)
+            ? $secret
+            : $this->encryption->seal(SecretStorage::incomingContext($name), $secret);
     }
 }

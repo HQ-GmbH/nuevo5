@@ -135,13 +135,14 @@ class Shopware_Controllers_Frontend_Register extends Enlight_Controller_Action
 
             $billingCountry = $billing->getCountry();
 
-            if ($billingCountry === null) {
+            if ($billingCountry === null && $errors['billing'] === []) {
                 throw new RuntimeException('Billing address needs a country');
             }
 
-            $country = $this->get(CountryGatewayInterface::class)->getCountry($billingCountry->getId(), $context);
+            // Without a country the form already names the field
+            $country = $billingCountry === null ? null : $this->get(CountryGatewayInterface::class)->getCountry($billingCountry->getId(), $context);
 
-            if (!$country->allowShipping()) {
+            if ($country !== null && !$country->allowShipping()) {
                 $errors['billing']['country'] = $this->get('snippets')->getNamespace('frontend/register/index')->get('CountryNotAvailableForShipping');
             }
         }
@@ -185,7 +186,7 @@ class Shopware_Controllers_Frontend_Register extends Enlight_Controller_Action
         ]));
 
         $customer->setReferer((string) $session->offsetGet('sReferer'));
-        $customer->setValidation((string) $data['register']['personal']['sValidation']);
+        $customer->setValidation((string) ($data['register']['personal']['sValidation'] ?? ''));
         $customer->setAffiliate((int) $session->offsetGet('sPartner'));
         $customer->setPaymentId((int) $session->offsetGet('sPaymentID'));
         $customer->setDoubleOptinRegister($doubleOptinRegister);
@@ -334,8 +335,8 @@ class Shopware_Controllers_Frontend_Register extends Enlight_Controller_Action
 
         $errors = $this->getFormErrors($customerForm);
         $errors = [
-            'password' => $errors['password'] ?: false,
-            'passwordConfirmation' => $errors['passwordConfirmation'] ?: false,
+            'password' => $errors['password'] ?? false,
+            'passwordConfirmation' => $errors['passwordConfirmation'] ?? false,
         ];
 
         $this->Response()->headers->set('content-type', 'application/json', true);
@@ -441,20 +442,30 @@ class Shopware_Controllers_Frontend_Register extends Enlight_Controller_Action
     private function getPostData(): array
     {
         $data = $this->request->getPost();
+        $register = \is_array($data['register'] ?? null) ? $data['register'] : [];
+        foreach (['personal', 'billing', 'shipping'] as $section) {
+            $register[$section] = \is_array($register[$section] ?? null) ? $register[$section] : [];
+        }
+        foreach ([['personal', 'accountmode'], ['personal', 'sValidation'], ['billing', 'country'], ['shipping', 'country']] as [$section, $field]) {
+            if (\is_array($register[$section][$field] ?? null)) {
+                unset($register[$section][$field]);
+            }
+        }
+        $data['register'] = $register;
 
-        $countryStateName = 'country_state_' . $data['register']['billing']['country'];
-        $data['register']['billing']['state'] = $data['register']['billing'][$countryStateName];
+        $countryStateName = 'country_state_' . ($data['register']['billing']['country'] ?? '');
+        $data['register']['billing']['state'] = $data['register']['billing'][$countryStateName] ?? null;
 
-        $countryStateName = 'country_shipping_state_' . $data['register']['shipping']['country'];
-        $data['register']['shipping']['state'] = $data['register']['shipping'][$countryStateName];
+        $countryStateName = 'country_shipping_state_' . ($data['register']['shipping']['country'] ?? '');
+        $data['register']['shipping']['state'] = $data['register']['shipping'][$countryStateName] ?? null;
         $data['register']['billing'] += $data['register']['personal'];
-        $data['register']['shipping']['phone'] = $data['register']['personal']['phone'];
+        $data['register']['shipping']['phone'] = $data['register']['personal']['phone'] ?? null;
 
-        if (!$data['register']['personal']['accountmode']) {
+        if (empty($data['register']['personal']['accountmode'])) {
             $data['register']['personal']['accountmode'] = Customer::ACCOUNT_MODE_CUSTOMER;
         }
 
-        $data['register']['billing']['additional']['customer_type'] = $data['register']['personal']['customer_type'];
+        $data['register']['billing']['additional']['customer_type'] = $data['register']['personal']['customer_type'] ?? null;
 
         return $data;
     }
@@ -462,6 +473,7 @@ class Shopware_Controllers_Frontend_Register extends Enlight_Controller_Action
     private function getCustomerGroupKey(): ?string
     {
         $customerGroupKey = $this->request->getParam('sValidation');
+        $customerGroupKey = \is_array($customerGroupKey) ? null : $customerGroupKey;
         $customerGroupId = $this->get(Connection::class)->fetchOne(
             'SELECT id FROM s_core_customergroups WHERE `groupkey` = ?',
             [$customerGroupKey]

@@ -25,6 +25,9 @@
  * @subpackage App
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/vote/main"}
@@ -82,11 +85,11 @@ Ext.define('Shopware.apps.Vote.view.list.Progress', {
         var me = this, html;
 
         if (!record.get('success')) {
-            return record.get('error');
+            return Ext.String.htmlEncode(record.get('error'));
         }
 
         html = me.renderPoints(record.get('points'));
-        html += '<span style="line-height: 15px; padding-left: 10px;"><b>' + record.get('author') + '</b> - ' + record.get('headline') + '</span>';
+        html += '<span style="line-height: 15px; padding-left: 10px;"><b>' + Ext.String.htmlEncode(record.get('author')) + '</b> - ' + Ext.String.htmlEncode(record.get('headline')) + '</span>';
         return html;
     }
 });

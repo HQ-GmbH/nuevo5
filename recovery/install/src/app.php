@@ -457,6 +457,7 @@ $app->map('/finalize/', function () use ($app, $container) {
     /** @var ThemeService $themeService */
     $themeService = $container->offsetGet('theme.service');
     $themeService->activateResponsiveTheme();
+    $container->offsetGet('shopware.secrets')->setUp();
 
     $app->redirect($app->urlFor('finish'));
 })->name('finalize')->via('GET', 'POST');

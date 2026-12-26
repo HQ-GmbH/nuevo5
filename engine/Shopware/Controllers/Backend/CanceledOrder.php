@@ -25,18 +25,15 @@
  * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
+use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Order\CancelledOrders;
 use Nuevo5\Components\ResultLimit;
-use Shopware\Bundle\CartBundle\CartPositionsMode;
 use Shopware\Bundle\MailBundle\Service\LogEntryBuilder;
-use Shopware\Components\Model\ModelManager;
 use Shopware\Components\ShopRegistrationServiceInterface;
-use Shopware\Models\Article\Detail as ProductVariant;
-use Shopware\Models\Country\Country;
 use Shopware\Models\Customer\Customer;
-use Shopware\Models\Order\Detail;
-use Shopware\Models\Order\Number;
 use Shopware\Models\Order\Order;
 use Shopware\Models\Order\Status;
 use Shopware\Models\Shop\Shop;
@@ -62,41 +59,8 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
             return;
         }
 
-        // Get user, shipping and billing
-        $builder = $this->get('models')->createQueryBuilder();
-        $builder->select(['orders', 'customer', 'billing', 'payment', 'shipping'])
-            ->from(Order::class, 'orders')
-            ->leftJoin('orders.customer', 'customer')
-            ->leftJoin('orders.payment', 'payment')
-            ->leftJoin('customer.defaultBillingAddress', 'billing')
-            ->leftJoin('customer.defaultShippingAddress', 'shipping')
-            ->where('orders.id = ?1')
-            ->setParameter(1, $orderId);
-
-        $result = $builder->getQuery()->getArrayResult();
-
-        if (!empty($result) && $result[0]['status'] !== Status::ORDER_STATE_CANCELLED) {
-            $this->View()->assign([
-                'success' => false,
-                'message' => $this->translateMessage('errorMessage/noCanceledOrder', 'This order has not been canceled.'),
-            ]);
-
-            return;
-        }
-
-        // Check required fields
-        if (empty($result) || $result[0]['customer'] === null || $result[0]['customer']['defaultBillingAddress'] === null) {
-            $this->View()->assign([
-                'success' => false,
-                'message' => $this->translateMessage('errorMessage/noCustomerData', 'Could not get required customer data.'),
-            ]);
-
-            return;
-        }
-
-        // Get ordernumber
-        $numberModel = $this->get('models')->getRepository(Number::class)->findOneBy(['name' => 'invoice']);
-        if ($numberModel === null) {
+        // nuevo5: the same conversion as in the new backend; it takes the number from the range in one step
+        if ($this->get(Connection::class)->fetchOne("SELECT 1 FROM s_order_number WHERE name = 'invoice'") === false) {
             $this->View()->assign([
                 'success' => false,
                 'message' => $this->translateMessage('errorMessage/noOrdernumber', 'Could not get ordernumber.'),
@@ -104,85 +68,22 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
 
             return;
         }
-        $newOrderNumber = $numberModel->getNumber() + 1;
 
-        // Set new ordernumber
-        $numberModel->setNumber($newOrderNumber);
+        try {
+            $this->get(CancelledOrders::class)->convert((int) $orderId, (bool) $this->Request()->getParam('refreshInStock'));
+        } catch (ProblemException $exception) {
+            $problem = $exception->toArray();
+            $this->View()->assign([
+                'success' => false,
+                'message' => match ($problem['code'] ?? null) {
+                    'not_enough_stock' => $this->translateMessage('errorMessage/notEnoughStock', "The following products haven't enough stock") . implode(', ', $problem['numbers']),
+                    'customer_missing' => $this->translateMessage('errorMessage/noCustomerData', 'Could not get required customer data.'),
+                    default => $this->translateMessage('errorMessage/noCanceledOrder', 'This order has not been canceled.'),
+                },
+            ]);
 
-        // Set new ordernumber to the order and its details
-        $orderModel = $this->get('models')->find(Order::class, $orderId);
-        $orderModel->setNumber((string) $newOrderNumber);
-        // nuevo5: The id of the visitor's session; the checkout deletes the order with this id when it is opened again.
-        $orderModel->setTemporaryId('');
-        foreach ($orderModel->getDetails() as $detailModel) {
-            $detailModel->setNumber((string) $newOrderNumber);
+            return;
         }
-
-        // Refreshes the in stock correctly for this order if the user confirmed it
-        if ((bool) $this->Request()->getParam('refreshInStock')) {
-            $outOfStock = $this->getOutOfStockProducts($orderModel);
-
-            if (!empty($outOfStock)) {
-                $numbers = array_map(static function (ProductVariant $variant) {
-                    return $variant->getNumber();
-                }, $outOfStock);
-
-                $this->View()->assign([
-                    'success' => false,
-                    'message' => $this->translateMessage('errorMessage/notEnoughStock', "The following products haven't enough stock") . implode(', ', $numbers),
-                ]);
-
-                return;
-            }
-
-            $this->convertCancelledOrderInStock($orderModel);
-        }
-
-        // If there is no shipping address, set billing address to be the shipping address
-        if ($result[0]['customer']['defaultShippingAddress'] === null) {
-            $result[0]['customer']['defaultShippingAddress'] = $result[0]['customer']['defaultBillingAddress'];
-        }
-
-        $customer = $this->get('models')->find(Customer::class, $result[0]['customer']['id']);
-
-        // Copy customer number into billing address from customer
-        $result[0]['customer']['defaultBillingAddress']['number'] = $customer->getNumber();
-
-        // Casting null values to empty strings to fulfill the restrictions of the s_order_billingaddress table
-        $billingAddress = array_map(function ($value) {
-            return (string) $value;
-        }, $result[0]['customer']['defaultBillingAddress']);
-
-        $billingCountry = $this->get('models')->find(Country::class, $result[0]['customer']['defaultBillingAddress']['countryId']);
-
-        // Create new entry in s_order_billingaddress
-        $billingModel = new Shopware\Models\Order\Billing();
-        $billingModel->fromArray($billingAddress);
-        $billingModel->setCountry($billingCountry);
-        $billingModel->setCustomer($customer);
-        $billingModel->setOrder($orderModel);
-        $this->get('models')->persist($billingModel);
-
-        // Casting null values to empty strings to fulfill the restrictions of the s_order_shippingaddress table
-        $shippingAddress = array_map(function ($value) {
-            return (string) $value;
-        }, $result[0]['customer']['defaultShippingAddress']);
-
-        $shippingCountry = $this->get('models')->find(Country::class, $result[0]['customer']['defaultShippingAddress']['countryId']);
-
-        // Create new entry in s_order_shippingaddress
-        $shippingModel = new Shopware\Models\Order\Shipping();
-        $shippingModel->fromArray($shippingAddress);
-        $shippingModel->setCountry($shippingCountry);
-        $shippingModel->setCustomer($customer);
-        $shippingModel->setOrder($orderModel);
-        $this->get('models')->persist($shippingModel);
-
-        // Finally set the order to be a regular order
-        $statusModel = $this->get('models')->find(Status::class, 1);
-        $orderModel->setOrderStatus($statusModel);
-
-        $this->get('models')->flush();
 
         $this->View()->assign(['success' => true]);
     }
@@ -220,32 +121,7 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
             $filter = '';
         }
 
-        if ($sort !== null && isset($sort[0]['property'])) {
-            if (isset($sort['0']['direction']) && $sort['0']['direction'] === 'DESC') {
-                $direction = 'DESC';
-            } else {
-                $direction = 'ASC';
-            }
-
-            switch ($sort[0]['property']) {
-                case 'number':
-                    $sort = 'number';
-                    break;
-                case 'percent':
-                    $sort = 'number';
-                    break;
-                case 'name':
-                    $sort = 'name';
-                    break;
-                default:
-                    $sort = '';
-                    break;
-            }
-
-            $sort = "ORDER BY $sort $direction";
-        } else {
-            $sort = '';
-        }
+        $sort = $this->getOrderBy($sort, ['number' => 'number', 'percent' => 'number', 'name' => 'name']);
 
         $sql = "
             SELECT  lastviewport as name, COUNT(lastviewport) as number
@@ -533,42 +409,17 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
             $filter = '';
         }
 
-        if ($sort !== null && isset($sort[0]['property'])) {
-            if (isset($sort['0']['direction']) && $sort['0']['direction'] === 'DESC') {
-                $direction = 'DESC';
-            } else {
-                $direction = 'ASC';
-            }
-
-            switch ($sort[0]['property']) {
-                case 'number':
-                    $sort = 'b1.number';
-                    break;
-                case 'ordernumber':
-                    $sort = 'b1.ordernumber';
-                    break;
-                case 'article':
-                    $sort = 'b1.article';
-                    break;
-                default:
-                    $sort = '';
-                    break;
-            }
-
-            $sort = "ORDER BY $sort $direction";
-        } else {
-            $sort = '';
-        }
+        $sort = $this->getOrderBy($sort, ['number' => 'b1.number', 'ordernumber' => 'b1.ordernumber', 'article' => 'b1.article']);
 
         $sql = "SELECT b1.number AS number, b1.id, b1.article, b1.ordernumber
                 FROM
                 (
-                    SELECT COUNT( s_order_basket.ordernumber ) AS number, s_articles.id, s_articles.name AS article, s_order_basket.ordernumber
+                    SELECT COUNT( s_order_basket.ordernumber ) AS number, s_articles.id, s_articles.name AS article, MIN(s_order_basket.ordernumber) AS ordernumber
                     FROM s_order_basket
                     LEFT JOIN s_articles ON s_order_basket.articleID = s_articles.id
                     WHERE s_order_basket.datum >= :startDate AND s_order_basket.datum <= DATE_ADD(:endDate,INTERVAL 1 DAY)
                     $filter
-                    GROUP BY s_articles.name
+                    GROUP BY s_articles.id, s_articles.name
                 ) AS b1
                 $sort";
 
@@ -605,35 +456,7 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
             $filter = '';
         }
 
-        if ($sort !== null && isset($sort[1]['property'])) {
-            if (isset($sort['1']['direction']) && $sort['1']['direction'] === 'DESC') {
-                $direction = 'DESC';
-            } else {
-                $direction = 'ASC';
-            }
-
-            switch ($sort[1]['property']) {
-                case 'basket.date':
-                    $sort = 'date';
-                    break;
-                case 'basket.price':
-                    $sort = 'price';
-                    break;
-                case 'average':
-                    $sort = 'average';
-                    break;
-                case 'number':
-                    $sort = 'number';
-                    break;
-                default:
-                    $sort = '';
-                    break;
-            }
-
-            $sort = "ORDER BY $sort $direction";
-        } else {
-            $sort = '';
-        }
+        $sort = $this->getOrderBy($sort, ['basket.date' => 'date', 'basket.price' => 'price', 'average' => 'average', 'number' => 'number']);
 
         // if modus = 0 turns out to be wrong, this statement might me helpful
         //        WHERE s_order_basket.ordernumber = s_order.ordernumber AND s_order.status = -1
@@ -734,20 +557,23 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
             return;
         }
 
-        // Iterate the posted orders and remove them.
+        // nuevo5: as in the new backend only orders that are still cancelled, and none with accounting documents
+        $kept = false;
         foreach ($orders as $order) {
             if (empty($order['id'])) {
                 continue;
             }
+            $kept = $this->get(CancelledOrders::class)->delete((int) $order['id']) === 'accounting_documents' || $kept;
+        }
+        if ($kept) {
+            $this->View()->assign([
+                'success' => false,
+                'message' => $this->translateMessage('errorMessage/accountingDocuments', 'Orders with invoices or other accounting documents cannot be deleted.'),
+            ]);
 
-            $model = $this->get('models')->find(Order::class, $order['id']);
-            if (!$model instanceof Order) {
-                continue;
-            }
-            $this->get('models')->remove($model);
+            return;
         }
 
-        $this->get('models')->flush();
         $this->View()->assign(['success' => true]);
     }
 
@@ -806,105 +632,20 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
     }
 
     /**
-     * @return ProductVariant[]
+     * The first known column counts: a grid with groups sends the group before the column the user has chosen.
+     *
+     * @param array<string, string> $columns name of the grid => column
      */
-    private function getOutOfStockProducts(Order $order): array
+    private function getOrderBy(mixed $sort, array $columns): string
     {
-        $products = $this->getProductsOfOrder($order);
-
-        $invalid = [];
-        foreach ($products as $product) {
-            $position = $this->getOrderPositionByProduct($product, $order);
-
-            if (!$position) {
-                continue;
-            }
-
-            $newStock = $product->getInStock() - $position->getQuantity();
-
-            if (!$this->isValidStock($product, $newStock)) {
-                $invalid[] = $product;
+        foreach (\is_array($sort) ? $sort : [] as $order) {
+            $property = \is_array($order) ? ($order['property'] ?? null) : null;
+            if (\is_string($property) && isset($columns[$property])) {
+                return 'ORDER BY ' . $columns[$property] . (($order['direction'] ?? null) === 'DESC' ? ' DESC' : ' ASC');
             }
         }
 
-        return $invalid;
-    }
-
-    private function getOrderPositionByProduct(ProductVariant $variant, Order $order): ?Detail
-    {
-        foreach ($order->getDetails() as $detail) {
-            if (!$this->isProductPosition($detail)) {
-                continue;
-            }
-            if ($detail->getArticleNumber() === $variant->getNumber()) {
-                return $detail;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * @return ProductVariant[]
-     */
-    private function getProductsOfOrder(Order $order): array
-    {
-        $repository = $this->get(ModelManager::class)->getRepository(ProductVariant::class);
-
-        $products = [];
-        foreach ($order->getDetails() as $detail) {
-            if (!$this->isProductPosition($detail)) {
-                continue;
-            }
-            $variant = $repository->findOneBy(['number' => $detail->getArticleNumber()]);
-            $products[] = $variant;
-        }
-
-        return $products;
-    }
-
-    /**
-     * Function which calculates, validates and updates the new in stock when a cancelled order will be transformed into
-     * a regular order
-     */
-    private function convertCancelledOrderInStock(Order $orderModel): void
-    {
-        $entityManager = $this->get(ModelManager::class);
-
-        $products = $this->getProductsOfOrder($orderModel);
-
-        foreach ($products as $product) {
-            $position = $this->getOrderPositionByProduct($product, $orderModel);
-            if (!$position) {
-                continue;
-            }
-
-            $product->setInStock(
-                $product->getInStock() - $position->getQuantity()
-            );
-
-            $entityManager->persist($product);
-        }
-    }
-
-    /**
-     * Helper function to check if the stock is valid if the article is on sale
-     */
-    private function isValidStock(ProductVariant $variant, int $newStock): bool
-    {
-        if ($newStock < 0 && $variant->getLastStock()) {
-            return false;
-        }
-
-        return true;
-    }
-
-    /**
-     * Checks if the order position is a regular product
-     */
-    private function isProductPosition(Detail $orderDetailModel): bool
-    {
-        return $orderDetailModel->getMode() === CartPositionsMode::PRODUCT;
+        return '';
     }
 
     /**

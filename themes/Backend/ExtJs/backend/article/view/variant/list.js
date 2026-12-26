@@ -25,6 +25,9 @@
  * @subpackage Variants
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -539,7 +542,7 @@ Ext.define('Shopware.apps.Article.view.variant.List', {
      */
     numberColumnRenderer: function(value, metaData, record) {
         if (record) {
-            return record.get('number');
+            return Ext.String.htmlEncode(record.get('number'));
         } else {
             return '';
         }
@@ -578,7 +581,7 @@ Ext.define('Shopware.apps.Article.view.variant.List', {
                 }
             });
             if (currentOption !== null) {
-                return currentOption.get('name');
+                return Ext.String.htmlEncode(currentOption.get('name'));
             }
         }
         return '';

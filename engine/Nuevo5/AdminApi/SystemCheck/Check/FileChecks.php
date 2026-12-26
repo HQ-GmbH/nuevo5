@@ -19,6 +19,7 @@ namespace Nuevo5\AdminApi\SystemCheck\Check;
 
 use Nuevo5\AdminApi\SystemCheck\CheckFinding;
 use Nuevo5\AdminApi\SystemCheck\Severity;
+use Nuevo5\Components\Config\Secret\SecretKeyFile;
 
 /**
  * Permissions of files and forgotten files in the directory of the shop. Every file has a reason of its own, so that an
@@ -28,23 +29,32 @@ class FileChecks
 {
     private const CODE = ['shopware.php', 'engine', 'custom/plugins', 'themes', 'vendor'];
 
-    private const LEFTOVER = '/(?:\.(?:sql|gz|zip|tar|tgz|bak|old|orig|save|swp)|~)$|^(?:config\.php\..+|phpinfo\.php|info\.php|adminer.*\.php)$/iD';
+    private const LEFTOVER = '/(?:\.(?:sql|gz|zip|tar|tgz|bak|old|orig|save|swp)|~)$|^(?:config(?:_\w+)?\.php\..+|phpinfo\.php|info\.php|adminer.*\.php)$/iD';
 
     public function __construct(
         private readonly string $rootDir,
         private readonly string $environment,
+        private readonly ?SecretKeyFile $keyFile = null,
     ) {
     }
 
     /**
-     * Files with the password of the database.
+     * Files with the password of the database, and the file with the keys of other stored passwords.
      *
      * @return iterable<CheckFinding>
      */
     public function configPermissions(): iterable
     {
+        $files = [];
         foreach (['config.php', 'config_' . $this->environment . '.php', '.env'] as $file) {
-            $mode = $this->mode($file);
+            $files[$file] = $this->mode($file);
+        }
+        $keyFile = $this->keyFile === null ? null : basename($this->keyFile->path());
+        if ($keyFile !== null) {
+            // It may have another place
+            $files[$keyFile] = self::modeOf($this->keyFile->path());
+        }
+        foreach ($files as $file => $mode) {
             if ($mode === null) {
                 continue;
             }
@@ -53,7 +63,8 @@ class FileChecks
             } elseif (($mode & 0002) !== 0) {
                 yield self::finding('writable', Severity::Error, $file);
             } elseif (($mode & 0004) !== 0) {
-                yield self::finding('readable', Severity::Hint, $file);
+                // Without a common group the web server or the console could not read the keys any more
+                yield self::finding($file === $keyFile && !$this->keyFile?->isTooOpen() ? 'shared' : 'readable', Severity::Hint, $file);
             }
         }
     }
@@ -101,7 +112,11 @@ class FileChecks
      */
     private function mode(string $file): int|false|null
     {
-        $path = $this->rootDir . '/' . $file;
+        return self::modeOf($this->rootDir . '/' . $file);
+    }
+
+    private static function modeOf(string $path): int|false|null
+    {
         if (!file_exists($path)) {
             return null;
         }

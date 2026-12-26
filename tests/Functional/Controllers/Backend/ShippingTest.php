@@ -33,11 +33,13 @@ use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
 use Shopware\Models\Dispatch\Dispatch;
 use Shopware\Tests\Functional\Traits\BackendRoleTrait;
+use Shopware\Tests\Functional\Traits\ClassicBackendTrait;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 
 class ShippingTest extends ControllerTestCase
 {
+    use ClassicBackendTrait;
     use BackendRoleTrait;
     use ContainerTrait;
     use DatabaseTransactionBehaviour;
@@ -149,5 +151,23 @@ class ShippingTest extends ControllerTestCase
             $this->dispatch('backend/' . $path);
             static::assertNotEmpty($this->View()->getAssign('data'), $path);
         }
+    }
+
+    public function testReadingTheListChangesNothing(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        /** @var array<string, mixed> $row */
+        $row = $connection->fetchAssociative('SELECT * FROM s_premium_dispatch LIMIT 1');
+        unset($row['id']);
+        $connection->insert('s_premium_dispatch', ['name' => 'Alter Shop', 'multishopID' => 999999] + $row);
+        $id = (int) $connection->lastInsertId();
+
+        foreach (['getShippingCosts', 'getList'] as $action) {
+            $list = $this->callBackend('shipping/' . $action, ['limit' => 500]);
+            static::assertTrue($list['success']);
+            static::assertNotEmpty($list['data']);
+            static::assertNotContains($id, array_column($list['data'], 'id'));
+        }
+        static::assertSame('Alter Shop', $connection->fetchOne('SELECT name FROM s_premium_dispatch WHERE id = ?', [$id]));
     }
 }

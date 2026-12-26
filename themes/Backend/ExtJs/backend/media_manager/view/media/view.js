@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/media_manager/view/main"}
@@ -179,12 +182,12 @@ Ext.define('Shopware.apps.MediaManager.view.media.View', {
 
         return new Ext.XTemplate(
             '{literal}<tpl for=".">',
-            Ext.String.format('<div class="thumb-wrap" id="{name}" [0]>', tStyle),
+            Ext.String.format('<div class="thumb-wrap" id="{name:htmlEncode}" [0]>', tStyle),
             // If the type is image, then show the image
             '<tpl if="this.isImage(type, extension)">',
             Ext.String.format('<div class="thumb" [0]>', tStyle),
             Ext.String.format('<div class="inner-thumb" [0]>', tStyle),
-            Ext.String.format('<img src="{thumbnail}?{timestamp}" title="{name}" [0] /></div>', imgStyle),
+            Ext.String.format('<img src="{thumbnail:htmlEncode}?{timestamp}" title="{name:htmlEncode}" [0] /></div>', imgStyle),
             '</div>',
             '</tpl>',
 
@@ -194,7 +197,7 @@ Ext.define('Shopware.apps.MediaManager.view.media.View', {
             '<div class="icon-{[values.type.toLowerCase()]}">&nbsp;</div>',
             '</div>',
             '</tpl>',
-            '<span class="x-editable">{[Ext.util.Format.ellipsis(values.name, 9)]}.{extension}</span></div>',
+            '<span class="x-editable">{[Ext.String.htmlEncode(Ext.util.Format.ellipsis(values.name, 9))]}.{extension:htmlEncode}</span></div>',
             '</tpl>',
             '<div class="x-clear"></div>{/literal}',
             {
@@ -306,7 +309,7 @@ Ext.define('Shopware.apps.MediaManager.view.media.View', {
             // If the type is image, then show the image
             '<tpl if="this.isImage(type, extension)">',
             '<div class="thumb">',
-            '<div class="inner-thumb"><img src="{thumbnail}?{timestamp}" title="{name}" /></div>',
+            '<div class="inner-thumb"><img src="{thumbnail:htmlEncode}?{timestamp}" title="{name:htmlEncode}" /></div>',
             '</div>',
             '</tpl>',
 
@@ -319,11 +322,11 @@ Ext.define('Shopware.apps.MediaManager.view.media.View', {
             '<div class="base-info">',
             '<p>',
             '<strong>Download:</strong>',
-            '<a class="link" target="_blank" href="{/literal}{url controller=MediaManager action=download}{literal}?mediaId={id}" title="{name}">{name}</a>',
+            '<a class="link" target="_blank" href="{/literal}{url controller=MediaManager action=download}{literal}?mediaId={id}" title="{name:htmlEncode}">{name:htmlEncode}</a>',
             '</p>',
             '<p>',
             '<strong>' + me.snippets.mediaInfo.name + '</strong>',
-            '<input type="text" disabled="disabled" value="{name}" />',
+            '<input type="text" disabled="disabled" value="{name:htmlEncode}" />',
             '</p>',
             '<p>',
             '<strong>' + me.snippets.mediaInfo.uploadedon + '</strong>',
@@ -343,7 +346,7 @@ Ext.define('Shopware.apps.MediaManager.view.media.View', {
             '<tpl>',
             '<p>',
             '<strong>' + me.snippets.mediaInfo.adress + '</strong>',
-            '<a class="link" target="_blank" href="{path}" title="{name}">' + me.snippets.mediaInfo.mediaLink + '</a>',
+            '<a class="link" target="_blank" href="{path:htmlEncode}" title="{name:htmlEncode}">' + me.snippets.mediaInfo.mediaLink + '</a>',
             '</p>',
             '</tpl>',
 

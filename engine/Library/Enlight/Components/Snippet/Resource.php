@@ -315,6 +315,7 @@ class Enlight_Components_Snippet_Resource extends Smarty_Internal_Resource_Exten
             if ($_block_json) {
                 $_block_content = json_encode($_block_content);
             }
+            $_block_content = $this->withRules((string) $_block_content, $_block_default, $source->smarty, $content, $_block_start);
 
             if (!empty($_block_default)) {
                 $_block_args .= ' default=' . var_export($_block_default, true);
@@ -408,6 +409,28 @@ class Enlight_Components_Snippet_Resource extends Smarty_Internal_Resource_Exten
         }
 
         return $content;
+    }
+
+    /**
+     * nuevo5: snippets are edited in the backend and become a part of the template. Commands that are not allowed in
+     * texts are left out; the text of the template file itself is not concerned.
+     *
+     * @param string $template the template with the snippet at the given position
+     */
+    private function withRules(string $content, string $default, Smarty $smarty, string $template, int $position): string
+    {
+        // Variables such as {$name}
+        $rest = (string) preg_replace('/\{\$(?!smarty\b|\w*config)\w+(?:\.\w+)*\}/i', '', $content);
+        // In quotation marks within a tag, Smarty reads variables without brackets as well
+        $isQuoted = strpbrk($content, '{$') !== false && \Nuevo5\Components\Template\StorefrontTexts::isWithinTag($template, $position);
+        if ($content === $default || !str_contains($rest, '{') && !$isQuoted
+            || !$smarty instanceof Enlight_Template_Manager
+            || !\Nuevo5\Components\Template\StorefrontTexts::hasRules($smarty)
+        ) {
+            return $content;
+        }
+
+        return \Nuevo5\Components\Template\StorefrontTexts::cleaned(\Nuevo5\Components\Template\StorefrontTexts::engine($smarty), $content, true, $isQuoted);
     }
 
     /**

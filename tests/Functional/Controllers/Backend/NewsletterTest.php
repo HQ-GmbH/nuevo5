@@ -96,4 +96,37 @@ class NewsletterTest extends Enlight_Components_Test_Plugin_TestCase
             static::assertSame($isShown, trim($body) !== '');
         }
     }
+
+    public function testArchiveOfTheShopShowsTheNewsletterToGuests(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $connection->executeStatement("UPDATE s_campaigns_mailings SET datum = '2026-01-02' WHERE id = 1");
+
+        $this->dispatch('/newsletter/detail?sID=1');
+        static::assertSame(1, preg_match('#<iframe src="https?://[^/"]+(/backend/newsletter[^"]*?)([0-9a-f]{32,64})"#', $this->body(), $link));
+
+        foreach ([$link[2] => true, md5('1|') => false, 'a' => false] as $hash => $isShown) {
+            $this->reset();
+            $auth = $this->getContainer()->get('plugins')->Backend()->Auth();
+            $auth->setNoAuth(false);
+            $auth->setNoAcl(false);
+            $this->Front()->setParam('noViewRenderer', false);
+            $this->dispatch($link[1] . $hash);
+            static::assertSame($isShown, trim($this->body()) !== '', 'hash ' . $hash);
+        }
+
+        // Not published any more: the page of the shop has no link
+        $connection->executeStatement('UPDATE s_campaigns_mailings SET publish = 0 WHERE id = 1');
+        $this->reset();
+        $this->dispatch('/newsletter/detail?sID=1');
+        static::assertStringNotContainsString('/backend/newsletter', $this->body());
+    }
+
+    private function body(): string
+    {
+        $body = $this->Response()->getBody();
+        static::assertIsString($body);
+
+        return $body;
+    }
 }

@@ -109,6 +109,7 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
 
         $number = $this->Request()->getParam('number');
         $selection = $this->Request()->getParam('group', []);
+        $selection = \is_array($selection) ? $selection : [];
 
         $categoryId = (int) $this->Request()->get('sCategory');
         if (!$this->isValidCategory($categoryId)) {

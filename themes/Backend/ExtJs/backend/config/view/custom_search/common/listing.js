@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/custom_search/common"}
@@ -92,7 +95,10 @@ Ext.define('Shopware.apps.Config.view.custom_search.common.Listing', {
             method: 'POST',
             params: {
                 id: model.get('id'),
-                position: position
+                position: position,
+                // nuevo5: the row it was dropped on, positions may exist twice
+                targetId: overModel.get('id'),
+                dropPosition: dropPosition
             },
             success: function(operation, opts) {
                 me.getStore().load();

@@ -78,7 +78,7 @@
             <tag name="nuevo5.admin_api.usage_provider"/>
         </service>
 
-        <service id="Nuevo5\AdminApi\Controller\CountryController" class="Nuevo5\AdminApi\Controller\CountryController">
+        <service id="Nuevo5\AdminApi\Controller\CountryController" class="Nuevo5\AdminApi\Controller\CountryController" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
             <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
@@ -100,7 +100,7 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
-        <service id="Nuevo5\AdminApi\Controller\CountryAreaController" class="Nuevo5\AdminApi\Controller\CountryAreaController">
+        <service id="Nuevo5\AdminApi\Controller\CountryAreaController" class="Nuevo5\AdminApi\Controller\CountryAreaController" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
             <argument type="service" id="Nuevo5\AdminApi\Country\ChangeConsequences"/>
@@ -110,7 +110,7 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
-        <service id="Nuevo5\AdminApi\Controller\CurrencyController" class="Nuevo5\AdminApi\Controller\CurrencyController">
+        <service id="Nuevo5\AdminApi\Controller\CurrencyController" class="Nuevo5\AdminApi\Controller\CurrencyController" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
             <argument type="service" id="Nuevo5\AdminApi\Country\ChangeConsequences"/>
@@ -120,7 +120,7 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
-        <service id="Nuevo5\AdminApi\Controller\LocaleController" class="Nuevo5\AdminApi\Controller\LocaleController">
+        <service id="Nuevo5\AdminApi\Controller\LocaleController" class="Nuevo5\AdminApi\Controller\LocaleController" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
             <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
@@ -128,7 +128,7 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
-        <service id="Nuevo5\AdminApi\Controller\UnitController" class="Nuevo5\AdminApi\Controller\UnitController">
+        <service id="Nuevo5\AdminApi\Controller\UnitController" class="Nuevo5\AdminApi\Controller\UnitController" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
             <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
@@ -139,7 +139,7 @@
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
-        <service id="Nuevo5\AdminApi\NumberRange\NumberRanges" class="Nuevo5\AdminApi\NumberRange\NumberRanges">
+        <service id="Nuevo5\AdminApi\NumberRange\NumberRanges" class="Nuevo5\AdminApi\NumberRange\NumberRanges" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="config"/>
         </service>
@@ -150,11 +150,19 @@
             <argument type="service" id="corelogger"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\NumberRange\NumberRangeWriter" class="Nuevo5\AdminApi\NumberRange\NumberRangeWriter" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="models"/>
+            <argument type="service" id="Nuevo5\AdminApi\NumberRange\NumberRanges"/>
+            <argument type="service" id="Nuevo5\AdminApi\NumberRange\NumberRangeLog"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Controller\NumberRangeController" class="Nuevo5\AdminApi\Controller\NumberRangeController">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
             <argument type="service" id="Nuevo5\AdminApi\NumberRange\NumberRanges"/>
             <argument type="service" id="Nuevo5\AdminApi\NumberRange\NumberRangeLog"/>
+            <argument type="service" id="Nuevo5\AdminApi\NumberRange\NumberRangeWriter"/>
             <argument type="service" id="Nuevo5\AdminApi\Security\PasswordConfirmation"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>

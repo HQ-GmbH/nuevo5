@@ -242,7 +242,7 @@ Ext.define('Shopware.apps.Blog.view.blog.detail.comments.Grid', {
      * @param value
      */
     titleRenderer: function (value) {
-        return Ext.String.format('{literal}<strong style="font-weight: 700">{0}</strong>{/literal}', value);
+        return Ext.String.format('{literal}<strong style="font-weight: 700">{0}</strong>{/literal}', Ext.String.htmlEncode(value));
     },
 
     /**
@@ -284,7 +284,7 @@ Ext.define('Shopware.apps.Blog.view.blog.detail.comments.Grid', {
         var shop = this.shopStore.getById(value);
 
         if (shop) {
-            return shop.get('name');
+            return Ext.String.htmlEncode(shop.get('name'));
         }
 
         return value;

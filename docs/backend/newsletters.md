@@ -48,7 +48,7 @@ Seiten: `/newsletters` (Liste), `/newsletters/new`, `/newsletters/{id}`, `/newsl
 - Seiten mit Verweis oder Adresse: `Cache-Control: no-store`, `Referrer-Policy: same-origin`, `X-Robots-Tag: noindex, nofollow`. Die Besucherstatistik speichert den Verweis nicht. Die Zugriffsprotokolle des Webservers enthalten ihn, die Adresse nicht.
 - Beide Wege nutzen `NewsletterUnsubscriber`: Er entfernt die Adresse aus allen Empfängergruppen samt den dort eingegebenen Kontaktdaten, setzt `s_user.newsletter` zurück und meldet `Shopware_Modules_Admin_Newsletter_Unsubscribe`. Hooks auf `sAdmin::sNewsletterSubscription()` laufen nur beim Formular; Plugins, die jede Abmeldung brauchen, nutzen das Ereignis.
 - Die Abmeldung mit einem Klick beantwortet `OneClickUnsubscribe` direkt aus dem Kernel, vor Sitzung, Cookies, Weiterleitung und CSRF-Prüfung. Die Antwort ist bei gültigem und ungültigem Verweis gleich. Beim Ereignis ist der Shop gesetzt, aber keine Sitzung gestartet.
-- Beim Abmelden sind weder Zusatzfelder noch Captcha noch die Zustimmung zum Datenschutz nötig; `jquery.newsletter.js` blendet sie aus. Eine erfolgreiche Abmeldung hat weiter den Code 5 und erscheint als Erfolg.
+- Beim Abmelden sind weder Zusatzfelder noch Captcha noch die Zustimmung zum Datenschutz nötig; `jquery.newsletter.js` blendet sie aus. Das Formular antwortet für jede gültige Adresse mit dem Code 5 und demselben Text (`NewsletterUnsubscribed`), ob sie eingetragen war oder nicht; `sAdmin::sNewsletterSubscription()` gibt für Plugins weiter 4 oder 5 zurück.
 
 ### Für Betreiber
 

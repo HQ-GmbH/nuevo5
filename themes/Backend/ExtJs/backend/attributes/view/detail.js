@@ -24,6 +24,9 @@
  * @package    ProductStream
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/attributes/main"}
@@ -435,9 +438,9 @@ Ext.define('Shopware.apps.Attributes.view.Detail', {
             tpl: Ext.create('Ext.XTemplate',
                 '<tpl for=".">',
                 '<tpl if="entity!==label">',
-                '<div class="x-boundlist-item">{literal}<b>{label}</b> <i>- {entity}</i>{/literal}</div>',
+                '<div class="x-boundlist-item">{literal}<b>{label:htmlEncode}</b> <i>- {entity:htmlEncode}</i>{/literal}</div>',
                 '<tpl else>',
-                '<div class="x-boundlist-item">{literal}<b>{label}</b>{/literal}</div>',
+                '<div class="x-boundlist-item">{literal}<b>{label:htmlEncode}</b>{/literal}</div>',
                 '</tpl>',
                 '</tpl>'
             ),
@@ -495,7 +498,7 @@ Ext.define('Shopware.apps.Attributes.view.Detail', {
             getInnerTpl: function() {
                 return '{literal}' +
                     '<tpl if="values.label">' +
-                        '<b>{label}</b> - <i>[{sql}]</i>' +
+                        '<b>{label:htmlEncode}</b> - <i>[{sql}]</i>' +
                     '</tpl>' +
                     '{/literal}'
             }

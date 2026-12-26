@@ -19,7 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\Components\Form;
 
 use Enlight_Template_Manager;
-use Nuevo5\Components\Template\StoredTemplates;
+use Nuevo5\Components\Template\StorefrontTexts;
 use Symfony\Component\Form\FormError;
 
 /**
@@ -61,6 +61,6 @@ final class FormErrorText
 
     private static function run(string $message, Enlight_Template_Manager $engine): string
     {
-        return str_contains($message, '{') ? StoredTemplates::fetch($engine, $message) : $message;
+        return StorefrontTexts::fetch($engine, $message);
     }
 }

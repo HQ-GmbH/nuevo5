@@ -31,6 +31,7 @@ use Enlight_Controller_Request_Request as Request;
 use Enlight_Controller_Response_ResponseHttp as Response;
 use Nuevo5\Components\Dbal\Connection;
 use Nuevo5\Components\HttpCache\CacheServers;
+use Nuevo5\Components\HttpCache\PersonalAnswer;
 use Nuevo5\Components\HttpCache\PurgeTimes;
 use Nuevo5\Components\HttpCache\StockSubscriber;
 use Nuevo5\Components\Model\ClassUtils;
@@ -387,7 +388,14 @@ class Shopware_Plugins_Core_HttpCache_Bootstrap extends Shopware_Components_Plug
             return null;
         }
 
+        if ($request->isPost() && self::containsInput($params, $request->getPost())) {
+            return null;
+        }
+
         $targetName = strtolower($params['module'] . '/' . $params['controller']);
+        if (PersonalAnswer::hasBlock($request, $targetName)) {
+            return null;
+        }
 
         /** @var CacheControl $cacheControl */
         $cacheControl = $this->get('http_cache.cache_control');
@@ -939,5 +947,31 @@ class Shopware_Plugins_Core_HttpCache_Bootstrap extends Shopware_Components_Plug
         $context = $this->get(ContextServiceInterface::class)->getShopContext();
 
         $cacheControl->setContextCacheKey($request, $context, $response);
+    }
+
+    /**
+     * nuevo5: whether a block gets what the visitor has entered into the form that was sent. Such a block
+     * belongs to this one answer and becomes a part of the page at once.
+     *
+     * @param array<array-key, mixed> $params
+     */
+    private static function containsInput(array $params, mixed $post): bool
+    {
+        if (!\is_array($post)) {
+            return false;
+        }
+        unset($params['module'], $params['controller'], $params['action']);
+        $entered = [];
+        array_walk_recursive($post, static function (mixed $value) use (&$entered): void {
+            if (\is_scalar($value) && (string) $value !== '') {
+                $entered[(string) $value] = true;
+            }
+        });
+        $isInput = false;
+        array_walk_recursive($params, static function (mixed $value) use ($entered, &$isInput): void {
+            $isInput = $isInput || (\is_scalar($value) && isset($entered[(string) $value]));
+        });
+
+        return $isInput;
     }
 }

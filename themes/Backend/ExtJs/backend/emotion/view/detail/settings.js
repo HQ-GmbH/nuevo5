@@ -25,6 +25,9 @@
  * @subpackage  View
  * @version     $Id$
  * @author      shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/emotion/view/detail"}
@@ -423,8 +426,8 @@ Ext.define('Shopware.apps.Emotion.view.detail.Settings', {
                         },
                         renderer: function(value, metaData) {
                             if (value) {
-                                metaData.tdAttr = 'data-qtip="' + value + '"';
-                                return value;
+                                metaData.tdAttr = 'data-qtip="' + Ext.String.htmlEncode(Ext.String.htmlEncode(value)) + '"';
+                                return Ext.String.htmlEncode(value);
                             }
                         }
                     })

@@ -55,18 +55,32 @@ Ext.define('Shopware.apps.Theme.view.list.Theme', {
         me.callParent(arguments);
     },
 
+    /**
+     * nuevo5: themes are uploaded on the page of the new backend, which checks the package and asks for the password
+     */
     createDropZone: function () {
         var me = this;
 
-        me.dropZone = Ext.create('Shopware.app.FileUpload', {
-            requestURL: '{url controller="Theme" action="upload"}',
-            enablePreviewImage: false,
-            showInput: false,
-            dropZoneText: '{s name="drop_zone"}Upload single theme using drag+drop (zip){/s}'
+        me.dropZone = Ext.create('Ext.container.Container', {
+            padding: 20,
+            items: [{
+                xtype: 'fieldset',
+                cls: 'info',
+                title: '{s name="upload_title"}Theme Manager{/s}',
+                items: [{
+                    xtype: 'component',
+                    margin: '0 0 10',
+                    html: '{s name="upload_info_text"}Themes are uploaded in the new backend. It checks the ZIP file before anything changes and asks for your password. You may have to sign in there first. Afterwards, refresh this list.{/s}'
+                }, {
+                    xtype: 'button',
+                    cls: 'primary',
+                    text: '{s name="upload_open"}Open upload page{/s}',
+                    handler: function () {
+                        window.open('{$nuevo5ThemeUploadUrl|escape:'javascript'}', '_blank');
+                    }
+                }]
+            }]
         });
-
-        me.dropZone.snippets.messageTitle = '{s name="upload_title"}Theme Manager{/s}';
-        me.dropZone.snippets.messageText = '{s name="upload_message"}Theme uploaded successfully{/s}';
 
         return me.dropZone;
     },

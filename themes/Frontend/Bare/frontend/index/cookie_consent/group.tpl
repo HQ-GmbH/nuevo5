@@ -8,7 +8,7 @@
 
         {block name="frontend_index_cookie_consent_manager_group_state_input"}
             <label class="cookie-consent--group-state cookie-consent--state-input{if $cookieGroup['required']} cookie-consent--required{/if}">
-                <input type="checkbox" name="{$cookieGroup['name']}-state" aria-label="{$cookieGroup['label']|strip_tags|trim|escape}" class="cookie-consent--group-state-input"{if $cookieGroup['required']} disabled="disabled" checked="checked"{/if}/>
+                <input type="checkbox" name="{$cookieGroup['name']}-state" aria-label="{$cookieGroup['label']|strip_tags|trim|escape:'html':'UTF-8':false}" class="cookie-consent--group-state-input"{if $cookieGroup['required']} disabled="disabled" checked="checked"{/if}/>
                 <span class="cookie-consent--state-input-element"></span>
             </label>
         {/block}

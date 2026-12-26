@@ -26,6 +26,7 @@
  */
 
 use Doctrine\ORM\AbstractQuery;
+use Nuevo5\AdminApi\Blog\BlogComments;
 use Nuevo5\Components\Model\FieldNames;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Components\Model\ModelManager;
@@ -222,8 +223,12 @@ class Shopware_Controllers_Backend_Blog extends Shopware_Controllers_Backend_Ext
 
         if (!empty($id)) {
             // Edit Data
-            /** @var Blog $blogModel */
             $blogModel = $this->getManager()->getRepository(Blog::class)->find($id);
+            if (!$blogModel instanceof Blog) {
+                $this->View()->assign(['success' => false, 'message' => 'The blog article does not exist.']);
+
+                return;
+            }
             // Deletes all old blog tags
             $this->deleteOldTags($id);
         } else {
@@ -273,6 +278,12 @@ class Shopware_Controllers_Backend_Blog extends Shopware_Controllers_Backend_Ext
         $data = $this->getRepository()
             ->getBackendDetailQuery($filter)
             ->getOneOrNullResult(AbstractQuery::HYDRATE_ARRAY);
+
+        if ($data === null) {
+            $this->View()->assign(['success' => false, 'errorMsg' => 'The blog article does not exist.']);
+
+            return;
+        }
 
         foreach ($data['media'] as $key => $media) {
             unset($data['media'][$key]['media']);
@@ -364,9 +375,11 @@ class Shopware_Controllers_Backend_Blog extends Shopware_Controllers_Backend_Ext
         $blogArticleRequestData = empty($multipleBlogArticles) ? [['id' => $this->Request()->getParam('id')]] : $multipleBlogArticles;
         try {
             foreach ($blogArticleRequestData as $blogArticle) {
-                /** @var Blog $model */
-                $model = $this->getRepository()->find($blogArticle['id']);
-                $this->getManager()->remove($model);
+                $model = $this->getRepository()->find((int) ($blogArticle['id'] ?? 0));
+                // Already deleted, e.g. in another window
+                if ($model instanceof Blog) {
+                    $this->getManager()->remove($model);
+                }
             }
             $this->getManager()->flush();
             $this->View()->assign(['success' => true, 'data' => $blogArticleRequestData]);
@@ -383,12 +396,8 @@ class Shopware_Controllers_Backend_Blog extends Shopware_Controllers_Backend_Ext
         $multipleBlogComments = $this->Request()->getPost('blogComments');
         $blogCommentRequestData = empty($multipleBlogComments) ? [['id' => $this->Request()->getParam('id')]] : $multipleBlogComments;
         try {
-            foreach ($blogCommentRequestData as $blogComment) {
-                /** @var Comment $model */
-                $model = $this->getBlogCommentRepository()->find($blogComment['id']);
-                $this->getManager()->remove($model);
-            }
-            $this->getManager()->flush();
+            // nuevo5: the pages with the comments are renewed as after a change in the new backend
+            $this->get(BlogComments::class)->delete($this->getCommentIds($blogCommentRequestData));
             $this->View()->assign(['success' => true, 'data' => $blogCommentRequestData]);
         } catch (Exception $e) {
             $this->View()->assign(['success' => false, 'errorMsg' => $e->getMessage()]);
@@ -405,12 +414,7 @@ class Shopware_Controllers_Backend_Blog extends Shopware_Controllers_Backend_Ext
         $multipleBlogComments = $this->Request()->getPost('blogComments');
         $blogCommentRequestData = empty($multipleBlogComments) ? [['id' => $this->Request()->getParam('id')]] : $multipleBlogComments;
         try {
-            foreach ($blogCommentRequestData as $blogComment) {
-                /** @var Comment $model */
-                $model = $this->getBlogCommentRepository()->find($blogComment['id']);
-                $model->setActive(true);
-            }
-            $this->getManager()->flush();
+            $this->get(BlogComments::class)->setActive($this->getCommentIds($blogCommentRequestData), true);
             $this->View()->assign(['success' => true, 'data' => $blogCommentRequestData]);
         } catch (Exception $e) {
             $this->View()->assign(['success' => false, 'errorMsg' => $e->getMessage()]);
@@ -427,11 +431,16 @@ class Shopware_Controllers_Backend_Blog extends Shopware_Controllers_Backend_Ext
 
         try {
             foreach ($blogCommentRequestData as $blogComment) {
-                /** @var Comment $model */
-                $model = $this->getBlogCommentRepository()->find($blogComment['id']);
-                $model->fromArray($blogComment);
+                // nuevo5: only what the module changes, the words of the visitor stay as they are
+                $changes = ['changed' => null, 'force' => true];
+                if (isset($blogComment['active'])) {
+                    $changes['active'] = filter_var($blogComment['active'], FILTER_VALIDATE_BOOLEAN);
+                }
+                if (\array_key_exists('shopId', $blogComment)) {
+                    $changes['shopId'] = (int) $blogComment['shopId'] ?: null;
+                }
+                $this->get(BlogComments::class)->update((int) ($blogComment['id'] ?? 0), $changes);
             }
-            $this->getManager()->flush();
             $this->View()->assign(['success' => true, 'data' => $blogCommentRequestData]);
         } catch (Exception $e) {
             $this->View()->assign(['success' => false, 'errorMsg' => $e->getMessage()]);
@@ -480,9 +489,9 @@ class Shopware_Controllers_Backend_Blog extends Shopware_Controllers_Backend_Ext
      */
     protected function prepareTagAssociatedData($data, $blogModel)
     {
-        $tags = explode(',', $data['tags']);
+        $tags = array_unique(array_map(trim(...), explode(',', (string) ($data['tags'] ?? ''))));
         foreach ($tags as $tag) {
-            if (!empty($tag)) {
+            if ($tag !== '') {
                 $tagModel = new Tag();
                 $tagModel->setName($tag);
                 $tagModel->setBlog($blogModel);
@@ -525,6 +534,16 @@ class Shopware_Controllers_Backend_Blog extends Shopware_Controllers_Backend_Ext
         foreach ($blogTags as $tagModel) {
             $this->getManager()->remove($tagModel);
         }
+    }
+
+    /**
+     * @param array<array-key, mixed> $comments
+     *
+     * @return list<int>
+     */
+    private function getCommentIds(array $comments): array
+    {
+        return array_values(array_map(static fn (mixed $comment): int => (int) (\is_array($comment) ? $comment['id'] ?? 0 : 0), $comments));
     }
 
     /**

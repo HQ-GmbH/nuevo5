@@ -55,6 +55,14 @@ Damit Shops das Release aus dem Backend einspielen können ([`backend/software-u
 - [ ] Das Paket enthält oben die Dateien des Shops und `update-assets/` mit `version`, `cleanup.txt` und allen Migrationen aus `_sql/migrations/` als `migrations/`, aber keine Daten von Betreibern (das Werkzeug prüft es).
 - [ ] `php build/update/update.php sign …` auf dem Rechner mit dem Schlüssel ausgeführt, danach `verify` mit dem öffentlichen Schlüssel aus dem Code ohne Fehler.
 - [ ] In einem Testshop mit dem Vorgänger-Release aus dem Backend aktualisiert, danach Shop und Backend geprüft.
+- [ ] Update je einmal von Shopware 5.7.20 und vom Vorgänger-Release geprüft: im Browser mit Zugangscode, aus dem Backend und auf der Konsole, je einmal mit Abbruch und Fortsetzung. Der Updater arbeitet immer in der Reihenfolge Dateien, `.htaccess`, Migrationen, Textbausteine, aufräumen und Caches, Themes, Kennwörter verschlüsseln.
+- [ ] Danach im Testshop, in dieser Reihenfolge:
+  - alle Caches geleert, auch ein vorgeschalteter Varnish;
+  - `config_secrets.php` liegt neben der `config.php`, mit demselben Besitzer und ohne Rechte für andere; `php bin/console nuevo5:secrets:status` nennt keinen unlesbaren Wert, die Test-E-Mail geht hinaus;
+  - die Systemprüfung ist durchgelaufen, auch „Gespeicherte Kennwörter“, „Befehle in Texten der Shopseiten“ und „Kundendaten in E-Mail-Vorlagen“;
+  - Hinweise zu Ländern, Zahlungsarten und Shopseiten erscheinen in der Storefront.
+- [ ] Neuinstallation im Browser und auf der Konsole: Ein danach gespeichertes SMTP-Passwort steht verschlüsselt in der Datenbank.
+- [ ] Die Hinweise zum Release nennen `config_secrets.php` als Teil der Sicherung, getrennt von der Datenbank.
 - [ ] Termin notiert, bis wann die Beschreibung erneuert sein muss (`renew`), falls bis dahin kein neues Release erscheint.
 
 ## 3. Nachweise am Release ablegen

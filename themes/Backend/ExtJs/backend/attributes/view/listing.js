@@ -24,6 +24,9 @@
  * @package    ProductStream
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/attributes/main"}
@@ -133,11 +136,11 @@ Ext.define('Shopware.apps.Attributes.view.Listing', {
             }
         });
 
-        return value;
+        return Ext.String.htmlEncode(value);
     },
 
     sqlTypeRenderer: function(value) {
-        return '<i>' + value + '</i>';
+        return '<i>' + Ext.String.htmlEncode(value) + '</i>';
     },
 
     createToolbarItems: function() {
@@ -182,9 +185,9 @@ Ext.define('Shopware.apps.Attributes.view.Listing', {
                 getInnerTpl: function() {
                     return '{literal}' +
                         '<tpl if="values.label">' +
-                            '<b>{label}</b>&nbsp;<i>({name})</i>' +
+                            '<b>{label:htmlEncode}</b>&nbsp;<i>({name:htmlEncode})</i>' +
                         '<tpl else>' +
-                            '<b>{name}</b>' +
+                            '<b>{name:htmlEncode}</b>' +
                         '</tpl>' +
                     '{/literal}'
                 }

@@ -36,6 +36,18 @@ Modulname `system-check`. Endpunkte: [`../admin-api/system-check.md`](../admin-a
 | `plugin-trial` | ohne Prozess: abgeschaltet, Funktionen gesperrt (Hinweis), kein PHP gefunden (Warnung); dazu, was der letzte Probestart des Webservers gezeigt hat |
 | `plugin-trial-start` | nur auf Wunsch, startet den Shop einmal: Prozess startet nicht, andere PHP-Version, Shop startet nicht (Warnung), Erweiterungen fehlen (Hinweis) |
 
+## Gespeicherte Kennwörter
+
+`stored-secrets` liest den Stand aus `SecretConversion::status()` ([Anleitung](../handbuch/gespeicherte-kennwoerter.md)) und ist `webOnly`, weil der Webserver die Schlüsseldatei lesen muss. Funde nennen die Einstellung, nie den Wert.
+
+| Code | Schwere |
+|---|---|
+| `unreadable` (je Wert), `config_invalid`, `file_unreadable`, `file_invalid` | Fehler |
+| `no_key`, `plain` | Warnung |
+| `old_key`, `off` | Hinweis |
+
+`config-permissions` nennt die Schlüsseldatei mit dem Code `shared` (Hinweis), wenn andere Benutzer des Servers sie lesen können und sich das ohne gemeinsame Gruppe von Webserver und Konsole nicht ändern lässt, sonst mit `readable`.
+
 ## Anschluss für Plugins
 
 Plugins nutzen `Nuevo5\PluginSdk\Check\PluginCheck` mit dem Tag `nuevo5.plugin_sdk.system_check`: [`../plugins/systempruefung.md`](../plugins/systempruefung.md). `SystemCheckProvider` und `SystemCheck` bleiben intern, weil die Texte der Kernprüfungen in der Oberfläche liegen.
@@ -44,11 +56,12 @@ Plugins nutzen `Nuevo5\PluginSdk\Check\PluginCheck` mit dem Tag `nuevo5.plugin_s
 - Bereich `plugins`. Die Texte stehen im Eintrag (`plugin`), in der Sprache des Benutzers. Die Seite ergänzt die Anzahl.
 - Zeitgrenze je Datenbankabfrage: 5 Sekunden (`QueryTimeLimit`). PHP selbst begrenzt niemand.
 
-Eigene Prüfung des Kerns in diesem Bereich (`Check\ExtensionChecks`):
+Eigene Prüfungen des Kerns in diesem Bereich (`Check\ExtensionChecks`), beide brauchen zusätzlich `pluginmanager` / `read`:
 
 | Schlüssel | Fund |
 |---|---|
-| `extensions-off` | Erweiterungen aktiver Plugins, die der Shop weglässt, je Grund aus `ExtensionRegistry`; `all_off` als Hinweis, wenn die `config.php` alle abschaltet. Braucht zusätzlich `pluginmanager` / `read` |
+| `extensions-off` | Erweiterungen aktiver Plugins, die der Shop weglässt, je Grund aus `ExtensionRegistry`; `all_off` als Hinweis, wenn die `config.php` alle abschaltet |
+| `plugin-controllers` | Controller aktiver Plugins im klassischen Backend ohne vorhandene Ressource (`backend`, Warnung) und in der REST-API ohne Rechteprüfung (`api`, Hinweis). `Check\PluginControllers` liest nur den Code (`Scanner\BackendControllers`), im Zweifel wird nichts gemeldet. Das Verhalten der Plugins bleibt gleich |
 
 ## Rechte
 
@@ -85,6 +98,9 @@ Geprüft werden nur aktive Artikel und Varianten.
 | `shipping-incomplete`, `country-without-shipping`, `payment-unusable` | was an der Kasse nie erscheint. Auf- und Abschläge zählen nicht als Versandart; die Länderliste zählt sie mit |
 | `shop-setup` | Kategorie, Währung, Sprache oder Kundengruppe fehlt; Umrechnungskurs 0 oder 1 |
 | `mail-template-commands` | E-Mail-Vorlage, Übersetzung oder Text für Kopf und Fuß mit einem Befehl, der nicht erlaubt ist (Fehler: Der Shop verschickt die Mail nicht), siehe [`mail-templates.md`](./mail-templates.md#erlaubte-befehle) |
+| `mail-template-values` | E-Mail-Vorlage oder Übersetzung, die Angaben von Kunden im HTML-Teil ohne `escape` ausgibt (Warnung), siehe [`mail-templates.md`](./mail-templates.md#angaben-von-kunden) |
+| `stored-template-commands` | dasselbe für Textbausteine der Dokumente, Newsletter (ohne verschickte), aktive Produktexporte und Vorlagen für SEO-Adressen (auch die der Inhaltstypen), samt Übersetzungen (Fehler: Der Shop erstellt sie nicht). Braucht `config`, `newslettermanager` und `productfeed` / `read` |
+| `page-text-commands` | dasselbe für Hinweise zu Ländern, Beschreibungen von Zahlungsarten, Code-Elemente der Einkaufswelten, Vorlagen von Shopseiten, die Einstellung `mainFeatures` und Textbausteine, samt Übersetzungen (Warnung: Die Seite erscheint ohne den Befehl), siehe [`mail-templates.md`](./mail-templates.md#texte-auf-shopseiten). Braucht `config`, `payment`, `emotion`, `site` und `snippet` / `read` |
 | `customer-records` | Kundengruppe oder Standardadresse fehlt |
 | `order-incomplete` | Bestellung ohne Positionen oder ohne Rechnungsadresse: Das Speichern wurde abgebrochen. Geprüft werden die neuesten 20.000 ohne abgebrochene (`-1`) und stornierte (`4`). Dieselbe Abfrage zeigt die Systeminfo des klassischen Backends (`Nuevo5\Components\Order\IncompleteOrders`) |
 

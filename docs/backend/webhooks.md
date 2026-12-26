@@ -40,7 +40,7 @@ Aufbewahrt werden angenommene Nachrichten 14 Tage, alle übrigen 30 Tage. Das Au
 ## Sicherheit
 
 - **Ziele:** `WebhookTarget` erlaubt nur `https`, Port 443 oder über 1023, und nur Adressen im Internet. `Nuevo5\Components\Http\PublicAddress` löst den Namen vor jedem Senden auf, prüft alle Adressen und verbindet mit genau der geprüften. Ein geänderter DNS-Eintrag oder eine Umleitung führt so nicht ins eigene Netz. Derselbe Schutz gilt für den Bilddownload des Artikelimports.
-- **Geheimnis:** steht lesbar in `s_nuevo5_webhook`, weil der Shop damit signiert. Keine Route gibt es zurück, `LogRedactor` macht es in Logs unkenntlich. Datenbanksicherungen enthalten es.
+- **Geheimnis:** steht [verschlüsselt](../handbuch/gespeicherte-kennwoerter.md) in `s_nuevo5_webhook`, ohne Schlüssel im Klartext. Keine Route gibt es zurück, `LogRedactor` macht es in Logs unkenntlich. Lässt es sich nicht entschlüsseln, warten die Nachrichten.
 - **Zugangsschlüssel** können Webhooks lesen, aber nicht ändern: Ein gestohlener Schlüssel soll die Meldungen nicht umleiten können.
 - **Antwort des Empfängers:** höchstens 4 kB gelesen, nichts davon gespeichert, nur Status und ein eigener Fehlerschlüssel.
 

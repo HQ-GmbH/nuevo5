@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Components\Model;
 
+use Doctrine\Common\Cache\ApcuCache;
 use Nuevo5\Components\Cache\CacheFingerprint;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\DependencyInjection\Bridge\Cache as CacheBridge;
@@ -66,7 +67,12 @@ class CacheNamespaceTest extends TestCase
 
         $cache = $configuration->getDoctrineCache();
         static::assertNotNull($cache);
-        static::assertSame('dc2_' . $configuration->getCacheNamespace() . '_', $cache->getNamespace());
+        $namespace = 'dc2_' . $configuration->getCacheNamespace() . '_';
+        if ($cache instanceof ApcuCache) {
+            static::assertMatchesRegularExpression('/^' . $namespace . '[0-9a-f]{16}_$/', $cache->getNamespace());
+        } else {
+            static::assertSame($namespace, $cache->getNamespace());
+        }
     }
 
     public function testGeneralCachePrefixUsesTheFingerprint(): void

@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/property/view/main"}
@@ -304,7 +307,7 @@ Ext.define('Shopware.apps.Property.view.main.SetGrid', {
 
         record = me.sortModeEditor.store.getAt(index);
 
-        return record.get(this.sortModeEditor.displayField);
+        return Ext.String.htmlEncode(record.get(this.sortModeEditor.displayField));
     },
 
     /**

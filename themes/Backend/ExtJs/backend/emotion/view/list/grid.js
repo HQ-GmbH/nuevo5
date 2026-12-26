@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/emotion/list/grid"}
@@ -88,12 +91,12 @@ Ext.define('Shopware.apps.Emotion.view.list.Grid', {
                             return '{s name="grid/grouping/emotions_in_subcategories"}Shopping worlds is subcategories{/s}';
                         }
                         if (groupValue === "-10") {
-                            return '{s name="grid/grouping/emotions_in_category"}Shopping worlds in category{/s}' + ": " + me.categoryTree.getSelectionModel().getSelection()[0].get('name');
+                            return '{s name="grid/grouping/emotions_in_category"}Shopping worlds in category{/s}' + ": " + Ext.String.htmlEncode(me.categoryTree.getSelectionModel().getSelection()[0].get('name'));
                         }
                         if (groupValue === "-15") {
                             return '{s name="grid/grouping/emotions_in_categories"}Shopping worlds in categories{/s}';
                         }
-                        return values.children[0].get('emotionGroup');
+                        return Ext.String.htmlEncode(values.children[0].get('emotionGroup'));
                     }
                 }
             )
@@ -377,9 +380,9 @@ Ext.define('Shopware.apps.Emotion.view.list.Grid', {
      */
     nameColumn: function(value, metaData, record) {
         if (record.get('isLandingPage') && !record.get('parentId')) {
-            return '<strong>' + value + '</strong>';
+            return '<strong>' + Ext.String.htmlEncode(value) + '</strong>';
         } else {
-            return value;
+            return Ext.String.htmlEncode(value);
         }
     },
 
@@ -415,14 +418,14 @@ Ext.define('Shopware.apps.Emotion.view.list.Grid', {
      * @param [string] record   - The whole data model
      */
     categoriesColumn: function(value, metaData, record) {
-        metaData.tdAttr = 'data-qtip="' + value + '"';
+        metaData.tdAttr = 'data-qtip="' + Ext.String.htmlEncode(Ext.String.htmlEncode(value)) + '"';
 
-        return Ext.String.ellipsis(value, 20, true);
+        return Ext.String.htmlEncode(Ext.String.ellipsis(value, 20, true));
     },
 
     modeColumn: function(value, metaData, record) {
         var me = this,
-            mode = me.typeMapping[value] || value,
+            mode = me.typeMapping[value] || Ext.String.htmlEncode(value),
             warningIconCls = 'sprite-exclamation',
             warningIconStyle = 'width:16px; height:16px; display:inline-block; margin-left:5px;',
             warningIconToolTip = '{s name="list/mode/warning"}{/s}';
@@ -521,7 +524,7 @@ Ext.define('Shopware.apps.Emotion.view.list.Grid', {
         }
 
         var record = this.visibilityStore.findRecord('key', value);
-        return record ? record.get('label') : value;
+        return Ext.String.htmlEncode(record ? record.get('label') : value);
     }
 });
 //{/block}

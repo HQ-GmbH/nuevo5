@@ -34,6 +34,7 @@ use DateTimeInterface;
 use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception;
+use Enlight_Components_Mail;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
 use Enlight_Controller_Request_RequestTestCase;
 use Enlight_Template_Manager;
@@ -41,6 +42,7 @@ use Enlight_View_Default;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Ticket;
+use ReflectionMethod;
 use RuntimeException;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Order\Detail;
@@ -50,6 +52,7 @@ use Shopware\Models\Shop\Shop;
 use Shopware\Models\Tax\Tax;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
+use Shopware_Components_Document;
 use Shopware_Controllers_Backend_Order;
 use Shopware_Plugins_Backend_Auth_Bootstrap as AuthPlugin;
 use Symfony\Component\HttpFoundation\Request;
@@ -750,6 +753,78 @@ class OrderTest extends ControllerTestCase
 
         $orderProductIds = array_column($order['details'], 'articleId');
         static::assertContains($productId, $orderProductIds);
+    }
+
+    /**
+     * Documents are created by the module, which sends the token with each request. The preview is a link.
+     */
+    public function testDocumentsAreCreatedWithTheTokenOnly(): void
+    {
+        $request = new Enlight_Controller_Request_RequestTestCase();
+        $controller = clone $this->getController();
+        $controller->setRequest($request);
+        static::assertSame(['openPdf', 'mergeDocuments'], $controller->getWhitelistedCSRFActions());
+        $request->setParam('preview', '0');
+        static::assertSame(['openPdf', 'mergeDocuments'], $controller->getWhitelistedCSRFActions());
+        $request->setParam('preview', '1');
+        static::assertSame(['openPdf', 'mergeDocuments', 'createDocument'], $controller->getWhitelistedCSRFActions());
+    }
+
+    public function testPreviewOfADocumentStoresNothing(): void
+    {
+        $state = fn (): array => [
+            $this->connection->fetchAllAssociative('SELECT * FROM s_order_documents ORDER BY id'),
+            $this->connection->fetchAllAssociative('SELECT * FROM s_order_number ORDER BY id'),
+            $this->connection->fetchAllAssociative('SELECT * FROM s_order WHERE id = ?', [self::ORDER_ID_DEMODATA_EK]),
+        ];
+        $before = $state();
+
+        // The action ends the process after it has sent the file
+        $html = Shopware_Components_Document::initDocument(self::ORDER_ID_DEMODATA_EK, 1, ['netto' => false, '_renderer' => 'pdf', '_preview' => '1'])->renderHtml();
+
+        static::assertNotSame('', $html);
+        static::assertSame($before, $state());
+    }
+
+    public function testDocumentsStayWithTheirOrder(): void
+    {
+        $filesystem = $this->getContainer()->get('shopware.filesystem.private');
+        $documents = [];
+        foreach ([self::ORDER_ID_DEMODATA_EK, self::ORDER_ID_DEMODATA_H] as $orderId) {
+            $hash = bin2hex(random_bytes(16));
+            $this->connection->insert('s_order_documents', ['date' => '2026-12-25', 'type' => 1, 'userID' => 1, 'orderID' => $orderId, 'amount' => 1, 'docID' => '0', 'hash' => $hash]);
+            $documents[$orderId] = ['id' => (int) $this->connection->lastInsertId(), 'hash' => $hash];
+            $filesystem->write('documents/' . $hash . '.pdf', '%PDF');
+        }
+        $ownFile = 'n5' . bin2hex(random_bytes(15));
+        $filesystem->write('documents/' . $ownFile . '.pdf', '%PDF');
+
+        try {
+            $attachments = array_map(static fn (string $hash): array => ['hash' => $hash, 'type' => [['id' => 1, 'name' => 'x']]], [...array_column($documents, 'hash'), $ownFile]);
+            $mail = (new ReflectionMethod(Shopware_Controllers_Backend_Order::class, 'addAttachments'))
+                ->invoke($this->getController(), new Enlight_Components_Mail(), self::ORDER_ID_DEMODATA_EK, $attachments);
+            static::assertSame(2, $mail->getPartCount());
+
+            $id = $documents[self::ORDER_ID_DEMODATA_H]['id'];
+            foreach ([[self::ORDER_ID_DEMODATA_EK, false], [self::ORDER_ID_DEMODATA_H, true]] as [$orderId, $isDeleted]) {
+                $this->reset();
+                $authPlugin = $this->getContainer()->get('plugins')->Backend()->Auth();
+                $authPlugin->setNoAuth();
+                $authPlugin->setNoAcl();
+                $this->Request()->setMethod(Request::METHOD_POST);
+                $this->Request()->setPost(['documentId' => $id, 'orderId' => $orderId]);
+                $body = $this->dispatch('/backend/order/deleteDocument')->getBody();
+                static::assertIsString($body);
+                static::assertSame($isDeleted, json_decode($body, true)['success'] ?? null, $body);
+                static::assertSame($isDeleted, $this->connection->fetchOne('SELECT 1 FROM s_order_documents WHERE id = ?', [$id]) === false);
+            }
+        } finally {
+            foreach ([...array_column($documents, 'hash'), $ownFile] as $hash) {
+                if ($filesystem->has('documents/' . $hash . '.pdf')) {
+                    $filesystem->delete('documents/' . $hash . '.pdf');
+                }
+            }
+        }
     }
 
     /**

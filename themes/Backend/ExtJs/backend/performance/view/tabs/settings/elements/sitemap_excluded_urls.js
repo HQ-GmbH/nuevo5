@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/performance/sitemap"}
@@ -85,10 +88,10 @@ Ext.define('Shopware.apps.Performance.view.tabs.settings.elements.SitemapExclude
         var record = this.shopEditor.store.findRecord('id', value);
 
         if (!record) {
-            return value;
+            return Ext.String.htmlEncode(value);
         }
 
-        return record.get('name');
+        return Ext.String.htmlEncode(record.get('name'));
     },
 });
 //{/block}

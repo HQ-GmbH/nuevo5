@@ -28,6 +28,7 @@
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Nuevo5\Components\Acl\EntityAccess;
+use Nuevo5\Components\CustomerLogin\LoginAsCustomerService;
 use Nuevo5\Components\Model\FieldNames;
 use Shopware\Bundle\AccountBundle\Service\CustomerUnlockServiceInterface;
 use Shopware\Components\CSRFWhitelistAware;
@@ -36,7 +37,6 @@ use Shopware\Components\Model\ModelRepository;
 use Shopware\Components\NumberRangeIncrementerInterface;
 use Shopware\Components\OptinServiceInterface;
 use Shopware\Components\Random;
-use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Components\StateTranslatorService;
 use Shopware\Components\StateTranslatorServiceInterface;
 use Shopware\Components\Validator\EmailValidator;
@@ -107,7 +107,7 @@ class Shopware_Controllers_Backend_Customer extends Shopware_Controllers_Backend
 
     /**
      * Deactivates the authentication for the performOrderRedirect action
-     * This is used in the performOrder action
+     * This was used in the performOrder action and stays for plugins
      */
     public function init()
     {
@@ -464,64 +464,39 @@ class Shopware_Controllers_Backend_Customer extends Shopware_Controllers_Backend
 
     /**
      * Redirect the backend user to the frontend, impersonating a customer
+     *
+     * nuevo5: with the one-time link of the new backend, see LoginAsCustomerController for the side of the shop.
      */
     public function performOrderAction()
     {
         $userId = $this->Request()->getParam('id');
-        $user = $this->get(Connection::class)->fetchAssociative(
-            'SELECT id, email, password, subshopID, language FROM s_user WHERE id = :userId',
-            [
-                'userId' => $userId,
-            ]
-        );
-
-        if (empty($user['email'])) {
+        $service = $this->container->get(LoginAsCustomerService::class);
+        $customer = is_numeric($userId) ? $service->findCustomer((int) $userId) : null;
+        if ($customer === null || $customer['email'] === '') {
             return;
         }
 
-        $shop = $this->getShopRepository()->getActiveById($user['language']);
+        $shop = $this->getShopRepository()->getActiveById($customer['languageShopId']);
         if ($shop === null) {
             return;
         }
 
-        session_write_close();
+        // Without a login of the customer the shop opens as for a guest
+        $backendUserId = (int) ($this->container->get('auth')->getIdentity()->id ?? 0);
+        if ($backendUserId < 1 || !$customer['active'] || $customer['locked']) {
+            $this->redirect(LoginAsCustomerService::shopUrl($shop, $this->Request()) . '/');
 
-        $this->get(ShopRegistrationServiceInterface::class)->registerShop($shop);
-
-        $session = $this->get('session');
-        $session->clear();
-        $session->migrate(true);
-
-        Shopware()->Session()->offsetSet('sessionId', $session->getId());
-        Shopware()->Container()->set('sessionid', $session->getId());
-
-        Shopware()->Session()->set('Admin', true);
-        Shopware()->System()->_POST = [
-            'email' => $user['email'],
-            'passwordMD5' => $user['password'],
-        ];
-        Shopware()->Modules()->Admin()->sLogin(true);
-
-        $hash = $this->container->get(OptinServiceInterface::class)->add(OptinServiceInterface::TYPE_CUSTOMER_LOGIN_FROM_BACKEND, 300, [
-            'sessionId' => Shopware()->Session()->get('sessionId'),
-            'shopId' => $shop->getId(),
-        ]);
-
-        $url = $this->Front()->ensureRouter()->assemble([
-            'action' => 'performOrderRedirect',
-            'hash' => $hash,
-            'fullPath' => true,
-        ]);
-
-        if ($shop->getHost()) {
-            // change the url to the subshop url
-            $url = str_replace('://' . $this->Request()->getHttpHost(), '://' . $shop->getHost(), $url);
+            return;
         }
 
-        $this->redirect($url);
+        $this->Response()->headers->set('Cache-Control', 'no-store, private');
+        $this->Response()->headers->set('Referrer-Policy', 'no-referrer');
+        $this->redirect($service->issueLink($backendUserId, $customer['id'], $shop, $this->Request()));
     }
 
     /**
+     * nuevo5: no longer used by performOrderAction(), stays for plugins which add such an entry on their own.
+     *
      * This Action can be called with a different domain.
      * So domain depending cookies can be changed.
      * This is needed when the users want's to perform an order on a different domain.

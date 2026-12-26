@@ -28,6 +28,8 @@
 namespace Shopware\Models\Config;
 
 use Doctrine\ORM\Mapping as ORM;
+use Nuevo5\Components\Config\Secret\SecretEnvelope;
+use Nuevo5\Components\Config\Secret\SettingSecrets;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Shop\Shop;
 
@@ -64,6 +66,8 @@ class Value extends ModelEntity
     private $shopId;
 
     /**
+     * The stored value: encrypted for secret settings (nuevo5), getValue() returns the plain one.
+     *
      * @var array<array-key, mixed>|bool|float|int|string|null
      */
     #[ORM\Column(name: 'value', type: 'object', nullable: false)]
@@ -146,6 +150,46 @@ class Value extends ModelEntity
      */
     public function getValue()
     {
-        return $this->value;
+        if (!SecretEnvelope::isEnvelope($this->value)) {
+            return $this->value;
+        }
+
+        return Shopware()->Container()->get(SettingSecrets::class)->openSetting((int) $this->element->getId(), $this->value);
+    }
+
+    /**
+     * Whether nobody can decrypt the stored value at the moment; getValue() returns null then. Only for the shop itself.
+     */
+    public function isLost(): bool
+    {
+        return SecretEnvelope::isEnvelope($this->value) && $this->getValue() === null;
+    }
+
+    /**
+     * Takes over the stored value of the same setting unchanged, even if it cannot be decrypted. Only for the shop itself.
+     */
+    public function takeOver(self $other): self
+    {
+        $this->value = $other->value;
+
+        return $this;
+    }
+
+    /**
+     * Encrypts the value before it is stored. Only for the shop itself.
+     *
+     * @return bool whether the value has changed
+     */
+    public function seal(SettingSecrets $secrets): bool
+    {
+        // A new element has no id yet; its value is encrypted with the next save
+        $elementId = (int) $this->element->getId();
+        $value = $elementId > 0 ? $secrets->sealSetting($elementId, $this->value) : $this->value;
+        if ($value === $this->value) {
+            return false;
+        }
+        $this->value = $value;
+
+        return true;
     }
 }

@@ -30,9 +30,12 @@ namespace Shopware\Tests\Functional\Controllers\Backend;
 use Enlight_Components_Test_Controller_TestCase;
 use Exception;
 use PHPUnit\Framework\Attributes\Depends;
+use Shopware\Tests\Functional\Traits\ClassicBackendTrait;
 
 class SupplierTest extends Enlight_Components_Test_Controller_TestCase
 {
+    use ClassicBackendTrait;
+
     /**
      * Supplier dummy data
      *
@@ -55,6 +58,33 @@ class SupplierTest extends Enlight_Components_Test_Controller_TestCase
         // Disable auth and acl
         Shopware()->Plugins()->Backend()->Auth()->setNoAuth();
         Shopware()->Plugins()->Backend()->Auth()->setNoAcl();
+    }
+
+    public function testAcceptsOnlyLinksToPages(): void
+    {
+        $connection = Shopware()->Container()->get('dbal_connection');
+        $old = 'javascript:void(0)';
+        $connection->insert('s_articles_supplier', ['name' => 'n5 link', 'link' => $old, 'img' => '', 'description' => '', 'changed' => '2026-12-25 10:00:00']);
+        $id = (int) $connection->lastInsertId();
+        try {
+            foreach ([
+                $old => true, 'https://example.org/a?b=1:2' => true, 'www.example.org' => true, 'www.example.org:8080/a' => true, '' => true, '/a:b' => true,
+                'java' . "\n" . 'script:void(1)' => false, 'data:text/html,x' => false, 'file:///x' => false, 'mailto:a@example.org' => false,
+                'java&#115;cript:void(1)' => false, 'javascript&colon;void(1)' => false, 'shopware.php?a=1&b=2' => true,
+            ] as $link => $isAccepted) {
+                $this->reset();
+                Shopware()->Plugins()->Backend()->Auth()->setNoAuth();
+                Shopware()->Plugins()->Backend()->Auth()->setNoAcl();
+                $this->Request()->setMethod('POST');
+                $this->Request()->setPost(['id' => $id, 'name' => 'n5 link', 'link' => $link]);
+                $this->dispatch('backend/supplier/updateSupplier');
+                static::assertSame($isAccepted, $this->View()->getAssign('success'), $link);
+                static::assertSame($isAccepted, $link === $connection->fetchOne('SELECT link FROM s_articles_supplier WHERE id = ?', [$id]), $link);
+            }
+        } finally {
+            $connection->delete('s_articles_supplier', ['id' => $id]);
+            Shopware()->Models()->clear();
+        }
     }
 
     /**
@@ -163,5 +193,19 @@ class SupplierTest extends Enlight_Components_Test_Controller_TestCase
         static::assertArrayHasKey('total', $jsonBody);
         static::assertArrayHasKey('data', $jsonBody);
         static::assertArrayHasKey('success', $jsonBody);
+    }
+
+    public function testUsedAndUnknownSuppliers(): void
+    {
+        $id = (int) Shopware()->Db()->fetchOne('SELECT supplierID FROM s_articles WHERE supplierID > 0 LIMIT 1');
+
+        $used = $this->callBackend('supplier/deleteSupplier', ['id' => $id]);
+        static::assertFalse($used['success']);
+        static::assertNotEmpty($used['message']);
+        static::assertNotFalse(Shopware()->Db()->fetchOne('SELECT 1 FROM s_articles_supplier WHERE id = ?', [$id]));
+
+        $unknown = $this->callBackend('supplier/deleteSupplier', ['id' => 99999999]);
+        static::assertFalse($unknown['success']);
+        static::assertNotSame($used['message'], $unknown['message']);
     }
 }

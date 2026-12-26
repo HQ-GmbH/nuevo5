@@ -99,7 +99,7 @@ class FormEmailValidator extends ConstraintValidator
     private function getAccountMode(FormInterface $form): int
     {
         if ($form->has('accountmode')) {
-            return $form->get('accountmode')->getData();
+            return (int) $form->get('accountmode')->getData();
         }
 
         $customer = $form->getData();

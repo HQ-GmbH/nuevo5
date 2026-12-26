@@ -21,10 +21,12 @@ namespace Shopware\Tests\Functional\Controllers\Backend;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
 use Nuevo5\Components\Acl\EntityAccess;
+use Nuevo5\Components\Config\Secret\SecretKey;
 use Nuevo5\Components\Config\SecretSetting;
 use PHPUnit\Framework\Attributes\TestWith;
 use Shopware\Models\Config\Element;
 use Shopware\Models\Config\Value;
+use Shopware\Tests\Functional\Components\Config\Secret\SecretWorld;
 use Shopware\Tests\Functional\Traits\BackendRoleTrait;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
@@ -152,6 +154,38 @@ class ConfigSecretsTest extends ControllerTestCase
         static::assertSame('n5-new', $this->stored()['marked-1']);
         static::assertSame('', $this->stored()['input-1'] ?? '');
         static::assertSame(self::SECRET, $this->stored()['typed-1']);
+    }
+
+    public function testSavingEncryptsSecretsAndKeepsTheOnesNobodyCanRead(): void
+    {
+        $world = new SecretWorld($this->getContainer());
+        try {
+            $world->useKey(SecretKey::generate());
+            $elements = $this->form();
+            static::assertSame(SecretSetting::MASK, $elements['typed']['values'][0]['value']);
+            $this->save($elements);
+            foreach (['open' => false, 'typed' => true, 'input' => true, 'marked' => true, 'hidden' => false] as $name => $sealed) {
+                static::assertSame($sealed, $world->isSealed($this->elements[$name]), $name);
+            }
+
+            $this->connection->update('s_core_config_elements', ['type' => 'text'], ['id' => $this->elements['typed']]);
+            static::assertSame(self::SECRET, $this->form()['typed']['values'][0]['value'], 'no longer secret, but still encrypted');
+            $this->connection->update('s_core_config_elements', ['type' => 'password'], ['id' => $this->elements['typed']]);
+
+            $before = $this->stored();
+            $world->useKey(SecretKey::generate());
+            $elements = $this->form();
+            $elements['open']['values'] = [['shopId' => 1, 'value' => 'n5-changed']];
+            $elements['marked']['values'] = [['shopId' => 1, 'value' => 'n5-new']];
+            $this->save($elements);
+            $stored = $this->stored();
+            static::assertSame('n5-changed', $stored['open-1']);
+            static::assertSame([$before['typed-1'], $before['input-1']], [$stored['typed-1'], $stored['input-1']]);
+            static::assertNotSame($before['marked-1'], $stored['marked-1']);
+            static::assertTrue($world->isSealed($this->elements['marked']));
+        } finally {
+            $world->reset();
+        }
     }
 
     /**

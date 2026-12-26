@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -55,7 +58,7 @@ Ext.define('Shopware.apps.Config.view.form.CountryArea', {
         return [{
             dataIndex: 'name',
             text: '{s name="country_area/table/name_text"}Name{/s}',
-            renderer: function(v) { return v && (v.charAt(0).toUpperCase() + v.substr(1)); },
+            renderer: function(v) { return Ext.String.htmlEncode(v && (v.charAt(0).toUpperCase() + v.substr(1))); },
             flex: 1
         }, {
             xtype: 'booleancolumn',

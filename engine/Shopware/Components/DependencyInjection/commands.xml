@@ -320,6 +320,18 @@
         <service id="Nuevo5\Commands\WebserverCheckCommand" class="Nuevo5\Commands\WebserverCheckCommand" public="true">
             <tag name="console.command" command="nuevo5:webserver:check"/>
         </service>
+        <service id="Nuevo5\Commands\SecretsStatusCommand" class="Nuevo5\Commands\SecretsStatusCommand" public="true">
+            <tag name="console.command" command="nuevo5:secrets:status"/>
+        </service>
+        <service id="Nuevo5\Commands\SecretsEncryptCommand" class="Nuevo5\Commands\SecretsEncryptCommand" public="true">
+            <tag name="console.command" command="nuevo5:secrets:encrypt"/>
+        </service>
+        <service id="Nuevo5\Commands\SecretsDecryptCommand" class="Nuevo5\Commands\SecretsDecryptCommand" public="true">
+            <tag name="console.command" command="nuevo5:secrets:decrypt"/>
+        </service>
+        <service id="Nuevo5\Commands\SecretsChangeKeyCommand" class="Nuevo5\Commands\SecretsChangeKeyCommand" public="true">
+            <tag name="console.command" command="nuevo5:secrets:change-key"/>
+        </service>
         <service id="Nuevo5\Commands\CronCheckCommand" class="Nuevo5\Commands\CronCheckCommand" public="true">
             <tag name="console.command" command="nuevo5:cron:check"/>
         </service>

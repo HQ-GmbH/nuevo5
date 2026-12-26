@@ -1,3 +1,7 @@
+/**
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
+ */
 
 //{namespace name="backend/application/main"}
 //{block name="backend/application/Shopware.window.Progress"}
@@ -876,13 +880,13 @@ Ext.define('Shopware.window.Progress', {
             url = value.options.url;
         }
 
-        params.push('<strong>url</strong> = ' + url);
+        params.push('<strong>url</strong> = ' + Ext.String.htmlEncode(url));
         //if we have a record, we can show the configured properties.
         if (requestRecord) {
             Ext.each(properties, function(property) {
                 propertyValue = requestRecord.get(property);
                 if (propertyValue) {
-                    params.push('<strong>' + property + '</strong> = ' + propertyValue);
+                    params.push('<strong>' + property + '</strong> = ' + Ext.String.htmlEncode(propertyValue));
                 }
             });
         }

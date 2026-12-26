@@ -35,7 +35,7 @@
                                     <div class="manufacturer--item product-slider--item">
 
                                         {block name="frontend_widgets_manufacturer_slider_item_link"}
-                                            <a href="{$supplier.link}" title="{$supplier.name|escape}" class="manufacturer--link">
+                                            <a href="{$supplier.link|escape:'html':'UTF-8':false}" title="{$supplier.name|escape}" class="manufacturer--link">
                                                 {if $supplier.image}
                                                     {block name="frontend_widgets_manufacturer_slider_item_image"}
                                                         {$imgSrc = $supplier.image}
@@ -52,7 +52,7 @@
                                                     {/block}
                                                 {else}
                                                     {block name="frontend_widgets_manufacturer_slider_item_text"}
-                                                        <span class="manufacturer--name">{$supplier.name}</span>
+                                                        <span class="manufacturer--name">{$supplier.name|escape}</span>
                                                     {/block}
                                                 {/if}
                                             </a>

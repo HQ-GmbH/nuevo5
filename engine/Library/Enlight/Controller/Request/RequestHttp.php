@@ -230,7 +230,7 @@ class Enlight_Controller_Request_RequestHttp extends Request implements Enlight_
     {
         if ($this->_module === null) {
             $module = $this->getParam($this->getModuleKey());
-            if ($module) {
+            if ($module && \is_string($module)) {
                 $this->_module = strtolower($this->getNameFormatter()->formatNameForRequest($module));
             }
         }
@@ -264,7 +264,8 @@ class Enlight_Controller_Request_RequestHttp extends Request implements Enlight_
     public function getControllerName()
     {
         if ($this->_controller === null) {
-            $this->_controller = $this->getNameFormatter()->formatNameForRequest($this->getParam($this->getControllerKey()), true);
+            $controller = $this->getParam($this->getControllerKey());
+            $this->_controller = $this->getNameFormatter()->formatNameForRequest(\is_array($controller) ? '' : (string) $controller, true);
         }
 
         return $this->_controller;
@@ -286,7 +287,8 @@ class Enlight_Controller_Request_RequestHttp extends Request implements Enlight_
     public function getActionName()
     {
         if ($this->_action === null) {
-            $this->_action = $this->getNameFormatter()->formatNameForRequest($this->getParam($this->getActionKey()));
+            $action = $this->getParam($this->getActionKey());
+            $this->_action = $this->getNameFormatter()->formatNameForRequest(\is_array($action) ? '' : (string) $action);
         }
 
         return $this->_action;

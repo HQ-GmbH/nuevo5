@@ -25087,18 +25087,6 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/Analytics.php
 
 		-
-			rawMessage: 'Offset ''female'' might not exist on array{orderCount: (float|int), week: mixed, female: int, male: int, registration: int, newCustomersOrders: int, oldCustomersOrders: int}|array{orderCount: (float|int), week: mixed}.'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Analytics.php
-
-		-
-			rawMessage: 'Offset ''male'' might not exist on array{orderCount: (float|int), week: mixed, female: int, male: int, registration: int, newCustomersOrders: int, oldCustomersOrders: int}|array{orderCount: (float|int), week: mixed, female: int}.'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Analytics.php
-
-		-
 			rawMessage: 'Offset ''newCustomers'' might not exist on array{host: string, orderCount: 0, turnover: 0, average: 0, newCustomers: 0, turnoverNewCustomer: (float|int), averageNewCustomer: 0, regularCustomers: 0, ...}|array{host?: string, orderCount: int<1, max>, turnover: (float|int), average?: 0, newCustomers?: int<0, max>, turnoverNewCustomer: (float|int), averageNewCustomer?: 0, regularCustomers?: int<0, max>, ...}.'
 			identifier: offsetAccess.notFound
 			count: 1
@@ -25106,24 +25094,6 @@ parameters:
 
 		-
 			rawMessage: 'Offset ''newCustomers'' might not exist on array{host?: string, orderCount: int<1, max>, turnover: (float|int), average: float, newCustomers?: int<0, max>, turnoverNewCustomer?: (float|int), averageNewCustomer?: 0, regularCustomers?: int<0, max>, ...}.'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Analytics.php
-
-		-
-			rawMessage: 'Offset ''newCustomersOrders'' might not exist on array{orderCount: (float|int), week: mixed, female: int, male: int, registration: int, newCustomersOrders: int, oldCustomersOrders: int}|array{orderCount: (float|int), week: mixed, female: int, male: int, registration: int}.'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Analytics.php
-
-		-
-			rawMessage: 'Offset ''oldCustomersOrders'' might not exist on array{orderCount: (float|int), week: mixed, female: int, male: int, registration: int, newCustomersOrders: int, oldCustomersOrders?: int}.'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Analytics.php
-
-		-
-			rawMessage: 'Offset ''registration'' might not exist on array{orderCount: (float|int), week: mixed, female: int, male: int, registration: int, newCustomersOrders: int, oldCustomersOrders: int}|array{orderCount: (float|int), week: mixed, female: int, male: int}.'
 			identifier: offsetAccess.notFound
 			count: 1
 			path: engine/Shopware/Controllers/Backend/Analytics.php
@@ -27319,12 +27289,6 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/CustomSorting.php
 
 		-
-			rawMessage: Access to an undefined property sSystem::$_POST.
-			identifier: property.notFound
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Customer.php
-
-		-
 			rawMessage: 'Method Shopware_Controllers_Backend_Customer::deleteAction() has no return type specified.'
 			identifier: missingType.return
 			count: 1
@@ -27559,42 +27523,6 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/Document.php
 
 		-
-			rawMessage: 'Call to an undefined method object::getId().'
-			identifier: method.notFound
-			count: 3
-			path: engine/Shopware/Controllers/Backend/Emotion.php
-
-		-
-			rawMessage: 'Call to an undefined method object::setCreateDate().'
-			identifier: method.notFound
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Emotion.php
-
-		-
-			rawMessage: 'Call to an undefined method object::setDevice().'
-			identifier: method.notFound
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Emotion.php
-
-		-
-			rawMessage: 'Call to an undefined method object::setModified().'
-			identifier: method.notFound
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Emotion.php
-
-		-
-			rawMessage: 'Call to an undefined method object::setName().'
-			identifier: method.notFound
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Emotion.php
-
-		-
-			rawMessage: 'Call to an undefined method object::setParentId().'
-			identifier: method.notFound
-			count: 2
-			path: engine/Shopware/Controllers/Backend/Emotion.php
-
-		-
 			rawMessage: 'Method Shopware_Controllers_Backend_Emotion::createElementData() has parameter $element with no value type specified in iterable type array.'
 			identifier: missingType.iterableValue
 			count: 1
@@ -27704,12 +27632,6 @@ parameters:
 
 		-
 			rawMessage: 'Parameter #1 $url of function parse_url expects string, null given.'
-			identifier: argument.type
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Emotion.php
-
-		-
-			rawMessage: 'Parameter #2 $clonedEmotion of method Shopware_Controllers_Backend_Emotion::copyElementTranslations() expects Shopware\Models\Emotion\Emotion, object given.'
 			identifier: argument.type
 			count: 1
 			path: engine/Shopware/Controllers/Backend/Emotion.php
@@ -28419,18 +28341,6 @@ parameters:
 		-
 			rawMessage: Access to an undefined property Shopware\Models\Newsletter\Newsletter::$toArray.
 			identifier: property.notFound
-			count: 1
-			path: engine/Shopware/Controllers/Backend/NewsletterManager.php
-
-		-
-			rawMessage: 'Call to an undefined method Shopware\Models\Newsletter\Newsletter::setEmail().'
-			identifier: method.notFound
-			count: 1
-			path: engine/Shopware/Controllers/Backend/NewsletterManager.php
-
-		-
-			rawMessage: 'Call to an undefined method Shopware\Models\Newsletter\Newsletter::setGroupId().'
-			identifier: method.notFound
 			count: 1
 			path: engine/Shopware/Controllers/Backend/NewsletterManager.php
 
@@ -31502,12 +31412,6 @@ parameters:
 
 		-
 			rawMessage: 'Parameter #5 $discount_tax of method sAdmin::handlePaymentMeanSurcharge() expects float, float|int|false given.'
-			identifier: argument.type
-			count: 1
-			path: engine/Shopware/Core/sAdmin.php
-
-		-
-			rawMessage: 'Parameter #6 $plaintext of method sAdmin::loginUser() expects string, null given.'
 			identifier: argument.type
 			count: 1
 			path: engine/Shopware/Core/sAdmin.php
@@ -42215,18 +42119,6 @@ parameters:
 			identifier: missingType.iterableValue
 			count: 1
 			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Steps/FinishResult.php
-
-		-
-			rawMessage: Cannot use array destructuring on array|false.
-			identifier: offsetAccess.nonArray
-			count: 1
-			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Steps/UnpackStep.php
-
-		-
-			rawMessage: Variable $entry in PHPDoc tag @var does not exist.
-			identifier: varTag.variableNotFound
-			count: 1
-			path: engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Steps/UnpackStep.php
 
 		-
 			rawMessage: 'Method ShopwarePlugins\SwagUpdate\Components\Steps\ValidResult::__construct() has parameter $args with no value type specified in iterable type array.'

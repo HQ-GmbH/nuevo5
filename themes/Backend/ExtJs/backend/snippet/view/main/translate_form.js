@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/snippet/view/main"}
@@ -101,7 +104,7 @@ Ext.define('Shopware.apps.Snippet.view.main.TranslateForm', {
             }
 
             fieldSetItems.push({
-                fieldLabel: locale.get('displayName'),
+                fieldLabel: Ext.String.htmlEncode(locale.get('displayName')),
                 name: translation.internalId,
                 emptyText: Ext.util.Format.htmlEncode(Ext.util.Format.stripTags(translation.get('defaultValue'))),
                 value: translation.get('value')

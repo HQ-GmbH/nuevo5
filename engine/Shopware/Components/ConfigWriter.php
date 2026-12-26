@@ -30,6 +30,7 @@ namespace Shopware\Components;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\DBAL\Query\QueryBuilder;
+use Nuevo5\Components\Config\Secret\SettingSecrets;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Internal\ChangeReports;
 
@@ -45,8 +46,11 @@ class ConfigWriter
      */
     private $changes;
 
-    public function __construct(Connection $connection, ?ChangeReports $changes = null)
+    private ?SettingSecrets $secrets;
+
+    public function __construct(Connection $connection, ?ChangeReports $changes = null, ?SettingSecrets $secrets = null)
     {
+        $this->secrets = $secrets;
         $this->changes = $changes;
         $this->connection = $connection;
     }
@@ -63,7 +67,9 @@ class ConfigWriter
         $result = $query->executeQuery()->fetchAssociative();
 
         if ($result['configured']) {
-            return unserialize($result['configured'], ['allowed_classes' => false]);
+            $configured = $this->secrets?->openSerialized((int) $result['elementId'], $result['configured']) ?? $result['configured'];
+
+            return unserialize($configured, ['allowed_classes' => false]);
         }
 
         return unserialize($result['value'], ['allowed_classes' => false]);
@@ -81,6 +87,9 @@ class ConfigWriter
         $query = $this->getConfigValueByNameQuery($name, $namespace, $shopId);
 
         $result = $query->executeQuery()->fetchAssociative();
+        if ($result !== false) {
+            $value = $this->secrets?->sealSerialized((int) $result['elementId'], $value) ?? $value;
+        }
 
         if ($result !== false && $result['valueId']) {
             $this->update($value, $result['valueId']);

@@ -65,7 +65,7 @@
             <tag name="nuevo5.admin_api.usage_provider"/>
         </service>
 
-        <service id="Nuevo5\AdminApi\Controller\PriceGroupController" class="Nuevo5\AdminApi\Controller\PriceGroupController">
+        <service id="Nuevo5\AdminApi\Controller\PriceGroupController" class="Nuevo5\AdminApi\Controller\PriceGroupController" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
             <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>

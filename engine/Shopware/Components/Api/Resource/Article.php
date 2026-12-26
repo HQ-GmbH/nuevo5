@@ -1162,12 +1162,20 @@ class Article extends Resource implements BatchInterface
             $configuratorSet->setName($data['configuratorSet']['name']);
         }
 
+        // Without "groups" the request is about the set itself, e.g. its type; an empty list removes all of them
+        if (!isset($data['configuratorSet']['groups'])) {
+            $this->getManager()->persist($configuratorSet);
+            $data['configuratorSet'] = $configuratorSet;
+
+            return $data;
+        }
+
         $allOptions = [];
         $allGroups = [];
 
         $groupPosition = 0;
 
-        foreach ($data['configuratorSet']['groups'] ?? [] as $groupData) {
+        foreach ($data['configuratorSet']['groups'] as $groupData) {
             $group = null;
             if (isset($groupData['id'])) {
                 $group = $this->getManager()->getRepository(ConfiguratorGroup::class)->find($groupData['id']);
@@ -1549,7 +1557,7 @@ class Article extends Resource implements BatchInterface
                 throw new CustomValidationException(sprintf('Related product by number/id "%s" not found', $property));
             }
 
-            if (!empty($relatedData['cross'])) {
+            if (!empty($relatedData['cross']) && !$relatedProduct->getRelated()->contains($article)) {
                 $relatedProduct->getRelated()->add($article);
             }
         }
@@ -1609,7 +1617,7 @@ class Article extends Resource implements BatchInterface
                 throw new CustomValidationException(sprintf('Similar product by number/id "%s" not found', $property));
             }
 
-            if (!empty($similarData['cross'])) {
+            if (!empty($similarData['cross']) && !$similarProduct->getSimilar()->contains($article)) {
                 $similarProduct->getSimilar()->add($article);
             }
         }

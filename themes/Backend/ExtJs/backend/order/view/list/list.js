@@ -553,7 +553,7 @@ Ext.define('Shopware.apps.Order.view.list.List', {
         }
 
         if (payment instanceof Ext.data.Model) {
-            return payment.get('description');
+            return Ext.String.htmlEncode(payment.get('description'));
         } else {
             return value;
         }
@@ -576,7 +576,7 @@ Ext.define('Shopware.apps.Order.view.list.List', {
         record =  me.orderStatusStore.getById(value);
 
         if (record instanceof Ext.data.Model) {
-            return record.get('description');
+            return Ext.String.htmlEncode(record.get('description'));
         } else {
             return value;
         }
@@ -600,7 +600,7 @@ Ext.define('Shopware.apps.Order.view.list.List', {
         record =  me.paymentStatusStore.getById(value);
 
         if (record instanceof Ext.data.Model) {
-            return record.get('description');
+            return Ext.String.htmlEncode(record.get('description'));
         } else {
             return value;
         }
@@ -616,7 +616,7 @@ Ext.define('Shopware.apps.Order.view.list.List', {
         var shop = record.getShop().first();
 
         if (shop instanceof Ext.data.Model) {
-            return shop.get('name');
+            return Ext.String.htmlEncode(shop.get('name'));
         } else {
             return value;
         }
@@ -632,7 +632,7 @@ Ext.define('Shopware.apps.Order.view.list.List', {
         var dispatch = record.getDispatch().first();
 
         if (dispatch instanceof Ext.data.Model) {
-            return dispatch.get('name');
+            return Ext.String.htmlEncode(dispatch.get('name'));
         } else {
             return value;
         }

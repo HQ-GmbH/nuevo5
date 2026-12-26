@@ -25,6 +25,9 @@
  * @subpackage Component
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 //{namespace name="backend/config/controller/main"}
 Ext.define('Shopware.form.PluginPanel', {
@@ -244,6 +247,12 @@ Ext.define('Shopware.form.PluginPanel', {
                 options = options || {};
                 delete options.attributes;
 
+                // The type "password" of config.xml is a text field with hidden input
+                if (type === 'base-element-password') {
+                    type = 'base-element-text';
+                    options = Ext.applyIf(options, { inputType: 'password' });
+                }
+
                 elementName = element.get('name');
                 elementLabel = element.get('label');
                 elementDescription = element.get('description');
@@ -261,7 +270,7 @@ Ext.define('Shopware.form.PluginPanel', {
                     xtype: type,
                     name: name,
                     elementName: elementName,
-                    fieldLabel: elementLabel,
+                    fieldLabel: Ext.String.simpleHtml(elementLabel),
                     helpText: elementDescription, //helpText
                     value: value ? value.get('value') : element.get('value'),
                     emptyText: shop.get('default') ? null : element.get('value'),

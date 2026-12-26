@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundle\Facet;
@@ -69,6 +72,11 @@ class ProductAttributeFacet implements FacetInterface
     protected $digits;
 
     /**
+     * Set if a list has several filters for the same field
+     */
+    private ?string $name = null;
+
+    /**
      * @param string      $field
      * @param string      $mode
      * @param string      $formFieldName
@@ -100,7 +108,20 @@ class ProductAttributeFacet implements FacetInterface
      */
     public function getName()
     {
-        return 'product_attribute_' . $this->field;
+        return $this->name ?? 'product_attribute_' . $this->field;
+    }
+
+    /**
+     * Copy with its own name: a Criteria object only keeps one facet per name.
+     *
+     * @return static
+     */
+    public function withName(string $name)
+    {
+        $facet = clone $this;
+        $facet->name = $name;
+
+        return $facet;
     }
 
     /**

@@ -149,8 +149,10 @@ class ListProductService implements ListProductServiceInterface
                 $product->setCategories($categories[$number]);
             }
 
-            if ($product->getManufacturer() && isset($manufacturerCovers[$product->getManufacturer()->getCoverId()])) {
-                $product->getManufacturer()->setCoverMedia($manufacturerCovers[$product->getManufacturer()->getCoverId()]);
+            $manufacturer = $product->getManufacturer();
+            $manufacturerCoverId = $manufacturer ? $manufacturer->getCoverId() : null;
+            if ($manufacturerCoverId !== null && isset($manufacturerCovers[$manufacturerCoverId])) {
+                $manufacturer->setCoverMedia($manufacturerCovers[$manufacturerCoverId]);
             }
 
             $product->addAttribute('marketing', $this->marketingService->getProductAttribute($product));

@@ -184,13 +184,12 @@ class Shopware_Controllers_Backend_Log extends Shopware_Controllers_Backend_ExtJ
         $logFilePath = $logDir . '/' . $this->getLogFile($files, $logFile);
 
         $response = $this->Response();
-        $response->headers->set('cache-control', 'public', true);
+        $response->headers->set('cache-control', 'private, no-store', true);
         $response->headers->set('content-type', 'application/octet-stream');
         $response->headers->set('content-description', 'File Transfer');
         $response->headers->set('content-disposition', 'attachment; filename=' . $logFile);
         $response->headers->set('content-transfer-encoding', 'binary');
         $response->headers->set('content-length', (string) filesize($logFilePath));
-        $response->sendHeaders();
 
         $this->Front()->Plugins()->ViewRenderer()->setNoRender();
 

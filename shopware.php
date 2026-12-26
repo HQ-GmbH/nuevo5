@@ -97,6 +97,7 @@ if (!file_exists('vendor/autoload.php')) {
 
 require __DIR__ . '/autoload.php';
 
+use Nuevo5\Components\Http\SingleValues;
 use Shopware\Components\HttpCache\AppCache;
 use Shopware\Kernel;
 use Symfony\Component\HttpFoundation\Request;
@@ -121,6 +122,7 @@ if (PHP_SAPI === 'cli' && isset($_SERVER['argv'][1])) {
 }
 
 $request = Request::createFromGlobals();
+SingleValues::cleanCookies($request);
 
 $response = $kernel->handle($request);
 $response->send();

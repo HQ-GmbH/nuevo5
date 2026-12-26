@@ -24,6 +24,7 @@ use Enlight_Controller_Request_RequestHttp;
 use Enlight_Event_EventArgs;
 use Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks;
 use Nuevo5\Components\Newsletter\OneClickUnsubscribe;
+use PHPUnit\Framework\Attributes\TestWith;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Shop\Shop;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -133,7 +134,7 @@ class NewsletterUnsubscribeTest extends ControllerTestCase
 
         static::assertMatchesRegularExpression('#<div class="alert is--success[^"]*" role="status"#', $body);
         static::assertStringNotContainsString('alert is--error', $body);
-        static::assertStringContainsString('Ihre E-Mail-Adresse wurde gelöscht', $body);
+        static::assertStringContainsString('Falls die Adresse eingetragen war, ist sie jetzt abgemeldet.', $body);
         static::assertFalse($this->isSubscribed());
         static::assertFalse($this->connection->fetchOne('SELECT 1 FROM s_campaigns_maildata WHERE email = ?', [self::EMAIL]));
         static::assertSame(0, (int) $this->connection->fetchOne('SELECT newsletter FROM s_user WHERE id = 1'));
@@ -206,6 +207,7 @@ class NewsletterUnsubscribeTest extends ControllerTestCase
         $this->addressId = $this->subscribe(self::EMAIL, 4711);
         $controller = $this->getContainer()->get('shopware_controllers_backend_newsletter');
         static::assertInstanceOf(Shopware_Controllers_Backend_Newsletter::class, $controller);
+        $controller->setContainer($this->getContainer());
         $url = '/backend/newsletter?campaign=1&mailaddress=' . $this->addressId . '&hash=' . $controller->createHash($this->addressId, 1);
 
         $body = $this->inBrowser($url . '&sUnsubscribe=' . $this->reference());
@@ -218,6 +220,23 @@ class NewsletterUnsubscribeTest extends ControllerTestCase
             static::assertMatchesRegularExpression('#href="[^"]*sUnsubscribe[=/]1["?]#', $body);
             static::assertDoesNotMatchRegularExpression('#sUnsubscribe[=/]\d+-#', $body);
         }
+    }
+
+    #[TestWith([self::EMAIL])]
+    #[TestWith(['n5-other-address@example.org'])]
+    public function testFormAnswersTheSameForEveryAddress(string $email): void
+    {
+        $body = $this->submit(['newsletter' => $email, 'subscribeToNewsletter' => '-1']);
+        static::assertStringContainsString('Falls die Adresse eingetragen war, ist sie jetzt abgemeldet.', $body);
+        static::assertStringNotContainsString('alert is--error', $body);
+        static::assertMatchesRegularExpression('#<div class="alert is--success[^"]*" role="status"#', $body);
+    }
+
+    public function testFormAsksForACorrectAddress(): void
+    {
+        $body = $this->submit(['newsletter' => 'n5', 'subscribeToNewsletter' => '-1']);
+        static::assertStringContainsString('Bitte geben Sie eine gültige E-Mail-Adresse ein', $body);
+        static::assertStringNotContainsString('Falls die Adresse eingetragen war', $body);
     }
 
     private function reference(string $purpose = NewsletterUnsubscribeLinks::FORM): string

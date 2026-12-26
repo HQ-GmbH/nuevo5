@@ -25,6 +25,7 @@
  * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Api\ApiFileSource;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Resource\Resource as AbstractResource;
 
@@ -39,6 +40,25 @@ class Shopware_Controllers_Api_Rest extends Enlight_Controller_Action
      * @var AbstractResource
      */
     protected $resource;
+
+    /**
+     * nuevo5: a client names files by their address, see ApiFileSource. Controllers with a resource of their own, e.g.
+     * of plugins, are not limited.
+     *
+     * @param string $action
+     *
+     * @return void
+     */
+    public function dispatch($action)
+    {
+        $source = $this->container->get(ApiFileSource::class);
+        $before = $source->restrict($this->usesResourceOfTheCore());
+        try {
+            parent::dispatch($action);
+        } finally {
+            $source->restrict($before);
+        }
+    }
 
     public function preDispatch()
     {
@@ -63,6 +83,9 @@ class Shopware_Controllers_Api_Rest extends Enlight_Controller_Action
 
     public function postDispatch()
     {
+        // Subscribers of plugins after the action work on their own behalf
+        $this->container->get(ApiFileSource::class)->restrict(false);
+
         $data = $this->View()->getAssign();
         $pretty = $this->Request()->getParam('pretty', false);
 
@@ -118,6 +141,20 @@ class Shopware_Controllers_Api_Rest extends Enlight_Controller_Action
         $result = $this->resource->batchDelete($params);
 
         $this->View()->assign(['success' => true, 'data' => self::withoutTraces($result)]);
+    }
+
+    private function usesResourceOfTheCore(): bool
+    {
+        if (!$this->resource instanceof AbstractResource) {
+            return false;
+        }
+        foreach ([$this->resource::class, ...array_values(class_parents($this->resource))] as $class) {
+            if ($class !== AbstractResource::class && str_starts_with($class, 'Shopware\\Components\\Api\\Resource\\')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

@@ -453,6 +453,24 @@ return array_replace_recursive([
         'enabled' => true,
         'allow_internal' => [],
     ],
+    // nuevo5: files that clients of the REST API name by an address (images, media, downloads). The shop loads them from
+    // the internet; everything else only from here. "internal_hosts": web servers in the own network as "host:port",
+    // "directories": absolute paths on the server, files below them, "ftp_hosts": names of FTP servers.
+    'nuevo5_api_files' => [
+        'internal_hosts' => [],
+        'directories' => [$this->DocPath() . 'media'],
+        'ftp_hosts' => [],
+    ],
+    // nuevo5: passwords and keys in the database are encrypted (docs/handbuch/gespeicherte-kennwoerter.md). The key is in
+    // the file config_secrets.php next to config.php; "key_file" names another place, "key" contains the key itself
+    // (Base64 of 32 random bytes), e.g. for containers. "previous_keys" still decrypt. "enabled" => false: new values are
+    // stored as plain text, encrypted ones stay readable.
+    'nuevo5_secrets' => [
+        'enabled' => true,
+        'key' => null,
+        'previous_keys' => [],
+        'key_file' => null,
+    ],
     'backendsession' => [
         'name' => 'SHOPWAREBACKEND',
         'cookie_lifetime' => 0,
@@ -473,6 +491,10 @@ return array_replace_recursive([
         'mail_static_classes' => [],
         'mail_constants' => [],
         'mail_settings' => [],
+        // nuevo5: the same rules apply to texts within a page (note of a country, payment methods, code element of the
+        // shopping worlds, snippets). Smarty tags that are allowed there, e.g. 'action'; false: no rules as before
+        'storefront_tags' => [],
+        'storefront_rules' => true,
     ],
     'search' => [
         'indexer' => [

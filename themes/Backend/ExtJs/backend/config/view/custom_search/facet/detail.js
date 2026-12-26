@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/custom_search/translation"}
@@ -149,6 +152,16 @@ Ext.define('Shopware.apps.Config.view.custom_search.facet.Detail', {
 
         facetDefinition = Ext.JSON.decode(record.get('facet'));
         facetClass = Object.keys(facetDefinition);
+
+        /*{if !{acl_is_allowed resource=productstream privilege=read}}*/
+        // nuevo5: the conditions of this filter are edited with the module for product streams
+        if (facetClass[0] === 'Shopware\\Bundle\\SearchBundle\\Facet\\CombinedConditionFacet') {
+            Shopware.Notification.createGrowlMessage('{s name="add_combined_condition_facet"}{/s}', '{s name="combined_condition_facet_no_right"}{/s}');
+            me.setDisabled(true);
+            return;
+        }
+        /*{/if}*/
+
         handler = me.getHandler(facetClass[0], facetDefinition[facetClass]);
 
         if (facetClass[0] === 'Shopware\\Bundle\\SearchBundle\\Facet\\CategoryFacet') {

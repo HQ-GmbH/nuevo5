@@ -225,7 +225,7 @@ Ext.define('Shopware.apps.PluginManager.view.account.Checkout', {
                 cls: 'image',
                 width: 58,
                 height: 58,
-                html: '<img src="' + plugin.get('iconPath') + '" />'
+                html: '<img src="' + Ext.String.htmlEncode(plugin.get('iconPath')) + '" />'
             });
 
             var type = me.getTextForPriceType(position.get('priceType'));
@@ -233,8 +233,8 @@ Ext.define('Shopware.apps.PluginManager.view.account.Checkout', {
             var name = Ext.create('Ext.Component', {
                 cls: 'plugin-data',
                 width: 500,
-                html: '<div class="name">' + plugin.get('label') + '</div>' +
-                '<div class="number">{s name="product_number"}Article nr.:{/s}' + plugin.get('code') + '</div>' +
+                html: '<div class="name">' + Ext.String.htmlEncode(plugin.get('label')) + '</div>' +
+                '<div class="number">{s name="product_number"}Article nr.:{/s}' + Ext.String.htmlEncode(plugin.get('code')) + '</div>' +
                 '<div class="type">' + type + '</div>'
             });
 

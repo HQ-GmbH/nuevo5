@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/voucher/view/voucher"}
@@ -338,14 +341,14 @@ Ext.define('Shopware.apps.Voucher.view.voucher.List', {
      * @param value
      */
     nameRenderer: function (value) {
-        return Ext.String.format('{literal}<strong style="font-weight: 700">{0}</strong>{/literal}', value);
+        return Ext.String.format('{literal}<strong style="font-weight: 700">{0}</strong>{/literal}', Ext.String.htmlEncode(value));
     },
     /**
      * Code Renderer Method
      * @param value
      */
     codeRenderer: function (value) {
-        return Ext.String.format('{literal}<strong style="font-weight: 700">{0}</strong>{/literal}', value);
+        return Ext.String.format('{literal}<strong style="font-weight: 700">{0}</strong>{/literal}', Ext.String.htmlEncode(value));
     },
     /**
      * Checked in Renderer Method to show all cashed Vouchers

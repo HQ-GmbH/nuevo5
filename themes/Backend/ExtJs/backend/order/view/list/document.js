@@ -307,7 +307,7 @@ Ext.define('Shopware.apps.Order.view.list.Document', {
 
         var spec = {
             tag: 'a',
-            html: display,
+            html: Ext.String.htmlEncode(display),
             href: '{url action="openPdf"}/?id=' + record.get('hash'),
             target: '_blank'
         };

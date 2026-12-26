@@ -20,13 +20,19 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\ContentTypeBundle\Controller\Api;
 
+use Nuevo5\Components\Acl\ActionRules;
 use Shopware\Bundle\ContentTypeBundle\Services\RepositoryInterface;
 use Shopware\Bundle\ContentTypeBundle\Structs\Criteria;
+use Shopware\Bundle\ContentTypeBundle\Structs\Type;
 use Shopware\Components\Api\Exception\NotFoundException;
+use Shopware\Components\Api\Exception\PrivilegeException;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Shop\Shop;
@@ -35,16 +41,37 @@ use Shopware_Controllers_Api_Rest;
 class ContentType extends Shopware_Controllers_Api_Rest
 {
     /**
+     * Privileges of the content type by action, those of the module in the backend
+     */
+    private const PRIVILEGES = ['index' => 'read', 'get' => 'read', 'post' => 'create', 'put' => 'edit', 'delete' => 'delete'];
+
+    /**
      * @var RepositoryInterface
      */
     protected $repository;
 
-    public function __construct(RepositoryInterface $repository, ModelManager $manager, ShopRegistrationServiceInterface $shopRegistrationService)
+    private ?Type $type;
+
+    public function __construct(RepositoryInterface $repository, ModelManager $manager, ShopRegistrationServiceInterface $shopRegistrationService, ?Type $type = null)
     {
         $this->repository = $repository;
+        $this->type = $type;
 
         $shopRepository = $manager->getRepository(Shop::class);
         $shopRegistrationService->registerShop($shopRepository->getDefault());
+    }
+
+    /**
+     * @throws PrivilegeException
+     */
+    public function preDispatch(): void
+    {
+        parent::preDispatch();
+
+        $privilege = self::PRIVILEGES[strtolower((string) $this->Request()->getActionName())] ?? null;
+        if ($privilege !== null) {
+            $this->checkPrivilege($privilege);
+        }
     }
 
     public function indexAction(
@@ -116,5 +143,22 @@ class ContentType extends Shopware_Controllers_Api_Rest
         $this->repository->delete($id);
 
         $this->View()->assign(['success' => true]);
+    }
+
+    /**
+     * As for the other resources of the REST API: without a role or without a resource in the ACL nothing is checked.
+     *
+     * @throws PrivilegeException
+     */
+    private function checkPrivilege(string $privilege): void
+    {
+        $role = $this->container->initialized('auth') ? ($this->container->get('auth')->getIdentity()->role ?? null) : null;
+        $acl = $this->container->get('acl');
+        $resource = $this->type !== null ? strtolower($this->type->getControllerName()) : ActionRules::normalizeName($this->Request()->getControllerName());
+        if ($role === null || !$acl->has($resource) || $acl->isAllowed($role, $resource, $privilege)) {
+            return;
+        }
+
+        throw new PrivilegeException(sprintf('Role "%s" is not allowed to "%s" on resource "%s"', $role->getRoleId(), $privilege, $resource));
     }
 }

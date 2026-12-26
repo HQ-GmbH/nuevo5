@@ -29,10 +29,12 @@ declare(strict_types=1);
 
 namespace Shopware\Components\Plugin\Configuration\Layers;
 
+use Closure;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Doctrine\ORM\OptimisticLockException;
 use InvalidArgumentException;
+use Nuevo5\Components\Config\Secret\SettingSecrets;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Plugin\Configuration\WriterException;
 use Shopware\Models\Config\Element;
@@ -57,8 +59,17 @@ abstract class AbstractShopConfigurationLayer implements ConfigurationLayerInter
      */
     protected $modelManager;
 
-    public function __construct(Connection $connection, ModelManager $modelManager, ConfigurationLayerInterface $parent)
+    /**
+     * @var (Closure(): SettingSecrets)|null
+     */
+    private ?Closure $secrets;
+
+    /**
+     * @param (Closure(): SettingSecrets)|null $secrets only needed for encrypted settings, therefore made on demand
+     */
+    public function __construct(Connection $connection, ModelManager $modelManager, ConfigurationLayerInterface $parent, ?Closure $secrets = null)
     {
+        $this->secrets = $secrets;
         $this->connection = $connection;
         $this->modelManager = $modelManager;
         $this->parent = $parent;
@@ -96,15 +107,26 @@ abstract class AbstractShopConfigurationLayer implements ConfigurationLayerInter
 
         $builder = $this->configureQuery($builder, $shopId, $pluginName);
 
-        $values = $builder->select(
+        $rows = $builder->select(
             'coreConfigElements.name',
             'coreConfigValues.value',
+            'coreConfigElements.id',
         )
             ->executeQuery()
-            ->fetchAllKeyValue()
+            ->fetchAllAssociative()
         ;
+        $values = $lost = [];
+        foreach ($rows as $row) {
+            $value = $this->secrets !== null ? ($this->secrets)()->openSerialized((int) $row['id'], $row['value']) : $row['value'];
+            if ($value !== $row['value'] && $value === serialize(null)) {
+                // nuevo5: cannot be decrypted. Empty, not the value of another shop
+                $lost[$row['name']] = null;
+            } else {
+                $values[$row['name']] = $value;
+            }
+        }
 
-        return $this->mergeValues($this->getParent()->readValues($pluginName, $shopId), $this->unserializeArray($values));
+        return array_replace($this->mergeValues($this->getParent()->readValues($pluginName, $shopId), $this->unserializeArray($values)), $lost);
     }
 
     public function writeValues(string $pluginName, ?int $shopId, array $data): void
@@ -184,6 +206,11 @@ abstract class AbstractShopConfigurationLayer implements ConfigurationLayerInter
                 throw new WriterException('Failed writing to database', 0, $e);
             }
 
+            return;
+        }
+
+        // nuevo5: a plugin that writes back what it has read must not remove a value whose key is missing at the moment
+        if ($value === null && $valueModel->isLost()) {
             return;
         }
 

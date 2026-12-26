@@ -190,7 +190,7 @@ Ext.define('Shopware.apps.Order.view.detail.OrderHistory', {
 
         if (me.orderStatusStore) {
             var orderStatus = me.orderStatusStore.getById(value);
-            return orderStatus.get('description');
+            return Ext.String.htmlEncode(orderStatus.get('description'));
         } else {
             return value;
         }
@@ -207,7 +207,7 @@ Ext.define('Shopware.apps.Order.view.detail.OrderHistory', {
 
         if (me.orderStatusStore) {
             var orderStatus = me.orderStatusStore.getById(value);
-            return orderStatus.get('description');
+            return Ext.String.htmlEncode(orderStatus.get('description'));
         } else {
             return value;
         }
@@ -225,7 +225,7 @@ Ext.define('Shopware.apps.Order.view.detail.OrderHistory', {
         if (me.paymentStatusStore) {
             var paymentStatus = me.paymentStatusStore.getById(value);
             if (paymentStatus) {
-                return paymentStatus.get('description');
+                return Ext.String.htmlEncode(paymentStatus.get('description'));
             } else {
                 return value;
             }
@@ -246,7 +246,7 @@ Ext.define('Shopware.apps.Order.view.detail.OrderHistory', {
         if (me.paymentStatusStore) {
             var paymentStatus = me.paymentStatusStore.getById(value);
             if (paymentStatus) {
-                return paymentStatus.get('description');
+                return Ext.String.htmlEncode(paymentStatus.get('description'));
             } else {
                 return value;
             }

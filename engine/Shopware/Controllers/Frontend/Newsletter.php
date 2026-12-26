@@ -25,7 +25,10 @@
  * since 2026-12-22; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Form\EvenDuration;
 use Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks;
+use Nuevo5\Components\Newsletter\NewsletterViewSignature;
 
 class Shopware_Controllers_Frontend_Newsletter extends Enlight_Controller_Action
 {
@@ -62,7 +65,18 @@ class Shopware_Controllers_Frontend_Newsletter extends Enlight_Controller_Action
 
         if (Shopware()->System()->_POST['subscribeToNewsletter'] != 1) {
             // Unsubscribe user
-            $this->View()->assign('sStatus', Shopware()->Modules()->Admin()->sNewsletterSubscription(Shopware()->System()->_POST['newsletter'], true));
+            $duration = new EvenDuration(0.5);
+            $status = Shopware()->Modules()->Admin()->sNewsletterSubscription(Shopware()->System()->_POST['newsletter'], true);
+            if (\in_array($status['code'], [4, 5], true)) {
+                // nuevo5: the same answer whether or not the address was subscribed
+                $status = [
+                    'code' => 5,
+                    'message' => (string) $this->container->get('snippets')->getNamespace('frontend/account/internalMessages')
+                        ->get('NewsletterUnsubscribed', 'If the address was subscribed, it is now unsubscribed.'),
+                ];
+                $duration->wait();
+            }
+            $this->View()->assign('sStatus', $status);
 
             $session = $this->container->get('session');
             if ($session->offsetExists('sNewsletter')) {
@@ -81,6 +95,7 @@ class Shopware_Controllers_Frontend_Newsletter extends Enlight_Controller_Action
             return;
         }
 
+        $duration = new EvenDuration();
         if (empty($config->get('sOPTINNEWSLETTER')) || $this->View()->getAssign('voteConfirmed')) {
             $this->View()->assign('sStatus', Shopware()->Modules()->Admin()->sNewsletterSubscription(Shopware()->System()->_POST['newsletter']));
             if ($this->View()->getAssign('sStatus')['code'] == 3 && $this->View()->getAssign('sStatus')['isNewRegistration']) {
@@ -110,6 +125,10 @@ class Shopware_Controllers_Frontend_Newsletter extends Enlight_Controller_Action
 
                 $this->View()->assign('sStatus', ['code' => 3, 'message' => Shopware()->Snippets()->getNamespace('frontend')->get('sMailConfirmation')]);
             }
+        }
+        if ($this->View()->getAssign('sStatus')['code'] == 3) {
+            // nuevo5: an even duration
+            $duration->wait();
         }
     }
 
@@ -214,10 +233,7 @@ class Shopware_Controllers_Frontend_Newsletter extends Enlight_Controller_Action
         ";
         $content = Shopware()->Db()->fetchRow($sql, [$context->getShop()->getId(), $this->Request()->get('sID')]);
         if (!empty($content)) {
-            // todo@all Mind hash-building in rework phase
-            $license = '';
-            $content['hash'] = [$content['id'], $license];
-            $content['hash'] = md5(implode('|', $content['hash']));
+            $content['hash'] = (new NewsletterViewSignature($this->container->get(Connection::class)))->ofNewsletter((int) $content['id']);
             $content['link'] = $this->Front()->ensureRouter()->assemble(['module' => 'backend', 'controller' => 'newsletter', 'id' => $content['id'], 'hash' => $content['hash'], 'fullPath' => true]);
         }
 

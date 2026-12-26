@@ -29,6 +29,7 @@ namespace Shopware\Commands;
 
 use Exception;
 use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
+use Shopware\Components\CacheManager;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Plugin\Plugin;
 use Shopware\Models\Shop\Shop;
@@ -212,6 +213,7 @@ class PluginConfigSetCommand extends ShopwareCommand implements CompletionAwareI
         }
 
         $pluginManager->saveConfigElement($plugin, $input->getArgument('key'), $value, $shop);
+        $this->container->get(CacheManager::class)->clearConfigCache();
         $output->writeln(sprintf('Plugin configuration for Plugin %s saved.', $pluginName));
 
         return 0;

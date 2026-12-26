@@ -209,5 +209,13 @@
                 'aria-expanded': $(this).closest('.entry--search').hasClass('is--active') ? 'true' : 'false'
             });
         });
+
+        // WCAG 3.3.1: the server has rejected the order, e.g. without the consent to the terms.
+        var $invalid = $('#confirm--form [aria-invalid="true"]:visible').first();
+
+        if ($invalid.length) {
+            window.scroll(0, $invalid.offset().top - (window.innerHeight / 2));
+            $invalid.trigger('focus');
+        }
     });
 })(jQuery);

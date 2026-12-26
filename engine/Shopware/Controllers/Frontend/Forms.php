@@ -207,7 +207,7 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
 
         $orderNumber = $this->Request()->getParam('sOrdernumber');
 
-        if (empty($this->Request()->Submit) || \count($this->_errors)) {
+        if (!$this->Request()->isPost() || empty($this->Request()->Submit) || !empty($this->_errors)) {
             foreach ($this->_elements as $id => $element) {
                 if ($element['name'] === 'sordernumber') {
                     try {
@@ -303,7 +303,12 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
         $for = $element['typ'] === 'text2' ? explode(';', (string) $element['name'])[0] : $element['name'];
         $output = sprintf('<label for="%s">', htmlspecialchars((string) $for, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false));
         if ($element['typ'] === 'text2') {
-            $output .= str_replace(';', '/', (string) $element['label']);
+            // The semicolon of an encoded character ("Stra&szlig;e") does not separate the parts, the one of "Q&A;" does
+            $output .= preg_replace_callback(
+                '/&[#\w]+;|;/',
+                static fn (array $match): string => html_entity_decode($match[0], ENT_QUOTES | ENT_HTML5, 'UTF-8') === $match[0] ? str_replace(';', '/', $match[0]) : $match[0],
+                (string) $element['label']
+            );
         } else {
             $output .= (string) $element['label'];
         }
@@ -339,7 +344,7 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
         // and are marked invalid (WCAG 3.3.1, 4.1.2).
         $errorAria = $this->getErrorAria($element);
         // nuevo5 (R5, WCAG 1.3.1/4.1.2): accessible name for fields whose label is not a placeholder or <label>
-        $ariaLabel = sprintf('aria-label="%s"', htmlspecialchars(trim(strip_tags((string) $element['label'])), ENT_QUOTES));
+        $ariaLabel = sprintf('aria-label="%s"', $this->getAccessibleName((string) $element['label']));
 
         switch ($element['typ']) {
             case 'password':
@@ -462,16 +467,16 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
 
                 // nuevo5 (R5, WCAG 3.3.2): no placeholders; both inputs get their own name (part of the label before
                 // and after ";"). The visible label names both parts and belongs to the first input.
-                $placeholders = explode(';', (string) $element['label']);
+                $placeholders = explode(';', $this->getAccessibleName((string) $element['label'], false));
                 $placeholders[1] = $placeholders[1] ?? $placeholders[0];
                 $placeholder0 = sprintf(
                     'aria-label="%s" %s',
-                    htmlspecialchars(trim(strip_tags($placeholders[0])), ENT_QUOTES),
+                    htmlspecialchars(trim($placeholders[0]), ENT_QUOTES),
                     $errorAria
                 );
                 $placeholder1 = sprintf(
                     'aria-label="%s" %s',
-                    htmlspecialchars(trim(strip_tags($placeholders[1])), ENT_QUOTES),
+                    htmlspecialchars(trim($placeholders[1]), ENT_QUOTES),
                     $errorAria
                 );
 
@@ -529,7 +534,8 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
                     $requiredField = 'disabled="disabled"';
                 }
 
-                $label = $element['label'] . $requiredFieldSnippet;
+                // An option shows text only; tags like those of other labels would not be shown, but "<5 kg" is no tag
+                $label = $escape(preg_replace('~</?[a-z][^<>]*>~i', '', (string) $element['label'])) . $requiredFieldSnippet;
 
                 if (empty($post)) {
                     $output .= sprintf('<option selected="selected" %s value="">%s</option>', $requiredField, $label);
@@ -655,6 +661,9 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
 
         $emailValidator = $this->container->get(EmailValidator::class);
         $noUrlValidator = $this->container->get(NoUrlValidator::class);
+
+        // One value per field; a list counts as empty
+        $inputs = array_filter($inputs, static fn ($input): bool => !\is_array($input));
 
         foreach ($elements as $element) {
             $valid = true;
@@ -817,6 +826,18 @@ class Shopware_Controllers_Frontend_Forms extends Enlight_Controller_Action
         }
 
         return $form;
+    }
+
+    /**
+     * nuevo5: label of a field as plain text, for an attribute with the characters of HTML encoded. Labels may contain
+     * tags and characters that are encoded already ("Stra&szlig;e"), the visible label shows them the same way.
+     */
+    private function getAccessibleName(string $label, bool $encode = true): string
+    {
+        // "<5 kg" is no tag
+        $text = trim(html_entity_decode((string) preg_replace('~</?[a-z][^<>]*>~i', '', $label), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+
+        return $encode ? htmlspecialchars($text, ENT_QUOTES) : $text;
     }
 
     /**

@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace Shopware\Commands;
 
+use Shopware\Components\CacheManager;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
 use Shopware\Models\Config\Element as ConfigElement;
 use Shopware\Models\Config\Value;
@@ -91,6 +92,7 @@ class ConfigSetCommand extends ShopwareCommand
         }
 
         $modelManager->flush();
+        $this->container->get(CacheManager::class)->clearConfigCache();
 
         return 0;
     }

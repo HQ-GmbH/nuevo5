@@ -30,9 +30,9 @@ namespace Shopware\Components\Emotion;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Exception;
-use Nuevo5\Components\Filesystem\ZipEntries;
+use Nuevo5\AdminApi\Emotion\EmotionImportPackage;
+use Nuevo5\PluginMigration\Archive\ExtractionException;
 use Nuevo5\PluginMigration\Archive\SafeZipExtractor;
-use RuntimeException;
 use Shopware\Components\Api\Resource\EmotionPreset;
 use Shopware\Components\Emotion\Exception\EmotionImportException;
 use Symfony\Component\Filesystem\Filesystem;
@@ -132,17 +132,19 @@ class EmotionImporter implements EmotionImporterInterface
             throw new EmotionImportException(sprintf('Missing emotion.json in %s!', $filePath));
         }
 
-        try {
-            ZipEntries::names($zip);
-        } catch (RuntimeException $e) {
-            throw new EmotionImportException($e->getMessage());
-        }
-
-        if ($zip->extractTo($extractPath) !== true) {
-            throw new EmotionImportException(sprintf('Could not extract zip file %s to %s!', $filePath, $extractPath));
-        }
-
         $zip->close();
+
+        // Remains of an earlier import of the same file, they belong to this directory only
+        if (is_dir($extractPath) && !is_link($extractPath) && is_file($extractPath . '/emotion.json')) {
+            $this->filesystem->remove($extractPath);
+        }
+
+        try {
+            EmotionImportPackage::extractor()->extract($filePath, $extractPath);
+        } catch (ExtractionException $e) {
+            throw new EmotionImportException(sprintf('Could not extract zip file %s: %s', basename($filePath), $e->getMessage()), 0, $e);
+        }
+
         $this->filesystem->remove($filePath);
 
         return json_decode(file_get_contents($extractPath . '/emotion.json'), true);

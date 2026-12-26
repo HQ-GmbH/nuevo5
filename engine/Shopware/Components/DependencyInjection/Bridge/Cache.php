@@ -28,6 +28,9 @@
 namespace Shopware\Components\DependencyInjection\Bridge;
 
 use Nuevo5\Components\Cache\CacheDirectory;
+use Nuevo5\Components\Cache\CacheMark;
+use Nuevo5\Components\Cache\GeneralCache;
+use Shopware\Components\CacheManager;
 use Shopware\Components\ShopwareReleaseStruct;
 use Zend_Cache;
 use Zend_Cache_Backend;
@@ -49,20 +52,28 @@ class Cache
      * @param array  $frontendOptions
      * @param array  $backendOptions
      * @param string $cacheFingerprint fingerprint of the code (kernel parameter "nuevo5.cache_fingerprint")
+     * @param string $cacheDirectory   cache directory of the kernel, where the mark is (see CacheMark)
      *
      * @throws Zend_Cache_Exception
      *
      * @return Zend_Cache_Core
      */
-    public function factory($backend, $frontendOptions, $backendOptions, ShopwareReleaseStruct $release, string $cacheFingerprint = '')
+    public function factory($backend, $frontendOptions, $backendOptions, ShopwareReleaseStruct $release, string $cacheFingerprint = '', string $cacheDirectory = '')
     {
         $backendOptions['release'] = $release;
         $frontendOptions = self::applyCacheFingerprint($frontendOptions, $cacheFingerprint);
 
         $backend = $this->createBackendWithDirectory($backend, $backendOptions);
-        $cacheCore = $this->createCacheCore($frontendOptions);
+        if ($backend instanceof Zend_Cache_Backend_Apcu) {
+            $frontendOptions = self::applyCacheMark($frontendOptions, CacheMark::forApcu($cacheDirectory));
+        }
+        $cacheCore = $this->createCacheCore($frontendOptions, $cacheDirectory);
 
         $cacheCore->setBackend($backend);
+        if (PHP_SAPI === 'cli' && $backend instanceof Zend_Cache_Backend_File && CacheMark::isNewForConsole($cacheDirectory)) {
+            // Not via the core: this is no new change
+            $backend->clean(Zend_Cache::CLEANING_MODE_MATCHING_ANY_TAG, [CacheManager::ITEM_TAG_CONFIG, CacheManager::ITEM_TAG_PLUGIN]);
+        }
 
         Zend_Locale_Data::setCache($cacheCore);
         Zend_Db_Table_Abstract::setDefaultMetadataCache($cacheCore);
@@ -87,6 +98,22 @@ class Cache
 
         // Zend_Cache_Core only accepts [a-zA-Z0-9_] in ids; md5() keeps the format of the default prefix
         $frontendOptions['cache_id_prefix'] = md5((string) ($frontendOptions['cache_id_prefix'] ?? '') . $cacheFingerprint);
+
+        return $frontendOptions;
+    }
+
+    /**
+     * The mark stays legible in the ids: CacheMark finds the entries of the former one by it.
+     *
+     * @param array<string, mixed> $frontendOptions
+     *
+     * @return array<string, mixed>
+     */
+    private static function applyCacheMark(array $frontendOptions, string $mark): array
+    {
+        if ($mark !== '') {
+            $frontendOptions['cache_id_prefix'] = ($frontendOptions['cache_id_prefix'] ?? '') . '_' . $mark . '_';
+        }
 
         return $frontendOptions;
     }
@@ -183,8 +210,8 @@ class Cache
      *
      * @return Zend_Cache_Core
      */
-    private function createCacheCore($frontendOptions = [])
+    private function createCacheCore($frontendOptions, string $cacheDirectory)
     {
-        return new Zend_Cache_Core($frontendOptions);
+        return new GeneralCache($frontendOptions, $cacheDirectory);
     }
 }

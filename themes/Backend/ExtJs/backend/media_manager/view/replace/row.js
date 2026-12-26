@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/media_manager/view/replace"}
@@ -291,10 +294,10 @@ Ext.define('Shopware.apps.MediaManager.view.replace.Row', {
         return new Ext.XTemplate(
             '{literal}',
             '<tpl for=".">',
-            '   <div class="thumb-wrap" id="{name}">',
+            '   <div class="thumb-wrap" id="{name:htmlEncode}">',
             '      <tpl if="type == &quot;IMAGE&quot; || type == &quot;VECTOR&quot;">',
             '         <div class="thumb">',
-            '             <div class="inner-thumb" style="overflow: hidden"><img src="{thumbnail}" title="{name}" /></div>',
+            '             <div class="inner-thumb" style="overflow: hidden"><img src="{thumbnail:htmlEncode}" title="{name:htmlEncode}" /></div>',
             '         </div>',
             '      </tpl>',
             '      <tpl if="type != &quot;IMAGE&quot; && type != &quot;VECTOR&quot;">',

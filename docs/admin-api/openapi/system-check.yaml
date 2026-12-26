@@ -328,10 +328,11 @@ components:
       oneOf:
         - type: 'null'
         - type: object
-          required: [type, id]
+          required: [type, id, name]
           properties:
-            type: {enum: [article, variant, category, product_stream, shipping_method, country, payment_method, shop, currency, customer, order, user, integration_token, cronjob, mail_template]}
+            type: {enum: [article, variant, category, product_stream, shipping_method, country, payment_method, shop, currency, customer, order, user, integration_token, cronjob, mail_template, document_type, newsletter, product_export, emotion, shop_page, snippet, setting, content_type]}
             id: {type: integer, description: 'Id of the page, for a variant that of the article'}
+            name: {type: [string, 'null'], description: 'For a page that opens with a name: form of a setting, name of a snippet or content type'}
     SystemCheckFinding:
       type: object
       required: [entityId, reason, code, severity, count, params, acknowledgeable, label, record]

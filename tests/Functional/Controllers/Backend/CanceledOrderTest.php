@@ -33,6 +33,9 @@ use Enlight_Template_Manager;
 use Enlight_View_Default;
 use PHPUnit\Framework\Attributes\Ticket;
 use PHPUnit\Framework\TestCase;
+use Shopware\Components\Model\ModelManager;
+use Shopware\Models\Order\Number;
+use Shopware\Models\Shop\Shop;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware_Controllers_Backend_CanceledOrder;
@@ -51,6 +54,12 @@ class CanceledOrderTest extends TestCase
     private const TEST_MAIL_ADDRESS = 'test@example.com';
     private const TEMPLATE_CANCELED_QUESTION = 'sCANCELEDQUESTION';
     private const TEMPLATE_CANCELED_VOUCHER = 'sCANCELEDVOUCHER';
+
+    protected function setUp(): void
+    {
+        // Other tests can have changed the language
+        $this->getContainer()->get('snippets')->setShop($this->getContainer()->get(ModelManager::class)->getRepository(Shop::class)->getActiveDefault());
+    }
 
     /**
      * Test if the canceled order statistic returns the right values
@@ -100,6 +109,49 @@ class CanceledOrderTest extends TestCase
 
         static::assertTrue($controller->View()->getAssign('success'));
         static::assertEquals(['status' => 1, 'temporaryID' => ''], $connection->fetchAssociative('SELECT status, temporaryID FROM s_order WHERE id = ?', [self::DEMO_CANCELED_ORDER_ID]));
+    }
+
+    public function testConvertedOrderGetsTheNextNumberOfTheRange(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $number = (int) $connection->fetchOne("SELECT number FROM s_order_number WHERE name = 'invoice'");
+        // Loaded before the shop gives a number, as in a request that runs at the same time
+        $this->getContainer()->get('models')->getRepository(Number::class)->findOneBy(['name' => 'invoice']);
+        $connection->executeStatement("UPDATE s_order_number SET number = number + 5 WHERE name = 'invoice'");
+
+        $result = $this->call('convertOrderAction', ['orderId' => self::DEMO_CANCELED_ORDER_ID]);
+
+        static::assertTrue($result['success']);
+        static::assertEquals($number + 6, $connection->fetchOne('SELECT ordernumber FROM s_order WHERE id = ?', [self::DEMO_CANCELED_ORDER_ID]));
+        static::assertEquals($number + 6, $connection->fetchOne("SELECT number FROM s_order_number WHERE name = 'invoice'"));
+        // A second click changes nothing
+        static::assertFalse($this->call('convertOrderAction', ['orderId' => self::DEMO_CANCELED_ORDER_ID])['success']);
+        static::assertEquals($number + 6, $connection->fetchOne("SELECT number FROM s_order_number WHERE name = 'invoice'"));
+    }
+
+    public function testOnlyCancelledOrdersAreDeleted(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $regular = (int) $connection->fetchOne('SELECT id FROM s_order WHERE status <> -1 LIMIT 1');
+
+        static::assertTrue($this->call('deleteOrderAction', ['orders' => [['id' => $regular], ['id' => self::DEMO_CANCELED_ORDER_ID]]])['success']);
+        static::assertNotFalse($connection->fetchOne('SELECT 1 FROM s_order WHERE id = ?', [$regular]));
+        static::assertFalse($connection->fetchOne('SELECT 1 FROM s_order WHERE id = ?', [self::DEMO_CANCELED_ORDER_ID]));
+    }
+
+    public function testListsAreSorted(): void
+    {
+        $this->insertTestOrder();
+        $period = ['fromDate' => '2101-09-09', 'toDate' => '2101-09-13'];
+
+        $baskets = static fn (array $rows): array => array_column($rows, 'date');
+        static::assertSame(['2101-09-10', '2101-09-11'], $baskets($this->call('getBasketAction', $period + ['sort' => [['property' => 'basket.date', 'direction' => 'ASC']]])['data']));
+        static::assertSame(['2101-09-11', '2101-09-10'], $baskets($this->call('getBasketAction', $period + ['sort' => [['property' => 'groupDate', 'direction' => 'ASC'], ['property' => 'basket.date', 'direction' => 'DESC']]])['data']));
+
+        foreach (['getViewportsAction', 'getArticleAction', 'getBasketAction'] as $action) {
+            static::assertTrue($this->call($action, $period + ['sort' => [['property' => 'unknown', 'direction' => 'ASC']]])['success']);
+        }
+        static::assertContains('SW10170', array_column($this->call('getArticleAction', $period)['data'], 'ordernumber'));
     }
 
     public function testSendCanceledQuestionMailActionWithoutMailParameter(): void
@@ -232,6 +284,22 @@ class CanceledOrderTest extends TestCase
         static::assertSame(self::DEMO_VOUCHER_ID, (int) $code['voucherID']);
         static::assertFalse((bool) $code['cashed']);
         static::assertStringStartsWith('23A7B', $code['code']);
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     *
+     * @return array<string, mixed>
+     */
+    private function call(string $action, array $params): array
+    {
+        $controller = $this->getController();
+        $request = new Enlight_Controller_Request_RequestHttp();
+        $request->setParams($params);
+        $controller->setRequest($request);
+        $controller->{$action}();
+
+        return $controller->View()->getAssign();
     }
 
     private function getController(): Shopware_Controllers_Backend_CanceledOrder

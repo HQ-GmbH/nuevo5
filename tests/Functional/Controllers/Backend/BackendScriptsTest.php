@@ -54,6 +54,25 @@ class BackendScriptsTest extends Enlight_Components_Test_Controller_TestCase
         static::assertStringNotContainsString('{s name=', $body);
     }
 
+    public function testBaseComponentsShowPlainText(): void
+    {
+        Shopware()->Plugins()->Backend()->Auth()->setNoAuth();
+        Shopware()->Plugins()->Backend()->Auth()->setNoAcl();
+        $this->dispatch('backend/base?file=bootstrap&loggedIn=1');
+        $body = $this->Response()->getBody();
+
+        static::assertIsString($body);
+        foreach ([
+            'simpleHtml: function(value)',
+            'Ext.override(Ext.tree.Column, {',
+            'Ext.override(Ext.form.FieldSet, {',
+            '{metaDescription:plainText}',
+            "Ext.String.simpleHtml(attribute.get('label'))",
+        ] as $expected) {
+            static::assertStringContainsString($expected, $body);
+        }
+    }
+
     /**
      * @return iterable<string, array{string, string, string}>
      */
@@ -87,5 +106,13 @@ class BackendScriptsTest extends Enlight_Components_Test_Controller_TestCase
         yield 'serial numbers' => ['article', 'view/esd/serials', 'Ext.String.htmlEncode('];
         yield 'assigned customer streams' => ['customer', 'view/customer_stream/preview', 'Ext.String.htmlEncode(item.name)'];
         yield 'customer streams' => ['customer', 'view/customer_stream/listing', 'Ext.String.htmlEncode('];
+        yield 'categories' => ['category', 'view/category/tree', 'return Ext.String.htmlEncode(value);'];
+        yield 'product properties' => ['article', 'view/detail/properties', 'Ext.String.htmlEncode(value.value)'];
+        yield 'users' => ['UserManager', 'view/user/list', '{name:htmlEncode}'];
+        yield 'order filter' => ['order', 'view/list/filter', '{description:htmlEncode}'];
+        yield 'risk management' => ['RiskManagement', 'view/risk_management/panel', '{description:htmlEncode}'];
+        yield 'shopping worlds' => ['emotion', 'view/list/grid', "Ext.String.htmlEncode(values.children[0].get('emotionGroup'))"];
+        yield 'theme' => ['theme', 'view/list/theme', "/shop-themes', '_blank')"];
+        yield 'album' => ['MediaManager', 'view/album/setting', '{value:htmlEncode}'];
     }
 }

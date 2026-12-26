@@ -20,8 +20,12 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Template\StorefrontTexts;
 use Shopware\Bundle\ControllerBundle\Exceptions\ResourceNotFoundException;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -65,6 +69,14 @@ class Shopware_Controllers_Frontend_Custom extends Enlight_Controller_Action
 
         for ($i = 1; $i <= 3; ++$i) {
             if (empty($staticPage['tpl' . $i . 'variable']) || empty($staticPage['tpl' . $i . 'path'])) {
+                continue;
+            }
+            if (preg_match('/^(?:snippet:)*(?:string|eval):(.*)$/s', (string) $staticPage['tpl' . $i . 'path'], $text) === 1) {
+                // A text instead of a file has the rules for texts within a page
+                $this->View()->assign(
+                    $staticPage['tpl' . $i . 'variable'],
+                    StorefrontTexts::fetch($this->View()->Engine(), $text[1], $this->View()->Template())
+                );
                 continue;
             }
             if (!$this->View()->templateExists($staticPage['tpl' . $i . 'path'])) {

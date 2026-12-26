@@ -29,6 +29,8 @@ namespace Shopware\Components\Privacy;
 
 use Enlight\Event\SubscriberInterface;
 use Enlight_Controller_ActionEventArgs;
+use Enlight_Controller_EventArgs;
+use Enlight_Controller_Request_RequestHttp;
 use Shopware\Bundle\CookieBundle\CookieGroupCollection;
 use Shopware\Bundle\CookieBundle\Services\CookieHandlerInterface;
 use Shopware\Bundle\CookieBundle\Services\CookieRemoveHandler;
@@ -76,6 +78,8 @@ class CookieRemoveSubscriber implements SubscriberInterface
         return [
             'Enlight_Controller_Action_PostDispatch_Frontend' => 'onPostDispatch',
             'Enlight_Controller_Action_PostDispatch_Widgets' => 'onPostDispatch',
+            // Late, cookies of other subscribers count as well
+            'Enlight_Controller_Front_DispatchLoopShutdown' => ['onDispatchLoopShutdown', 1000],
         ];
     }
 
@@ -120,6 +124,25 @@ class CookieRemoveSubscriber implements SubscriberInterface
             'cookieGroups',
             $this->convertToArray($this->cookieHandler->getCookies())
         );
+    }
+
+    /**
+     * New cookies wait for the consent of the visitor. For single cookies the HTTP cache does this if it is on.
+     */
+    public function onDispatchLoopShutdown(Enlight_Controller_EventArgs $args): void
+    {
+        $request = $args->getRequest();
+        if (!$this->cookieRemovalActive || !$request instanceof Enlight_Controller_Request_RequestHttp || !\in_array(strtolower((string) $request->getModuleName()), ['frontend', 'widgets'], true)) {
+            return;
+        }
+
+        $singleCookies = (int) $this->config->get('cookie_note_mode') === self::COOKIE_MODE_TECHNICAL;
+        if ((int) $request->cookies->get('allowCookie') === 1 || ($singleCookies && $this->httpCacheEnabled)) {
+            return;
+        }
+
+        $handler = new CookieRemoveHandler($this->cookieHandler->getCookies());
+        $handler->removeNewCookies($request, $args->getResponse(), $singleCookies);
     }
 
     private function convertToArray(CookieGroupCollection $cookieGroupCollection): array

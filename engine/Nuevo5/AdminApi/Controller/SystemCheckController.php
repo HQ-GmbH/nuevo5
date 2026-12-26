@@ -318,7 +318,7 @@ final class SystemCheckController
     /**
      * @param list<array{record: string|null, entityId: int, ...}> $rows
      *
-     * @return array<string, array<int, array{label: string, pageId: int}>>
+     * @return array<string, array<int, array{label: string, pageId: int, pageName: string|null}>>
      */
     private function labelsOf(array $rows, string $language): array
     {
@@ -337,9 +337,9 @@ final class SystemCheckController
     }
 
     /**
-     * @param array<string, array<int, array{label: string, pageId: int}>> $labels
+     * @param array<string, array<int, array{label: string, pageId: int, pageName: string|null}>> $labels
      *
-     * @return array{label: string|null, record: array{type: string, id: int}|null}
+     * @return array{label: string|null, record: array{type: string, id: int, name: string|null}|null}
      */
     private static function record(?string $record, int $entityId, ?string $label, array $labels): array
     {
@@ -347,7 +347,7 @@ final class SystemCheckController
 
         return [
             'label' => $found['label'] ?? $label,
-            'record' => $record !== null && $found !== null ? ['type' => $record, 'id' => $found['pageId']] : null,
+            'record' => $record !== null && $found !== null ? ['type' => $record, 'id' => $found['pageId'], 'name' => $found['pageName']] : null,
         ];
     }
 }

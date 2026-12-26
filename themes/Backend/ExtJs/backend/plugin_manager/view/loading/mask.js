@@ -25,6 +25,9 @@
  * @subpackage Loading
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 //{namespace name="backend/plugin_manager/translation"}
 
@@ -79,7 +82,7 @@ Ext.define('Shopware.apps.PluginManager.view.loading.Mask', {
         return Ext.create('Ext.Component', {
             width: 128,
             height: 128,
-            html: '<img src="' + path + '" />'
+            html: '<img src="' + Ext.String.htmlEncode(path) + '" />'
         });
     },
 
@@ -88,7 +91,7 @@ Ext.define('Shopware.apps.PluginManager.view.loading.Mask', {
 
         return Ext.create('Ext.Component', {
             cls: 'headline',
-            html: me.plugin.get('label')
+            html: Ext.String.htmlEncode(me.plugin.get('label'))
         });
     },
 
@@ -97,7 +100,7 @@ Ext.define('Shopware.apps.PluginManager.view.loading.Mask', {
 
         return Ext.create('Ext.Component', {
             flex: 1,
-            html: me.description
+            html: Ext.String.simpleHtml(me.description)
         });
     },
 

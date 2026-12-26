@@ -129,7 +129,7 @@ Ext.define('Shopware.apps.PluginManager.view.components.StorePlugin', {
 
         return Ext.create('Ext.Component', {
             cls: 'name',
-            html: Ext.util.Format.ellipsis(name, 40)
+            html: Ext.String.htmlEncode(Ext.util.Format.ellipsis(name, 40))
         });
     },
 
@@ -138,7 +138,7 @@ Ext.define('Shopware.apps.PluginManager.view.components.StorePlugin', {
 
         return Ext.create('Ext.Component', {
             cls: 'image',
-            html: '<img src="' + me.record.get('iconPath') + '" />'
+            html: '<img src="' + Ext.String.htmlEncode(me.record.get('iconPath')) + '" />'
         })
     },
 
@@ -153,7 +153,7 @@ Ext.define('Shopware.apps.PluginManager.view.components.StorePlugin', {
 
         return Ext.create('Ext.Component', {
             cls: 'author',
-            html: '<span class="prefix">' + '{s name="plugin_author_from"}By:{/s}' + '</span> ' + Ext.util.Format.ellipsis(producer.get('name'), 25)
+            html: '<span class="prefix">' + '{s name="plugin_author_from"}By:{/s}' + '</span> ' + Ext.String.htmlEncode(Ext.util.Format.ellipsis(producer.get('name'), 25))
         });
     },
 
@@ -182,7 +182,7 @@ Ext.define('Shopware.apps.PluginManager.view.components.StorePlugin', {
         if (me.record.get('id')) {
             items.push({
                 cls: 'installed badge',
-                html: template + 'v ' + me.record.get('version') + '</div>'
+                html: template + 'v ' + Ext.String.htmlEncode(me.record.get('version')) + '</div>'
             });
         }
 

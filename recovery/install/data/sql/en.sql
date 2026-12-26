@@ -275,14 +275,14 @@ thank you for your registration with our Shop.
 You will gain access via the email address {$sMAIL} and the password you have chosen.
 You can change your password at any time.
 
-{include file="string:{config name=emailfooterplain}"}', contentHTML='<div style="font-family:arial; font-size:12px;">
+{include file="string:{config name=emailfooterplain}"}', `contentHTML`='<div style="font-family:arial; font-size:12px;">
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$salutation|salutation} {$firstname} {$lastname},<br/>
+        Dear {$salutation|salutation|escape} {$firstname|escape} {$lastname|escape},<br/>
         <br/>
         thank you for your registration with our Shop.<br/>
-        You will gain access via the email address <strong>{$sMAIL}</strong> and the password you have chosen.<br/>
+        You will gain access via the email address <strong>{$sMAIL|escape}</strong> and the password you have chosen.<br/>
         You can change your password anytime.
     </p>
     {include file="string:{config name=emailfooterhtml}"}
@@ -366,7 +366,7 @@ If you have any questions, do not hesitate to contact us.
   `contentHTML` = '<div style="font-family:arial; font-size:12px;">
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
-    <p>Dear {$billingaddress.salutation|salutation} {$billingaddress.lastname},<br/>
+    <p>Dear {$billingaddress.salutation|salutation|escape} {$billingaddress.lastname|escape},<br/>
         <br/>
         Thank you for your order at {config name=shopName} (Number: {$sOrderNumber}) on {$sOrderDay} at {$sOrderTime}.<br/>
         <br/>
@@ -384,9 +384,9 @@ If you have any questions, do not hesitate to contact us.
         {foreach item=details key=position from=$sOrderDetails}
         <tr>
             <td style="border-bottom:1px solid #cccccc;">{$position+1|fill:4} </td>
-            <td style="border-bottom:1px solid #cccccc;">{if $details.image.src.0 && $details.modus == 0}<img style="height: 57px;" height="57" src="{$details.image.src.0}" alt="{$details.articlename}" />{else} {/if}</td>
+            <td style="border-bottom:1px solid #cccccc;">{if $details.image.src.0 && $details.modus == 0}<img style="height: 57px;" height="57" src="{$details.image.src.0}" alt="{$details.articlename|escape}" />{else} {/if}</td>
             <td style="border-bottom:1px solid #cccccc;">
-                {$details.articlename|wordwrap:80|indent:4}<br>
+                {$details.articlename|wordwrap:80|indent:4|escape}<br>
                 Article-No: {$details.ordernumber|fill:20}
             </td>
             <td style="border-bottom:1px solid #cccccc;">{$details.quantity|fill:6}</td>
@@ -414,10 +414,10 @@ If you have any questions, do not hesitate to contact us.
         {$additional.payment.additionaldescription}
         {if $additional.payment.name == "debit"}
         Your bank connection:<br/>
-        Account number: {$sPaymentTable.account}<br/>
-        BIN: {$sPaymentTable.bankcode}<br/>
-        Bank name: {$sPaymentTable.bankname}<br/>
-        Bank holder: {$sPaymentTable.bankholder}<br/>
+        Account number: {$sPaymentTable.account|escape}<br/>
+        BIN: {$sPaymentTable.bankcode|escape}<br/>
+        Bank name: {$sPaymentTable.bankname|escape}<br/>
+        Bank holder: {$sPaymentTable.bankholder|escape}<br/>
         <br/>
         We will withdraw the money from your bank account within the next days.<br/>
         {/if}
@@ -437,27 +437,27 @@ If you have any questions, do not hesitate to contact us.
     <p>
         {if $sComment}
         <strong>Your comment:</strong><br/>
-        {$sComment}<br/>
+        {$sComment|escape}<br/>
         {/if}
         <br/>
         <br/>
         <strong>Billing address:</strong><br/>
-        {$billingaddress.company}<br/>
-        {$billingaddress.firstname} {$billingaddress.lastname}<br/>
-        {$billingaddress.street} {$billingaddress.streetnumber}<br/>
-        {if {config name=showZipBeforeCity}}{$billingaddress.zipcode} {$billingaddress.city}{else}{$billingaddress.city} {$billingaddress.zipcode}{/if}<br/>
+        {$billingaddress.company|escape}<br/>
+        {$billingaddress.firstname|escape} {$billingaddress.lastname|escape}<br/>
+        {$billingaddress.street|escape} {$billingaddress.streetnumber|escape}<br/>
+        {if {config name=showZipBeforeCity}}{$billingaddress.zipcode|escape} {$billingaddress.city|escape}{else}{$billingaddress.city|escape} {$billingaddress.zipcode|escape}{/if}<br/>
         {$additional.country.countryname}<br/>
         <br/>
         <br/>
         <strong>Shipping address:</strong><br/>
-        {$shippingaddress.company}<br/>
-        {$shippingaddress.firstname} {$shippingaddress.lastname}<br/>
-        {$shippingaddress.street} {$shippingaddress.streetnumber}<br/>
-        {if {config name=showZipBeforeCity}}{$shippingaddress.zipcode} {$shippingaddress.city}{else}{$shippingaddress.city} {$shippingaddress.zipcode}{/if}<br/>
+        {$shippingaddress.company|escape}<br/>
+        {$shippingaddress.firstname|escape} {$shippingaddress.lastname|escape}<br/>
+        {$shippingaddress.street|escape} {$shippingaddress.streetnumber|escape}<br/>
+        {if {config name=showZipBeforeCity}}{$shippingaddress.zipcode|escape} {$shippingaddress.city|escape}{else}{$shippingaddress.city|escape} {$shippingaddress.zipcode|escape}{/if}<br/>
         {$additional.countryShipping.countryname}<br/>
         <br/>
         {if $billingaddress.ustid}
-        Your VAT-ID: {$billingaddress.ustid}<br/>
+        Your VAT-ID: {$billingaddress.ustid|escape}<br/>
         In case of a successful order and if you are based in one of the EU countries, you will receive your goods exempt from turnover tax.<br/>
         {/if}
         <br/>
@@ -495,12 +495,12 @@ Hello,
     <p>
         Hello,<br/>
         <br/>
-        {$sName} has found an interesting product for you on {$sShop} that you should have a look at:<br/>
+        {$sName|escape} has found an interesting product for you on {$sShop} that you should have a look at:<br/>
         <br/>
-        <strong><a href="{$sLink}">{$sArticle}</a></strong><br/>
+        <strong><a href="{$sLink}">{$sArticle|escape}</a></strong><br/>
     </p>
     {if $sComment}
-        <div style="border: 2px solid black; border-radius: 5px; padding: 5px;"><p>{$sComment}</p></div><br/>
+        <div style="border: 2px solid black; border-radius: 5px; padding: 5px;"><p>{$sComment|escape}</p></div><br/>
     {/if}
 
     {include file="string:{config name=emailfooterhtml}"}
@@ -529,10 +529,10 @@ Please assign a serial number to the customer {$sMail} manually.
         <br/>
         there is no additional free serial numbers available for the article<br/>
     </p>
-    <strong>{$sArticleName}</strong><br/>
+    <strong>{$sArticleName|escape}</strong><br/>
     <p>
         Please provide new serial numbers immediately or deactivate the article.<br/>
-        Please assign a serial number to the customer {$sMail} manually.
+        Please assign a serial number to the customer {$sMail|escape} manually.
     </p>
     {include file="string:{config name=emailfooterhtml}"}
 </div>',`ishtml` = 1,`attachment` = '',`mailtype` = 2,
@@ -554,9 +554,9 @@ Your voucher code is as follows: XXX
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Hello {$customer},<br/>
+        Hello {$customer|escape},<br/>
         <br/>
-        {$user} has followed your recommendation and just ordered at {$sShop}.<br/>
+        {$user|escape} has followed your recommendation and just ordered at {$sShop}.<br/>
         This is why we give you a X € voucher, which you can redeem with your next order.<br/>
         <br/>
         <strong>Your voucher code is as follows: XXX</strong>
@@ -670,7 +670,7 @@ You can check the current status of your order on our website under "My account"
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.billing_salutation|salutation} {$sUser.billing_lastname},<br/>
+        Dear {$sUser.billing_salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
         <br/>
         the status of your order with order number {$sOrder.ordernumber} of {$sOrder.ordertime|date_format:"%d/%m/%Y"} has changed.<br/>
         <strong>The new payment status is as follows: {$sOrder.cleared_description}.</strong><br/>
@@ -697,7 +697,7 @@ You can check the current status of your order on our website under "My account"
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.billing_salutation|salutation} {$sUser.billing_lastname},<br/>
+        Dear {$sUser.billing_salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
         <br/>
         the status of your order with order number {$sOrder.ordernumber} of {$sOrder.ordertime|date_format:"%d/%m/%Y"} has changed.<br/>
         <strong>The new payment status is as follows: {$sOrder.cleared_description}.</strong><br/>
@@ -726,7 +726,7 @@ You can check the current status of your order on our website under "My account"
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.billing_salutation|salutation} {$sUser.billing_lastname},<br/>
+        Dear {$sUser.billing_salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
         <br/>
         this is your first reminder of your order with order number {$sOrder.ordernumber} of {$sOrder.ordertime|date_format:"%d/%m/%Y"}!<br/>
         <strong>The new payment status is as follows: {$sOrder.cleared_description}.</strong><br/>
@@ -757,7 +757,7 @@ You can check the current status of your order on our website under "My account"
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.billing_salutation|salutation} {$sUser.billing_lastname},<br/>
+        Dear {$sUser.billing_salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
         <br/>
         You have now received 3 reminders for your order with order number {$sOrder.ordernumber} of {$sOrder.ordertime|date_format:"%d/%m/%Y"}!<br/>
         <strong>The new payment status is as follows: {$sOrder.cleared_description}.</strong><br/>
@@ -788,7 +788,7 @@ You can check the current status of your order on our website under "My account"
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.billing_salutation|salutation} {$sUser.billing_lastname},<br/>
+        Dear {$sUser.billing_salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
         <br/>
         this is your third and last reminder of your order with order number {$sOrder.ordernumber} of {$sOrder.ordertime|date_format:"%d/%m/%Y"}!<br/>
         <strong>The new payment status is as follows: {$sOrder.cleared_description}.</strong><br/>
@@ -819,7 +819,7 @@ You can check the current status of your order on our website under "My account"
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.billing_salutation|salutation} {$sUser.billing_lastname},<br/>
+        Dear {$sUser.billing_salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
         <br/>
         this is your second reminder of your order with order number {$sOrder.ordernumber} of {$sOrder.ordertime|date_format:"%d/%m/%Y"}!<br/>
         <strong>The new payment status is as follows: {$sOrder.cleared_description}.</strong><br/>
@@ -848,7 +848,7 @@ You can check the current status of your order on our website under "My account"
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.billing_salutation|salutation} {$sUser.billing_lastname},<br/>
+        Dear {$sUser.billing_salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
         <br/>
         the status of your order with order number {$sOrder.ordernumber} of {$sOrder.ordertime|date_format:"%d/%m/%Y"} has changed.<br/>
         <strong>The new payment status is as follows: {$sOrder.cleared_description}.</strong><br/>
@@ -875,7 +875,7 @@ You can check the current status of your order on our website under "My account"
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.billing_salutation|salutation} {$sUser.billing_lastname},<br/>
+        Dear {$sUser.billing_salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
         <br/>
         the status of your order with order number {$sOrder.ordernumber} of {$sOrder.ordertime|date_format:"%d/%m/%Y"} has changed.<br/>
         <strong>The new payment status is as follows: {$sOrder.cleared_description}.</strong><br/>
@@ -902,7 +902,7 @@ You can check the current status of your order on our website under "My account"
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.billing_salutation|salutation} {$sUser.billing_lastname},<br/>
+        Dear {$sUser.billing_salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
         <br/>
         the status of your order with order number {$sOrder.ordernumber} of {$sOrder.ordertime|date_format:"%d/%m/%Y"} has changed.<br/>
         <strong>The new payment status is as follows: {$sOrder.cleared_description}.</strong><br/>
@@ -929,7 +929,7 @@ You can check the current status of your order on our website under "My account"
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.billing_salutation|salutation} {$sUser.billing_lastname},<br/>
+        Dear {$sUser.billing_salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
         <br/>
         the status of your order with order number {$sOrder.ordernumber} of {$sOrder.ordertime|date_format:"%d/%m/%Y"} has changed.<br/>
         <strong>The new payment status is as follows: {$sOrder.cleared_description}.</strong><br/>
@@ -956,7 +956,7 @@ You can check the current status of your order on our website under "My account"
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.billing_salutation|salutation} {$sUser.billing_lastname},<br/>
+        Dear {$sUser.billing_salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
         <br/>
         the status of your order with order number {$sOrder.ordernumber} of {$sOrder.ordertime|date_format:"%d/%m/%Y"} has changed.<br/>
         <strong>The new payment status is as follows: {$sOrder.cleared_description}.</strong><br/>
@@ -999,7 +999,7 @@ Order number     Name of article    Stock/Minimum stock
         {foreach from=$sJob.articles item=sArticle key=key}
             <tr>
               <td>{$sArticle.ordernumber}</td>
-              <td>{$sArticle.name}</td>
+              <td>{$sArticle.name|escape}</td>
               <td>{$sArticle.instock}/{$sArticle.stockmin}</td>
             </tr>
         {/foreach}
@@ -1075,7 +1075,7 @@ Please confirm your evaluation using the following link:
     <p>
         Hello,<br/>
         <br/>
-        thank you for evaluating the article {$sArticle.articleName}.<br/>
+        thank you for evaluating the article {$sArticle.articleName|escape}.<br/>
         Please confirm your evaluation using the following link:<br/>
         <br/>
         <a href="{$sConfirmLink}">Confirm</a>
@@ -1164,7 +1164,7 @@ Please confirm your evaluation using the following link:
     <p>
         Hello,<br/>
         <br/>
-        thank you for evaluating the blog article for "{$sArticle.title}".<br/>
+        thank you for evaluating the blog article for "{$sArticle.title|escape}".<br/>
         Please confirm your evaluation using the following link:<br/>
         <br/>
         <a href="{$sConfirmLink}">Confirm</a><br/>
@@ -1189,9 +1189,9 @@ your article with the order number {$sOrdernumber} is available again.
     <p>
         Hello,<br/>
         <br/>
-        your article with the order number {$sOrdernumber} is available again.<br/>
+        your article with the order number {$sOrdernumber|escape} is available again.<br/>
         <br/>
-        <a href="{$sArticleLink}">{$sOrdernumber}</a>
+        <a href="{$sArticleLink}">{$sOrdernumber|escape}</a>
     </p>
     {include file="string:{config name=emailfooterhtml}"}
 </div>',`ishtml` = 1,`attachment` = '',`mailtype` = 2,
@@ -1215,7 +1215,7 @@ Please confirm the notification by clicking the following link:
     <p>
         Hello,<br/>
         <br/>
-        thank you for signing up for the automatic email notification for the article {$sArticleName}.<br/>
+        thank you for signing up for the automatic email notification for the article {$sArticleName|escape}.<br/>
         Please confirm the notification by clicking the following link:<br/>
         <br/>
         <a href="{$sConfirmLink}">Confirm</a>
@@ -1264,7 +1264,7 @@ If you do not want to reset your password, please ignore this email. No changes 
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$user.salutation|salutation} {$user.lastname},<br/>
+        Dear {$user.salutation|salutation|escape} {$user.lastname|escape},<br/>
         <br/>
         there has been a request to reset your password in the shop {$sShop}.<br/>
         Please confirm the link below to specify a new password.<br/>
@@ -1294,7 +1294,7 @@ You can check the current status of your order on our website under "My account"
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.billing_salutation|salutation} {$sUser.billing_lastname},<br/>
+        Dear {$sUser.billing_salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
         <br/>
         the status of your order with order number {$sOrder.ordernumber} of {$sOrder.ordertime|date_format:"%d/%m/%Y"} has changed.<br/>
         <strong>The new status is as follows: {$sOrder.status_description}.</strong><br/>
@@ -1321,7 +1321,7 @@ You can check the current status of your order on our website under "My account"
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.billing_salutation|salutation} {$sUser.billing_lastname},<br/>
+        Dear {$sUser.billing_salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
         <br/>
         the status of your order with order number {$sOrder.ordernumber} of {$sOrder.ordertime|date_format:"%d/%m/%Y"} has changed.<br/>
         <strong>The new status is as follows: {$sOrder.status_description}.</strong><br/>
@@ -1348,7 +1348,7 @@ You can check the current status of your order on our website under "My account"
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.billing_salutation|salutation} {$sUser.billing_lastname},<br/>
+        Dear {$sUser.billing_salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
         <br/>
         the status of your order with order number {$sOrder.ordernumber} of {$sOrder.ordertime|date_format:"%d/%m/%Y"} has changed.<br/>
         <strong>The new payment status is as follows: {$sOrder.cleared_description}.</strong><br/>
@@ -1375,7 +1375,7 @@ You can check the current status of your order on our website under "My account"
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.billing_salutation|salutation} {$sUser.billing_lastname},<br/>
+        Dear {$sUser.billing_salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
         <br/>
         the status of your order with order number {$sOrder.ordernumber} of {$sOrder.ordertime|date_format:"%d/%m/%Y"} has changed.<br/>
         <strong>The new status is as follows: {$sOrder.status_description}.</strong><br/>
@@ -1413,7 +1413,7 @@ You can check the current status of your order on our website under "My account"
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.billing_salutation|salutation} {$sUser.billing_lastname},<br/>
+        Dear {$sUser.billing_salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
         <br/>
         the status of your order {$sOrder.ordernumber} of {$sOrder.ordertime|date_format:"%d/%m/%Y"} has changed.<br/>
         <strong>The new status is as follows: {$sOrder.status_description}.</strong><br/>
@@ -1429,7 +1429,7 @@ You can check the current status of your order on our website under "My account"
             </tr>
             {foreach item=details key=position from=$sOrderDetails}
             <tr>
-                <td>{$details.name|wordwrap:80|indent:4}</td>
+                <td>{$details.name|wordwrap:80|indent:4|escape}</td>
                 <td>{$position+1|fill:4} </td>
                 <td>{$details.ordernumber|fill:20}</td>
                 <td>{$details.quantity|fill:6}</td>
@@ -1466,7 +1466,7 @@ You can check the current status of your order on our website under "My account"
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.billing_salutation|salutation} {$sUser.billing_lastname},<br/>
+        Dear {$sUser.billing_salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
         <br/>
         the status of your order with order number {$sOrder.ordernumber} of {$sOrder.ordertime|date_format:"%d/%m/%Y"} has changed.<br/>
         <strong>The new status is as follows: {$sOrder.status_description}.</strong><br/>
@@ -1493,7 +1493,7 @@ You can check the current status of your order on our website under "My account"
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.billing_salutation|salutation} {$sUser.billing_lastname},<br/>
+        Dear {$sUser.billing_salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
         <br/>
         the status of your order with order number {$sOrder.ordernumber} of {$sOrder.ordertime|date_format:"%d/%m/%Y"} has changed.<br/>
         <strong>The new status is as follows: {$sOrder.status_description}.</strong><br/>
@@ -1520,7 +1520,7 @@ You can check the current status of your order on our website under "My account"
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.billing_salutation|salutation} {$sUser.billing_lastname},<br/>
+        Dear {$sUser.billing_salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
         <br/>
         the status of your order with order number {$sOrder.ordernumber} of {$sOrder.ordertime|date_format:"%d/%m/%Y"} has changed.<br/>
         <strong>The new status is as follows: {$sOrder.status_description}.</strong><br/>
@@ -1547,7 +1547,7 @@ You can check the current status of your order on our website under "My account"
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.billing_salutation|salutation} {$sUser.billing_lastname},<br/>
+        Dear {$sUser.billing_salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
         <br/>
         the status of your order with order number {$sOrder.ordernumber} of {$sOrder.ordertime|date_format:"%d/%m/%Y"} has changed.<br/>
         <strong>The new status is as follows: {$sOrder.status_description}.</strong><br/>
@@ -1578,7 +1578,7 @@ Your personal birthday code is: {$sVoucher.code}
 {include file="string:{config name=emailfooterplain}"}',`contentHTML` = '<div style="font-family:arial; font-size:12px;">
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
-    <p>Dear {$sUser.salutation|salutation} {$sUser.lastname},</p>
+    <p>Dear {$sUser.salutation|salutation|escape} {$sUser.lastname|escape},</p>
     <p><strong>we wish you all the best for your birthday.</strong> For your personal anniversary we thought of something special and send you your own birthday code over {if $sVoucher.value}{$sVoucher.value|currency|unescape:"htmlall"}{else}{$sVoucher.percental} %{/if} you can easily redeem in your next order in our <a href="{$sShopURL}" title="{$sShop}">online shop</a>.</p>
     <p><strong>Your personal birthday code is: <span style="text-decoration:underline;">{$sVoucher.code}</span></strong><br/>
   {if $sVoucher.valid_from && $sVoucher.valid_to}This code is valid from {$sVoucher.valid_from|date_format:"%d/%m/%Y"} to {$sVoucher.valid_to|date_format:"%d/%m/%Y"}.{/if}
@@ -1612,7 +1612,7 @@ Art.No     Description     Rating link
 {include file="string:{config name=emailfooterplain}"}',`contentHTML` = '<div style="font-family:arial; font-size:12px;">
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
-    Hello  {$sUser.salutation|salutation} {$sUser.billing_lastname},<br/>
+    Hello  {$sUser.salutation|salutation|escape} {$sUser.billing_lastname|escape},<br/>
     <br/>
     You bought some products in our store a few days ago, we would really appreciate it if you would rate these products.<br/>
     Rating products helps us to improve our service and provide your opinion about these products to other customers.<br/>
@@ -1631,12 +1631,12 @@ Art.No     Description     Rating link
             <tr>
                 <td style="border-bottom:1px solid #cccccc;">
                   {if $sArticle.image_small && $sArticle.modus == 0}
-                    <img style="height: 57px;" height="57" src="{$sArticle.image_small}" alt="{$sArticle.articlename}" />
+                    <img style="height: 57px;" height="57" src="{$sArticle.image_small}" alt="{$sArticle.articlename|escape}" />
                   {else}
                   {/if}
                 </td>
                 <td style="border-bottom:1px solid #cccccc;">{$sArticle.articleordernumber}</td>
-                <td style="border-bottom:1px solid #cccccc;">{$sArticle.name}</td>
+                <td style="border-bottom:1px solid #cccccc;">{$sArticle.name|escape}</td>
                 <td style="border-bottom:1px solid #cccccc;">
                     <a href="{$sArticle.link_rating_tab}">Link</a>
                 </td>
@@ -1662,7 +1662,7 @@ thank you for your order at {config name=shopName}. In the attachments of this e
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.salutation|salutation} {$sUser.lastname},<br/>
+        Dear {$sUser.salutation|salutation|escape} {$sUser.lastname|escape},<br/>
         <br/>
         thank you for your order at {config name=shopName}. In the attachments of this email you will find your order documents in PDF format.
     </p>
@@ -1682,7 +1682,7 @@ thank you for your order at {config name=shopName}. In the attachments of this e
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.salutation|salutation} {$sUser.lastname},<br/>
+        Dear {$sUser.salutation|salutation|escape} {$sUser.lastname|escape},<br/>
         <br/>
         thank you for your order at {config name=shopName}. In the attachments of this email you will find your order documents in PDF format.
     </p>
@@ -1700,7 +1700,7 @@ thank you for your order at {config name=shopName}. In the attachments of this e
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.salutation|salutation} {$sUser.lastname},<br/>
+        Dear {$sUser.salutation|salutation|escape} {$sUser.lastname|escape},<br/>
         <br/>
         thank you for your order at {config name=shopName}. In the attachments of this email you will find your delivery note in PDF format.
     </p>
@@ -1718,7 +1718,7 @@ thank you for your order at {config name=shopName}. In the attachments of this e
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.salutation|salutation} {$sUser.lastname},<br/>
+        Dear {$sUser.salutation|salutation|escape} {$sUser.lastname|escape},<br/>
         <br/>
         thank you for your order at {config name=shopName}. In the attachments of this email you will find the your credit note in PDF format.
     </p>
@@ -1735,7 +1735,7 @@ thank you for your order at {config name=shopName}. In the attachments of this e
     {include file="string:{config name=emailheaderhtml}"}
     <br/><br/>
     <p>
-        Dear {$sUser.salutation|salutation} {$sUser.lastname},<br/>
+        Dear {$sUser.salutation|salutation|escape} {$sUser.lastname|escape},<br/>
         <br/>
         thank you for your order at {config name=shopName}. In the attachments of this email you will find your cancellation invoice in PDF format.
     </p>

@@ -37,15 +37,16 @@ final class ExtensionManifest
     public const MAX_PREFIX = 32;
     public const MAX_STYLES = 5;
 
-    private const FIELDS = ['sdk', 'prefix', 'entry', 'styles', 'rights'];
+    private const FIELDS = ['sdk', 'prefix', 'entry', 'styles', 'rights', 'encryptSettings'];
 
     private const MAX_BYTES = 65536;
 
     /**
-     * @param list<string>                           $sdk     versions of the SDK the plugin was made for, empty if not given correctly
+     * @param list<string>                           $sdk             versions of the SDK the plugin was made for, empty if not given correctly
      * @param list<string>                           $styles
-     * @param list<array{0: string, 1: string}>|null $rights  one of them is enough, null: every signed-in user
-     * @param list<string>                           $unknown fields the SDK does not know
+     * @param list<array{0: string, 1: string}>|null $rights          one of them is enough, null: every signed-in user
+     * @param list<string>                           $unknown         fields the SDK does not know
+     * @param bool                                   $encryptSettings the shop may encrypt the secret settings of the plugin in the database
      */
     private function __construct(
         public readonly ?string $prefix,
@@ -55,6 +56,7 @@ final class ExtensionManifest
         public readonly ?array $rights,
         public readonly array $unknown,
         public readonly ?ExtensionProblem $problem,
+        public readonly bool $encryptSettings = false,
     ) {
     }
 
@@ -110,6 +112,11 @@ final class ExtensionManifest
             $problems[] = 'rights';
             $rights = null;
         }
+        $encryptSettings = $data['encryptSettings'] ?? false;
+        if (!\is_bool($encryptSettings)) {
+            $problems[] = 'encryptSettings';
+            $encryptSettings = false;
+        }
 
         return new self(
             $prefix,
@@ -118,7 +125,8 @@ final class ExtensionManifest
             $styles,
             $rights,
             array_values(array_map('\strval', array_diff(array_keys($data), self::FIELDS))),
-            $problems !== [] ? self::invalid($problems[0]) : self::version($sdk)
+            $problems !== [] ? self::invalid($problems[0]) : self::version($sdk),
+            $encryptSettings
         );
     }
 
@@ -155,7 +163,7 @@ final class ExtensionManifest
     }
 
     /**
-     * @param 'entry'|'not_json'|'prefix'|'rights'|'sdk'|'styles' $reason
+     * @param 'encryptSettings'|'entry'|'not_json'|'prefix'|'rights'|'sdk'|'styles' $reason
      */
     private static function invalid(string $reason): ExtensionProblem
     {

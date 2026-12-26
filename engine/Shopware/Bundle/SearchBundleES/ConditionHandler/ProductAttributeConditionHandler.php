@@ -153,7 +153,16 @@ class ProductAttributeConditionHandler implements PartialConditionHandlerInterfa
                     throw new RuntimeException('Invalid value for RangeQuery provided');
                 }
 
-                return new RangeQuery($field, ['gte' => $value['min'], 'lte' => $value['max']]);
+                // As in the database, one of the two is enough
+                $range = array_filter(
+                    ['gte' => $value['min'] ?? null, 'lte' => $value['max'] ?? null],
+                    static fn ($limit): bool => $limit !== null
+                );
+                if ($range === []) {
+                    throw new RuntimeException('The between operator needs a minimum or a maximum');
+                }
+
+                return new RangeQuery($field, $range);
 
             case ProductAttributeCondition::OPERATOR_GT:
                 return new RangeQuery($field, ['gt' => $value]);

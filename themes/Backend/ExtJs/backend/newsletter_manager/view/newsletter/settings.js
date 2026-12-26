@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 // {namespace name="backend/newsletter_manager/main"}
@@ -149,7 +152,7 @@ Ext.define('Shopware.apps.NewsletterManager.view.newsletter.Settings', {
         me.customerGroupStore.each(function(record) {
             count = me.getNumberOfCustomersInGroup(record.get('id'), true);
             checkBox = Ext.create('Ext.form.field.Checkbox', {
-                boxLabel: record.get('name') + Ext.String.format('{s name="receiverCount"} ({literal}{0}{/literal} receiver(s)){/s}', count),
+                boxLabel: Ext.String.htmlEncode(record.get('name')) + Ext.String.format('{s name="receiverCount"} ({literal}{0}{/literal} receiver(s)){/s}', count),
                 name: record.get('name'),
                 count: count,
                 record: record
@@ -166,7 +169,7 @@ Ext.define('Shopware.apps.NewsletterManager.view.newsletter.Settings', {
         me.newsletterGroupStore.each(function(record) {
             count = me.getNumberOfCustomersInGroup(record.get('id'), false);
             checkBox = Ext.create('Ext.form.field.Checkbox', {
-                boxLabel: record.get('name') + Ext.String.format('{s name="receiverCount"} ({literal}{0}{/literal} receiver){/s}', count),
+                boxLabel: Ext.String.htmlEncode(record.get('name')) + Ext.String.format('{s name="receiverCount"} ({literal}{0}{/literal} receiver){/s}', count),
                 name: record.get('name'),
                 count: count,
                 record: record

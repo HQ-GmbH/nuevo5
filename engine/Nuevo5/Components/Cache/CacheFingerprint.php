@@ -29,8 +29,8 @@ use SplFileInfo;
  * Fingerprint of the code whose state is stored in the shared caches (APCu, Redis): Doctrine metadata, query and
  * result cache and the general Zend cache.
  *
- * Shared caches outlive an update: PHP-FPM keeps its APCu until it is restarted, and "sw:cache:clear" on the command
- * line only reaches the APCu of the command line. Before, the namespaces only depended on the revision of the kernel,
+ * Shared caches outlive an update: PHP-FPM keeps its APCu until it is restarted, and the command line cannot clear it
+ * (for APCu, CacheMark also covers a cleared cache). Before, the namespaces only depended on the revision of the kernel,
  * which stays "___REVISION___" for development states; after an update from Doctrine ORM 2 to ORM 3 PHP-FPM read the
  * metadata of ORM 2 from APCu and every page failed. The fingerprint changes with every update of the Composer
  * packages (vendor/composer/installed.php contains the version and reference of every package and of the root

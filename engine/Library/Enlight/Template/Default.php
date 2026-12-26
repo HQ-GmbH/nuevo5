@@ -304,6 +304,55 @@ class Enlight_Template_Default extends Smarty_Internal_Template
     }
 
     /**
+     * Texts that are edited in the backend have their own rules, see \Nuevo5\Components\Template\StorefrontTexts.
+     *
+     * @param string                    $template       the resource handle of the template file
+     * @param mixed                     $cache_id       cache id to be used with this template
+     * @param mixed                     $compile_id     compile id to be used with this template
+     * @param int                       $caching        cache mode
+     * @param int                       $cache_lifetime life time of cache data
+     * @param array<string, mixed>|null $data           passed parameter template variables
+     * @param int                       $scope          scope in which {include} should execute
+     * @param bool                      $forceTplCache  cache template object
+     * @param string|null               $uid            file dependency uid
+     * @param string|null               $content_func   function name
+     *
+     * @return void
+     */
+    public function _subTemplateRender(
+        $template,
+        $cache_id,
+        $compile_id,
+        $caching,
+        $cache_lifetime,
+        $data,
+        $scope,
+        $forceTplCache,
+        $uid = null,
+        $content_func = null
+    ) {
+        // The first conditions spare most pages the class
+        if ($uid !== null
+            || $this->smarty instanceof Enlight_Template_Manager && $this->smarty->shopEngine === null && !preg_match('~^(?:snippet:)*(?:string|eval):~', (string) $template)
+            || !\Nuevo5\Components\Template\StorefrontTexts::concerns($this->smarty, (string) $template)
+        ) {
+            parent::_subTemplateRender($template, $cache_id, $compile_id, $caching, $cache_lifetime, (array) $data, $scope, $forceTplCache, $uid, $content_func);
+
+            return;
+        }
+
+        \Nuevo5\Components\Template\StorefrontTexts::include(
+            $this,
+            (string) $template,
+            (array) $data,
+            function (string $resource, array $variables) use ($cache_id, $caching, $cache_lifetime, $scope, $forceTplCache): void {
+                // The engine is replaced meanwhile
+                parent::_subTemplateRender($resource, $cache_id, $this->smarty->compile_id, $caching, $cache_lifetime, $variables, $scope, $forceTplCache);
+            }
+        );
+    }
+
+    /**
      * nuevo5: survives clearing the cache at the same time.
      *
      * @param bool $force

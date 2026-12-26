@@ -48,6 +48,14 @@ return [
     'select_language_de' => 'Duits',
     'select_language_en' => 'Engels',
 
+    'access_title' => 'Toegangscode voor de update',
+    'access_info' => 'Zodat alleen u de update uitvoert, staat er een toegangscode op de server. Open in de map van de shop het bestand %s, bijvoorbeeld via FTP of in het bestandsbeheer van uw hostingprovider, en voer de code hier in.',
+    'access_create' => 'Zodat alleen u de update uitvoert, is een toegangscode nodig. De updater kon het bestand daarvoor niet aanmaken. Maak in de map van de shop het bestand %s aan met de volgende inhoud, met een eigen code van minstens %s tekens zonder spaties. Laad daarna deze pagina opnieuw.',
+    'access_example' => 'UW EIGEN CODE',
+    'access_label' => 'Toegangscode',
+    'access_wrong' => 'De toegangscode klopt niet. Let op hoofdletters en kleine letters en voer ook de streepjes in.',
+    'access_submit' => 'Verder met de update',
+    'access_console' => 'Zonder toegangscode kan het via de console van de server, in de map van de shop:',
     'noaccess_title' => 'Toegang geweigerd',
     'noaccess_info' => 'Voeg alstublieft uw IP adres toe "<strong>%s</strong>" de data <strong>%s</strong>',
 

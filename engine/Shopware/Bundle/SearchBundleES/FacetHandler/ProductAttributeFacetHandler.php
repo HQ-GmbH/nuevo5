@@ -360,8 +360,8 @@ class ProductAttributeFacetHandler implements HandlerInterface, ResultHydratorIn
         if ($condition instanceof ProductAttributeCondition) {
             $value = $condition->getValue();
             if (\is_array($value)) {
-                $activeMin = $value['min'];
-                $activeMax = $value['max'];
+                $activeMin = $value['min'] ?? $min;
+                $activeMax = $value['max'] ?? $max;
             }
         }
 

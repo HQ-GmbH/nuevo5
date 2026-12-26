@@ -31,6 +31,7 @@ namespace Shopware\Bundle\CookieBundle\Services;
 
 use DateTime;
 use Shopware\Bundle\CookieBundle\CookieCollection;
+use Shopware\Bundle\CookieBundle\Exceptions\NoCookieGroupByNameKnownException;
 use Shopware\Bundle\CookieBundle\Structs\CookieStruct;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
@@ -43,15 +44,13 @@ class CookieRemoveHandler extends CookieHandler implements CookieRemoveHandlerIn
 
     public function removeCookiesFromPreferences(Request $request, Response $response): void
     {
-        $preferences = $request->cookies->get(self::PREFERENCES_COOKIE_NAME);
+        $preferences = $this->readPreferences($request);
 
         if ($preferences === null) {
             $this->removeAllCookies($request, $response);
 
             return;
         }
-
-        $preferences = json_decode($preferences, true);
 
         $preferences = $this->removeInvalidCookiesFromPreferences($request, $response, $preferences);
 
@@ -67,6 +66,29 @@ class CookieRemoveHandler extends CookieHandler implements CookieRemoveHandlerIn
         $this->removeCookies($request, $response, static function (string $cookieKey) use ($technicallyRequiredCookies) {
             return $technicallyRequiredCookies->hasCookieWithName($cookieKey) || $cookieKey === self::XDEBUG_COOKIE_NAME;
         });
+    }
+
+    /**
+     * Keeps new cookies out of the response if the visitor has not allowed them. Cookies the browser already has stay, and
+     * expiring ones is still possible. Unlike removeCookiesFromPreferences() it never adds a cookie to the response.
+     *
+     * @param bool $usePreferences false if the shop asks for all cookies at once: until then only the required ones
+     */
+    public function removeNewCookies(Request $request, Response $response, bool $usePreferences = true): void
+    {
+        $preferences = ($usePreferences ? $this->readPreferences($request) : null) ?? ['groups' => []];
+        $technicallyRequiredCookies = $this->getTechnicallyRequiredCookies();
+
+        foreach ($response->headers->getCookies() as $cookie) {
+            $name = $cookie->getName();
+            if ($cookie->isCleared()
+                || $technicallyRequiredCookies->hasCookieWithName($name)
+                || $this->isCookieAllowedByPreferences($name, $preferences)
+            ) {
+                continue;
+            }
+            $response->headers->removeCookie($name, $cookie->getPath(), $cookie->getDomain());
+        }
     }
 
     protected function removeCookies(Request $request, Response $response, callable $validationFunction): void
@@ -146,5 +168,45 @@ class CookieRemoveHandler extends CookieHandler implements CookieRemoveHandlerIn
         $response->headers->setCookie(
             new Cookie(self::PREFERENCES_COOKIE_NAME, json_encode($preferences), $expire, $request->getBasePath() . '/', null, false, false, true)
         );
+    }
+
+    /**
+     * @return array{groups: array<array{name: string, cookies: array<array{name: string, active: bool, ...}>, ...}>, ...}|null null if there are none, or not in the form the shop writes
+     */
+    private function readPreferences(Request $request): ?array
+    {
+        $value = $request->cookies->all()[self::PREFERENCES_COOKIE_NAME] ?? null;
+        $stored = \is_string($value) ? json_decode($value, true) : null;
+        if (!\is_array($stored) || !\is_array($stored['groups'] ?? null)) {
+            return null;
+        }
+
+        $groups = [];
+        foreach ($stored['groups'] as $groupKey => $group) {
+            $name = \is_array($group) ? ($group['name'] ?? null) : null;
+            if (!\is_string($name) || !\is_array($group['cookies'] ?? null) || !$this->hasGroup($name)) {
+                continue;
+            }
+            $cookies = [];
+            foreach ($group['cookies'] as $cookieKey => $cookie) {
+                if (\is_array($cookie) && \is_string($cookie['name'] ?? null)) {
+                    $cookies[$cookieKey] = ['name' => $cookie['name'], 'active' => (bool) ($cookie['active'] ?? false)] + $cookie;
+                }
+            }
+            $groups[$groupKey] = ['name' => $name, 'cookies' => $cookies] + $group;
+        }
+
+        return ['groups' => $groups] + $stored;
+    }
+
+    private function hasGroup(string $name): bool
+    {
+        try {
+            $this->cookieGroupCollection->getGroupByName($name);
+        } catch (NoCookieGroupByNameKnownException) {
+            return false;
+        }
+
+        return true;
     }
 }

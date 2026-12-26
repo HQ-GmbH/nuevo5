@@ -242,7 +242,7 @@ Ext.define('Shopware.apps.Performance.view.tabs.settings.elements.SitemapCustomU
             return '{s name="renderer/all"}All{/s}';
         }
 
-        return this.shopEditor.store.findRecord('id', value).get('name');
+        return Ext.String.htmlEncode(this.shopEditor.store.findRecord('id', value).get('name'));
     },
 
     /**

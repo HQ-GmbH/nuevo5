@@ -45,6 +45,8 @@
             me.applyDataAttributes();
 
             me.active = false;
+            me.zoomReady = false;
+            me.pointer = null;
 
             me.$container = me.$el.find('.image-slider--slide');
             me.imageBox = me.$el.find('.image--box');
@@ -77,7 +79,7 @@
             $('body').on('scroll.imageZoom', $.proxy(me.stopZoom, me));
 
             me._on(me.$container, 'mousemove', $.proxy(me.onMouseMove, me));
-            me._on(me.$container, 'mouseout', $.proxy(me.stopZoom, me));
+            me._on(me.$container, 'mouseout', $.proxy(me.onMouseOut, me));
             me._on(me.$lens, 'click', $.proxy(me.onLensClick, me));
 
             $.subscribe(me.getEventName('plugin/swImageSlider/onRightArrowClick'), $.proxy(me.stopZoom, me));
@@ -314,14 +316,44 @@
         onMouseMove: function(event) {
             var me = this;
 
+            me.pointer = { x: event.pageX, y: event.pageY };
+
             if (!me.zoomImage) {
                 me.activateZoom();
                 return;
             }
 
-            var containerOffset = me.$container.offset(),
-                mouseX = event.pageX,
-                mouseY = event.pageY,
+            if (me.zoomReady) {
+                me.updateZoom(me.pointer.x, me.pointer.y);
+            }
+        },
+
+        /**
+         * nuevo5: the lens appears below the mouse, which then leaves the image for the lens. Only leaving the
+         * container ends the zoom view.
+         *
+         * @param event
+         */
+        onMouseOut: function(event) {
+            var me = this,
+                target = event.relatedTarget;
+
+            if (target && me.$container.has(target).length) {
+                return;
+            }
+
+            me.stopZoom();
+        },
+
+        /**
+         * nuevo5: shows the lens and the zoomed area for a position of the mouse in the document.
+         *
+         * @param {Number} mouseX
+         * @param {Number} mouseY
+         */
+        updateZoom: function(mouseX, mouseY) {
+            var me = this,
+                containerOffset = me.$container.offset(),
                 containerX = mouseX - containerOffset.left,
                 containerY = mouseY - containerOffset.top,
                 lensX = containerX - (me.lensWidth / 2),
@@ -376,15 +408,22 @@
          * Activates the zoom view.
          */
         activateZoom: function() {
-            var me = this;
+            var me = this,
+                image;
 
             me.setActiveImage();
 
             if (!me.zoomImage) {
                 me.zoomImageUrl = me.$activeImageElement.attr('data-img-original');
-                me.zoomImage = new Image();
+                me.zoomImage = image = new Image();
+                me.zoomReady = false;
 
                 me.zoomImage.onload = function() {
+                    // The mouse has left the image in the meantime
+                    if (me.zoomImage !== image) {
+                        return;
+                    }
+
                     me.factor = me.zoomImage.width / me.$activeImage.innerWidth();
 
                     me.setLensSize(me.factor);
@@ -395,6 +434,12 @@
                     }
 
                     $.publish('plugin/swImageZoom/onZoomImageLoaded', [me, me.zoomImage]);
+
+                    // The mouse may already rest, then no further movement follows
+                    me.zoomReady = true;
+                    if (me.pointer) {
+                        me.updateZoom(me.pointer.x, me.pointer.y);
+                    }
                 };
 
                 me.zoomImage.src = me.zoomImageUrl;
@@ -414,6 +459,7 @@
             me.hideLens();
             me.hideZoom();
             me.zoomImage = false;
+            me.zoomReady = false;
             me.active = false;
 
             $.publish('plugin/swImageZoom/onStopZoom', me);

@@ -23,7 +23,6 @@ use Nuevo5\AdminApi\Attribute\ListExport;
 use Nuevo5\AdminApi\Form\BodyFields;
 use Nuevo5\AdminApi\Form\ChangeGuard;
 use Nuevo5\AdminApi\Http\JsonBody;
-use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\QueryValue;
 use Nuevo5\AdminApi\Http\ResponseFactory;
 use Nuevo5\AdminApi\Listing\ListColumn;
@@ -31,6 +30,7 @@ use Nuevo5\AdminApi\Listing\ListDefinition;
 use Nuevo5\AdminApi\NumberRange\NumberRangeLog;
 use Nuevo5\AdminApi\NumberRange\NumberRangeRule;
 use Nuevo5\AdminApi\NumberRange\NumberRanges;
+use Nuevo5\AdminApi\NumberRange\NumberRangeWriter;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\PasswordConfirmation;
 use Shopware\Components\Model\ModelManager;
@@ -54,6 +54,7 @@ final class NumberRangeController
         private readonly ModelManager $models,
         private readonly NumberRanges $ranges,
         private readonly NumberRangeLog $log,
+        private readonly NumberRangeWriter $writer,
         private readonly PasswordConfirmation $passwordConfirmation,
     ) {
     }
@@ -128,7 +129,7 @@ final class NumberRangeController
     #[AdminRoute(path: '/number-ranges/{id}/check', methods: ['GET'], name: 'number_ranges.check', acl: 'config:read', requirements: self::ID, query: ['number'])]
     public function check(Request $request, AdminApiContext $context): array
     {
-        $row = $this->row((int) $request->attributes->get('id'));
+        $row = $this->writer->row((int) $request->attributes->get('id'));
         $current = (int) $row['number'];
 
         return ['current' => $current] + $this->ranges->check((string) $row['name'], $current, QueryValue::int($request, 'number', $current, 0, NumberRanges::MAX));
@@ -189,11 +190,11 @@ final class NumberRangeController
         $id = (int) $request->attributes->get('id');
         $body = JsonBody::decode($request);
         $this->connection->transactional(function () use ($id, $body): void {
-            $stored = self::editable($this->row($id, true));
+            $stored = self::editable($this->writer->row($id, true));
             $fields = new BodyFields(ChangeGuard::check(ChangeGuard::fingerprint($stored), $body) + $stored, ['description']);
             $description = $fields->text('description', 255);
             $fields->assertValid();
-            $this->range($id)->setDescription($description);
+            $this->writer->range($id)->setDescription($description);
             $this->models->flush();
         });
 
@@ -219,26 +220,7 @@ final class NumberRangeController
         $confirmed = $fields->flag('confirmed');
         $fields->assertValid();
 
-        $this->connection->transactional(function () use ($id, $number, $expected, $confirmed, $request, $context): void {
-            $row = $this->row($id, true);
-            $current = (int) $row['number'];
-            if ($current !== $expected) {
-                throw new ProblemException(409, 'Conflict', 'The shop has given a number in the meantime.', extensions: ['code' => 'number_changed', 'number' => $current]);
-            }
-            if ($number === $current) {
-                return;
-            }
-            $check = $this->ranges->check((string) $row['name'], $current, $number);
-            if ($check['decision'] === NumberRangeRule::REFUSED) {
-                throw new ProblemException(409, 'Conflict', 'Accounting documents with higher numbers exist, their numbers would be given a second time.', extensions: ['code' => 'numbers_issued', 'check' => ['current' => $current] + $check]);
-            }
-            if ($check['decision'] === NumberRangeRule::CONFIRM && !$confirmed) {
-                throw new ProblemException(409, 'Conflict', 'Higher numbers exist or may exist and would be given a second time. Send "confirmed": true to save it.', extensions: ['code' => 'confirm_lower', 'check' => ['current' => $current] + $check]);
-            }
-            $this->range($id)->setNumber($number);
-            $this->models->flush();
-            $this->log->write(sprintf('changed: %s from %d to %d, numbers already given above: %d', $row['name'], $current, $number, $check['issuedAbove']), $context, $request);
-        });
+        $this->writer->setNumber($id, $number, $expected, $confirmed, $context, $request);
 
         return $this->load($id);
     }
@@ -251,16 +233,7 @@ final class NumberRangeController
     public function delete(Request $request, AdminApiContext $context): Response
     {
         $this->passwordConfirmation->require($context);
-        $id = (int) $request->attributes->get('id');
-        $this->connection->transactional(function () use ($id, $request, $context): void {
-            $row = $this->row($id, true);
-            if (!$this->deletable((string) $row['name'])) {
-                throw new ProblemException(409, 'Conflict', 'The shop needs this number range.', extensions: ['code' => 'range_in_use']);
-            }
-            $this->models->remove($this->range($id));
-            $this->models->flush();
-            $this->log->write(sprintf('deleted: %s, last number %d', $row['name'], $row['number']), $context, $request);
-        });
+        $this->writer->delete((int) $request->attributes->get('id'), $context, $request);
 
         return ResponseFactory::noContent();
     }
@@ -270,7 +243,7 @@ final class NumberRangeController
      */
     private function load(int $id): array
     {
-        $row = $this->row($id);
+        $row = $this->writer->row($id);
         $name = (string) $row['name'];
         $stored = self::editable($row);
         $current = (int) $row['number'];
@@ -278,14 +251,9 @@ final class NumberRangeController
         return ['id' => $id, 'name' => $name] + $stored + [
             'changed' => ChangeGuard::fingerprint($stored),
             'number' => $current,
-            'deletable' => $this->deletable($name),
+            'deletable' => $this->writer->isDeletable($name),
             'check' => ['current' => $current] + $this->ranges->check($name, $current, $current),
         ] + $this->ranges->purpose($name);
-    }
-
-    private function deletable(string $name): bool
-    {
-        return !NumberRanges::isCore($name) && $this->ranges->purpose($name)['kind'] !== 'documents';
     }
 
     /**
@@ -296,26 +264,5 @@ final class NumberRangeController
     private static function editable(array $row): array
     {
         return ['description' => (string) $row['description']];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function row(int $id, bool $lock = false): array
-    {
-        $row = $this->connection->fetchAssociative('SELECT name, `desc` AS description, number FROM s_order_number WHERE id = ?' . ($lock ? ' FOR UPDATE' : ''), [$id]);
-
-        return $row !== false ? $row : throw ProblemException::notFound('Unknown number range.');
-    }
-
-    /**
-     * Read again: the shop writes the number without the entity manager.
-     */
-    private function range(int $id): Number
-    {
-        $range = $this->models->find(Number::class, $id) ?? throw ProblemException::notFound('Unknown number range.');
-        $this->models->refresh($range);
-
-        return $range;
     }
 }

@@ -31,7 +31,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
         </service>
 
-        <service id="Nuevo5\AdminApi\Blog\BlogComments" class="Nuevo5\AdminApi\Blog\BlogComments">
+        <service id="Nuevo5\AdminApi\Blog\BlogComments" class="Nuevo5\AdminApi\Blog\BlogComments" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
             <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>

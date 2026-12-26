@@ -26,12 +26,19 @@
         <service id="Nuevo5\AdminApi\SystemCheck\Check\FileChecks" class="Nuevo5\AdminApi\SystemCheck\Check\FileChecks">
             <argument>%kernel.root_dir%</argument>
             <argument>%kernel.environment%</argument>
+            <argument type="service" id="Nuevo5\Components\Config\Secret\SecretKeyFile"/>
         </service>
 
         <service id="Nuevo5\AdminApi\SystemCheck\Check\PluginFindings" class="Nuevo5\AdminApi\SystemCheck\Check\PluginFindings">
             <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginRecords"/>
             <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginDirectories"/>
             <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginDependencies"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemCheck\Check\PluginControllers" class="Nuevo5\AdminApi\SystemCheck\Check\PluginControllers">
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginRecords"/>
+            <argument type="service" id="Nuevo5\AdminApi\Plugin\PluginDirectories"/>
+            <argument type="service" id="dbal_connection"/>
         </service>
 
         <!-- The order of the providers is the order of the page -->
@@ -64,6 +71,7 @@
             <argument>%shopware.csrfprotection%</argument>
             <argument>%kernel.debug%</argument>
             <argument>%kernel.environment%</argument>
+            <argument type="service" id="Nuevo5\Components\Config\Secret\SecretConversion"/>
             <tag name="nuevo5.system_check_provider"/>
         </service>
 
@@ -86,6 +94,19 @@
         <service id="Nuevo5\AdminApi\SystemCheck\Check\MailTemplateChecks" class="Nuevo5\AdminApi\SystemCheck\Check\MailTemplateChecks">
             <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Acknowledgements"/>
             <argument type="service" id="Nuevo5\AdminApi\MailTemplate\BlockedMailTexts"/>
+            <argument type="service" id="Nuevo5\AdminApi\MailTemplate\UnencodedMailValues"/>
+            <tag name="nuevo5.system_check_provider"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemCheck\Check\StoredTexts" class="Nuevo5\AdminApi\SystemCheck\Check\StoredTexts">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="template"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Check\ShopSettings"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\SystemCheck\Check\StoredTextChecks" class="Nuevo5\AdminApi\SystemCheck\Check\StoredTextChecks">
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Acknowledgements"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Check\StoredTexts"/>
             <tag name="nuevo5.system_check_provider"/>
         </service>
 
@@ -101,6 +122,7 @@
             <argument type="service" id="Nuevo5\PluginSdk\Extension\ExtensionRegistry"/>
             <argument type="service" id="dbal_connection"/>
             <argument>%shopware.plugin_extensions.enabled%</argument>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Check\PluginControllers"/>
             <tag name="nuevo5.system_check_provider"/>
         </service>
 

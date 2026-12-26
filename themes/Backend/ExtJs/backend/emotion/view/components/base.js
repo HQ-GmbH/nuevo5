@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/emotion/view/detail"}
@@ -150,7 +153,7 @@ Ext.define('Shopware.apps.Emotion.view.components.Base', {
             constructedItem = {
                 xtype: xtype,
                 helpText: helpText || '',
-                fieldLabel: fieldLabel || '',
+                fieldLabel: Ext.String.simpleHtml(fieldLabel) || '',
                 fieldId: item.get('id'),
                 valueType: item.get('valueType'),
                 queryMode: 'remote',
@@ -162,7 +165,7 @@ Ext.define('Shopware.apps.Emotion.view.components.Base', {
                 supportText: supportText || '',
                 allowBlank: (item.get('allowBlank') ? true : false),
                 value: item.get('defaultValue') || '',
-                boxLabel: boxLabel,
+                boxLabel: Ext.String.simpleHtml(boxLabel),
                 translatable: item.get('translatable')
             };
 

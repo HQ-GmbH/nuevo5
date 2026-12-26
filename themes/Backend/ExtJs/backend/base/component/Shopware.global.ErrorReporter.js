@@ -347,7 +347,7 @@ Ext.define('Shopware.global.ErrorReporter', {
             height: 175,
             features: [{
                 ftype: 'grouping',
-                groupHeaderTpl: '{literal}{name} ({rows.length}){/literal}'
+                groupHeaderTpl: '{literal}{name:htmlEncode} ({rows.length}){/literal}'
             }],
             columns: [{
                 dataIndex: 'id',
@@ -358,7 +358,7 @@ Ext.define('Shopware.global.ErrorReporter', {
                 header: me.snippets.xhr.class_name,
                 flex: 1,
                 renderer: function (val) {
-                    return '<strong>' + val + '</strong>';
+                    return '<strong>' + Ext.String.htmlEncode(val) + '</strong>';
                 }
             }, {
                 dataIndex: 'path',
@@ -605,7 +605,7 @@ Ext.define('Shopware.global.ErrorReporter', {
                 header: me.snippets.browser.plugin_name,
                 flex: 1,
                 renderer: function (val) {
-                    return '<strong>' + val + '</strong>';
+                    return '<strong>' + Ext.String.htmlEncode(val) + '</strong>';
                 }
             }, {
                 dataIndex: 'path',

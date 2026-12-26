@@ -306,6 +306,11 @@
             <tag name="shopware.event_subscriber"/>
         </service>
 
+        <!-- nuevo5: lists in fields of public pages that expect one value -->
+        <service id="Nuevo5\Components\Http\SingleValues" class="Nuevo5\Components\Http\SingleValues">
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
         <service id="Nuevo5\Components\HttpCache\ReviewSubscriber" class="Nuevo5\Components\HttpCache\ReviewSubscriber">
             <argument type="service" id="events"/>
             <argument type="service" id="corelogger"/>
@@ -379,6 +384,7 @@
             <argument>%shopware.cache.backendOptions%</argument>
             <argument type="service" id="shopware.release"/>
             <argument>%nuevo5.cache_fingerprint%</argument>
+            <argument>%kernel.cache_dir%</argument>
         </service>
 
         <service id="config_factory" class="Shopware\Components\DependencyInjection\Bridge\Config"/>
@@ -389,6 +395,40 @@
             <argument type="service" id="Doctrine\DBAL\Connection" on-invalid="ignore"/>
             <argument>%shopware.config%</argument>
             <argument type="service" id="shopware.release"/>
+            <argument type="service_closure" id="Nuevo5\Components\Config\Secret\SettingSecrets"/>
+        </service>
+
+        <!-- nuevo5: encryption of stored secrets (docs/handbuch/gespeicherte-kennwoerter.md) -->
+        <service id="Nuevo5\Components\Config\Secret\SecretKeyFile" class="Nuevo5\Components\Config\Secret\SecretKeyFile">
+            <argument>%shopware.app.rootDir%</argument>
+            <argument>%kernel.environment%</argument>
+            <argument>%shopware.nuevo5_secrets.key_file%</argument>
+        </service>
+        <service id="Nuevo5\Components\Config\Secret\SecretKeys" class="Nuevo5\Components\Config\Secret\SecretKeys" public="true">
+            <argument>%shopware.nuevo5_secrets%</argument>
+            <argument type="service" id="Nuevo5\Components\Config\Secret\SecretKeyFile"/>
+        </service>
+        <service id="Nuevo5\Components\Config\Secret\SettingSecrets" class="Nuevo5\Components\Config\Secret\SettingSecrets" public="true">
+            <argument type="service" id="Nuevo5\Components\Config\Secret\SecretKeys"/>
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="Zend_Cache_Core"/>
+            <argument type="service_closure" id="Nuevo5\PluginSdk\Extension\ExtensionRegistry"/>
+            <argument type="service_closure" id="corelogger"/>
+        </service>
+        <service id="Nuevo5\Components\Config\Secret\SecretStorage" class="Nuevo5\Components\Config\Secret\SecretStorage">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="Nuevo5\Components\Config\Secret\SettingSecrets"/>
+        </service>
+        <service id="Nuevo5\Components\Config\Secret\SecretConversion" class="Nuevo5\Components\Config\Secret\SecretConversion" public="true">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="Nuevo5\Components\Config\Secret\SecretKeys"/>
+            <argument type="service" id="Nuevo5\Components\Config\Secret\SecretStorage"/>
+            <argument type="service" id="Zend_Cache_Core"/>
+            <argument type="service_closure" id="corelogger"/>
+        </service>
+        <service id="Nuevo5\Components\Config\Secret\SettingValueSubscriber" class="Nuevo5\Components\Config\Secret\SettingValueSubscriber">
+            <argument type="service_closure" id="Nuevo5\Components\Config\Secret\SettingSecrets"/>
+            <tag name="doctrine.event_subscriber"/>
         </service>
 
         <service id="translation" class="Shopware_Components_Translation">
@@ -415,6 +455,7 @@
             <argument type="service" id="model_repository_factory"/>
             <argument type="service" id="shopware.release"/>
             <argument>%nuevo5.cache_fingerprint%</argument>
+            <argument>%kernel.cache_dir%</argument>
         </service>
 
         <service id="shopware.query_operator_validator" class="Shopware\Components\Model\QueryOperatorValidator">
@@ -536,6 +577,7 @@
             <argument>%shopware.app.rootDir%</argument>
             <argument>%shopware.hook.proxyDir%</argument>
             <argument>%shopware.model.proxyDir%</argument>
+            <argument>%kernel.cache_dir%</argument>
         </service>
 
         <service id="mediasubscriber" class="Shopware\Models\Media\MediaSubscriber">
@@ -712,6 +754,7 @@
         <service id="config_writer" class="Shopware\Components\ConfigWriter">
             <argument type="service" id="Doctrine\DBAL\Connection"/>
             <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeReports"/>
+            <argument type="service" id="Nuevo5\Components\Config\Secret\SettingSecrets"/>
         </service>
 
         <service id="shopware.plugin.config_writer" class="Shopware\Components\Plugin\ConfigWriter">
@@ -721,6 +764,7 @@
         <service id="shopware.plugin.cached_config_reader" class="Shopware\Components\Plugin\CachedConfigReader">
             <argument type="service" id="Shopware\Components\Plugin\DBALConfigReader"/>
             <argument type="service" id="Zend_Cache_Core"/>
+            <argument type="service_closure" id="Nuevo5\Components\Config\Secret\SettingSecrets"/>
         </service>
 
         <service id="shopware.plugin.config_reader" class="Shopware\Components\Plugin\DBALConfigReader">
@@ -738,6 +782,7 @@
         <service id="Shopware\Components\Plugin\Configuration\CachedReader">
             <argument type="service" id="Shopware\Components\Plugin\Configuration\Layers\LanguageShopLayer"/>
             <argument type="service" id="Zend_Cache_Core"/>
+            <argument type="service_closure" id="Nuevo5\Components\Config\Secret\SettingSecrets"/>
         </service>
 
         <service id="Shopware\Components\Plugin\Configuration\Layers\DefaultLayer">
@@ -748,18 +793,21 @@
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
             <argument type="service" id="Shopware\Components\Plugin\Configuration\Layers\DefaultLayer"/>
+            <argument type="service_closure" id="Nuevo5\Components\Config\Secret\SettingSecrets"/>
         </service>
 
         <service id="Shopware\Components\Plugin\Configuration\Layers\SubShopLayer">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
             <argument type="service" id="Shopware\Components\Plugin\Configuration\Layers\DefaultShopLayer"/>
+            <argument type="service_closure" id="Nuevo5\Components\Config\Secret\SettingSecrets"/>
         </service>
 
         <service id="Shopware\Components\Plugin\Configuration\Layers\LanguageShopLayer">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
             <argument type="service" id="Shopware\Components\Plugin\Configuration\Layers\SubShopLayer"/>
+            <argument type="service_closure" id="Nuevo5\Components\Config\Secret\SettingSecrets"/>
         </service>
 
         <service id="shopware_product_stream.criteria_factory" class="Shopware\Components\ProductStream\CriteriaFactory">
@@ -1189,6 +1237,16 @@
         </service>
 
         <service id="shopware.components.stream_protocol_validator" class="Shopware\Components\StreamProtocolValidator"/>
+        <service id="Nuevo5\Components\Http\AfterResponse" class="Nuevo5\Components\Http\AfterResponse">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="events"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+        <service id="Nuevo5\Components\Api\ApiFileSource" class="Nuevo5\Components\Api\ApiFileSource">
+            <argument>%shopware.nuevo5_api_files.internal_hosts%</argument>
+            <argument>%shopware.nuevo5_api_files.directories%</argument>
+            <argument>%shopware.nuevo5_api_files.ftp_hosts%</argument>
+        </service>
 
         <service id="shopware.components.dispatch_format_helper" class="Shopware\Components\DispatchFormatHelper"/>
 

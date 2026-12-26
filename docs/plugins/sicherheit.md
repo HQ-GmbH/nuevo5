@@ -105,8 +105,20 @@ Kennzeichne Zugangsdaten in der `config.xml`, mit dem Typ `password` oder der Op
 
 - Beide Backends und die Admin-API zeigen dann nur `********`. Wird das zurückgeschickt, bleibt der gespeicherte Wert.
 - `<hidden>true</hidden>` blendet eine Einstellung aus. Ihr Wert steht in keinem Backend und keiner Antwort; das Formular ändert ihn nicht.
-- Dein Code liest beides wie bisher. In der Datenbank stehen die Werte im Klartext.
+- Dein Code liest beides wie bisher.
 - Änderungen meldet der Shop in beiden Backends und der Admin-API mit [denselben Ereignissen](ereignisse.md#7-einstellungen).
+
+### Verschlüsselt speichern
+
+Mit `"encryptSettings": true` in der [`extension.json`](../admin-api/plugins.md#6-manifest-resourcesadminextensionjson) speichert der Shop die geheimen Einstellungen Deines Plugins verschlüsselt. Ohne diese Angabe bleiben sie im Klartext.
+
+- **Voraussetzung:** Dein Plugin liest und schreibt sie nur über die Dienste des Shops: `config_reader`, `cached_config_reader`, `config_writer`, `Shopware()->Config()`, `savePluginConfig()` oder die Models. Mit eigenem SQL auf `s_core_config_values` bekommst Du einen Text, der mit `nuevo5-secret:` beginnt.
+- Vorhandene Werte verschlüsselt der Shop beim nächsten Speichern, beim nächsten Update oder mit `nuevo5:secrets:encrypt`.
+- Fehlt der Schlüssel des Shops, ist der Wert `null`. Behandle das wie eine fehlende Einstellung.
+- Nimmst Du die Angabe zurück, bleiben verschlüsselte Werte lesbar.
+- Eigene Tabellen verschlüsselt der Shop nicht.
+
+Für Betreiber: [Gespeicherte Kennwörter](../handbuch/gespeicherte-kennwoerter.md).
 
 ## Angemeldeter Benutzer
 

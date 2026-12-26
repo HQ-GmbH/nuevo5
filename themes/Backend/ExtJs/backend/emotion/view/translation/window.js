@@ -25,6 +25,9 @@
  * @subpackage  View
  * @version     $Id$
  * @author      shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/emotion/view/main"}
@@ -156,7 +159,7 @@ Ext.define('Shopware.apps.Emotion.view.translation.Window', {
                             return '{s name="emotion/translation/no_import_info"}{/s}';
                         }
 
-                        return record.get('mappedShop');
+                        return Ext.String.htmlEncode(record.get('mappedShop'));
                     }
                 }]
             }

@@ -30,6 +30,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\Commands;
 
 use Generator;
+use Nuevo5\Components\Cache\CacheMark;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Commands\ConfigSetCommand;
@@ -71,6 +72,18 @@ class ConfigSetCommandTest extends TestCase
         static::assertInstanceOf(ConfigValue::class, $value);
 
         static::assertSame($expectedValue, $value->getValue());
+    }
+
+    public function testOtherProcessesNoticeTheChange(): void
+    {
+        $directory = $this->getContainer()->getParameter('kernel.cache_dir');
+        static::assertIsString($directory);
+        $mark = CacheMark::read($directory);
+
+        (new CommandTester($this->getContainer()->get(ConfigSetCommand::class)))->execute(['name' => 'show_cookie_note', 'value' => 'test']);
+
+        static::assertNotSame('', $mark);
+        static::assertNotSame($mark, CacheMark::read($directory));
     }
 
     /**

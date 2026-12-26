@@ -122,6 +122,7 @@ Nennt die SDK-Version, für die das Plugin gebaut ist, und das Präfix. Nötig f
 | `entry` | JavaScript-Modul der Erweiterung; ohne Oberfläche weglassen |
 | `styles` | CSS-Dateien |
 | `rights` | Die Erweiterung lädt nur, wer mindestens eines dieser Rechte hat; ohne Angabe jeder angemeldete Benutzer |
+| `encryptSettings` | `true`: Der Shop speichert geheime Einstellungen des Plugins verschlüsselt; Vorgabe `false` ([Voraussetzungen](../plugins/sicherheit.md#verschlüsselt-speichern)) |
 
 Unbekannte Felder schreibt der Shop ins Core-Log, der Prüfbefehl meldet sie als Fehler. Dateinamen im Ordner: Kleinbuchstaben, Ziffern, `.`, `_` und `-`; Endungen `js`, `css`, `json`, `svg`, `png`, `webp`, `jpg` und `woff2`; keine Ordner `engine`, `files`, `templates`, `themes`, `web` oder `media`, denn die sperrt der Webserver. Höchstens 300 Dateien und 5 MB. **Der Ordner ist öffentlich abrufbar:** keine Schlüssel und keine Daten hineinlegen.
 

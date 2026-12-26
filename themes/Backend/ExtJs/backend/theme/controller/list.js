@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -48,9 +51,6 @@ Ext.define('Shopware.apps.Theme.controller.List', {
         var me = this;
 
         me.control({
-            'theme-listing html5fileupload': {
-                fileUploaded: me.onThemeUploaded
-            },
             'theme-listing dataview': {
                 selectionchange: me.onSelectTheme
             },
@@ -91,14 +91,6 @@ Ext.define('Shopware.apps.Theme.controller.List', {
         me.getView('create.Window').create({
             record: Ext.create('Shopware.apps.Theme.model.Theme')
         }).show();
-    },
-
-    /**
-     * Event listener of the upload drop zone.
-     * Called after the zip archive uploaded.
-     */
-    onThemeUploaded: function() {
-        this.getListingView().getStore().load();
     },
 
     /**

@@ -25,6 +25,9 @@
  * @subpackage Settings
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /* {namespace name="backend/category/main"} */
@@ -306,7 +309,7 @@ Ext.define('Shopware.apps.Category.view.category.tabs.ArticleMapping', {
      * @returns { String } formatted string
      */
     nameColumnRenderer: function(value) {
-        return Ext.String.format('<strong>[0]</strong>', value);
+        return Ext.String.format('<strong>[0]</strong>', Ext.String.htmlEncode(value));
     },
 
     /**

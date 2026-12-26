@@ -7,7 +7,7 @@
     {if {config name="countrynotice"} && $sCountry.notice && {include file="string:{$sCountry.notice}"} !== ""}
         <li class="list--entry table-footer--country-notice">
             {* Include country specific notice message *}
-            <p>{include file='string:{$sCountry.notice}'}</p>
+            <p>{include file="string:{$sCountry.notice}"}</p>
         </li>
     {/if}
 

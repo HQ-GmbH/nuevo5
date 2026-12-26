@@ -510,7 +510,7 @@ Ext.define('Shopware.apps.Order.view.detail.Overview', {
             '<div class="customer-info-pnl">',
             '<div class="base-info">',
             '<p>',
-            '<span>{description}</span>',
+            '<span>{description:htmlEncode}</span>',
             '</p>',
             '</div>',
             '</div>',

@@ -25,6 +25,9 @@
  * @subpackage Esd
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -234,7 +237,7 @@ Ext.define('Shopware.apps.Article.view.esd.Detail', {
         return new Ext.XTemplate(
             '<tpl for=".">',
             '<tpl if="file">',
-            '<p>{literal}<span style="font-weight: bold;">Dateiname:</span> {file}{/literal}</p>',
+            '<p>{literal}<span style="font-weight: bold;">Dateiname:</span> {file:htmlEncode}{/literal}</p>',
             '<tpl else>',
             '<p>' + me.snippets.fileInfo.noFile + '</p>',
             '</tpl>',

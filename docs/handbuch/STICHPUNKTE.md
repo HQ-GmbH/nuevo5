@@ -368,6 +368,7 @@
 - Falls nach einem Update doch Fehler auftreten (z. B. Fehler 500 auf jeder Seite, Meldungen von Doctrine zu Metadaten oder unbekannten Feldern): PHP-FPM bzw. den PHP-Dienst des Webservers neu laden (z. B. `systemctl reload php8.4-fpm`, beim Hoster „PHP neu starten“); das leert APCu und OPcache. Ist das Backend erreichbar, geht es auch dort: Einstellungen > Caches/Performance > Caches leeren mit „Proxies und Meta-Daten“ (läuft im PHP-FPM-Kontext und leert APCu). Mit Redis als Cache (`model.cacheProvider = 'redis'`) die verwendete Datenbank leeren.
 - Updater: Der Browser-Updater (`/recovery/update/`) leert APCu und OPcache schon beim Entpacken bzw. bei manuellen Updates (`Utils::clearOpcodeCache()`); der Kommandozeilen-Updater kann das APCu von PHP-FPM nicht erreichen. Mit dem Fingerabdruck ist das Neuladen von PHP-FPM nach einem Update nur noch für die oben genannten Ausnahmen nötig.
 - Fundstellen: `engine/Nuevo5/Components/Cache/CacheFingerprint.php`, `engine/Shopware/Kernel.php` (Parameter `nuevo5.cache_fingerprint`, Container-Ressource `vendor/composer/installed.php`), `engine/Shopware/Components/Model/Configuration.php` (`getCacheNamespace()`), `engine/Shopware/Components/DependencyInjection/Bridge/Cache.php` (`applyCacheFingerprint()`), `engine/Shopware/Components/DependencyInjection/services.xml`; Tests `tests/Unit/Components/Cache/CacheFingerprintTest.php`, `tests/Functional/Components/Model/CacheNamespaceTest.php`.
+- Seit 25.12.2026 gilt `bin/console sw:cache:clear` auch für das APCu von PHP-FPM, ebenso jedes Löschen des Cache-Verzeichnisses, also auch durch den Updater auf der Kommandozeile. Die Einschränkungen dazu weiter oben in diesem Abschnitt gelten nur noch für Redis. Siehe „Zwischenspeicher und Kommandozeile (Marke im Cache-Verzeichnis)“.
 
 <a id="support-zeitraum-und-php-versionen"></a>
 
@@ -1686,6 +1687,13 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Warnung „unkomprimiert“: an den Hoster geben. Hinweis „ohne Brotli“: freiwillig.
 - „Konnte nicht geprüft werden“: Der Server erreicht seine eigene Adresse nicht, oder ein Passwortschutz liegt davor. Besucher sind nicht betroffen.
 - Einrichten bei Apache, nginx und Varnish, Messwerte, Prüfung mit curl: [`komprimierung.md`](./komprimierung.md).
+
+### Gespeicherte Kennwörter
+
+- Was: SMTP-Passwort und Geheimnisse der Webhooks stehen verschlüsselt in der Datenbank.
+- Wo: Schlüssel in `config_secrets.php` neben der `config.php`; Stand unter „Systemprüfung“ und mit `php bin/console nuevo5:secrets:status`.
+- Wichtig: Die Schlüsseldatei getrennt von der Datenbank sichern und bei einem Umzug mitnehmen.
+- Anleitung: [`gespeicherte-kennwoerter.md`](./gespeicherte-kennwoerter.md).
 
 ---
 
@@ -3190,6 +3198,10 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Eigene PDF: `Nuevo5\Components\Pdf\DocumentLanguage::declare($html, 'de_DE')` ergänzt die Sprache.
 - Anleitung: [`docs/plugins/pdf-belege.md`](../plugins/pdf-belege.md).
 
+### Verschlüsselte Einstellungen von Plugins
+
+- Plugins stimmen mit `"encryptSettings": true` in der `extension.json` zu. Voraussetzungen: [`../plugins/sicherheit.md`](../plugins/sicherheit.md#verschlüsselt-speichern).
+
 ---
 
 ## 3. Entwicklung und Betrieb
@@ -3543,3 +3555,10 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - `.github/scripts/check-pdfa.sh` prüft alle PDF aus den Funktionstests: jede auf PDF/UA-1, ZUGFeRD zusätzlich auf PDF/A-3b. Jeder Bericht zu jeder Datei zählt, und jeder angegebene Standard braucht einen.
 - Mit `VERAPDF=<Pfad>` nimmt das Skript ein vorhandenes veraPDF, statt es herunterzuladen.
 - Die Klassen in `engine/Nuevo5/Components/Pdf` erweitern geschützte Methoden von Dompdf 3.1. Deshalb nennt `composer.json` genau eine Version. Vor einem Update von Dompdf `AccessiblePdfTest` mit der neuen Version ausführen: Eine geänderte Signatur kann PHP nicht abfangen, dann entstünde kein Beleg.
+
+### Zwischenspeicher und Kommandozeile (Marke im Cache-Verzeichnis)
+
+- Was: APCu gehört zum jeweiligen PHP-Prozess, die Kommandozeile erreicht das von PHP-FPM nicht. Im Cache-Verzeichnis liegt deshalb die Datei `cache-mark` mit einem Zufallswert. Er ist Teil der Namen aller Einträge in APCu. Ändert er sich, gelten die alten Einträge nicht mehr und werden gelöscht.
+- Wann sich der Wert ändert: beim Leeren der Einstellungen, der Metadaten oder des ganzen Caches (Backend, REST-API, Kommandozeile), bei `sw:config:set` und `sw:plugin:config:set`, bei geänderten Freitextfeldern auf der Kommandozeile und wenn das Cache-Verzeichnis gelöscht wird, also auch bei jedem Update.
+- Kosten: je Aufruf wird eine kleine Datei gelesen. Nach einer Änderung liest der erste Aufruf Einstellungen und Metadaten neu.
+- Grenzen: Redis nutzt die Marke nicht, weil sich mehrere Server eine Datenbank teilen können. Einstellungen, die ein Template mit `{config}` ausgibt, stehen im kompilierten Template und ändern sich erst nach `sw:cache:clear`.

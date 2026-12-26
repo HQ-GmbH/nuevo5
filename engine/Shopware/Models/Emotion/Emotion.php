@@ -355,6 +355,9 @@ class Emotion extends ModelEntity
                     $data->setEmotion($this);
                 }
             }
+            foreach ($newElement->getViewports() as $viewport) {
+                $viewport->setEmotion($this);
+            }
 
             $elements[] = $newElement;
         }

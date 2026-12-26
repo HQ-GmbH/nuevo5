@@ -77,6 +77,8 @@ class CheckoutTest extends Enlight_Components_Test_Plugin_TestCase
         $this->connection = $this->getContainer()->get(Connection::class);
         $this->adminModule = $this->getContainer()->get('modules')->Admin();
         $this->basketModule = $this->getContainer()->get('modules')->Basket();
+        // Other tests can have changed the language
+        $this->getContainer()->get('snippets')->setShop($this->getContainer()->get(ModelManager::class)->getRepository(Shop::class)->getActiveDefault());
         parent::setUp();
     }
 
@@ -227,6 +229,10 @@ class CheckoutTest extends Enlight_Components_Test_Plugin_TestCase
 
         // Got redirected back
         static::assertSame('confirm', $this->Request()->getActionName());
+        $body = $this->Response()->getBody();
+        static::assertIsString($body);
+        static::assertMatchesRegularExpression('/<input[^>]* id="sAGB"[^>]* aria-invalid="true" aria-describedby="sAGB--error"/', $body);
+        static::assertSame(1, substr_count($body, '<h1'));
 
         // Logout frontend user
         $this->getContainer()->get('modules')->Admin()->logout();
@@ -285,6 +291,10 @@ class CheckoutTest extends Enlight_Components_Test_Plugin_TestCase
 
         // Got redirected back
         static::assertSame('confirm', $this->Request()->getActionName());
+        $body = $this->Response()->getBody();
+        static::assertIsString($body);
+        static::assertMatchesRegularExpression('/<input[^>]* id="serviceAgreementChecked"[^>]* aria-invalid="true" aria-describedby="serviceAgreementChecked--error"/', $body);
+        static::assertStringContainsString('id="serviceAgreementChecked--error"', $body);
 
         // Logout frontend user
         $this->getContainer()->get('modules')->Admin()->logout();
@@ -297,6 +307,9 @@ class CheckoutTest extends Enlight_Components_Test_Plugin_TestCase
         $cart = $this->View()->getAssign('sBasket');
 
         static::assertSame(0.0, $cart[CheckoutKey::AMOUNT]);
+        $body = $this->Response()->getBody();
+        static::assertIsString($body);
+        static::assertMatchesRegularExpression('#<h1[^>]*>Warenkorb</h1>#', $body);
     }
 
     public function testCartActionWithEnglishTranslationAndWithTranslatedCountrySettings(): void

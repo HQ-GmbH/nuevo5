@@ -48,6 +48,14 @@ return [
     'select_language_de' => 'Deutsch',
     'select_language_en' => 'Englisch',
 
+    'access_title' => 'Zugangscode für das Update',
+    'access_info' => 'Damit nur Du das Update ausführst, liegt ein Zugangscode auf dem Server. Öffne im Verzeichnis des Shops die Datei %s, zum Beispiel per FTP oder im Dateimanager Deines Hosters, und gib den Code hier ein.',
+    'access_create' => 'Damit nur Du das Update ausführst, ist ein Zugangscode nötig. Der Updater konnte die Datei dafür nicht anlegen. Lege im Verzeichnis des Shops die Datei %s mit folgendem Inhalt an, mit einem eigenen Code aus mindestens %s Zeichen ohne Leerzeichen. Lade dann diese Seite neu.',
+    'access_example' => 'DEIN EIGENER CODE',
+    'access_label' => 'Zugangscode',
+    'access_wrong' => 'Der Zugangscode stimmt nicht. Achte auf Groß- und Kleinschreibung und gib auch die Bindestriche ein.',
+    'access_submit' => 'Weiter zum Update',
+    'access_console' => 'Ohne Zugangscode geht es auf der Konsole des Servers, im Verzeichnis des Shops:',
     'noaccess_title' => 'Zugriff verweigert',
     'noaccess_info' => 'Trage deine IP-Adresse „<strong>%s</strong>“ in die Datei <strong>%s</strong> ein.',
 

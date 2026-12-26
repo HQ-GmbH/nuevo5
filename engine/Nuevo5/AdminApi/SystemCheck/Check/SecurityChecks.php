@@ -27,6 +27,7 @@ use Nuevo5\AdminApi\SystemCheck\RecordLabels;
 use Nuevo5\AdminApi\SystemCheck\Severity;
 use Nuevo5\AdminApi\SystemCheck\SystemCheck;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckProvider;
+use Nuevo5\Components\Config\Secret\SecretConversion;
 use Nuevo5\Components\Webserver\WebserverProtectionCheck;
 
 /**
@@ -61,6 +62,7 @@ final class SecurityChecks implements SystemCheckProvider
         private readonly array $csrf,
         private readonly bool $debug,
         private readonly string $environment,
+        private readonly SecretConversion $secrets,
     ) {
     }
 
@@ -101,6 +103,7 @@ final class SecurityChecks implements SystemCheckProvider
         }, listed: true);
         yield $this->check('https-backend', self::httpsBackend(...), webOnly: true);
         yield $this->check('config-permissions', $this->files->configPermissions(...), listed: true);
+        yield $this->check('stored-secrets', $this->storedSecrets(...), webOnly: true, listed: true);
         yield $this->check('code-permissions', $this->files->codePermissions(...), listed: true);
         yield $this->check('leftover-files', $this->files->leftovers(...), listed: true, maxFindings: self::MAX_LEFTOVERS);
         yield $this->check('webserver-paths', $this->webserverPaths(...), onDemand: true, listed: true, acknowledgeable: false);
@@ -170,6 +173,33 @@ final class SecurityChecks implements SystemCheckProvider
             if ($severity !== Severity::Ok) {
                 yield new CheckFinding($result['key'], $severity, $code, label: $result['path']);
             }
+        }
+    }
+
+    /**
+     * Whether passwords and keys in the database are encrypted and can be read. Names the settings, never their values.
+     *
+     * @return iterable<CheckFinding>
+     */
+    private function storedSecrets(): iterable
+    {
+        $status = $this->secrets->status();
+        foreach ($status->unreadable as $secret) {
+            yield new CheckFinding('lost-' . sha1($secret->place()), Severity::Error, 'unreadable', label: mb_substr(mb_scrub($secret->label(), 'UTF-8'), 0, 255));
+        }
+        if (!$status->enabled) {
+            yield CheckFinding::of('off', Severity::Hint);
+        } elseif ($status->problem !== null) {
+            yield CheckFinding::of($status->problem, Severity::Error);
+        } elseif ($status->keyId === null) {
+            // A lost key is named above; a new one would not help
+            if ($status->missing === []) {
+                yield CheckFinding::of('no_key', Severity::Warning);
+            }
+        } elseif ($status->plain !== []) {
+            yield CheckFinding::of('plain', Severity::Warning, count: \count($status->plain));
+        } elseif ($status->old > 0) {
+            yield CheckFinding::of('old_key', Severity::Hint, count: $status->old);
         }
     }
 

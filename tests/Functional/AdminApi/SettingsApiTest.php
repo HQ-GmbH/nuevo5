@@ -28,12 +28,15 @@ use Nuevo5\AdminApi\Settings\SettingsFieldFactory;
 use Nuevo5\AdminApi\Settings\SettingsForms;
 use Nuevo5\AdminApi\Settings\SettingsPage;
 use Nuevo5\AdminApi\Settings\SettingsPageProvider;
+use Nuevo5\Components\Config\Secret\SecretEnvelope;
+use Nuevo5\Components\Config\Secret\SecretKey;
 use Nuevo5\Components\Config\SecretSetting;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Plugin\Configuration\ReaderInterface;
 use Shopware\Models\Config\Element;
 use Shopware\Models\Config\Value;
 use Shopware\Models\User\Role;
+use Shopware\Tests\Functional\Components\Config\Secret\SecretWorld;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 
 /**
@@ -215,6 +218,29 @@ class SettingsApiTest extends TestCase
         static::assertNull($this->field('Mail', 'mailer_password', $this->languageShop())['fallback']);
         $this->connection()->executeStatement("DELETE v FROM s_core_config_values v JOIN s_core_config_elements e ON e.id = v.element_id WHERE e.name = 'esdKey'");
         static::assertTrue($this->field('Esd', 'esdKey', 1)['isSet'], 'the default is in use');
+    }
+
+    public function testSecretsAreEncryptedInTheDatabase(): void
+    {
+        $world = new SecretWorld($this->getContainer());
+        try {
+            $world->useKey(SecretKey::generate());
+            $this->signIn();
+            $this->save('Mail', 1, ['mailer_password' => 'n5-test-secret']);
+            $stored = $this->stored('mailer_password', 1);
+            static::assertTrue(SecretEnvelope::isEnvelope($stored));
+            $field = $this->field('Mail', 'mailer_password', 1);
+            static::assertSame([SecretSetting::MASK, true], [$field['value'], $field['isSet']]);
+
+            $this->save('Mail', 1, ['mailer_password' => SecretSetting::MASK, 'mailer_host' => 'n5.example.org']);
+            static::assertSame($stored, $this->stored('mailer_password', 1));
+            static::assertSame('n5-test-secret', $this->getContainer()->get('config_writer')->get('mailer_password'));
+
+            $world->useKey(null);
+            static::assertFalse($this->field('Mail', 'mailer_password', 1)['isSet'], 'counts as empty');
+        } finally {
+            $world->reset();
+        }
     }
 
     public function testResetIsCheckedWithTheInheritedValue(): void

@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 {* Include default components *}
@@ -60,6 +63,7 @@
 {include file='ExtJs/overrides/Ext.form.field.Time.js'}
 {include file='ExtJs/overrides/Ext.form.field.Number.js'}
 {include file='ExtJs/overrides/Ext.tree.Panel.js'}
+{include file='ExtJs/overrides/Ext.tree.Column.js'}
 {include file='ExtJs/overrides/Ext.panel.Panel.js'}
 {include file='ExtJs/overrides/Ext.ZIndexManager.js'}
 {include file='ExtJs/overrides/Ext.MessageBox.js'}
@@ -73,6 +77,7 @@
 {include file='backend/base/component/Shopware.data.reader.Application.js'}
 {include file='ExtJs/overrides/Ext.form.field.Display.js'}
 {include file='ExtJs/overrides/Ext.String.js'}
+{include file='ExtJs/overrides/Ext.form.FieldSet.js'}
 {include file='ExtJs/overrides/Ext.view.Table.js'}
 
 //Shopware backend application components

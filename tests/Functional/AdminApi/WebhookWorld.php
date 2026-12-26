@@ -30,6 +30,7 @@ use Nuevo5\AdminApi\Webhook\Webhooks;
 use Nuevo5\AdminApi\Webhook\WebhookSender;
 use Nuevo5\AdminApi\Webhook\WebhookSettings;
 use Nuevo5\AdminApi\Webhook\WebhookTarget;
+use Nuevo5\Components\Config\Secret\SettingSecrets;
 use Nuevo5\Components\Http\PublicAddress;
 use Psr\Log\AbstractLogger;
 use Shopware\Components\DependencyInjection\Container;
@@ -75,7 +76,7 @@ final class WebhookWorld
         $this->answer = static fn (): WebhookResult => WebhookResult::ofStatus(204, 5);
         $target = new WebhookTarget(new PublicAddress());
         $this->deliveries = new WebhookDeliveries($connection);
-        $this->webhooks = new Webhooks($connection, $target, $this->deliveries, $container->get(WebhookOutbox::class));
+        $this->webhooks = new Webhooks($connection, $target, $this->deliveries, $container->get(WebhookOutbox::class), $container->get(SettingSecrets::class));
         $client = new class($target, $this) extends WebhookClient {
             public function __construct(WebhookTarget $target, private readonly WebhookWorld $world)
             {

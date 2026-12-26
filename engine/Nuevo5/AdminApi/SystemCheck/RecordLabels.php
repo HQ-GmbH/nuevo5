@@ -42,6 +42,14 @@ class RecordLabels
     public const TOKEN = 'integration_token';
     public const CRONJOB = 'cronjob';
     public const MAIL_TEMPLATE = 'mail_template';
+    public const DOCUMENT_TYPE = 'document_type';
+    public const NEWSLETTER = 'newsletter';
+    public const PRODUCT_EXPORT = 'product_export';
+    public const EMOTION = 'emotion';
+    public const SHOP_PAGE = 'shop_page';
+    public const SNIPPET = 'snippet';
+    public const SETTING = 'setting';
+    public const CONTENT_TYPE = 'content_type';
 
     /**
      * record => [table, column with the name, column with the id of the page]
@@ -62,6 +70,24 @@ class RecordLabels
         self::TOKEN => ['s_nuevo5_admin_api_token', 'name', 'id'],
         self::CRONJOB => ['s_crontab', 'name', 'id'],
         self::MAIL_TEMPLATE => ['s_core_config_mails', 'name', 'id'],
+        self::DOCUMENT_TYPE => ['s_core_documents', 'name', 'id'],
+        self::NEWSLETTER => ['s_campaigns_mailings', 'subject', 'id'],
+        self::PRODUCT_EXPORT => ['s_export', 'name', 'id'],
+        self::EMOTION => ['s_emotion', 'name', 'id'],
+        self::SHOP_PAGE => ['s_cms_static', 'description', 'id'],
+        self::SNIPPET => ['s_core_snippets', 'name', 'id'],
+        self::SETTING => ['s_core_config_elements', 'label', 'id'],
+        self::CONTENT_TYPE => ['s_content_types', 'name', 'id'],
+    ];
+
+    /**
+     * Records whose page opens with a name instead of the id: the name of a snippet to search for, the form of a setting,
+     * the technical name of a content type
+     */
+    private const PAGE_NAMES = [
+        self::SNIPPET => 'c.name',
+        self::CONTENT_TYPE => 'c.internalName',
+        self::SETTING => '(SELECT f.name FROM s_core_config_forms f WHERE f.id = c.form_id)',
     ];
 
     public function __construct(private readonly Connection $connection)
@@ -72,7 +98,7 @@ class RecordLabels
      * @param list<int> $ids
      * @param string    $language "de" or "en"
      *
-     * @return array<int, array{label: string, pageId: int}> without records that do not exist any more
+     * @return array<int, array{label: string, pageId: int, pageName: string|null}> without records that do not exist any more
      */
     public function find(string $record, array $ids, string $language): array
     {
@@ -84,11 +110,11 @@ class RecordLabels
         $label = $record === self::CRONJOB ? CronjobTitles::sql($this->connection, $language) : sprintf('c.`%s`', $name);
         $labels = [];
         foreach ($this->connection->fetchAllAssociative(
-            sprintf('SELECT c.id, %s AS label, c.`%s` AS page_id FROM `%s` c WHERE c.id IN (?)', $label, $page, $table),
+            sprintf('SELECT c.id, %s AS label, c.`%s` AS page_id, %s AS page_name FROM `%s` c WHERE c.id IN (?)', $label, $page, self::PAGE_NAMES[$record] ?? 'NULL', $table),
             [$ids],
             [ArrayParameterType::INTEGER]
         ) as $row) {
-            $labels[(int) $row['id']] = ['label' => (string) $row['label'], 'pageId' => (int) $row['page_id']];
+            $labels[(int) $row['id']] = ['label' => (string) $row['label'], 'pageId' => (int) $row['page_id'], 'pageName' => $row['page_name'] !== null ? (string) $row['page_name'] : null];
         }
 
         return $labels;

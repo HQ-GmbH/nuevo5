@@ -83,7 +83,7 @@ final class WebhookSender
         $now = $this->now();
         $webhook = $this->webhooks->forSending($webhookId, $now, true);
         if ($webhook === null) {
-            return null;
+            return $this->webhooks->exists($webhookId) ? ['delivered' => false, 'status' => null, 'durationMs' => 0, 'error' => 'secret'] : null;
         }
         $id = WebhookDeliveries::newId();
         $payload = ['time' => $now->format(\DATE_ATOM), 'data' => ['entity' => 'webhook', 'ids' => [$webhookId], 'fields' => []], 'origin' => ['kind' => 'user']];

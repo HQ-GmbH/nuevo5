@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-25; see CHANGELOG.md and the Git history for details. *}
 {extends file='frontend/index/index.tpl'}
 
 {* Title *}
@@ -14,6 +16,11 @@
 {* Main content *}
 {block name='frontend_index_content'}
     <div class="content content--basket content--checkout">
+
+        {* Main heading for assistive technology, the page shows none *}
+        {block name='frontend_checkout_cart_headline'}
+            <h1 class="is--visually-hidden">{s name="CartTitle" namespace="frontend/checkout/cart"}{/s}</h1>
+        {/block}
 
         {* If articles are in the basket... *}
         {if $sBasket.content}

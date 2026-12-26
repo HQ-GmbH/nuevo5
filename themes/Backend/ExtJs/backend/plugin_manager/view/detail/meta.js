@@ -25,6 +25,9 @@
  * @subpackage Detail
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 //{namespace name="backend/plugin_manager/translation"}
 
@@ -52,7 +55,7 @@ Ext.define('Shopware.apps.PluginManager.view.detail.Meta', {
 
         items.push({
             html: '<div class="label">{s name="version"}Version{/s}:</div>' +
-            '<div class="value">' + me.plugin.get('version') + '</div>'
+            '<div class="value">' + Ext.String.htmlEncode(me.plugin.get('version')) + '</div>'
         });
 
         items.push({

@@ -31,6 +31,7 @@ namespace Shopware\Tests\Functional\Bundle\SearchBundle\Facet;
 
 use Shopware\Bundle\SearchBundle\Condition\ProductAttributeCondition;
 use Shopware\Bundle\SearchBundle\Facet\ProductAttributeFacet;
+use Shopware\Bundle\SearchBundle\FacetResult\RangeFacetResult;
 use Shopware\Bundle\SearchBundle\FacetResult\ValueListFacetResult;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
 use Shopware\Models\Category\Category;
@@ -63,6 +64,34 @@ class ProductAttributeFacetTest extends TestCase
         static::assertCount(2, $attributeFacet->getValues());
         static::assertSame('Test1', $attributeFacet->getValues()[0]->getLabel());
         static::assertSame('Test2', $attributeFacet->getValues()[1]->getLabel());
+    }
+
+    public function testTwoFiltersForTheSameField(): void
+    {
+        $period = new ProductAttributeCondition('attr3', ProductAttributeCondition::OPERATOR_BETWEEN, ['min' => '2026-01-02']);
+        $day = new ProductAttributeCondition('attr3', ProductAttributeCondition::OPERATOR_IN, ['2026-01-01', '2026-01-02']);
+
+        $result = $this->search(
+            [
+                'f1' => ['attr3' => '2026-01-01'],
+                'f2' => ['attr3' => '2026-01-02'],
+                'f3' => ['attr3' => '2026-01-03'],
+            ],
+            ['f2'],
+            null,
+            [$period, $day->withName('product_attribute_attr3_2')],
+            [
+                new ProductAttributeFacet('attr3', ProductAttributeFacet::MODE_RANGE_RESULT, 'attr3', 'Period'),
+                (new ProductAttributeFacet('attr3', ProductAttributeFacet::MODE_VALUE_LIST_RESULT, 'days', 'Days'))->withName('product_attribute_attr3_2'),
+            ]
+        );
+
+        [$range, $list] = $result->getFacets();
+        static::assertInstanceOf(RangeFacetResult::class, $range);
+        static::assertInstanceOf(ValueListFacetResult::class, $list);
+        static::assertSame(['product_attribute_attr3', 'product_attribute_attr3_2'], [$range->getFacetName(), $list->getFacetName()]);
+        static::assertSame(['2026-01-02', '2026-01-03'], [$range->getActiveMin(), $range->getActiveMax()]);
+        static::assertSame([true, true, false], array_map(static fn ($item): bool => $item->isActive(), $list->getValues()));
     }
 
     protected function getProduct(

@@ -25,6 +25,9 @@
  * @subpackage Main
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /* {namespace name="backend/category/sorting"} */
@@ -139,11 +142,11 @@ Ext.define('Shopware.apps.Category.view.sorting.Grid', {
             '<tpl if="values.thumbnail == null">',
             '<img src="', '{/literal}{link file="backend/_resources/images/index/no-picture.jpg"}{literal}', '', '" />',
             '<tpl else>',
-            '<img src="', '{link file=""}', '{literal}{thumbnail}{/literal}', '" />',
+            '<img src="', '{link file=""}', '{literal}{thumbnail:htmlEncode}{/literal}', '" />',
             '</tpl>',
             '</div>',
             '<div class="product-name">',
-            '<span>{[Ext.util.Format.ellipsis(values.name, 50)]}</span>',
+            '<span>{[Ext.String.htmlEncode(Ext.util.Format.ellipsis(values.name, 50))]}</span>',
             '</div>',
             '<a class="paging prev-page sprite-arrow-turn-180-left{[this.prevPage()]}" title="{/literal}{s name="move_to_prev_page"}{/s}{literal}"></a>',
             '<a class="paging next-page sprite-arrow-turn{[this.nextPage()]}" title="{/literal}{s name="move_to_next_page"}{/s}{literal}"></a>',

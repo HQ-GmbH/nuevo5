@@ -25,6 +25,9 @@
  * @subpackage Store
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 Ext.define('Shopware.apps.Base.view.element.ListingFilterModeSelect', {
@@ -45,8 +48,8 @@ Ext.define('Shopware.apps.Base.view.element.ListingFilterModeSelect', {
                 '<div class="layout-select-item listing-filter-mode-select-item">' +
                     '<img src="{image}" width="70" height="50" class="layout-picto" />' +
                     '<div class="layout-info">' +
-                        '<h1>{label}</h1>' +
-                        '<div>{description}</div>' +
+                        '<h1>{label:htmlEncode}</h1>' +
+                        '<div>{description:htmlEncode}</div>' +
                     '</div>' +
                     '<div class="x-clear" />' +
                 '</div>' +

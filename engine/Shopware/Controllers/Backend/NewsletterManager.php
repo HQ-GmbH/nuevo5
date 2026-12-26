@@ -31,6 +31,7 @@ use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
+use Nuevo5\AdminApi\Form\MailTemplateInput;
 use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\Newsletter\NewsletterDeliveries;
 use Shopware\Components\Model\ModelManager;
@@ -95,6 +96,15 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
                 'success' => false,
                 'message' => $this->translateMessage('error_msg/mail_and_group_missing', 'Email and groupId needed'),
             ]);
+
+            return;
+        }
+
+        // nuevo5: same rules as in the new backend
+        $email = trim((string) $email);
+        $error = $this->getRecipientError($email, (int) $groupId);
+        if ($error !== null) {
+            $this->View()->assign(['success' => false, 'message' => $error]);
 
             return;
         }
@@ -202,13 +212,23 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
             return;
         }
 
-        /** @var Newsletter|null $newsletter */
         $newsletter = $this->get('models')->find(Address::class, $id);
         if ($newsletter === null) {
             $this->View()->assign([
                 'success' => false,
                 'message' => $this->translateMessage('error_msg/no_recipient', 'Recipient not found'),
             ]);
+
+            return;
+        }
+
+        // nuevo5: checked only if something changes, old entries stay editable
+        $email = trim((string) $email);
+        $newAddress = $email !== $newsletter->getEmail();
+        $newGroup = (int) $groupId !== (int) $newsletter->getGroupId();
+        $error = $newAddress || $newGroup ? $this->getRecipientError($email, (int) $groupId, (int) $id, $newAddress, $newGroup) : null;
+        if ($error !== null) {
+            $this->View()->assign(['success' => false, 'message' => $error]);
 
             return;
         }
@@ -595,7 +615,7 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
     /**
      * @deprecated in 5.6, will be private in 5.8
      *
-     * Get all newsletters with status -1
+     * Get all newsletters with status -1 that nobody uses any more
      */
     public function getPreviewNewslettersQuery()
     {
@@ -611,7 +631,10 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
         $builder->from(Newsletter::class, 'mailing')
             ->leftJoin('mailing.containers', 'container')
             ->leftJoin('container.text', 'text')
-            ->where('mailing.status = -1');
+            ->where('mailing.status = -1')
+            // nuevo5: the newest ones may belong to a preview another user has open; the date has no time
+            ->andWhere('mailing.date < :date OR mailing.date IS NULL')
+            ->setParameter('date', date('Y-m-d', strtotime('-1 day')));
 
         return $builder->getQuery();
     }
@@ -766,6 +789,25 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
         $this->addAclPermission('deleteSender', 'delete', 'Insufficient Permissions');
         $this->addAclPermissions('read', ['getGroups', 'listSender']);
         $this->addAclPermissions('write', ['createRecipient', 'updateNewsletter', 'createNewsletterGroup', 'releaseNewsletter']);
+    }
+
+    /**
+     * @return string|null message, null if the recipient can be saved
+     */
+    private function getRecipientError(string $email, int $groupId, int $id = 0, bool $checkAddress = true, bool $checkGroup = true): ?string
+    {
+        if ($checkAddress && !MailTemplateInput::isAddress($email)) {
+            return $this->translateMessage('error_msg/invalid_address', 'The email address is not valid');
+        }
+        $connection = $this->get(Connection::class);
+        if ($checkGroup && $connection->fetchOne('SELECT 1 FROM s_campaigns_groups WHERE id = ?', [$groupId]) === false) {
+            return $this->translateMessage('error_msg/no_group', 'Recipient group not found');
+        }
+        if ($connection->fetchOne('SELECT 1 FROM s_campaigns_mailaddresses WHERE email = ? AND groupID = ? AND id <> ? LIMIT 1', [$email, $groupId, $id]) !== false) {
+            return $this->translateMessage('error_msg/recipient_exists', 'The email address is already in this group');
+        }
+
+        return null;
     }
 
     /**

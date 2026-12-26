@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 //{namespace name="backend/product_feed/view/feed"}
 /**
@@ -144,7 +147,7 @@ Ext.define('Shopware.apps.ProductFeed.view.feed.Detail', {
                     xtype: 'displayfield',
                     renderer: function(value) {
                         if ( value === Ext.undefined ) {
-                            return value;
+                            return Ext.String.htmlEncode(value);
                         }
 
                         return Ext.util.Format.date(value) + ' ' + Ext.util.Format.date(value, timeFormat);
@@ -228,7 +231,7 @@ Ext.define('Shopware.apps.ProductFeed.view.feed.Detail', {
                     fieldLabel: '{s name="detail_general/field/cacheRefresh"}Last cache refresh{/s}',
                     renderer: function(value) {
                         if ( value === Ext.undefined ) {
-                            return value;
+                            return Ext.String.htmlEncode(value);
                         }
 
                         return Ext.util.Format.date(value) + ' ' + Ext.util.Format.date(value, timeFormat);

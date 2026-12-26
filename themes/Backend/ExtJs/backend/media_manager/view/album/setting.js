@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/media_manager/view/main"}
@@ -441,7 +444,7 @@ Ext.define('Shopware.apps.MediaManager.view.album.Setting', {
             '{literal}<tpl for=".">',
             '<div class="thumb-wrap-tiny" title="' + title + '">',
             '<div class="thumb"><span class="number">{index}</span></div>',
-            '<input class="x-form-field x-form-text x-editable" value="{value}" />',
+            '<input class="x-form-field x-form-text x-editable" value="{value:htmlEncode}" />',
             '</div></tpl>',
             '<div class="x-clear"></div>{/literal}'
         );

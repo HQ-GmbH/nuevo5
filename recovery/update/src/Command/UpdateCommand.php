@@ -28,11 +28,13 @@
 namespace Shopware\Recovery\Update\Command;
 
 use Exception;
+use Nuevo5\Components\Config\Secret\SecretConversion;
 use PDO;
 use Shopware\Components\Migrations\Manager as MigrationManager;
 use Shopware\Recovery\Common\DumpIterator;
 use Shopware\Recovery\Common\IOHelper;
 use Shopware\Recovery\Common\UnsupportedDatabaseVersionException;
+use Shopware\Recovery\Update\AccessCodeFile;
 use Shopware\Recovery\Update\Cleanup;
 use Shopware\Recovery\Update\CleanupFilesFinder;
 use Shopware\Recovery\Update\DependencyInjection\Container;
@@ -122,6 +124,7 @@ class UpdateCommand extends Command
         $this->importSnippets();
         $this->cleanup();
         $this->synchronizeThemes();
+        $this->encryptSecrets();
         $this->writeLockFile();
 
         $ioService->cls();
@@ -130,6 +133,7 @@ class UpdateCommand extends Command
         $ioService->writeln('<info>The update has been finished successfully.</info>');
         if (!UPDATE_IS_MANUAL && is_file(UPDATE_META_FILE)) {
             // Same as the last page of the updater in the browser
+            (new AccessCodeFile(\dirname(UPDATE_META_FILE)))->delete();
             if (@unlink(UPDATE_META_FILE)) {
                 $ioService->writeln('Your shop is open again.');
             } else {
@@ -288,6 +292,18 @@ class UpdateCommand extends Command
             /** @var \Shopware\Recovery\Common\SystemLocker $systemLocker */
             $systemLocker = $this->container->get('system.locker');
             $systemLocker();
+        }
+    }
+
+    /**
+     * Never stops the update; the system check of the shop shows what is left to do.
+     */
+    private function encryptSecrets(): void
+    {
+        $this->IOHelper->writeln('Encrypt stored passwords...');
+        $result = $this->container->get('shopware.secrets')->setUp();
+        if ($result === SecretConversion::FAILED || $result === SecretConversion::KEY_LOST) {
+            $this->IOHelper->writeln('Not possible now, everything stays as it was. See bin/console nuevo5:secrets:status.');
         }
     }
 

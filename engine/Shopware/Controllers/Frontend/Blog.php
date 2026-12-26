@@ -395,8 +395,6 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
             $blogArticleQuery = $this->getRepository()->getDetailQuery($blogArticleId, $this->get('shop')->getId());
             $blogArticleData = $blogArticleQuery->getOneOrNullResult(AbstractQuery::HYDRATE_ARRAY);
 
-            $this->View()->assign('sAction', $this->Request()->getActionName());
-
             if ($hash = $this->Request()->sConfirmation) {
                 // Customer confirmed the link in the mail
                 $commentConfirmQuery = $this->getCommentConfirmRepository()->getConfirmationByHashBuilder($hash)
@@ -414,12 +412,22 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
 
                     $this->sSaveComment($commentData, $blogArticleId);
 
+                    $this->showCommentResult();
                     $this->forward('detail');
 
                     return;
                 }
                 $sErrorFlag['invalidHash'] = true;
             }
+
+            // Only the form writes a comment
+            if (!$hash && !$this->Request()->isPost()) {
+                $this->forward('detail');
+
+                return;
+            }
+
+            $this->showCommentResult();
 
             // Validation only occurs when entering data, but not on failed Double-Opt-In
             if (!($sErrorFlag['invalidHash'] ?? false)) {
@@ -597,7 +605,7 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
         $blogCommentModel->setActive(false);
 
         $blogCommentModel->setName($commentData['name']);
-        $blogCommentModel->setEmail($commentData['eMail']);
+        $blogCommentModel->setEmail((string) ($commentData['eMail'] ?? ''));
         $blogCommentModel->setHeadline($commentData['headline']);
         $blogCommentModel->setComment($commentData['comment']);
         $blogCommentModel->setPoints($commentData['points']);
@@ -720,6 +728,15 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
         }
 
         return $filter;
+    }
+
+    /**
+     * The form above the comments tells whether the comment was accepted.
+     */
+    private function showCommentResult(): void
+    {
+        $this->View()->assign('sAction', 'rating');
+        PersonalAnswer::markBlock($this->Request(), 'widgets/blog');
     }
 
     /**

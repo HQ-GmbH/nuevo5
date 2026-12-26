@@ -25,6 +25,9 @@
  * @subpackage Config
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/config/controller/main"}
@@ -438,6 +441,27 @@ Ext.define('Shopware.apps.Config.controller.Form', {
                 store.load();
             },
             failure: function (batch) {
+                // nuevo5: number range, numbers would be given a second time
+                if (batch.proxy.reader.rawData.code === 'confirm_lower') {
+                    Ext.MessageBox.confirm(title, batch.proxy.reader.rawData.message, function (response) {
+                        if (response !== 'yes') {
+                            store.load();
+                            return;
+                        }
+                        record.set('confirmed', true);
+                        formStore.sync({
+                            success: function () {
+                                me.createGrowlMessage(record, title, me.messages.saveEntrySuccess);
+                                store.load();
+                            },
+                            failure: function (batch) {
+                                me.createGrowlMessage(record, title, me.messages.saveEntryError + '<br />' + (batch.proxy.reader.rawData.message || ''));
+                                store.load();
+                            }
+                        });
+                    });
+                    return;
+                }
                 message = me.messages.saveEntryError;
                 if (batch.proxy.reader.rawData.message) {
                     message += '<br />' + batch.proxy.reader.rawData.message;

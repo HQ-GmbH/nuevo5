@@ -106,7 +106,8 @@ Ext.define('Shopware.apps.Order.controller.Document', {
                     url: '{url controller="order" action="deleteDocument"}',
                     method: 'POST',
                     params: {
-                        documentId: record.get('id')
+                        documentId: record.get('id'),
+                        orderId: record.get('orderId')
                     },
                     success: function(response) {
                         response = Ext.JSON.decode(response.responseText);

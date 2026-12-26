@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Service\Core;
@@ -71,17 +74,19 @@ class ShopPageService implements ShopPageServiceInterface
     {
         $shopIds = [];
         foreach ($shopPages as $page) {
-            $shopIds += (array) $page->getShopIds();
+            foreach ((array) $page->getShopIds() as $shopId) {
+                $shopIds[(int) $shopId] = (int) $shopId;
+            }
         }
 
-        $shops = $this->shopGateway->getList(array_keys(array_flip($shopIds)));
+        $shops = $this->shopGateway->getList(array_values($shopIds));
 
         foreach ($shopPages as $page) {
-            $pageShops = array_filter($shops, function (Shop $shop) use ($page) {
-                return \array_key_exists($shop->getId(), $page->getShopIds());
-            });
+            $pageShopIds = array_map('intval', (array) $page->getShopIds());
 
-            $page->setShops($pageShops);
+            $page->setShops(array_filter($shops, static function (Shop $shop) use ($pageShopIds) {
+                return \in_array((int) $shop->getId(), $pageShopIds, true);
+            }));
         }
     }
 
@@ -122,8 +127,9 @@ class ShopPageService implements ShopPageServiceInterface
         $parentPages = $this->shopPageGateway->getList($parentIds, $context);
 
         foreach ($shopPages as $page) {
-            if (\array_key_exists($page->getParentId(), $parentPages)) {
-                $page->setParent($parentPages[$page->getParentId()]);
+            $parentId = (int) $page->getParentId();
+            if (\array_key_exists($parentId, $parentPages)) {
+                $page->setParent($parentPages[$parentId]);
             }
         }
     }

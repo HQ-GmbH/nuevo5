@@ -167,6 +167,7 @@ class InstallCommand extends Command
         }
 
         $this->activateResponsiveTheme();
+        $container->offsetGet('shopware.secrets')->setUp();
 
         if ($this->IOHelper->isInteractive()) {
             $this->IOHelper->cls();
@@ -502,7 +503,8 @@ class InstallCommand extends Command
 
         $content = require $configPath;
 
-        return $content;
+        // nuevo5: a file that is still empty is no configuration
+        return \is_array($content) ? $content : false;
     }
 
     private function addDbOptions()

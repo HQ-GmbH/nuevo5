@@ -187,6 +187,34 @@ class NotificationTest extends Enlight_Components_Test_Plugin_TestCase
         static::assertArrayHasKey('NotifyCaptchaError', $viewVariables);
     }
 
+    public function testAnswersTheSameForAnAddressOnTheList(): void
+    {
+        $this->saveNotifyCaptcha('nocaptcha');
+        $connection = $this->getContainer()->get(Connection::class);
+        $entries = fn (string $email): int => (int) $connection->fetchOne("SELECT COUNT(*) FROM s_articles_notification WHERE ordernumber = 'SW10239' AND mail = ?", [$email]);
+        $hash = fn (): string => (string) $connection->fetchOne("SELECT hash FROM s_core_optin WHERE type = 'swNotification' ORDER BY id DESC LIMIT 1");
+        $email = 'n5-notification@example.org';
+        $answers = [];
+        foreach ([0, 1] as $before) {
+            static::assertSame($before, $entries($email));
+            $this->reset();
+            $this->Template()->clearAllAssign();
+            $this->getContainer()->get('session')->offsetUnset('sNotificatedArticles');
+            $this->getContainer()->get('session')->offsetUnset('sNotifcationArticleWaitingForOptInApprovement');
+            $this->Request()->setMethod('POST');
+            $this->Request()->setPost(['notifyOrdernumber' => 'SW10239', 'sNotificationEmail' => $email]);
+            $this->dispatch(self::NOTIFICATION_ACTION_URL);
+            $answers[] = array_intersect_key($this->View()->getAssign(), array_flip(['NotifyValid', 'NotifyInvalid', 'NotifyEmailError', 'NotifyAlreadyRegistered', 'WaitingForOptInApprovement']));
+
+            $this->reset();
+            $this->dispatch('genusswelten/koestlichkeiten/272/spachtelmasse?action=notifyConfirm&sNotify=1&number=SW10239&sNotificationConfirmation=' . $hash());
+            static::assertTrue($this->View()->getAssign('NotifyValid'));
+            static::assertSame(1, $entries($email));
+        }
+        static::assertSame($answers[0], $answers[1]);
+        static::assertTrue($answers[0]['WaitingForOptInApprovement']);
+    }
+
     private function saveNotifyCaptcha(string $value): void
     {
         $formattedValue = sprintf('s:%d:"%s";', \strlen($value), $value);

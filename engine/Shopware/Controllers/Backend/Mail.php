@@ -155,7 +155,7 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
      */
     public function createMailAction()
     {
-        $params = FieldNames::canonical(Mail::class, $this->Request()->getParams());
+        $params = $this->getMailParams();
 
         $mail = new Mail();
         $params['dirty'] = 1;
@@ -201,7 +201,7 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
             return;
         }
 
-        $params = FieldNames::canonical(Mail::class, $this->Request()->getParams());
+        $params = $this->getMailParams();
         $params['dirty'] = 1;
 
         $mail->fromArray($params);
@@ -476,6 +476,8 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
     {
         if (!($attachmentId = $this->Request()->getParam('id'))) {
             $this->View()->assign(['success' => false, 'message' => 'Id not found']);
+
+            return;
         }
 
         $attachment = $this->get('models')->getRepository(Attachment::class)->find($attachmentId);
@@ -508,7 +510,9 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
             return;
         }
 
-        if (!($shopId = $this->Request()->getParam('destinationShopId'))) {
+        // 0 is the node "Global", the attachment is sent for all shops then
+        $shopId = $this->Request()->getParam('destinationShopId');
+        if (!is_numeric($shopId)) {
             $this->View()->assign(['success' => false, 'message' => 'destinationShopId not found']);
 
             return;
@@ -632,7 +636,7 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
         $shop = $this->get(ModelManager::class)->getRepository(Shop::class)->getActiveDefault();
         $shop->registerResources();
 
-        $context = array_merge($this->getDefaultMailContext($shop), $mail->getContext());
+        $context = $this->getVariables($shop, $mail);
 
         $completer = $this->container->get(AutoCompleteResolver::class);
 
@@ -695,11 +699,7 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
         $shop = $this->get('models')->getRepository(Shop::class)->getActiveDefault();
         $this->get(ShopRegistrationServiceInterface::class)->registerShop($shop);
 
-        $context = $mail->getContext();
-        if (empty($context)) {
-            $context = [];
-        }
-        $data['contextPath'] = $mail->arrayGetPath(array_merge($this->getDefaultMailContext($shop), $context));
+        $data['contextPath'] = $mail->arrayGetPath($this->getVariables($shop, $mail));
 
         $this->View()->assign(['success' => true, 'data' => $data, 'total' => 1]);
     }
@@ -746,6 +746,8 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
 
         $data = $query->getOneOrNullResult(AbstractQuery::HYDRATE_ARRAY);
         $data['type'] = $type;
+        // The data of the last mail are only for the preview and the test mail, see getVariables()
+        unset($data['context']);
 
         return [
             'data' => $data,
@@ -763,6 +765,43 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
             'sShopURL' => ($shop->getSecure() ? 'https://' : 'http://') . $shop->getHost() . $shop->getBaseUrl(),
             'sConfig' => $this->container->get(Shopware_Components_Config::class),
         ];
+    }
+
+    /**
+     * The module sends all fields of its record, also the context it does not receive: that of the template stays.
+     *
+     * @return array<string, mixed>
+     */
+    private function getMailParams(): array
+    {
+        $params = FieldNames::canonical(Mail::class, $this->Request()->getParams());
+        if (empty($params['context'])) {
+            unset($params['context']);
+        }
+
+        return $params;
+    }
+
+    /**
+     * Variables of the template for the lists of the module. The context stored with the template is that of the last
+     * mail and belongs to a customer: the names are shown, the values are not.
+     *
+     * @return array<array-key, mixed>
+     */
+    private function getVariables(Shop $shop, Mail $mail): array
+    {
+        $config = $this->get(Shopware_Components_Config::class);
+        $context = $mail->getContext();
+        $context = \is_array($context) ? $context : [];
+        array_walk_recursive($context, static function (mixed &$value, int|string $name): void {
+            $value = '[' . $name . ']';
+        });
+
+        return array_merge(
+            $context,
+            $this->getDefaultMailContext($shop),
+            ['sConfig' => new MailPreviewSettings(static fn (string $name): mixed => $config->get($name))]
+        );
     }
 
     private function blockedMessage(BlockedMailCommandException $exception): string

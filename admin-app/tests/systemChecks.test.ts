@@ -60,8 +60,11 @@ describe('system check', () => {
   });
 
   it('links records to their pages', () => {
-    expect(recordPage({ type: 'variant', id: 5 })).toEqual({ to: { name: 'article', params: { id: '5' } }, right: ['article', 'read'] });
-    expect(recordPage({ type: 'integration_token', id: 5 }).to).toEqual({ name: 'integration-tokens' });
+    expect(recordPage({ type: 'variant', id: 5, name: null })).toEqual({ to: { name: 'article', params: { id: '5' } }, right: ['article', 'read'] });
+    expect(recordPage({ type: 'integration_token', id: 5, name: null }).to).toEqual({ name: 'integration-tokens' });
+    expect(recordPage({ type: 'setting', id: 5, name: 'Checkout' }).to).toEqual({ name: 'settings-form', params: { name: 'Checkout' } });
+    expect(recordPage({ type: 'content_type', id: 5, name: 'recipe' }).to).toEqual({ name: 'content-type', params: { name: 'recipe' } });
+    expect(recordPage({ type: 'snippet', id: 5, name: 'Text' }).to).toEqual({ name: 'snippets', query: { q: 'Text' } });
   });
 });
 
@@ -129,7 +132,7 @@ describe('texts of the checks', () => {
   });
 
   it('knows a page for every kind of record', () => {
-    const types: RecordType[] = ['article', 'variant', 'category', 'product_stream', 'shipping_method', 'country', 'payment_method', 'shop', 'currency', 'customer', 'user', 'integration_token', 'cronjob', 'mail_template'];
-    expect(types.every((type) => recordPage({ type, id: 1 }).right.length === 2)).toBe(true);
+    const types: RecordType[] = ['article', 'variant', 'category', 'product_stream', 'shipping_method', 'country', 'payment_method', 'shop', 'currency', 'customer', 'user', 'integration_token', 'cronjob', 'mail_template', 'document_type', 'newsletter', 'product_export', 'emotion', 'shop_page', 'snippet', 'setting', 'content_type'];
+    expect(types.every((type) => recordPage({ type, id: 1, name: null }).right.length === 2)).toBe(true);
   });
 });

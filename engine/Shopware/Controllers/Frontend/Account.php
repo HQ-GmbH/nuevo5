@@ -31,7 +31,9 @@ declare(strict_types=1);
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use League\Flysystem\FilesystemException;
+use Nuevo5\Components\Form\EvenDuration;
 use Nuevo5\Components\Form\FormErrorText;
+use Nuevo5\Components\Http\AfterResponse;
 use Shopware\Bundle\AccountBundle\Form\Account\EmailUpdateFormType;
 use Shopware\Bundle\AccountBundle\Form\Account\PasswordUpdateFormType;
 use Shopware\Bundle\AccountBundle\Form\Account\ProfileUpdateFormType;
@@ -351,7 +353,13 @@ class Shopware_Controllers_Frontend_Account extends Enlight_Controller_Action
             if ($frontRequest === null) {
                 throw new RuntimeException('Front controller has no request set');
             }
-            $frontRequest->setPost('sPayment', $values['payment']);
+            $payment = \is_array($values) ? $values['payment'] ?? null : null;
+            if (empty($payment) || !\is_scalar($payment)) {
+                $this->forward('payment');
+
+                return;
+            }
+            $frontRequest->setPost('sPayment', $payment);
             $checkData = $this->admin->sValidateStep3();
 
             if (!empty($checkData['checkPayment']['sErrorMessages']) || empty($checkData['sProcessed'])) {
@@ -474,7 +482,11 @@ class Shopware_Controllers_Frontend_Account extends Enlight_Controller_Action
         $this->View()->assign('sTarget', $this->Request()->getParam('sTarget'));
 
         if ($this->Request()->isPost()) {
+            $duration = new EvenDuration();
             $checkCustomer = $this->sendResetPasswordConfirmationMail($this->Request()->getParam('email'));
+            if (empty($checkCustomer['sErrorFlag'])) {
+                $duration->wait();
+            }
             if (!empty($checkCustomer['sErrorMessages']) && !empty($checkCustomer['sErrorFlag'])) {
                 $this->View()->assign('sFormData', $this->Request()->getPost());
                 $this->View()->assign('sErrorFlag', $checkCustomer['sErrorFlag']);
@@ -563,13 +575,15 @@ class Shopware_Controllers_Frontend_Account extends Enlight_Controller_Action
         // Send mail
         $mail = Shopware()->TemplateMail()->createMail('sCONFIRMPASSWORDCHANGE', $context);
         $mail->addTo($email);
-        $mail->send();
 
         $this->invalidateExistingPasswordLinkHashes($customerId);
 
         // Add the hash to the optin table
         $sql = "INSERT INTO `s_core_optin` (`type`, `datum`, `hash`, `data`) VALUES ('swPassword', NOW(), ?, ?)";
         $connection->executeStatement($sql, [$hash, $customerId]);
+
+        // The visitor does not wait for the mail server
+        $this->get(AfterResponse::class)->run('Mail to reset a password', static fn () => $mail->send());
 
         return [];
     }

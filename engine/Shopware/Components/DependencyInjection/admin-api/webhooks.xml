@@ -56,6 +56,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Webhook\WebhookTarget"/>
             <argument type="service" id="Nuevo5\AdminApi\Webhook\WebhookDeliveries"/>
             <argument type="service" id="Nuevo5\AdminApi\Webhook\WebhookOutbox"/>
+            <argument type="service" id="Nuevo5\Components\Config\Secret\SettingSecrets"/>
         </service>
         <service id="Nuevo5\AdminApi\Webhook\WebhookSender" class="Nuevo5\AdminApi\Webhook\WebhookSender">
             <argument type="service" id="Nuevo5\AdminApi\Webhook\Webhooks"/>

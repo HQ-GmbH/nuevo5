@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Api;
 
+use Nuevo5\Components\Api\ApiFileSource;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Components\Api\Resource\Media as MediaResource;
@@ -127,6 +128,33 @@ class MediaTest extends AbstractApiTestCase
         static::assertFalse($result['success']);
 
         static::assertArrayHasKey('message', $result);
+    }
+
+    /**
+     * The resource itself, e.g. in plugins and commands, still loads every file it is given.
+     */
+    public function testFilesComeFromConfiguredSourcesOnly(): void
+    {
+        $image = sys_get_temp_dir() . '/n5source-' . bin2hex(random_bytes(6)) . '.jpg';
+        copy(__DIR__ . '/fixtures/test-bild.jpg', $image);
+        $count = static fn (): int => (int) Shopware()->Db()->fetchOne('SELECT COUNT(*) FROM s_media');
+        $before = $count();
+        try {
+            foreach ([$image, 'file://' . $image, 'http://127.0.0.1/a.jpg', 'http://127.0.0.1/data:image/a.jpg', 'ftp://127.0.0.1/a.jpg'] as $file) {
+                $this->authenticatedApiRequest('POST', '/api/media/', [], ['album' => -1, 'file' => $file, 'description' => 'n5']);
+                $response = $this->client->getResponse();
+                static::assertSame(400, $response->getStatusCode(), $file);
+                static::assertStringContainsString('nuevo5_api_files', (string) $response->getContent(), $file);
+            }
+            static::assertSame($before, $count());
+
+            $source = Shopware()->Container()->get(ApiFileSource::class);
+            static::assertFalse($source->isRestricted());
+            $resource = Shopware()->Container()->get('shopware.api.media');
+            static::assertFileEquals($image, $resource->load('file://' . $image, 'n5.jpg'));
+        } finally {
+            unlink($image);
+        }
     }
 
     public function testPostMediaShouldBeSuccessful(): int

@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/emotion/templates/list"}
@@ -192,7 +195,7 @@ Ext.define('Shopware.apps.Emotion.view.templates.List', {
      * @returns { String } formatted output
      */
     nameRenderer: function(value) {
-        return Ext.String.format('<strong>[0]</strong>', value);
+        return Ext.String.format('<strong>[0]</strong>', Ext.String.htmlEncode(value));
     },
 
     /**
@@ -205,7 +208,7 @@ Ext.define('Shopware.apps.Emotion.view.templates.List', {
         if (!value) {
             return 'index.tpl'
         }
-        return value;
+        return Ext.String.htmlEncode(value);
     }
 });
 //{/block}

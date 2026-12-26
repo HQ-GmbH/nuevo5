@@ -127,6 +127,30 @@ class BackendControllersTest extends TestCase
     /**
      * The plugins that come with the shop: custom/project is part of BundledPluginsCompatibilityTest.
      */
+    public function testControllersOfAnInstalledPlugin(): void
+    {
+        $rest = 'extends Shopware_Controllers_Api_Rest { ';
+        $php = array_map(static fn (string $code): string => "<?php\n" . $code, [
+            'a.php' => self::CLASS_NAME . 'Shopware_Controllers_Backend_ExtJs { public function listAction() { $this->a(); } }',
+            'b.php' => 'class Shopware_Controllers_Backend_AcmeShared extends Shopware_Controllers_Backend_ExtJs { protected function initAcl() { $this->setAclResourceName("acme"); } public function listAction() { $this->a(); } }',
+            'c.php' => 'class Setup { function install($acl, $names) { foreach ($names as $name) { $acl->createResource($name); } } }',
+            'd.php' => 'class Shopware_Controllers_Api_AcmeOpen ' . $rest . 'public function indexAction() { $this->View()->assign("data", $this->orders()); } }',
+            'e.php' => 'namespace Acme\Controllers\Api; class Named extends \Shopware_Controllers_Api_Rest { public function postAction() { $this->a(); } }',
+            'f.php' => 'class Shopware_Controllers_Api_AcmeResource ' . $rest . 'public function init() { $this->resource = \Shopware\Components\Api\Manager::getResource("Acme"); } public function indexAction() { $this->resource->getList(); } }',
+            'g.php' => 'class Shopware_Controllers_Api_AcmeRole ' . $rest . 'public function indexAction() { if ($this->get("auth")->getIdentity()->role->getAdmin()) { $this->a(); } } }',
+            'h.php' => 'class Shopware_Controllers_Api_AcmeArticles extends Shopware_Controllers_Api_Articles { public function indexAction() { parent::indexAction(); } }',
+            'i.php' => 'abstract class Shopware_Controllers_Api_AcmeBase ' . $rest . 'public function indexAction() { $this->a(); } }',
+        ]);
+        $names = static fn (array $resources): array => array_map(
+            static fn (array $found): array => array_column($found, 'name'),
+            BackendControllers::ofInstalledPlugin($php, [], $resources)
+        );
+
+        static::assertSame(['backend' => ['AcmeOrders', 'AcmeShared'], 'api' => ['AcmeOpen', 'Named']], $names([]));
+        static::assertSame(['backend' => [], 'api' => ['AcmeOpen', 'Named']], $names(['acme', 'acmeorders']));
+        static::assertSame(['backend' => [], 'api' => []], BackendControllers::ofInstalledPlugin(['a.php' => '<?php class A {}'], [], []));
+    }
+
     public function testPluginsOfTheShopHaveNoFindings(): void
     {
         $root = __DIR__ . '/../../../engine/Shopware/Plugins/Default';

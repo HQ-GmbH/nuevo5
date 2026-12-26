@@ -49,7 +49,7 @@ Ablauf (`PluginLoadCheck`):
 2. Scheitert der Start, folgt ein zweiter ohne das Plugin. Nur wenn der gelingt, liegt es am Plugin: `PluginLoadException`, das Plugin bleibt aus, weder `activate()` noch `update()` laufen. Ausnahme: Scheitert vor einer Aktualisierung nur eine Datenbankabfrage, legt vielleicht erst `update()` die Tabelle an. Dann läuft die Aktualisierung, und der Probestart folgt danach; scheitert er wieder, ist das Plugin aktualisiert, bleibt aber aus.
 3. Lässt sich nichts beurteilen, gilt das bisherige Verhalten mit einem Hinweis in Antwort, Konsole und Plugin-Log (`loadCheck: skipped`). Die Konsole nennt den Grund dazu.
 
-Vor `install()` und `update()` leert `InstallerService` den Zwischenspeicher der Doctrine-Metadaten. Sonst legte ein Plugin seine Tabellen nach den Modellen der vorigen Version an. Auf der Konsole betrifft das nicht den APCu-Speicher des Webservers; den leert `sw:cache:clear` ebenso wenig, ein Neustart von PHP-FPM schon.
+Vor `install()` und `update()` leert `InstallerService` den Zwischenspeicher der Doctrine-Metadaten. Sonst legte ein Plugin seine Tabellen nach den Modellen der vorigen Version an. Auf der Konsole betrifft das nicht den APCu-Speicher des Webservers; für ihn danach `sw:cache:clear` aufrufen.
 
 ### Wenn kein Probestart möglich ist
 

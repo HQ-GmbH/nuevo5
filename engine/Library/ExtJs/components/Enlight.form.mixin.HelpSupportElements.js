@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -122,7 +125,7 @@ Ext.define('Enlight.form.mixin.HelpSupportElements', {
         });
 
         if(me.supportText) {
-            supportText.update(me.supportText);
+            supportText.update(Ext.String.simpleHtml(me.supportText));
         }
 
         supportText.appendTo(cell);
@@ -168,8 +171,8 @@ Ext.define('Enlight.form.mixin.HelpSupportElements', {
         Ext.tip.QuickTipManager.register({
             target:helpIcon,
             cls: Ext.baseCSSPrefix + 'form-tooltip',
-            title:(me.helpTitle) ? me.helpTitle : '',
-            text:me.helpText,
+            title:(me.helpTitle) ? Ext.String.simpleHtml(me.helpTitle) : '',
+            text:Ext.String.simpleHtml(me.helpText),
             width:(me.helpWidth) ? me.helpWidth : 225,
             anchorToTarget: true,
             anchor: 'right',

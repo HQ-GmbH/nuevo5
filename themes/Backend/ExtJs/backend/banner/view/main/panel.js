@@ -25,6 +25,9 @@
  * @subpackage Main
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /*{namespace name="backend/banner/view/main"}*/
@@ -155,8 +158,8 @@ Ext.define('Shopware.apps.Banner.view.main.Panel', {
         return [
             '<tpl for=".">',
             '<div class="thumb-wrap" id="{literal}{id}{/literal}">',
-            '<div class="thumb"><img src="{literal}{image}{/literal}" title="{literal}{description}{/literal}"></div>',
-            '<span class="x-editable">{literal}{description}{/literal}</span>',
+            '<div class="thumb"><img src="{literal}{image:htmlEncode}{/literal}" title="{literal}{description:htmlEncode}{/literal}"></div>',
+            '<span class="x-editable">{literal}{description:htmlEncode}{/literal}</span>',
             '</div>',
             '</tpl>',
             '<div class="x-clear"></div>'

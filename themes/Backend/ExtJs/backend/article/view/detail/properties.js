@@ -25,6 +25,9 @@
  * @subpackage Detail
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -414,7 +417,7 @@ Ext.define('Shopware.apps.Article.view.detail.Properties', {
 
             result.push(Ext.String.format(
                 '<li><span class="[0]item-bubble" data-value-id="[1]" data-row-id="[2]">[3]<span class="cross-btn">x</span></span></li>',
-                Ext.baseCSSPrefix, value.id, model.data.id, value.value
+                Ext.baseCSSPrefix, Ext.String.htmlEncode(value.id), model.data.id, Ext.String.htmlEncode(value.value)
             ));
         });
         result.push('</ul>');

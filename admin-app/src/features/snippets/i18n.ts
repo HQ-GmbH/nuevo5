@@ -74,6 +74,7 @@ const de = {
     problem: {
       template: 'Mit diesem Text könnte der Shop die Seite nicht anzeigen. Prüfe die Platzhalter in geschweiften Klammern: Jede Klammer braucht ihr Gegenstück, und der Inhalt muss wie im ursprünglichen Text lauten.',
       templateLine: 'Fehler in Zeile {line}. Mit diesem Text könnte der Shop die Seite nicht anzeigen. Prüfe die Platzhalter in geschweiften Klammern: Jede Klammer braucht ihr Gegenstück, und der Inhalt muss wie im ursprünglichen Text lauten.',
+      blocked: 'Der Text enthält einen Befehl, der in Texten aus Sicherheitsgründen nicht erlaubt ist. Entferne ihn. Platzhalter und einfache Bedingungen bleiben möglich.',
       technical: 'Technische Meldung: {message}',
       characters: 'Emojis und seltene Schriftzeichen lassen sich hier nicht speichern. Bitte entferne sie.',
       length: 'Dieser Eintrag ist zu lang.',
@@ -256,6 +257,7 @@ const en: typeof de = {
     problem: {
       template: 'With this text the shop could not show the page. Check the placeholders in curly brackets: every bracket needs its counterpart, and the content must be as in the original text.',
       templateLine: 'Mistake in line {line}. With this text the shop could not show the page. Check the placeholders in curly brackets: every bracket needs its counterpart, and the content must be as in the original text.',
+      blocked: 'The text contains a command that is not allowed in texts for security reasons. Remove it. Placeholders and simple conditions are still possible.',
       technical: 'Technical message: {message}',
       characters: 'Emojis and rare characters cannot be saved here. Please remove them.',
       length: 'This entry is too long.',

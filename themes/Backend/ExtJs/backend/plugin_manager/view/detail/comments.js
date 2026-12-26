@@ -25,6 +25,9 @@
  * @subpackage Detail
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 //{namespace name="backend/plugin_manager/translation"}
 
@@ -62,7 +65,7 @@ Ext.define('Shopware.apps.PluginManager.view.detail.Comments', {
         items.push({
             xtype: 'component',
             cls: 'headline',
-            html: '{s name="customer_rating_for"}Customer rating for{/s} ' + me.plugin.get('label')
+            html: '{s name="customer_rating_for"}Customer rating for{/s} ' + Ext.String.htmlEncode(me.plugin.get('label'))
         });
 
         items.push({
@@ -101,7 +104,7 @@ Ext.define('Shopware.apps.PluginManager.view.detail.Comments', {
                 html: '&nbsp'
             }, {
                 cls: 'comment-name',
-                html: '{s name="rating_author"}From{/s}: ' + comment.get('author')
+                html: '{s name="rating_author"}From{/s}: ' + Ext.String.htmlEncode(comment.get('author'))
             }, {
                 cls: 'comment-date',
                 html: Ext.util.Format.date(date) + ' ' + Ext.util.Format.date(date, timeFormat)
@@ -113,10 +116,10 @@ Ext.define('Shopware.apps.PluginManager.view.detail.Comments', {
             defaults: { xtype: 'component' },
             items: [{
                 cls: 'comment-headline',
-                html: comment.get('headline')
+                html: Ext.String.htmlEncode(comment.get('headline'))
             }, {
                 cls: 'comment-text',
-                html: comment.get('text')
+                html: Ext.String.simpleHtml(comment.get('text'))
             }]
         });
 

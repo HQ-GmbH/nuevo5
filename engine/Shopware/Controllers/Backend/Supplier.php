@@ -25,11 +25,15 @@
  * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\AdminApi\Controller\ManufacturerController;
+use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\Components\Model\FieldNames;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Models\Article\Article;
 use Shopware\Models\Article\Repository;
 use Shopware\Models\Article\Supplier;
+use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 
 class Shopware_Controllers_Backend_Supplier extends Shopware_Controllers_Backend_ExtJs
 {
@@ -52,10 +56,24 @@ class Shopware_Controllers_Backend_Supplier extends Shopware_Controllers_Backend
         }
 
         $id = (int) $this->Request()->get('id');
-        $supplierModel = $this->get('models')->find(Supplier::class, $id);
+        $identity = $this->get('auth')->getIdentity();
+        // nuevo5: with the rules of the new backend: not while articles use it, and with its translations
+        try {
+            $this->get(ManufacturerController::class)->delete(
+                new SymfonyRequest(['force' => '1'], [], ['id' => (string) $id]),
+                new AdminApiContext($identity instanceof stdClass ? $identity : null, null, $this->get('acl'))
+            );
+        } catch (ProblemException $exception) {
+            $namespace = $this->get('snippets')->getNamespace('backend/supplier/controller/main');
+            $this->View()->assign([
+                'success' => false,
+                'message' => ($exception->toArray()['code'] ?? null) === 'in_use'
+                    ? $namespace->get('delete_forbidden', 'Suppliers with assigned articles can not be deleted.')
+                    : $namespace->get('delete_unknown', 'This supplier does not exist any more.'),
+            ]);
 
-        $this->get('models')->remove($supplierModel);
-        $this->get('models')->flush();
+            return;
+        }
 
         $this->View()->assign(['success' => true, 'data' => $id]);
     }
@@ -178,6 +196,14 @@ class Shopware_Controllers_Backend_Supplier extends Shopware_Controllers_Backend
 
         $params = FieldNames::canonical(Supplier::class, $this->Request()->getParams());
 
+        // The link is the target of a link in the shop. A link saved before is not checked.
+        $link = $params['link'] ?? null;
+        if (\is_string($link) && $link !== $supplierModel->getLink() && !self::isWebLink($link)) {
+            $this->View()->assign(['success' => false, 'errorMsg' => 'The link must be a page of the shop or start with http:// or https://']);
+
+            return;
+        }
+
         // set data to model and overwrite the image field
         $supplierModel->fromArray($params);
         $supplierModel->setChanged();
@@ -269,6 +295,21 @@ class Shopware_Controllers_Backend_Supplier extends Shopware_Controllers_Backend
         $this->addAclPermission('deleteSupplierAction', 'delete', $namespace->get('no_list_rights', 'Delete access denied.'));
         $this->addAclPermission('updateSupplierAction', 'update', $namespace->get('no_update_rights', 'Update access denied.'));
         $this->addAclPermission('createSupplierAction', 'create', $namespace->get('no_create_rights', 'Create access denied.'));
+    }
+
+    /**
+     * Address of a page of the shop, also without scheme such as "www.example.com", or a web address
+     */
+    private static function isWebLink(string $link): bool
+    {
+        // Browsers skip control characters and spaces in front of the scheme
+        $link = (string) preg_replace('/[\x00-\x20]+/', '', $link);
+        // An entity in front of the path is no part of an address
+        if (preg_match('~^[^/?]*&~', $link) === 1) {
+            return false;
+        }
+
+        return preg_match('~^[^/?#]*:~', $link) !== 1 || preg_match('~^(?:https?://|[a-z0-9.-]+\.[a-z0-9-]+:\d+(?:/|$))~i', $link) === 1;
     }
 
     /**

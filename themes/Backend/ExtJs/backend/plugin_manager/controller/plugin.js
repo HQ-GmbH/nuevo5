@@ -555,7 +555,7 @@ Ext.define('Shopware.apps.PluginManager.controller.Plugin', {
 
         me.confirmMessage(
             '{s name="delete_plugin_title"}Delete plugin{/s}',
-            '{s name="delete_plugin_confirm"}Are you sure you want to delete the plugin:{/s} ' + plugin.get('label'),
+            '{s name="delete_plugin_confirm"}Are you sure you want to delete the plugin:{/s} ' + Ext.String.htmlEncode(plugin.get('label')),
             function() {
                 me.displayLoadingMask(plugin, '{s name="plugin_is_being_deleted"}Plugin is being deleted{/s}');
                 me.sendAjaxRequest(

@@ -25,6 +25,7 @@
  * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\Connection;
 use Nuevo5\Components\Model\FieldNames;
 use Shopware\Models\Article\Detail;
 use Shopware\Models\Article\Repository as ProductRepository;
@@ -156,11 +157,7 @@ class Shopware_Controllers_Backend_Premium extends Shopware_Controllers_Backend_
             $premiumModel->setArticleDetail($productVariant);
 
             // If the product is already set as a premium-product
-            $repository = $this->get('models')->getRepository(Premium::class);
-            $result = $repository->findByOrderNumber($params['orderNumber']);
-            $result = $this->get('models')->toArray($result);
-
-            if (!empty($result) && $params['shopId'] == $result[0]['shopId']) {
+            if ($this->isTaken((string) $params['orderNumber'], (int) $params['shopId'])) {
                 $this->View()->assign(['success' => false, 'errorMsg' => 'The product already is a premium-product.']);
 
                 return;
@@ -191,9 +188,25 @@ class Shopware_Controllers_Backend_Premium extends Shopware_Controllers_Backend_
         }
 
         $params = FieldNames::canonical(Premium::class, $this->Request()->getParams());
-        $premiumModel = $this->get('models')->find(Premium::class, $params['id']);
+        $premiumModel = $this->get('models')->find(Premium::class, (int) ($params['id'] ?? 0));
 
         try {
+            if (!$premiumModel instanceof Premium) {
+                $this->View()->assign(['success' => false, 'errorMsg' => 'The premium-product does not exist.']);
+
+                return;
+            }
+            // nuevo5: duplicates from earlier stay editable as long as article and shop do not change
+            $number = (string) ($params['orderNumber'] ?? $premiumModel->getOrderNumber());
+            $shopId = (int) ($params['shopId'] ?? $premiumModel->getShopId());
+            if (($number !== (string) $premiumModel->getOrderNumber() || $shopId !== (int) $premiumModel->getShopId())
+                && $this->isTaken($number, $shopId, (int) $premiumModel->getId())
+            ) {
+                $this->View()->assign(['success' => false, 'errorMsg' => 'The product already is a premium-product.']);
+
+                return;
+            }
+
             if (empty($params['orderNumberExport'])) {
                 $params['orderNumberExport'] = $params['orderNumber'];
             }
@@ -207,7 +220,7 @@ class Shopware_Controllers_Backend_Premium extends Shopware_Controllers_Backend_
 
             $this->View()->assign(['success' => true, 'data' => $params]);
         } catch (Exception $e) {
-            $this->View()->assign(['success' => false, 'errorMsg', $e->getMessage()]);
+            $this->View()->assign(['success' => false, 'errorMsg' => $e->getMessage()]);
         }
     }
 
@@ -227,20 +240,25 @@ class Shopware_Controllers_Backend_Premium extends Shopware_Controllers_Backend_
             $params = $this->Request()->getParams();
             unset($params['module'], $params['controller'], $params['action'], $params['_dc']);
 
-            if ($params[0]) {
+            if (!empty($params[0])) {
                 $data = [];
                 foreach ($params as $values) {
-                    $id = $values['id'];
-                    /** @var Premium $model */
-                    $model = $repository->find($id);
+                    $model = \is_array($values) ? $repository->find((int) ($values['id'] ?? 0)) : null;
+                    // Already deleted, e.g. in another window
+                    if (!$model instanceof Premium) {
+                        continue;
+                    }
                     $this->get('models')->remove($model);
                     $this->get('models')->flush();
                     $data[] = $this->get('models')->toArray($model);
                 }
             } else {
-                $id = $this->Request()->get('id');
-                /** @var Premium $model */
-                $model = $repository->find($id);
+                $model = $repository->find((int) $this->Request()->get('id'));
+                if (!$model instanceof Premium) {
+                    $this->View()->assign(['success' => false, 'errorMsg' => 'The premium-product does not exist.']);
+
+                    return;
+                }
 
                 $this->get('models')->remove($model);
                 $this->get('models')->flush();
@@ -282,6 +300,14 @@ class Shopware_Controllers_Backend_Premium extends Shopware_Controllers_Backend_
         }
 
         echo true;
+    }
+
+    private function isTaken(string $number, int $shopId, int $id = 0): bool
+    {
+        return $this->get(Connection::class)->fetchOne(
+            'SELECT 1 FROM s_addon_premiums WHERE ordernumber = ? AND subshopID = ? AND id <> ? LIMIT 1',
+            [$number, $shopId, $id]
+        ) !== false;
     }
 
     /**

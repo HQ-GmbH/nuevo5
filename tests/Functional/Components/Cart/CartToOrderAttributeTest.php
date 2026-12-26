@@ -33,6 +33,7 @@ use Doctrine\DBAL\Connection;
 use Enlight_Controller_Request_RequestHttp;
 use Enlight_Controller_Response_ResponseTestCase;
 use Enlight_Event_EventArgs;
+use Enlight_Event_Handler_Default;
 use Enlight_Template_Manager;
 use Enlight_View_Default;
 use PHPUnit\Framework\TestCase;
@@ -60,6 +61,8 @@ class CartToOrderAttributeTest extends TestCase
 
     private ModelManager $modelManager;
 
+    private Enlight_Event_Handler_Default $listener;
+
     protected function setUp(): void
     {
         $this->attributeService = $this->getContainer()->get('shopware_attribute.crud_service');
@@ -72,7 +75,11 @@ class CartToOrderAttributeTest extends TestCase
 
     protected function tearDown(): void
     {
+        $this->getContainer()->get('events')->removeListener($this->listener);
         $this->removeAttributeColumn();
+        // Both keep the columns of the table
+        $this->getContainer()->reset('shopware_storefront.field_helper_dbal');
+        $this->getContainer()->reset('modules');
     }
 
     public function testSyncCartAttributeToOrderDetailAttribute(): void
@@ -156,16 +163,16 @@ class CartToOrderAttributeTest extends TestCase
 
     private function createListenerToFillCartAttribute(): void
     {
-        $this->getContainer()->get('events')->addListener('Shopware_Modules_Basket_GetBasket_FilterResult',
-            function (Enlight_Event_EventArgs $eventArgs) {
-                foreach ($eventArgs->getReturn()['content'] as $lineItem) {
-                    $this->connection->update(
-                        's_order_basket_attributes',
-                        [self::TEST_ATTRIBUTE_NAME => self::TEST_ATTRIBUTE_VALUE],
-                        ['basketID' => (int) $lineItem['id']],
-                    );
-                }
-            });
+        $this->listener = new Enlight_Event_Handler_Default('Shopware_Modules_Basket_GetBasket_FilterResult', function (Enlight_Event_EventArgs $eventArgs): void {
+            foreach ($eventArgs->getReturn()['content'] as $lineItem) {
+                $this->connection->update(
+                    's_order_basket_attributes',
+                    [self::TEST_ATTRIBUTE_NAME => self::TEST_ATTRIBUTE_VALUE],
+                    ['basketID' => (int) $lineItem['id']],
+                );
+            }
+        });
+        $this->getContainer()->get('events')->registerListener($this->listener);
     }
 
     private function createController(): Shopware_Controllers_Frontend_Checkout

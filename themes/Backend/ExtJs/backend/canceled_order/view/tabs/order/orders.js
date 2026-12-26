@@ -199,7 +199,7 @@ Ext.define('Shopware.apps.CanceledOrder.view.tabs.order.Orders', {
             return '';
         }
 
-        return record.getPayment().first().get('description');
+        return Ext.String.htmlEncode(record.getPayment().first().get('description'));
     },
 
     /**
@@ -271,7 +271,7 @@ Ext.define('Shopware.apps.CanceledOrder.view.tabs.order.Orders', {
         var deviceType = record.get('deviceType');
 
         if (deviceType.length) {
-            return deviceType.charAt(0).toUpperCase() + deviceType.slice(1);
+            return Ext.String.htmlEncode(deviceType.charAt(0).toUpperCase() + deviceType.slice(1));
         } else {
             return deviceType;
         }

@@ -25,6 +25,9 @@
  * @subpackage Detail
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -295,9 +298,9 @@ Ext.define('Shopware.apps.Article.view.variant.configurator.PriceVariation', {
         Ext.each(value, function(item) {
             if (item.group && item.option) {
                 result.push(
-                    item.group +
+                    Ext.String.htmlEncode(item.group) +
                     ': ' +
-                    '<strong>' + item.option + '</strong>'
+                    '<strong>' + Ext.String.htmlEncode(item.option) + '</strong>'
 
                 );
             }

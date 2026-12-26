@@ -115,6 +115,38 @@ final class ListingElements
     }
 
     /**
+     * Moves one row and numbers all rows from 1 again, for the classic form.
+     *
+     * @param self::FACET|self::SORTING $kind
+     * @param int                       $position without $target: the row goes behind all rows up to this position
+     * @param int|null                  $target   row it was dropped on
+     *
+     * @return bool false if one of the rows does not exist
+     */
+    public function move(string $kind, int $id, int $position, ?int $target = null, bool $before = false): bool
+    {
+        return $this->transaction(function () use ($kind, $id, $position, $target, $before): bool {
+            /** @var array<int, numeric-string> $positions */
+            $positions = $this->connection->fetchAllKeyValue(sprintf('SELECT id, position FROM %s ORDER BY position, id FOR UPDATE', self::KINDS[$kind][0]));
+            if (!isset($positions[$id]) || ($target !== null && !isset($positions[$target]))) {
+                return false;
+            }
+            if ($target === $id) {
+                return true;
+            }
+            unset($positions[$id]);
+            $ids = array_keys($positions);
+            $offset = $target !== null
+                ? (int) array_search($target, $ids, true) + ($before ? 0 : 1)
+                : \count(array_filter($positions, static fn (mixed $current): bool => (int) $current <= $position));
+            array_splice($ids, $offset, 0, [$id]);
+            $this->order($kind, $ids);
+
+            return true;
+        });
+    }
+
+    /**
      * Number of categories that chose each row themselves.
      *
      * @param self::FACET|self::SORTING $kind

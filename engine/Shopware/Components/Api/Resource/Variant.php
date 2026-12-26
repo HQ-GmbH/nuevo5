@@ -30,6 +30,7 @@ namespace Shopware\Components\Api\Resource;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Form\ArticleEsdInput;
 use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\Model\RecordPaginator;
 use Nuevo5\Components\ResultLimit;
@@ -706,8 +707,8 @@ class Variant extends Resource implements BatchInterface
 
         foreach ($data['configuratorOptions'] as $optionData) {
             $availableGroup = $this->getAvailableGroup($availableGroups, [
-                'id' => $optionData['groupId'],
-                'name' => $optionData['group'],
+                'id' => $optionData['groupId'] ?? null,
+                'name' => $optionData['group'] ?? null,
             ]);
 
             // Group is in the product configurator set configured?
@@ -717,12 +718,12 @@ class Variant extends Resource implements BatchInterface
 
             // Check if the option is available in the configured product configurator set.
             $option = $this->getAvailableOption($availableGroup->getOptions(), [
-                'id' => $optionData['optionId'],
-                'name' => $optionData['option'],
+                'id' => $optionData['optionId'] ?? null,
+                'name' => $optionData['option'] ?? null,
             ]);
 
             if (!$option) {
-                if (!$optionData['option']) {
+                if (empty($optionData['option'])) {
                     throw new CustomValidationException('A new configurator option requires a name');
                 }
 
@@ -926,7 +927,7 @@ class Variant extends Resource implements BatchInterface
     {
         // Convert string to lower case to avoid problems with case insensitivity in database
         // vs case sensitivity in PHP
-        $groupName = mb_strtolower($groupData['name']);
+        $groupName = mb_strtolower((string) $groupData['name']);
 
         foreach ($availableGroups as $availableGroup) {
             if (($groupData['id'] !== null && (int) $availableGroup->getId() === (int) $groupData['id'])
@@ -949,7 +950,7 @@ class Variant extends Resource implements BatchInterface
     {
         // Convert string to lower case to avoid problems with case insensitivity in database
         // vs case sensitivity in PHP
-        $optionName = mb_strtolower($optionData['name']);
+        $optionName = mb_strtolower((string) $optionData['name']);
 
         foreach ($availableOptions as $availableOption) {
             if ((mb_strtolower($availableOption->getName()) === $optionName && $optionData['name'] !== null)
@@ -1007,6 +1008,7 @@ class Variant extends Resource implements BatchInterface
             }
 
             if (isset($data['esd']['file'])) {
+                $this->assertEsdFileName(basename((string) $data['esd']['file']));
                 $file = $this->getMediaResource()->load($data['esd']['file']);
                 $fileName = pathinfo($data['esd']['file'], PATHINFO_FILENAME);
                 $fileExt = pathinfo($data['esd']['file'], PATHINFO_EXTENSION);
@@ -1046,6 +1048,20 @@ class Variant extends Resource implements BatchInterface
     }
 
     /**
+     * Same file types as for uploads in the backend. A name without extension stays possible, e.g. from an address.
+     *
+     * @throws CustomValidationException
+     */
+    private function assertEsdFileName(string $fileName): void
+    {
+        $blocked = $this->getContainer()->get('events')->filter(ArticleEsdInput::BLACKLIST_EVENT, ArticleEsdInput::BLOCKED_EXTENSIONS, ['subject' => $this]);
+        $blocked = array_values(array_filter((array) $blocked, static fn (mixed $extension): bool => \is_string($extension) && $extension !== ''));
+        if (str_starts_with($fileName, '.') || ArticleEsdInput::isBlocked($fileName, $blocked)) {
+            throw new CustomValidationException(sprintf('The file "%s" is not allowed as a download.', $fileName));
+        }
+    }
+
+    /**
      * @param array $data
      *
      * @return array
@@ -1056,7 +1072,7 @@ class Variant extends Resource implements BatchInterface
         foreach ($esd->getSerials() as $serial) {
             $found = false;
             foreach ($data['esd']['serials'] as $newSerial) {
-                if ($newSerial['serialnumber'] === $serial->getSerialnumber()) {
+                if (($newSerial['serialnumber'] ?? null) === $serial->getSerialnumber()) {
                     $serial->fromArray($newSerial);
                     $found = true;
                     break;
@@ -1074,7 +1090,7 @@ class Variant extends Resource implements BatchInterface
             $found = false;
 
             foreach ($esd->getSerials() as $serial) {
-                if ($newSerial['serialnumber'] === $serial->getSerialnumber()) {
+                if (($newSerial['serialnumber'] ?? null) === $serial->getSerialnumber()) {
                     $found = true;
                     break;
                 }

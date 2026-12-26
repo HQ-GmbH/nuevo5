@@ -22,7 +22,9 @@ use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Plugin\PluginDependencies;
 use Nuevo5\AdminApi\Plugin\PluginDirectories;
 use Nuevo5\AdminApi\Plugin\PluginRecords;
+use Nuevo5\AdminApi\SystemCheck\Check\PluginControllers;
 use Nuevo5\AdminApi\SystemCheck\Check\PluginFindings;
+use Nuevo5\AdminApi\SystemCheck\CheckFinding;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
@@ -78,6 +80,26 @@ class PluginFindingsTest extends TestCase
             'warning required_inactive N5Needs → N5Off',
             'warning required_missing N5Needs → N5Absent',
         ], $found);
+    }
+
+    public function testNamesControllersWithoutARight(): void
+    {
+        foreach (['N5Open' => 1, 'N5OpenOff' => 0] as $name => $active) {
+            $this->plugin($name, active: $active);
+            foreach (['Controllers/Backend', 'vendor/acme'] as $directory) {
+                (new Filesystem())->dumpFile(
+                    $this->directory . '/' . $name . '/' . $directory . '/N5OpenList.php',
+                    '<?php throw new RuntimeException("executed"); class Shopware_Controllers_Backend_' . ($directory === 'vendor/acme' ? 'N5Vendor' : 'N5OpenList') . ' extends Shopware_Controllers_Backend_ExtJs { public function saveAction() { $this->a(); } }'
+                );
+            }
+        }
+        $connection = $this->getContainer()->get(Connection::class);
+        $check = new PluginControllers(new PluginRecords($connection), new PluginDirectories(['ShopwarePlugins' => $this->directory], $this->directory . '/.work'), $connection);
+        $labels = static fn (): array => array_map(static fn (CheckFinding $finding): string => $finding->severity->value . ' ' . $finding->code . ' ' . $finding->label, [...$check->findings()]);
+
+        static::assertSame(['warning backend N5Open → N5OpenList'], $labels());
+        $connection->insert('s_core_acl_resources', ['name' => 'n5openlist']);
+        static::assertSame([], $labels());
     }
 
     /**

@@ -24,6 +24,9 @@
  * @package    ProductStream
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/attributes/main"}
@@ -105,7 +108,7 @@ Ext.define('Shopware.apps.Attributes.view.ArrayStoreField', {
             flex: 1,
             renderer: function(value) {
                 if (value.length > 0) {
-                    return value;
+                    return Ext.String.htmlEncode(value);
                 }
                 return '<span style="color: #c4c4c4">{s name="define_key"}{/s}</span>';
             },
@@ -116,7 +119,7 @@ Ext.define('Shopware.apps.Attributes.view.ArrayStoreField', {
             flex: 2,
             renderer: function(value) {
                 if (value.length > 0) {
-                    return value;
+                    return Ext.String.htmlEncode(value);
                 }
                 return '<span style="color: #c4c4c4">{s name="define_value"}{/s}</span>';
             },

@@ -63,6 +63,10 @@
 
 {* Main content *}
 {block name="frontend_index_content"}
+    {* Main heading for assistive technology, the page shows none *}
+    {block name='frontend_checkout_shipping_payment_headline'}
+        <h1 class="is--visually-hidden">{s name="CheckoutStepPaymentShippingText" namespace="frontend/register/steps"}{/s}</h1>
+    {/block}
     <div class="content content--confirm product--table" data-ajax-shipping-payment="true">
         {include file="frontend/checkout/shipping_payment_core.tpl"}
     </div>

@@ -41,6 +41,8 @@ class ExtensionManifestTest extends TestCase
 
         static::assertNull($manifest->problem);
         static::assertSame([['1.0'], null, [], null], [$manifest->sdk, $manifest->entry, $manifest->styles, $manifest->rights]);
+        static::assertFalse($manifest->encryptSettings, 'never without the consent of the plugin');
+        static::assertTrue(ExtensionManifest::parse('{"sdk": "1.0", "prefix": "acme-x", "encryptSettings": true}')->encryptSettings);
     }
 
     #[DataProvider('mistakeProvider')]
@@ -71,6 +73,7 @@ class ExtensionManifestTest extends TestCase
         yield 'entry' => ['{"sdk": "1.0", "prefix": "acme-x", "entry": ["index.js"]}', 'invalid_manifest', 'entry'];
         yield 'styles' => ['{"sdk": "1.0", "prefix": "acme-x", "styles": "a.css"}', 'invalid_manifest', 'styles'];
         yield 'rights' => ['{"sdk": "1.0", "prefix": "acme-x", "rights": ["acme:read"]}', 'invalid_manifest', 'rights'];
+        yield 'encryption' => ['{"sdk": "1.0", "prefix": "acme-x", "encryptSettings": "yes"}', 'invalid_manifest', 'encryptSettings'];
         yield 'shop too old' => ['{"sdk": "1.99", "prefix": "acme-x"}', 'sdk_too_old', 'sdk_too_old'];
         yield 'plugin too old' => ['{"sdk": "0.9", "prefix": "acme-x"}', 'sdk_too_new', 'sdk_too_new'];
     }

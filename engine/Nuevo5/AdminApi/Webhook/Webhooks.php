@@ -24,6 +24,8 @@ use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Form\BodyFields;
 use Nuevo5\AdminApi\Form\ChangeGuard;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\Components\Config\Secret\SecretStorage;
+use Nuevo5\Components\Config\Secret\SettingSecrets;
 use Nuevo5\PluginSdk\Internal\WebhookSignature;
 
 /**
@@ -55,6 +57,7 @@ final class Webhooks
         private readonly WebhookTarget $target,
         private readonly WebhookDeliveries $deliveries,
         private readonly WebhookOutbox $outbox,
+        private readonly SettingSecrets $secrets,
     ) {
     }
 
@@ -130,7 +133,7 @@ final class Webhooks
         $confirm();
         $secret = WebhookSignature::newSecret();
         $now = date(self::FORMAT);
-        $this->connection->insert('s_nuevo5_webhook', $values + ['secret' => $secret, 'created_at' => $now, 'changed_at' => $now]);
+        $this->connection->insert('s_nuevo5_webhook', $values + ['secret' => $this->secrets->seal(SecretStorage::CONTEXT_WEBHOOK, $secret), 'created_at' => $now, 'changed_at' => $now]);
         $id = (int) $this->connection->lastInsertId();
         $this->outbox->reset();
 
@@ -175,20 +178,26 @@ final class Webhooks
     public function renewSecret(int $id): array
     {
         $secret = WebhookSignature::newSecret();
-        $until = (new DateTimeImmutable())->modify('+' . self::OVERLAP . ' seconds')->format(self::FORMAT);
-        $changed = $this->connection->executeStatement(
-            'UPDATE s_nuevo5_webhook SET previous_secret = secret, previous_until = ?, secret = ? WHERE id = ?',
-            [$until, $secret, $id]
-        );
-        if ($changed === 0) {
-            throw self::notFound();
-        }
+        $until = $this->connection->transactional(function () use ($id, $secret): ?string {
+            // A secret that cannot be decrypted signs nothing any more
+            $previous = (string) $this->row($id, true)['secret'];
+            $isReadable = $this->secrets->open(SecretStorage::CONTEXT_WEBHOOK, $previous) !== null;
+            $until = $isReadable ? (new DateTimeImmutable())->modify('+' . self::OVERLAP . ' seconds')->format(self::FORMAT) : null;
+            $this->connection->update('s_nuevo5_webhook', [
+                'previous_secret' => $isReadable ? $previous : null,
+                'previous_until' => $until,
+                'secret' => $this->secrets->seal(SecretStorage::CONTEXT_WEBHOOK, $secret),
+            ], ['id' => $id]);
+
+            return $until;
+        });
 
         return ['secret' => $secret, 'previousSecretUntil' => self::time($until)];
     }
 
     /**
-     * What is needed to send, null if the webhook is off, pauses or is gone.
+     * What is needed to send, null if the webhook is off, pauses or is gone, or if its secret cannot be decrypted: then its
+     * messages wait.
      *
      * @param bool $test also if it is off or pauses
      *
@@ -201,12 +210,24 @@ final class Webhooks
         if ($row === false || (!$test && ((int) $row['active'] !== 1 || ($row['paused_until'] !== null && $row['paused_until'] > $time)))) {
             return null;
         }
-        $secrets = [(string) $row['secret']];
+        $secret = $this->secrets->open(SecretStorage::CONTEXT_WEBHOOK, (string) $row['secret']);
+        if ($secret === null) {
+            return null;
+        }
+        $secrets = [$secret];
         if ($row['previous_secret'] !== null && $row['previous_until'] > $time) {
-            $secrets[] = (string) $row['previous_secret'];
+            $previous = $this->secrets->open(SecretStorage::CONTEXT_WEBHOOK, (string) $row['previous_secret']);
+            if ($previous !== null) {
+                $secrets[] = $previous;
+            }
         }
 
         return ['url' => (string) $row['url'], 'secrets' => $secrets];
+    }
+
+    public function exists(int $id): bool
+    {
+        return $this->connection->fetchOne('SELECT 1 FROM s_nuevo5_webhook WHERE id = ?', [$id]) !== false;
     }
 
     public function succeeded(int $id): void

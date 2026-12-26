@@ -26,6 +26,7 @@ use Nuevo5\AdminApi\Webhook\WebhookRuns;
 use Nuevo5\AdminApi\Webhook\Webhooks;
 use Nuevo5\AdminApi\Webhook\WebhookSender;
 use Nuevo5\AdminApi\Webhook\WebhookTarget;
+use Nuevo5\Components\Config\Secret\SettingSecrets;
 use Nuevo5\Components\Http\PublicAddress;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -84,7 +85,7 @@ class WebhookWorkerTest extends TestCase
         $connection->executeStatement('DELETE FROM s_nuevo5_webhook');
         $world = new WebhookWorld($container, $connection);
         $target = new WebhookTarget(new PublicAddress(), ['127.0.0.1:' . $this->port]);
-        $webhooks = new Webhooks($connection, $target, $world->deliveries, $container->get(WebhookOutbox::class));
+        $webhooks = new Webhooks($connection, $target, $world->deliveries, $container->get(WebhookOutbox::class), $container->get(SettingSecrets::class));
         $sender = new WebhookSender($webhooks, $world->deliveries, new WebhookClient($target), new NullLogger());
         $worker = new BackgroundRuns($connection, $container->get('models'), [new WebhookRuns($connection, $world->settings(), $webhooks, $sender)], new NullLogger());
 

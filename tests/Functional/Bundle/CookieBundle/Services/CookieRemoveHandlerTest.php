@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\CookieBundle\Services;
@@ -274,6 +277,21 @@ class CookieRemoveHandlerTest extends TestCase
         $response->headers->setCookie(new Cookie('sUniqueID', 'foo', 0, '/virtual_url'));
         $cookieRemoveHandler->removeCookiesFromPreferences($request, $response);
         static::assertEmpty($response->headers->getCookies());
+    }
+
+    public function testPreferencesInAnotherFormCountAsNone(): void
+    {
+        foreach (['null', '5', '{"groups":5}', '{"groups":[{"name":"none","cookies":{"foo":{"name":"foo","active":true}}},{"name":"comfort","cookies":[1]}]}'] as $preferences) {
+            $request = $this->getRequest();
+            $request->setCookie(CookieRemoveHandler::PREFERENCES_COOKIE_NAME, $preferences);
+            $response = $this->getResponse();
+            $response->headers->setCookie(new Cookie('foo', 'not_required'));
+            $response->headers->setCookie(new Cookie('session-1', 'required'));
+
+            $this->getRemoveHandler()->removeCookiesFromPreferences($request, $response);
+
+            static::assertSame(['session-1'], array_values(array_map(static fn (Cookie $cookie): string => $cookie->getName(), $response->headers->getCookies())));
+        }
     }
 
     private function getRequest(): Enlight_Controller_Request_RequestTestCase

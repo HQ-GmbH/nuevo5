@@ -148,6 +148,7 @@ const de = {
       status: 'Der Empfänger hat mit Status {status} abgelehnt. Erwartet wird 200 bis 299.',
       interrupted: 'Der letzte Versuch wurde auf dem Server abgebrochen.',
       disabled: 'Nicht gesendet: Der Webhook wurde vorher abgeschaltet.',
+      secret: 'Das gespeicherte Geheimnis lässt sich nicht entschlüsseln. Erzeuge ein neues oder spiele die Datei mit dem Schlüssel zurück.',
       unknown: 'Unbekannter Fehler.',
     },
     log: {
@@ -331,6 +332,7 @@ const en: typeof de = {
       status: 'The receiver refused with status {status}. Expected is 200 to 299.',
       interrupted: 'The last attempt was interrupted on the server.',
       disabled: 'Not sent: the webhook was switched off before.',
+      secret: 'The stored secret cannot be decrypted. Make a new one or restore the file with the key.',
       unknown: 'Unknown error.',
     },
     log: {

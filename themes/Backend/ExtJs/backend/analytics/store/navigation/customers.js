@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -38,6 +41,7 @@ Ext.define('Shopware.apps.Analytics.store.navigation.Customers', {
         { name: 'week', type: 'timestamp' },
         { name: 'male', type: 'int', defaultValue: 0 },
         { name: 'female', type: 'int', defaultValue: 0 },
+        { name: 'otherSalutation', type: 'int', defaultValue: 0 },
         { name: 'registration', type: 'int', defaultValue: 0 },
         { name: 'newCustomersOrders', type: 'int', defaultValue: 0 },
         { name: 'oldCustomersOrders', type: 'int', defaultValue: 0 },
@@ -68,6 +72,10 @@ Ext.define('Shopware.apps.Analytics.store.navigation.Customers', {
             var order = record.get('orderCount');
 
             return female / order * 100;
+        } },
+        // nuevo5: other or no salutation
+        { name: 'otherSalutationPercent', type: 'float', convert: function(value, record) {
+            return record.get('otherSalutation') / record.get('orderCount') * 100;
         } }
 
     ],

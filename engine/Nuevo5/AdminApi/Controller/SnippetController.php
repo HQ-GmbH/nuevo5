@@ -424,7 +424,7 @@ final class SnippetController
             $problem = $this->writer->problem($text['field'], $text['namespace'], $text['name'], $text['text']);
             if ($problem instanceof MailTemplateError) {
                 $templateErrors[] = $problem->toArray();
-                $errors[] = ['field' => $text['field'], 'code' => 'template'];
+                $errors[] = ['field' => $text['field'], 'code' => $problem->reason === 'blocked' ? 'blocked' : 'template'];
             } elseif ($problem !== null) {
                 $errors[] = ['field' => $text['field'], 'code' => $problem];
             }

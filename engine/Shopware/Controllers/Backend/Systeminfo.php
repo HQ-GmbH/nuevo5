@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 use Doctrine\DBAL\Connection;
 use Nuevo5\Components\Order\IncompleteOrders;
+use Nuevo5\Components\Security\PhpInfoPage;
 use Nuevo5\Components\Webserver\WebserverProtectionCheck;
 use Shopware\Bundle\MediaBundle\OptimizerService;
 use Shopware\Components\CSRFWhitelistAware;
@@ -206,7 +207,10 @@ class Shopware_Controllers_Backend_Systeminfo extends Shopware_Controllers_Backe
         if (\function_exists('apache_setenv')) {
             apache_setenv('HTTP_COOKIE', '');
         }
-        phpinfo();
+        // Neither the environment of the server nor the request: only what belongs to PHP
+        ob_start();
+        phpinfo(INFO_ALL & ~INFO_ENVIRONMENT & ~INFO_VARIABLES);
+        echo PhpInfoPage::withoutServerData((string) ob_get_clean());
     }
 
     /**

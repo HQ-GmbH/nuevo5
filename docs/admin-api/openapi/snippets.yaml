@@ -641,6 +641,6 @@ components:
             - type: object
               required: [code, line, message]
               properties:
-                code: {type: string, enum: [template, length, characters, nested, truncated, formula, duplicate, key_required, key_length, key_characters, key_format, changed]}
+                code: {type: string, enum: [template, blocked, length, characters, nested, truncated, formula, duplicate, key_required, key_length, key_characters, key_format, changed]}
                 line: {type: [integer, 'null'], description: line in the text}
                 message: {type: [string, 'null']}

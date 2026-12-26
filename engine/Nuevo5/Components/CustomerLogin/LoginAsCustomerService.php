@@ -22,6 +22,7 @@ use Doctrine\DBAL\Connection;
 use Psr\Log\LoggerInterface;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Privacy\IpAnonymizerInterface;
+use Shopware\Models\Shop\Shop;
 use Shopware\Models\User\Role;
 use Shopware_Components_Acl;
 use Symfony\Component\HttpFoundation\Request;
@@ -135,6 +136,31 @@ class LoginAsCustomerService
         );
 
         return $token;
+    }
+
+    /**
+     * Base URL of the shop or language shop without trailing slash; the host of the request if the shop has none.
+     */
+    public static function shopUrl(Shop $shop, Request $request): string
+    {
+        $host = (string) $shop->getHost();
+        $origin = $host !== ''
+            ? ($shop->getSecure() ? 'https://' : 'http://') . $host
+            : $request->getSchemeAndHttpHost();
+
+        return $origin . rtrim((string) $shop->getBaseUrl(), '/');
+    }
+
+    /**
+     * Issues a token, logs it and returns the address in the shop that redeems it.
+     */
+    public function issueLink(int $backendUserId, int $customerId, Shop $shop, Request $request): string
+    {
+        $shopId = (int) $shop->getId();
+        $token = $this->issue($backendUserId, $customerId, $shopId);
+        $this->log('link issued', $backendUserId, $customerId, $shopId, $request);
+
+        return self::shopUrl($shop, $request) . '/loginascustomer?' . http_build_query(['customerId' => $customerId, 'token' => $token]);
     }
 
     /**

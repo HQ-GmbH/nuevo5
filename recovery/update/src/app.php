@@ -29,6 +29,7 @@ use Pimple\Container as PimpleContainer;
 use Shopware\Components\Theme\Installer;
 use Shopware\Recovery\Common\SystemLocker;
 use Shopware\Recovery\Common\Utils as CommonUtils;
+use Shopware\Recovery\Update\AccessCodeFile;
 use Shopware\Recovery\Update\AccessGuard;
 use Shopware\Recovery\Update\DependencyInjection\Container;
 use Shopware\Recovery\Update\Utils;
@@ -48,6 +49,7 @@ $app->hook('slim.before.dispatch', function () use ($app, $container) {
     $baseUrl = CommonUtils::getBaseUrl($app);
 
     $lang = null;
+    $updateConfig = [];
     if (!UPDATE_IS_MANUAL) {
         if (!is_file(UPDATE_META_FILE)) {
             $shopPath = str_replace('/recovery/update', '/', $app->request()->getRootUri());
@@ -59,25 +61,8 @@ $app->hook('slim.before.dispatch', function () use ($app, $container) {
         $file = file_get_contents(UPDATE_META_FILE);
         $updateConfig = json_decode($file, true);
         $container->setParameter('update.config', $updateConfig);
-        $lang = substr($updateConfig['locale'], 0, 2);
-
-        // nuevo5: an update from the new backend can only be continued by the browser that started it
-        $guard = new AccessGuard(\is_array($updateConfig) ? $updateConfig : ['accessHash' => '']);
-        if ($guard->isActive()) {
-            $code = $_POST[AccessGuard::FIELD] ?? null;
-            if ($code !== null && $guard->isAllowed($code)) {
-                setcookie(AccessGuard::COOKIE, $code, [
-                    // Still there if the browser is closed and opened again
-                    'expires' => time() + 86400,
-                    'path' => $baseUrl,
-                    'secure' => $app->request()->getScheme() === 'https',
-                    'httponly' => true,
-                    'samesite' => 'Strict',
-                ]);
-            } elseif (!$guard->isAllowed($_COOKIE[AccessGuard::COOKIE] ?? null)) {
-                $app->halt(403, (string) file_get_contents(__DIR__ . '/../access-denied.html'));
-            }
-        }
+        $updateConfig = \is_array($updateConfig) ? $updateConfig : [];
+        $lang = substr((string) ($updateConfig['locale'] ?? ''), 0, 2);
     }
 
     if (Utils::needsInstallerLock(SW_PATH, UPDATE_FILES_PATH)) {
@@ -94,6 +79,26 @@ $app->hook('slim.before.dispatch', function () use ($app, $container) {
     $language = require __DIR__ . "/../data/lang/$selectedLanguage.php";
 
     $clientIp = Utils::getRealIpAddr();
+
+    // nuevo5: only whoever has started the update in the new backend, or can read the files of the shop
+    $codeFile = new AccessCodeFile(UPDATE_IS_MANUAL ? UPDATE_ASSET_PATH : \dirname(UPDATE_META_FILE));
+    $code = isset($_POST[AccessGuard::FIELD]) && \is_string($_POST[AccessGuard::FIELD]) ? trim($_POST[AccessGuard::FIELD]) : null;
+    $fileCode = $codeFile->code();
+    $guard = new AccessGuard($updateConfig, $fileCode);
+    if ($code !== null && $guard->isAllowed($code)) {
+        setcookie(AccessGuard::COOKIE, $code, [
+            // Still there if the browser is closed and opened again
+            'expires' => time() + 86400,
+            'path' => $baseUrl,
+            'secure' => $app->request()->getScheme() === 'https',
+            'httponly' => true,
+            'samesite' => 'Strict',
+        ]);
+    } elseif (!$guard->isAllowed($_COOKIE[AccessGuard::COOKIE] ?? null)) {
+        ob_start();
+        require __DIR__ . '/../templates/access.php';
+        $app->halt(403, (string) ob_get_clean());
+    }
 
     $app->view()->set('version', $container->get('shopware.version'));
     $app->view()->set('app', $app);
@@ -196,6 +201,8 @@ $app->map('/done', function () use ($app, $container) {
     $themeService = $container->get('shopware.theme_installer');
     $themeService->synchronize();
 
+    $container->get('shopware.secrets')->setUp();
+
     if (is_dir(SW_PATH . '/recovery/install')) {
         /** @var SystemLocker $systemLocker */
         $systemLocker = $container->get('system.locker');
@@ -215,6 +222,7 @@ $app->map('/done', function () use ($app, $container) {
 $app->get('/redirect/:target', function ($target) use ($app) {
     $updateConfig = json_decode((string) file_get_contents(UPDATE_META_FILE), true);
     $returnPath = AccessGuard::returnPath(\is_array($updateConfig) ? $updateConfig : []);
+    (new AccessCodeFile(\dirname(UPDATE_META_FILE)))->delete();
     unlink(UPDATE_META_FILE);
 
     $url = str_replace('/index.php', '', $app->request()->getRootUri());

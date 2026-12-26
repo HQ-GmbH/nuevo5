@@ -28,7 +28,7 @@ declare(strict_types=1);
  */
 
 use Doctrine\DBAL\Connection;
-use Shopware\Bundle\SearchBundle\FacetInterface;
+use Shopware\Bundle\SearchBundle\CriteriaRequestHandler\FacetCriteriaRequestHandler;
 use Shopware\Bundle\SearchBundle\ProductSearchInterface;
 use Shopware\Bundle\SearchBundle\ProductSearchResult;
 use Shopware\Bundle\SearchBundle\StoreFrontCriteriaFactoryInterface;
@@ -351,12 +351,9 @@ class Shopware_Controllers_Widgets_Listing extends Enlight_Controller_Action
         $streamRepository->prepareCriteria($criteria, $productStreamId);
 
         $facets = $this->container->get(CustomFacetServiceInterface::class)->getFacetsOfCategories([$categoryId], $context);
-        $facets = $facets[$categoryId];
-        foreach ($facets as $facet) {
-            $customFacet = $facet->getFacet();
-            if ($customFacet instanceof FacetInterface) {
-                $criteria->addFacet($customFacet);
-            }
+        $facets = $facets[$categoryId] ?? [];
+        foreach (FacetCriteriaRequestHandler::getFacets($facets) as $facet) {
+            $criteria->addFacet($facet);
         }
 
         $facetFilter = $this->container->get('shopware_product_stream.facet_filter');

@@ -221,6 +221,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | PHP 8.3 bis 8.5 als Plattform: `require.php` `~8.3.0 \|\| ~8.4.0 \|\| ~8.5.0`, Sperrdatei für PHP 8.3, Versionsprüfungen in Installer, `shopware.php`, Systeminfo und Performance-Prüfung (empfohlen 8.4); PHP 7.4 bis 8.2 entfallen (Phase B, B2) | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-12 | [PHP-Versionen der Entwicklungsfassung](docs/handbuch/STICHPUNKTE.md#php-versionen-der-entwicklungsfassung) |
 | CI-Sammeljob „CI-Ergebnis“ für den Branch-Schutz; Tests und Referenz-Testset auf PHP 8.3, 8.4 und 8.5 als Pflicht (8.4/8.5 seit B8, vorher Probe-Jobs), Lint 8.3 bis 8.5 Pflicht und 8.6 experimentell (Phase B, B2 und B8) | umgesetzt | Entwicklung | 2026-12-12, erweitert 2026-12-13 | [CI-Workflow](docs/handbuch/STICHPUNKTE.md#ci-workflow) |
 | Support-Regel: gepflegte Release-Linien, Dauer der Sicherheitsupdates, unterstützte PHP-Versionen (gilt ab dem ersten Release) | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-11 | [Support-Zeitraum und PHP-Versionen](docs/handbuch/STICHPUNKTE.md#support-zeitraum-und-php-versionen) |
+| Kennwörter für andere Dienste verschlüsselt gespeichert, mit Befehlen für Schlüsselwechsel und Rückweg; Plugins auf Wunsch des Herstellers | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-25 | [Gespeicherte Kennwörter](docs/handbuch/gespeicherte-kennwoerter.md) |
 
 Die abgeschalteten Verbindungen (Store, Update, Tracking) stehen im Bereich „Verbindungen nach außen und Datenschutz“.
 

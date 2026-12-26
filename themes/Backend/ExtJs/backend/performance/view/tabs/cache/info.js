@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/performance/main"}
@@ -114,7 +117,7 @@ Ext.define('Shopware.apps.Performance.view.tabs.cache.Info', {
         if (value.length == 0) {
             return '<center><div style="width: 16px; height: 16px;" class="sprite-tick-circle"></div></center>';
         } else {
-            metaData.tdAttr = 'data-qtip="' + value + '"';
+            metaData.tdAttr = 'data-qtip="' + Ext.String.htmlEncode(Ext.String.htmlEncode(value)) + '"';
             return '<center><div style="width: 16px; height: 16px;" class="sprite-exclamation"></div></center>';
         }
     }

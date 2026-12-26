@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Privacy;
@@ -29,10 +32,12 @@ namespace Shopware\Tests\Functional\Components\Privacy;
 use Enlight_Class;
 use Enlight_Controller_Action;
 use Enlight_Controller_ActionEventArgs;
+use Enlight_Controller_EventArgs;
 use Enlight_Controller_Request_RequestTestCase;
 use Enlight_Controller_Response_ResponseTestCase;
 use Enlight_Template_Manager;
 use Enlight_View_Default;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\CookieBundle\CookieCollection;
 use Shopware\Bundle\CookieBundle\Services\CookieHandler;
@@ -41,6 +46,7 @@ use Shopware\Bundle\CookieBundle\Structs\CookieGroupStruct;
 use Shopware\Bundle\CookieBundle\Structs\CookieStruct;
 use Shopware\Components\Privacy\CookieRemoveSubscriber;
 use Shopware_Controllers_Frontend_Index;
+use Symfony\Component\HttpFoundation\Cookie;
 
 class CookieRemoveSubscriberTest extends TestCase
 {
@@ -150,6 +156,55 @@ class CookieRemoveSubscriberTest extends TestCase
         $cookieRemoveSubscriber->onPostDispatch($this->getEventArgs($controller));
 
         static::assertNotNull($controller->View()->getAssign('cookieGroups'));
+    }
+
+    /**
+     * @param array<string, string> $requestCookies
+     * @param list<string>          $expected
+     */
+    #[DataProvider('newCookies')]
+    public function testNewCookiesWaitForTheConsent(int $mode, bool $httpCache, array $requestCookies, array $expected, string $module = 'frontend'): void
+    {
+        Shopware()->Config()->offsetSet('cookie_note_mode', $mode);
+        Shopware()->Config()->offsetSet('show_cookie_note', 1);
+
+        $request = new Enlight_Controller_Request_RequestTestCase();
+        $request->setModuleName($module);
+        foreach ($requestCookies as $name => $value) {
+            $request->cookies->set($name, $value);
+        }
+        $response = new Enlight_Controller_Response_ResponseTestCase();
+        foreach (['session-1', 'sUniqueID', 'unknown'] as $name) {
+            $response->headers->setCookie(new Cookie($name, 'value', 0, '/shop'));
+        }
+        $response->headers->setCookie(new Cookie('partner', '', 1));
+
+        $this->getCookieRemoveSubscriber($httpCache)->onDispatchLoopShutdown(new Enlight_Controller_EventArgs(['request' => $request, 'response' => $response]));
+
+        $names = array_map(static fn (Cookie $cookie): string => $cookie->getName(), $response->headers->getCookies());
+        sort($names);
+        static::assertSame($expected, $names);
+    }
+
+    /**
+     * @return iterable<string, array{0: int, 1: bool, 2: array<string, string>, 3: list<string>, 4?: string}>
+     */
+    public static function newCookies(): iterable
+    {
+        $all = ['partner', 'sUniqueID', 'session-1', 'unknown'];
+        $preferences = static fn (bool $active): string => (string) json_encode(['groups' => ['comfort' => ['name' => 'comfort', 'cookies' => ['sUniqueID' => ['name' => 'sUniqueID', 'active' => $active]]]]]);
+
+        yield 'notice only' => [CookieRemoveSubscriber::COOKIE_MODE_NOTICE, false, [], $all];
+        yield 'single cookies, no decision yet' => [CookieRemoveSubscriber::COOKIE_MODE_TECHNICAL, false, [], ['partner', 'session-1']];
+        yield 'single cookies, wish list allowed' => [CookieRemoveSubscriber::COOKIE_MODE_TECHNICAL, false, ['cookiePreferences' => $preferences(true)], ['partner', 'sUniqueID', 'session-1']];
+        yield 'single cookies, wish list refused' => [CookieRemoveSubscriber::COOKIE_MODE_TECHNICAL, false, ['cookiePreferences' => $preferences(false)], ['partner', 'session-1']];
+        yield 'single cookies, broken preferences' => [CookieRemoveSubscriber::COOKIE_MODE_TECHNICAL, false, ['cookiePreferences' => '{"groups":[1,{"name":"none","cookies":[]}]}'], ['partner', 'session-1']];
+        yield 'single cookies, all accepted' => [CookieRemoveSubscriber::COOKIE_MODE_TECHNICAL, false, ['allowCookie' => '1'], $all];
+        yield 'single cookies, left to the HTTP cache' => [CookieRemoveSubscriber::COOKIE_MODE_TECHNICAL, true, [], $all];
+        yield 'all cookies, no decision yet' => [CookieRemoveSubscriber::COOKIE_MODE_ALL, false, [], ['partner', 'session-1']];
+        yield 'all cookies, no decision yet, HTTP cache' => [CookieRemoveSubscriber::COOKIE_MODE_ALL, true, [], ['partner', 'session-1']];
+        yield 'all cookies, accepted' => [CookieRemoveSubscriber::COOKIE_MODE_ALL, false, ['allowCookie' => '1'], $all];
+        yield 'backend' => [CookieRemoveSubscriber::COOKIE_MODE_TECHNICAL, false, [], $all, 'backend'];
     }
 
     private function getEventArgs(?Enlight_Controller_Action $controller = null): Enlight_Controller_ActionEventArgs

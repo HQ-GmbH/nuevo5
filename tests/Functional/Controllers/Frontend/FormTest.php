@@ -218,6 +218,50 @@ class FormTest extends Enlight_Components_Test_Plugin_TestCase
         }
     }
 
+    public function testLabelOfASelectionIsText(): void
+    {
+        $connection = $this->getContainer()->get('dbal_connection');
+        $connection->beginTransaction();
+        try {
+            $connection->insert('s_cms_support_fields', [
+                'supportID' => self::PARTNER_FORM_ID, 'name' => 'n5select', 'label' => '<b>Größe</b> <5 kg &amp; "mehr"', 'typ' => 'select', 'class' => 'normal', 'value' => 'a;b',
+                'note' => '', 'error_msg' => '', 'required' => 1, 'position' => 99, 'added' => '2026-01-01', 'ticket_task' => '',
+            ]);
+            $this->dispatch('/partnerformular');
+            $body = $this->Response()->getBody();
+        } finally {
+            $connection->rollBack();
+            $this->getContainer()->get(ModelManager::class)->clear();
+        }
+        static::assertIsString($body);
+        static::assertMatchesRegularExpression('~<option selected="selected" disabled="disabled" value="">Größe &lt;5 kg &amp; &quot;mehr&quot;[^<&]*</option>~', $body);
+    }
+
+    public function testAccessibleNamesAreEncodedOnce(): void
+    {
+        $connection = $this->getContainer()->get('dbal_connection');
+        $connection->beginTransaction();
+        try {
+            foreach ([['checkbox', '<b>Gr&ouml;&szlig;e</b> &amp; "Maß" <5 kg'], ['text2', 'Stra&szlig;e;Haus&shy;nummer'], ['text2', 'Frage&Antwort;Nr&uuml;;&#8364;']] as $position => [$type, $label]) {
+                $connection->insert('s_cms_support_fields', [
+                    'supportID' => self::PARTNER_FORM_ID, 'name' => $type === 'text2' ? 'n5a' . $position . ';n5b' . $position : 'n5c', 'label' => $label, 'typ' => $type, 'class' => $type === 'text2' ? 'a;b' : 'a',
+                    'value' => $type === 'text2' ? ';' : '1', 'note' => '', 'error_msg' => '', 'required' => 0, 'position' => 99, 'added' => '2026-01-01', 'ticket_task' => '',
+                ]);
+            }
+            $this->dispatch('/partnerformular');
+            $body = $this->Response()->getBody();
+        } finally {
+            $connection->rollBack();
+            $this->getContainer()->get(ModelManager::class)->clear();
+        }
+        static::assertIsString($body);
+        static::assertStringContainsString('aria-label="Größe &amp; &quot;Maß&quot; &lt;5 kg"', $body);
+        static::assertStringContainsString('aria-label="Straße"', $body);
+        static::assertStringContainsString("aria-label=\"Haus\u{AD}nummer\"", $body);
+        static::assertStringContainsString('Stra&szlig;e/Haus&shy;nummer', $body);
+        static::assertStringContainsString('Frage&Antwort/Nr&uuml;/&#8364;', $body);
+    }
+
     public function testFieldsKeepTheirTexts(): void
     {
         $connection = $this->getContainer()->get('dbal_connection');

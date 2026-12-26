@@ -194,6 +194,11 @@ class Container extends BaseContainer
             return $shopwareContainer->get('theme_installer');
         };
 
+        // nuevo5: encrypts stored passwords if that is safely possible (docs/handbuch/gespeicherte-kennwoerter.md)
+        $container['shopware.secrets'] = function ($c) {
+            return $c['shopware.container']->get(\Nuevo5\Components\Config\Secret\SecretConversion::class);
+        };
+
         $container['shopware.update.cleanup'] = function ($container) use ($backupDir) {
             return new Cleanup(SW_PATH, $backupDir);
         };

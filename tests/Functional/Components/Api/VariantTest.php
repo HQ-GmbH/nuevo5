@@ -683,6 +683,41 @@ class VariantTest extends TestCase
         }
     }
 
+    /**
+     * Group and option by name or by id alone
+     */
+    public function testConfiguratorOptionsNeedNotHaveBothNameAndId(): void
+    {
+        $data = $this->getSimpleProductData();
+        $data['mainDetail'] = $this->getSimpleVariantData();
+        $configuratorSet = $this->getSimpleConfiguratorSet(1, 2);
+        $data['configuratorSet'] = $configuratorSet;
+        $product = $this->productResource->create($data);
+        $group = $product->getConfiguratorSet()?->getGroups()->first();
+        static::assertInstanceOf(Group::class, $group);
+        $option = $group->getOptions()->first();
+        static::assertInstanceOf(Option::class, $option);
+
+        $warnings = [];
+        set_error_handler(static function (int $level, string $message, string $file) use (&$warnings): bool {
+            if (!str_ends_with($file, '/Api/Resource/Variant.php')) {
+                return false;
+            }
+            $warnings[] = $message;
+
+            return true;
+        }, E_WARNING | E_DEPRECATED);
+        try {
+            foreach ([['groupId' => $group->getId(), 'optionId' => $option->getId()], ['group' => $group->getName(), 'option' => $option->getName()]] as $options) {
+                $variant = $this->resource->create(['articleId' => $product->getId(), 'configuratorOptions' => [$options]] + $this->getSimpleVariantData());
+                static::assertSame([$option->getId()], $variant->getConfiguratorOptions()->map(static fn (Option $assigned): int => (int) $assigned->getId())->getValues());
+            }
+        } finally {
+            restore_error_handler();
+        }
+        static::assertSame([], $warnings);
+    }
+
     public function testCreateConfiguratorOptionsWithPosition(): void
     {
         // required field name is missing
@@ -793,6 +828,23 @@ class VariantTest extends TestCase
         static::assertInstanceOf(Detail::class, $mainVariant);
         static::assertInstanceOf(Esd::class, $mainVariant->getEsd());
         static::assertEquals('shopware_logo.png', $mainVariant->getEsd()->getFile());
+    }
+
+    public function testDownloadsHaveTheFileTypesOfTheBackend(): void
+    {
+        foreach (['datei.PHP', '.htaccess', 'https://example.org/datei.phtml'] as $file) {
+            try {
+                $this->productResource->create([
+                    'name' => 'Download',
+                    'active' => true,
+                    'taxId' => 1,
+                    'mainDetail' => ['number' => 'n5esd' . uniqid(), 'active' => true, 'prices' => [['customerGroupKey' => 'EK', 'from' => 1, 'price' => 50]], 'esd' => ['file' => $file]],
+                ]);
+                static::fail($file . ' was accepted');
+            } catch (CustomValidationException $e) {
+                static::assertStringContainsString('is not allowed as a download', $e->getMessage());
+            }
+        }
     }
 
     public function testCreateEsdWithSerialsVariant(): void

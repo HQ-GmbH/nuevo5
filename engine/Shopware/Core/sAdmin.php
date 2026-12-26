@@ -757,7 +757,8 @@ class sAdmin implements \Enlight_Hook
         $sErrorMessages = null;
 
         // If fields are not set, markup these fields
-        $email = strtolower($this->front->Request()->getPost('email'));
+        $email = $this->front->Request()->getPost('email');
+        $email = \is_string($email) ? strtolower($email) : '';
         if (empty($email)) {
             $sErrorFlag['email'] = true;
         }
@@ -770,6 +771,7 @@ class sAdmin implements \Enlight_Hook
             $password = $this->front->Request()->getPost('password');
             $isPreHashed = false;
         }
+        $password = \is_array($password) ? '' : $password;
 
         if (empty($password)) {
             $sErrorFlag['password'] = true;
@@ -830,6 +832,9 @@ class sAdmin implements \Enlight_Hook
 
         if (!\count($getUser)) {
             $isValidLogin = false;
+            if (!$isPreHashed) {
+                $this->takePasswordTime($password);
+            }
         } else {
             if ($isPreHashed) {
                 $encoderName = 'Prehashed';
@@ -847,10 +852,14 @@ class sAdmin implements \Enlight_Hook
             $password = $hash;
 
             $isValidLogin = $this->passwordEncoder->isPasswordValid($plaintext, $hash, $encoderName);
+            if (!$isValidLogin && !$isPreHashed && $encoderName !== strtolower($this->passwordEncoder->getDefaultPasswordEncoderName())) {
+                // Passwords from earlier versions
+                $this->takePasswordTime($plaintext);
+            }
         }
 
         if ($isValidLogin) {
-            $this->loginUser($getUser, $email, $password, $isPreHashed, $encoderName, $plaintext, $hash);
+            $this->loginUser($getUser, $email, $password, $isPreHashed, $encoderName, (string) $plaintext, $hash);
         } else {
             $sErrorMessages = $this->failedLoginUser($addScopeSql, $email, $sErrorMessages, $password);
         }
@@ -4020,6 +4029,18 @@ SQL;
                 ->get('NewsletterSuccess', 'Thank you for receiving our newsletter'),
             'isNewRegistration' => $isEmailExists,
         ];
+    }
+
+    /**
+     * nuevo5: every login takes about the same time.
+     */
+    private function takePasswordTime(#[SensitiveParameter] mixed $password): void
+    {
+        try {
+            $this->passwordEncoder->encodePassword($password, $this->passwordEncoder->getDefaultPasswordEncoderName());
+        } catch (Throwable $exception) {
+            // Only the time counts; a password that cannot be encoded is wrong anyway
+        }
     }
 
     private function handleBasketDiscount(float $amount, float $currencyFactor, float $discount_tax): void

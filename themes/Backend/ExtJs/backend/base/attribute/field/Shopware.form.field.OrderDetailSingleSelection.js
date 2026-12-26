@@ -55,7 +55,7 @@ Ext.define('Shopware.form.field.OrderDetailSingleSelection', {
         );
         config.displayTpl = Ext.create('Ext.XTemplate',
             '<tpl for=".">',
-            '{literal}{quantity}x {articleNumber}</b> ({[this.formatPrice(values.price)]}) - {articleName}{/literal}',
+            '{literal}{quantity}x {articleNumber:htmlEncode}</b> ({[this.formatPrice(values.price)]}) - {articleName:htmlEncode}{/literal}',
             '</tpl>',
             {
                 formatPrice: function(value) {

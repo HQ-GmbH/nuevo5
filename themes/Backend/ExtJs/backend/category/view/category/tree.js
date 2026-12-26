@@ -431,7 +431,7 @@ Ext.define('Shopware.apps.Category.view.category.Tree', {
         if (!record.data.active && !record.data.root) {
             metaData.tdAttr = 'style="opacity:0.4"';
         }
-        return value;
+        return Ext.String.htmlEncode(value);
     }
 });
 //{/block}

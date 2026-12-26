@@ -23,6 +23,10 @@
             <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\MailTemplate\UnencodedMailValues" class="Nuevo5\AdminApi\MailTemplate\UnencodedMailValues">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\MailTemplate\BlockedMailTexts" class="Nuevo5\AdminApi\MailTemplate\BlockedMailTexts">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>

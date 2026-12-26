@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 /*{namespace name="backend/shipping/view/main/list"}*/
@@ -250,7 +253,7 @@ Ext.define('Shopware.apps.Shipping.view.main.List', {
         if (null === record.get('multiShopId') || 0 === record.get('multiShopId')) {
             return me.emptySubshopText;
         }
-        return shop.get('name');
+        return Ext.String.htmlEncode(shop.get('name'));
     },
 
     /**
@@ -267,7 +270,7 @@ Ext.define('Shopware.apps.Shipping.view.main.List', {
         if (null == record.get('customerGroupId') || null == customerGroup) {
             return me.emptyCustomerGroupText;
         }
-        return customerGroup.get('name') + ' (' + customerGroup.get('key') + ')';
+        return Ext.String.htmlEncode(customerGroup.get('name') + ' (' + customerGroup.get('key') + ')');
     },
 
     /**
@@ -279,7 +282,7 @@ Ext.define('Shopware.apps.Shipping.view.main.List', {
      */
     nameColumn: function (value, metaData, record) {
         // Show the translated name in the list
-        return Ext.String.format('{literal}<strong style="font-weight: 700">{0}</strong>{/literal}', record.get('translatedName'));
+        return Ext.String.format('{literal}<strong style="font-weight: 700">{0}</strong>{/literal}', Ext.String.htmlEncode(record.get('translatedName')));
     },
 
     /**
@@ -291,7 +294,7 @@ Ext.define('Shopware.apps.Shipping.view.main.List', {
      */
     commentColumn: function (value, metaData, record) {
         // Show the comment in the overview
-        return record.get('comment');
+        return Ext.String.htmlEncode(record.get('comment'));
     },
     /**
      * Formats the action column

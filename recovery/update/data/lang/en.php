@@ -48,6 +48,14 @@ return [
     'select_language_de' => 'German',
     'select_language_en' => 'English',
 
+    'access_title' => 'Access code for the update',
+    'access_info' => 'To make sure that only you run the update, there is an access code on the server. In the directory of the shop, open the file %s, for example via FTP or in the file manager of your hosting provider, and enter the code here.',
+    'access_create' => 'To make sure that only you run the update, an access code is needed. The updater could not create the file for it. In the directory of the shop, create the file %s with the following content, with a code of your own of at least %s characters without spaces. Then reload this page.',
+    'access_example' => 'YOUR OWN CODE',
+    'access_label' => 'Access code',
+    'access_wrong' => 'The access code is not correct. Mind upper and lower case and enter the hyphens as well.',
+    'access_submit' => 'Continue with the update',
+    'access_console' => 'Without an access code, use the console of the server, in the directory of the shop:',
     'noaccess_title' => 'Access denied',
     'noaccess_info' => 'Add your IP address "<strong>%s</strong>" to the file <strong>%s</strong>.',
 

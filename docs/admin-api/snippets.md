@@ -8,7 +8,7 @@ Ein Textbaustein hat `namespace` (meist der Pfad der Vorlage) und `name` und je 
 
 Schreibende Endpunkte leeren den Template-Cache und bei Texten für den Shop auch den HTTP-Cache. `cachesCleared: false` heißt: gespeichert, aber der Shop zeigt den Text erst nach dem Leeren.
 
-Codes bei `422`: `template` (Smarty kann den Text nicht übersetzen; `templateErrors` nennt `field`, `line` und `message`, das Problem hat dann `code: template_error`), `characters` (Zeichen, die die Tabelle nicht speichert, z. B. Emojis), `length` (über 100.000 Zeichen), `nested` (ein Textbaustein im Text hat keinen Namen oder führt wieder zu diesem Text), `required`, `format`, `taken`, `duplicate`, `not_found`.
+Codes bei `422`: `template` (Smarty kann den Text nicht übersetzen; `templateErrors` nennt `field`, `line` und `message`, das Problem hat dann `code: template_error`), `blocked` (der Text enthält einen Befehl, der auf Shopseiten nicht erlaubt ist, siehe [`mail-templates.md`](../backend/mail-templates.md#weitere-texte); Angaben wie bei `template`), `characters` (Zeichen, die die Tabelle nicht speichert, z. B. Emojis), `length` (über 100.000 Zeichen), `nested` (ein Textbaustein im Text hat keinen Namen oder führt wieder zu diesem Text), `required`, `format`, `taken`, `duplicate`, `not_found`.
 
 ## `GET /v1/snippets` – Texte eines Shops und einer Sprache
 

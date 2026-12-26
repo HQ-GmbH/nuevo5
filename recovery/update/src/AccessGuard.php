@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace Shopware\Recovery\Update;
 
+use SensitiveParameter;
+
 /**
  * Updates started from the new backend: only the browser that started the update may use the updater. The backend writes
  * the hash of a random code into files/update/update.json and sends the code once by POST; it is kept in a cookie. The
@@ -27,29 +29,38 @@ final class AccessGuard
     public const FIELD = 'accessCode';
     public const COOKIE = 'nuevo5_update';
 
-    private readonly ?string $hash;
+    /**
+     * @var list<string> SHA-256 of the codes that are accepted
+     */
+    private readonly array $hashes;
 
     /**
-     * @param array<string, mixed> $updateConfig content of files/update/update.json
+     * @param array<string, mixed> $updateConfig content of files/update/update.json, empty for a manual update
+     * @param string|null          $fileCode     code of the file on the server (AccessCodeFile)
      */
-    public function __construct(array $updateConfig)
+    public function __construct(array $updateConfig, #[SensitiveParameter] ?string $fileCode = null)
     {
         $hash = $updateConfig['accessHash'] ?? null;
-        // A damaged value must not open the updater
-        $this->hash = $hash === null ? null : (\is_string($hash) ? $hash : '');
+        $this->hashes = array_values(array_filter([
+            \is_string($hash) ? $hash : '',
+            $fileCode !== null && $fileCode !== '' ? hash('sha256', $fileCode) : '',
+        ]));
     }
 
     /**
-     * Updates that were prepared in another way have no code.
+     * Without any code nobody is let in; the update then goes on on the console.
      */
-    public function isActive(): bool
+    public function isAllowed(#[SensitiveParameter] mixed $code): bool
     {
-        return $this->hash !== null;
-    }
+        if (!\is_string($code) || $code === '') {
+            return false;
+        }
+        $isAllowed = false;
+        foreach ($this->hashes as $hash) {
+            $isAllowed = hash_equals($hash, hash('sha256', $code)) || $isAllowed;
+        }
 
-    public function isAllowed(mixed $code): bool
-    {
-        return $this->hash === null || (\is_string($code) && $code !== '' && hash_equals($this->hash, hash('sha256', $code)));
+        return $isAllowed;
     }
 
     /**

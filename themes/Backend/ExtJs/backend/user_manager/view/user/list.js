@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/user_manager/view/main"}
@@ -171,7 +174,7 @@ Ext.define('Shopware.apps.UserManager.view.user.List', {
 
         // Row grouping
         me.groupingFeature = Ext.create('Ext.grid.feature.Grouping', {
-            groupHeaderTpl: '{s name="list_users/group"}Gruppe{/s}{literal}: {name} ({rows.length}){/literal}'
+            groupHeaderTpl: '{s name="list_users/group"}Gruppe{/s}{literal}: {name:htmlEncode} ({rows.length}){/literal}'
         });
 
         me.features = [ this.groupingFeature ];
@@ -246,10 +249,10 @@ Ext.define('Shopware.apps.UserManager.view.user.List', {
      */
     nameColumn: function(value, metaData, record) {
         if (!record.get('active')) {
-            return Ext.String.format('{literal}<strong style="font-weight: 700;color:#F00;text-decoration: line-through">{0}</strong>{/literal}', value);
+            return Ext.String.format('{literal}<strong style="font-weight: 700;color:#F00;text-decoration: line-through">{0}</strong>{/literal}', Ext.String.htmlEncode(value));
         }
 
-        return Ext.String.format('{literal}<strong style="font-weight: 700">{0}</strong>{/literal}', value);
+        return Ext.String.format('{literal}<strong style="font-weight: 700">{0}</strong>{/literal}', Ext.String.htmlEncode(value));
     },
 
     /**
@@ -261,7 +264,7 @@ Ext.define('Shopware.apps.UserManager.view.user.List', {
     emailColumn: function(value) {
         return Ext.String.format(
             '{literal}<a href="mailto:{0}">{1}</a>{/literal}',
-            value,
+            Ext.String.htmlEncode(value),
             value
         );
     }

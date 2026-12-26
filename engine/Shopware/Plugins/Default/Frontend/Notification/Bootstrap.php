@@ -210,56 +210,46 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
                 // Only now: after a typing error the visitor must be able to try again
                 $session->set('sNotificatedArticles', $sNotificatedArticles);
 
-                $AlreadyNotified = $connection->fetchAssociative('
-                    SELECT *  FROM `s_articles_notification`
-                    WHERE `ordernumber`=?
-                    AND `mail` = ?
-                    AND send = 0
-                ', [$notifyOrderNumber, $email]);
+                // nuevo5: the same answer and mail also if the address is on the list already; confirming it again adds nothing
+                $action->View()->assign('NotifyAlreadyRegistered', false);
 
-                if (empty($AlreadyNotified)) {
-                    $action->View()->assign('NotifyAlreadyRegistered', false);
+                $hash = Random::getAlphanumericString(32);
+                $link = $action->Front()->ensureRouter()->assemble([
+                    'sViewport' => 'detail',
+                    'sArticle' => $id,
+                    'sNotificationConfirmation' => $hash,
+                    'sNotify' => '1',
+                    'action' => 'notifyConfirm',
+                    'number' => $notifyOrderNumber,
+                ]);
 
-                    $hash = Random::getAlphanumericString(32);
-                    $link = $action->Front()->ensureRouter()->assemble([
-                        'sViewport' => 'detail',
-                        'sArticle' => $id,
-                        'sNotificationConfirmation' => $hash,
-                        'sNotify' => '1',
-                        'action' => 'notifyConfirm',
-                        'number' => $notifyOrderNumber,
-                    ]);
+                /** @var Shopware_Components_Modules $modules */
+                $modules = $this->get('modules');
 
-                    /** @var Shopware_Components_Modules $modules */
-                    $modules = $this->get('modules');
+                $name = $modules->Articles()->sGetArticleNameByOrderNumber($notifyOrderNumber);
 
-                    $name = $modules->Articles()->sGetArticleNameByOrderNumber($notifyOrderNumber);
+                $basePath = $action->Front()->ensureRouter()->assemble(['sViewport' => 'index']);
+                $modules->System()->_POST['sLanguage'] = Shopware()->Shop()->getId();
+                $modules->System()->_POST['sShopPath'] = $basePath . Shopware()->Config()->get('sBASEFILE');
 
-                    $basePath = $action->Front()->ensureRouter()->assemble(['sViewport' => 'index']);
-                    $modules->System()->_POST['sLanguage'] = Shopware()->Shop()->getId();
-                    $modules->System()->_POST['sShopPath'] = $basePath . Shopware()->Config()->get('sBASEFILE');
+                $sql = '
+                    INSERT INTO s_core_optin (datum, hash, data, type)
+                    VALUES (NOW(), ?, ?, "swNotification")
+                ';
+                $connection->executeQuery($sql, [$hash, serialize(Shopware()->System()->_POST->toArray())]);
 
-                    $sql = '
-                        INSERT INTO s_core_optin (datum, hash, data, type)
-                        VALUES (NOW(), ?, ?, "swNotification")
-                    ';
-                    $connection->executeQuery($sql, [$hash, serialize(Shopware()->System()->_POST->toArray())]);
+                $context = [
+                    'sConfirmLink' => $link,
+                    'sArticleName' => $name,
+                ];
 
-                    $context = [
-                        'sConfirmLink' => $link,
-                        'sArticleName' => $name,
-                    ];
+                $mail = $this->get('templatemail')->createMail('sACCEPTNOTIFICATION', $context);
+                $mail->addTo($email);
+                $mail->send();
 
-                    $mail = $this->get('templatemail')->createMail('sACCEPTNOTIFICATION', $context);
-                    $mail->addTo($email);
-                    $mail->send();
-
-                    $sNotificationArticleWaitingForOptInApprovement = $session->get('sNotifcationArticleWaitingForOptInApprovement', []);
-                    $sNotificationArticleWaitingForOptInApprovement[$notifyOrderNumber] = true;
-                    $session->set('sNotifcationArticleWaitingForOptInApprovement', $sNotificationArticleWaitingForOptInApprovement);
-                } else {
-                    $action->View()->assign('NotifyAlreadyRegistered', true);
-                }
+                $sNotificationArticleWaitingForOptInApprovement = $session->get('sNotifcationArticleWaitingForOptInApprovement', []);
+                $sNotificationArticleWaitingForOptInApprovement[$notifyOrderNumber] = true;
+                $session->set('sNotifcationArticleWaitingForOptInApprovement', $sNotificationArticleWaitingForOptInApprovement);
             }
         }
 
@@ -300,7 +290,13 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
                 $json_data = unserialize($getConfirmation['data'], ['allowed_classes' => false]);
                 $db->executeQuery('DELETE FROM s_core_optin WHERE hash = ? AND type = ?', [$sNotificationConfirmation, 'swNotification']);
             }
-            if ($notificationConfirmed) {
+            $isListed = $notificationConfirmed && $db->fetchOne(
+                'SELECT 1 FROM s_articles_notification WHERE ordernumber = ? AND mail = ? AND send = 0',
+                [$json_data['notifyOrdernumber'], $json_data['sNotificationEmail']]
+            ) !== false;
+            if ($isListed) {
+                $action->View()->assign('NotifyValid', true);
+            } elseif ($notificationConfirmed) {
                 $sql = '
                     INSERT INTO `s_articles_notification` (
                         `ordernumber` ,

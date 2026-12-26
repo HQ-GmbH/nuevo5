@@ -31,6 +31,7 @@ use Doctrine\DBAL\Connection;
 use Enlight_Controller_Request_Request;
 use Enlight_Event_EventManager;
 use Nuevo5\Components\Cache\CacheDirectory;
+use Nuevo5\Components\Cache\CacheMark;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Redis;
@@ -131,7 +132,8 @@ class CacheManager
         array $templateConfig,
         string $docRoot,
         string $hookProxyDir,
-        string $modelProxyDir
+        string $modelProxyDir,
+        private readonly string $cacheDir = ''
     ) {
         $this->cache = $cache;
         $this->emConfig = $emConfig;
@@ -273,6 +275,8 @@ class CacheManager
         if (\function_exists('apcu_clear_cache')) {
             apcu_clear_cache();
         }
+        // nuevo5: also for the memory this process does not reach
+        CacheMark::renew($this->cacheDir);
 
         // Clear Shopware Proxies / Classmaps / Container
         $this->clearDirectory($this->hookProxyDir);

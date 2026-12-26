@@ -25,6 +25,9 @@
  * @subpackage Components
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{block name="backend/plugin_manager/view/components/download_window"}
@@ -171,7 +174,7 @@ Ext.define('Shopware.apps.PluginManager.view.components.DownloadWindow', {
         return Ext.create('Ext.Component', {
             width: 128,
             height: 128,
-            html: '<img src="' + me.icon + '" />'
+            html: '<img src="' + Ext.String.htmlEncode(me.icon) + '" />'
         });
     },
 
@@ -180,7 +183,7 @@ Ext.define('Shopware.apps.PluginManager.view.components.DownloadWindow', {
 
         return Ext.create('Ext.Component', {
             cls: 'headline',
-            html: me.headline
+            html: Ext.String.htmlEncode(me.headline)
         });
     },
 
@@ -189,7 +192,7 @@ Ext.define('Shopware.apps.PluginManager.view.components.DownloadWindow', {
 
         return Ext.create('Ext.Component', {
             flex: 1,
-            html: me.description
+            html: Ext.String.simpleHtml(me.description)
         });
     }
 });

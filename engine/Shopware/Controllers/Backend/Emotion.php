@@ -519,7 +519,7 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
                 return;
             }
 
-            $alreadyExists = $this->hasEmotionForSameDeviceType((int) $data['categoryId']);
+            $alreadyExists = $this->hasEmotionForSameDeviceType($emotion);
 
             $data['id'] = $emotion->getId();
 
@@ -726,6 +726,7 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
             return;
         }
 
+        /** @var Emotion $new */
         $new = clone $emotion;
 
         switch (true) {
@@ -739,6 +740,8 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
 
         $copyName = $emotion->getName() . ' - Copy';
         $new->setName($copyName);
+        // nuevo5: as in the new backend a copy is not shown to customers until somebody activates it
+        $new->setActive(false);
 
         $new->setDevice($device);
         $new->setCreateDate(new DateTime());
@@ -1232,19 +1235,18 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
         }
 
         $validFrom = null;
-        if (!empty($data['validFrom'])
-            && !empty($data['validFromTime'])) {
+        // nuevo5: without a time the whole day counts, the date was dropped before
+        if (!empty($data['validFrom'])) {
             $fromDate = new DateTime($data['validFrom']);
-            $fromTime = new DateTime($data['validFromTime']);
+            $fromTime = new DateTime(!empty($data['validFromTime']) ? $data['validFromTime'] : '00:00');
 
             $validFrom = $fromDate->format('d.m.Y') . ' ' . $fromTime->format('H:i');
         }
 
         $validTo = null;
-        if (!empty($data['validTo'])
-            && !empty($data['validToTime'])) {
+        if (!empty($data['validTo'])) {
             $toDate = new DateTime($data['validTo']);
-            $toTime = new DateTime($data['validToTime']);
+            $toTime = new DateTime(!empty($data['validToTime']) ? $data['validToTime'] : '23:59');
 
             $validTo = $toDate->format('d.m.Y') . ' ' . $toTime->format('H:i');
         }
@@ -1419,28 +1421,32 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
      * Fetch all emotions with same category ID and
      * mark existing emotions with same devices and category
      */
-    private function hasEmotionForSameDeviceType(int $categoryId): bool
+    private function hasEmotionForSameDeviceType(Emotion $saved): bool
     {
-        $builder = $this->get('models')->createQueryBuilder();
-        $builder
-            ->select(['emotions', 'categories'])
+        // nuevo5: compared with the categories that were saved; the module does not send a "categoryId"
+        $categoryIds = array_map(static fn (Category $category): int => (int) $category->getId(), $saved->getCategories()->toArray());
+        if ($categoryIds === [] || !$saved->getActive()) {
+            return false;
+        }
+
+        $others = $this->get('models')->createQueryBuilder()
+            ->select('emotions.device')
             ->from(Emotion::class, 'emotions')
-            ->leftJoin('emotions.categories', 'categories')
-            ->where('categories.id = :categoryId')
+            ->innerJoin('emotions.categories', 'categories')
+            ->where('categories.id IN (:categoryIds)')
+            ->andWhere('emotions.id <> :id')
+            ->andWhere('emotions.active = 1')
             // The copy made for the preview has the same devices
-            ->andWhere('emotions.previewId IS NULL');
+            ->andWhere('emotions.previewId IS NULL')
+            ->setParameter('categoryIds', array_values($categoryIds))
+            ->setParameter('id', $saved->getId())
+            ->getQuery()
+            ->getArrayResult();
 
-        $builder->setParameter('categoryId', $categoryId);
-        $result = $builder->getQuery()->getArrayResult();
-
-        $usedDevices = [];
-        foreach ($result as $emotion) {
-            foreach (explode(',', $emotion['device']) as $device) {
-                if (!\in_array($device, $usedDevices)) {
-                    $usedDevices[] = $device;
-                } else {
-                    return true;
-                }
+        $devices = explode(',', (string) $saved->getDevice());
+        foreach ($others as $other) {
+            if (array_intersect($devices, explode(',', (string) $other['device'])) !== []) {
+                return true;
             }
         }
 

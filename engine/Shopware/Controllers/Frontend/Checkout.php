@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 use Doctrine\DBAL\Connection;
 use Enlight_Controller_Request_Request as Request;
+use Nuevo5\Components\Payment\EmbeddedPaymentPage;
 use Nuevo5\Math\Rounding;
 use Shopware\Bundle\AccountBundle\Service\AddressServiceInterface;
 use Shopware\Bundle\AccountBundle\Service\Validator\AddressValidatorInterface;
@@ -593,12 +594,12 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
         $this->updateNewsletter();
 
         if (!empty($this->View()->getAssign('sPayment')['embediframe'])) {
-            $embedded = $this->View()->getAssign('sPayment')['embediframe'];
-            $embedded = preg_replace('#^[./]+#', '', $embedded);
-            $embedded .= '?sCoreId=' . Shopware()->Session()->get('sessionId');
-            $embedded .= '&sAGB=1';
-            $embedded .= '&__basket_signature=' . $this->persistBasket();
-            $this->View()->assign('sEmbedded', $embedded);
+            $this->View()->assign('sEmbedded', EmbeddedPaymentPage::address(
+                (string) $this->View()->getAssign('sPayment')['embediframe'],
+                (string) $this->session->get('sessionId'),
+                $this->persistBasket(),
+                [(string) $this->Request()->getHttpHost(), ...EmbeddedPaymentPage::shopHosts($this->get(Connection::class))]
+            ));
         } else {
             $action = explode('/', $this->View()->getAssign('sPayment')['action']);
             $this->redirect([
@@ -622,7 +623,7 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
     {
         $this->validatePostMethod();
 
-        $orderNumber = trim($this->Request()->getParam('sAdd'));
+        $orderNumber = trim((string) $this->Request()->getParam('sAdd'));
         $quantity = (int) $this->Request()->getParam('sQuantity');
         $productId = Shopware()->Modules()->Articles()->sGetArticleIdByOrderNumber($orderNumber);
         $instockInfo = $this->getInstockInfo($orderNumber, $quantity);
@@ -1939,8 +1940,9 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
      * @param string|array<string>      $accessories
      * @param array<numeric-string|int> $quantities
      */
-    private function addAccessories($accessories, array $quantities): void
+    private function addAccessories($accessories, $quantities): void
     {
+        $quantities = \is_string($quantities) ? explode(';', $quantities) : (array) $quantities;
         if (\is_string($accessories)) {
             $accessories = explode(';', $accessories);
         }

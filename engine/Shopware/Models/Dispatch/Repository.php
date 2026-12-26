@@ -165,6 +165,8 @@ class Repository extends ModelRepository
                 ->leftJoin('dispatch.payments', 'payments');
         if ($dispatchId !== null) {
             $builder->where('dispatch.id = ?2')->setParameter(2, $dispatchId);
+        } else {
+            $this->hideDeletedShops($builder);
         }
 
         // Set the filtering logic
@@ -195,6 +197,7 @@ class Repository extends ModelRepository
 
         // Build the query
         $builder->select(['dispatch']);
+        $this->hideDeletedShops($builder);
 
         // Set the filtering logic
         if ($filter !== null) {
@@ -475,5 +478,14 @@ class Repository extends ModelRepository
         }
 
         return $builder;
+    }
+
+    /**
+     * nuevo5: Leftovers of deleted shops are never offered to customers. The new backend shows them and can assign another
+     * shop, reading the list does not delete them any more.
+     */
+    private function hideDeletedShops(QueryBuilder $builder): void
+    {
+        $builder->andWhere('dispatch.multiShopId IS NULL OR EXISTS (SELECT existingShop.id FROM ' . Shop::class . ' existingShop WHERE existingShop.id = dispatch.multiShopId)');
     }
 }

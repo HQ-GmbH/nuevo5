@@ -1586,7 +1586,8 @@
         "prefix",
         "entry",
         "styles",
-        "rights"
+        "rights",
+        "encryptSettings"
     ],
     "schemas": {
         "engine/Shopware/Bundle/ContentTypeBundle/Resources/contenttypes.xsd": "f866f643fb3fca1d",

@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/media_manager/view/main"}
@@ -188,7 +191,7 @@ Ext.define('Shopware.apps.MediaManager.view.media.Grid', {
             record.data.created = new Date();
         }
 
-        value += '?' + record.data.created.getTime();
+        value = Ext.String.htmlEncode(value) + '?' + record.data.created.getTime();
 
         switch (type) {
             case 'video':
@@ -215,7 +218,7 @@ Ext.define('Shopware.apps.MediaManager.view.media.Grid', {
                     if (record.get('height') > record.get('width')) {
                         style = Ext.String.format('max-width:[0]px;height:[0]px', this.selectedPreviewSize);
                     }
-                    result = Ext.String.format('<div class="small-preview-image"><img src="[0]" style="[1]" alt="[2]" /></div>', value, style, record.get('name'));
+                    result = Ext.String.format('<div class="small-preview-image"><img src="[0]" style="[1]" alt="[2]" /></div>', value, style, Ext.String.htmlEncode(record.get('name')));
                 }
                 break;
 
@@ -223,7 +226,7 @@ Ext.define('Shopware.apps.MediaManager.view.media.Grid', {
                 if (Ext.Array.contains(['tif', 'tiff'], record.data.extension)) {
                     result = '<div class="sprite-blue-document-image" style="height:16px; width:16px;display:inline-block"></div>';
                 } else {
-                    result = Ext.String.format('<div class="small-preview-image"><img src="[0]" style="max-width:[1]px;max-height:[1]px" alt="[2]" /></div>', value, this.selectedPreviewSize, record.get('name'));
+                    result = Ext.String.format('<div class="small-preview-image"><img src="[0]" style="max-width:[1]px;max-height:[1]px" alt="[2]" /></div>', value, this.selectedPreviewSize, Ext.String.htmlEncode(record.get('name')));
                 }
                 break;
 
@@ -246,7 +249,7 @@ Ext.define('Shopware.apps.MediaManager.view.media.Grid', {
      */
     nameRenderer: function(value, tdStyle, record) {
         value = Ext.String.format('[0].[1]', value, record.get('extension'));
-        return value;
+        return Ext.String.htmlEncode(value);
     },
 
     /**

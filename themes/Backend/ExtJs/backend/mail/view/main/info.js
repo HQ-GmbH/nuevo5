@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/mail/view/info"}
@@ -85,7 +88,7 @@ Ext.define('Shopware.apps.Mail.view.main.Info', {
             '{literal}',
             '<pre style="margin: 10px">',
             '<tpl for=".">',
-            '<div>{name}: {value}</div>',
+            '<div>{name:htmlEncode}: {value:htmlEncode}</div>',
             '</tpl>',
             '</pre>',
             '{/literal}'

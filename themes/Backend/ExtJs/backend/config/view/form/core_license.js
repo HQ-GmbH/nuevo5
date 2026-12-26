@@ -140,11 +140,11 @@ Ext.define('Shopware.apps.Config.view.form.CoreLicense', {
                             '<table style="width:400px;">' +
                                 '<tr>' +
                                     '<td>' + me.infoLabels.license + ':</td>' +
-                                    '<td><b>{license}</b></td>' +
+                                    '<td><b>{license:htmlEncode}</b></td>' +
                                 '</tr>' +
                                 '<tr>' +
                                     '<td>' + me.infoLabels.registeredTo + ':</td>' +
-                                    '<td>{host}</td>' +
+                                    '<td>{host:htmlEncode}</td>' +
                                 '</tr>' +
                                 '<tr>' +
                                     '<td>' + me.infoLabels.createdAt + ':</td>' +

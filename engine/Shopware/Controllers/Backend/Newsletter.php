@@ -33,7 +33,7 @@ use Nuevo5\Components\Newsletter\NewsletterRecipients;
 use Nuevo5\Components\Newsletter\NewsletterSender;
 use Nuevo5\Components\Newsletter\NewsletterTracking;
 use Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks;
-use Nuevo5\Components\Security\InstallationSecret;
+use Nuevo5\Components\Newsletter\NewsletterViewSignature;
 use Shopware\Bundle\MailBundle\Service\Filter\NewsletterMailFilter;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\CSRFWhitelistAware;
@@ -48,11 +48,6 @@ use Symfony\Component\HttpFoundation\Response;
 
 class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action implements CSRFWhitelistAware
 {
-    /**
-     * Name of the secret for the links to the newsletter in the browser
-     */
-    private const VIEW_SECRET = 'newsletter_view';
-
     /**
      * Init controller method
      *
@@ -742,7 +737,7 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
     {
         trigger_error(sprintf('%s:%s is deprecated since Shopware 5.6 and will be private with 5.8.', __CLASS__, __METHOD__), E_USER_DEPRECATED);
 
-        return hash_hmac('sha256', implode('|', \func_get_args()), (new InstallationSecret($this->get('dbal_connection')))->get(self::VIEW_SECRET));
+        return (new NewsletterViewSignature($this->get('dbal_connection')))->sign(\func_get_args());
     }
 
     private function isHash(string $expected): bool

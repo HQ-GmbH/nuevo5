@@ -2122,7 +2122,7 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
         $response->headers->set('content-length', (string) $size);
         $response->headers->set('content-transfer-encoding', 'binary');
         $response->sendHeaders();
-        $response->sendResponse();
+        $response->sendContent();
 
         $upstream = $filesystem->readStream($path);
         if (!\is_resource($upstream)) {
@@ -2142,6 +2142,13 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
             }
             fwrite($downstream, $read);
             flush();
+        }
+
+        // A small file is still in the output buffer; the headers then go out with the response, once
+        if (!headers_sent()) {
+            foreach (array_diff(array_keys($response->headers->all()), ['set-cookie']) as $name) {
+                header_remove($name);
+            }
         }
     }
 
@@ -4369,8 +4376,9 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
             $number = substr($number, \strlen(Shopware()->Config()->get('backendAutoOrderNumberPrefix')));
         }
         if ($number == $autoNumber) {
-            $sql = "UPDATE s_order_number SET number = ? WHERE name = 'articleordernumber'";
-            Shopware()->Db()->query($sql, [$autoNumber]);
+            // nuevo5: never back, another article may have been saved meanwhile
+            $sql = "UPDATE s_order_number SET number = ? WHERE name = 'articleordernumber' AND number < ?";
+            Shopware()->Db()->query($sql, [$autoNumber, $autoNumber]);
         }
     }
 
