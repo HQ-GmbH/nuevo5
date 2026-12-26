@@ -201,6 +201,27 @@ class BootstrapTest extends Enlight_Components_Test_Controller_TestCase
         static::assertSame(2, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_blog_comments WHERE headline = ?', [self::BLOG_COMMENT['headline']]));
     }
 
+    /**
+     * A block that fails stays empty, as with Varnish; whoever lets the shop throw errors wants to see them.
+     */
+    public function testAFailingBlockDoesNotStopThePage(): void
+    {
+        $setting = Shopware()->Front()->throwExceptions();
+        foreach (['' => true, ' onerror="continue"' => false] as $attribute => $throwExceptions) {
+            $this->reset();
+            $this->Request()->setHeader('Surrogate-Capability', 'ESI/1.0');
+            Shopware()->Front()->throwExceptions($throwExceptions);
+            try {
+                $this->dispatch('/');
+            } finally {
+                Shopware()->Front()->throwExceptions($setting);
+            }
+            preg_match_all('#<esi:include src="[^"]*"([^>]*) />#', (string) $this->Response()->getBody(), $blocks);
+            static::assertNotSame([], $blocks[1]);
+            static::assertSame([$attribute], array_values(array_unique($blocks[1])));
+        }
+    }
+
     public function testCacheableRoute(): void
     {
         $this->resetHttpCache([

@@ -34,6 +34,7 @@ use Closure;
 use Enlight_Controller_Request_RequestTestCase;
 use Enlight_Controller_Response_ResponseTestCase;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Shopware\Bundle\CookieBundle\CookieGroupCollection;
 use Shopware\Bundle\CookieBundle\Services\CookieRemoveHandler;
 use Shopware\Bundle\CookieBundle\Structs\CookieGroupStruct;
@@ -185,6 +186,25 @@ class AppCacheTest extends TestCase
         $changed = $cache->handle($this->createPageRequest([], $tag));
         static::assertSame(200, $changed->getStatusCode());
         static::assertSame('basket 2', $changed->getContent());
+    }
+
+    /**
+     * The page appears without a block that fails, and the error is not stored for it.
+     */
+    public function testAFailingBlockStaysEmpty(): void
+    {
+        $fails = true;
+        $cache = $this->createCache(static function (Request $request) use (&$fails): Response {
+            if (str_contains($request->getRequestUri(), 'block')) {
+                return $fails ? throw new RuntimeException('n5') : new Response('block', 200, ['Cache-Control' => 'public, s-maxage=100']);
+            }
+
+            return new Response('page <esi:include src="/block" onerror="continue" />', 200, ['Cache-Control' => 'public, s-maxage=100', 'Surrogate-Control' => 'content="ESI/1.0"']);
+        });
+
+        static::assertSame('page ', $cache->handle($this->createPageRequest())->getContent());
+        $fails = false;
+        static::assertSame('page block', $cache->handle($this->createPageRequest())->getContent());
     }
 
     /**
