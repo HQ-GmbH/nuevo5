@@ -117,6 +117,14 @@ Ein Plugin wird bei jeder Anfrage geladen, ein Fehler darin hält deshalb Shop u
 - `Shopware\Kernel::bootFor()` startet für `/v1/plugin-rescue` einen Container ohne zusätzliche Plugins (`bootWithoutPlugins()`), mit eigenem Namen im Cache. Die Startseite von `/admin/` wird ausgeliefert, bevor der Container entsteht.
 - Antwortet `GET /v1/me` mit einem Serverfehler, öffnet der Router die Seite `/plugin-rescue`. Sie braucht eine bestehende Anmeldung und das Recht `install`.
 - Ohne Anmeldung hilft die Konsole: `php bin/console nuevo5:plugin:rescue` zeigt die Plugins, mit Namen schaltet der Befehl eines aus, mit `--withdraw` nimmt er auch die Dateien zurück, mit `--all` startet er den abgesicherten Modus.
+- Hält ein Plugin die Konsole an, z. B. weil `Bootstrap.php` fehlt oder einen Syntaxfehler enthält, nennt sie auf der Fehlerausgabe das Plugin, die Ursache und den Befehl zum Ausschalten; dieselbe Meldung steht in `var/log/core_<Umgebung>-<Datum>.log`. Der Exitcode ist 1, bei Fehlern, die PHP nicht abfangen lässt (z. B. eine Methode, die nicht zur Basisklasse passt), 255. Befehle, die das Plugin nicht brauchen (`nuevo5:plugin:rescue`, `sw:cache:clear`), laufen weiter.
+
+Was der Shop bei einem eingeschalteten Plugin mit defekten Dateien macht:
+
+| | Ordner fehlt | Syntaxfehler in der Hauptdatei |
+|---|---|---|
+| Plugin mit `Bootstrap.php` | Fehler, sobald eines seiner Ereignisse eintritt | ebenso; `sw:plugin:refresh` scheitert auch bei ausgeschaltetem Plugin, dann hilft `--withdraw` |
+| Plugin in `custom/plugins` | der Shop läuft ohne das Plugin | der Shop startet nicht |
 
 Beim Ausschalten auf diesem Weg läuft kein Code des Plugins, also auch nicht `deactivate()`.
 

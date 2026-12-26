@@ -30,17 +30,25 @@ namespace Shopware\Components\Console;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Tools\Console\ConsoleRunner as DoctrineConsoleRunner;
 use Doctrine\ORM\Tools\Console\EntityManagerProvider\SingleManagerProvider;
+use Error;
+use ErrorException;
 use Exception;
+use Monolog\Handler\RotatingFileHandler;
 use Nuevo5\Commands\PluginRescueCommand;
 use Nuevo5\Components\Console\EntityManagerHelper;
+use Nuevo5\Components\Plugin\PluginNotLoadableError;
+use Nuevo5\Components\Plugin\PluginOfError;
 use Shopware\Components\DependencyInjection\ContainerAwareInterface;
+use Shopware\Components\Logger;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Kernel;
 use Symfony\Component\Console\Application as BaseApplication;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\DependencyInjection\AddConsoleCommandPass;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\ConsoleOutput;
 use Symfony\Component\Console\Output\ConsoleOutputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
@@ -54,6 +62,8 @@ class Application extends BaseApplication
     private bool $commandsRegistered = false;
 
     private bool $skipDatabase = false;
+
+    private bool $commandRuns = false;
 
     public function __construct(Kernel $kernel)
     {
@@ -73,6 +83,58 @@ class Application extends BaseApplication
     public function getKernel()
     {
         return $this->kernel;
+    }
+
+    /**
+     * nuevo5: for bin/console. Errors of PHP, e.g. a syntax error in a plugin, are shown like exceptions; without this
+     * the console ends with the code 255 and without a word, as the shop does not let PHP show errors.
+     */
+    public function reportErrors(): void
+    {
+        $this->setCatchErrors(true);
+        // Released when the process ends, so that there is a message after the memory ran out, too
+        $reserve = str_repeat('-', 262144);
+        register_shutdown_function(function () use (&$reserve): void {
+            $reserve = null;
+            $error = error_get_last();
+            // Nobody can catch these, e.g. a method of a plugin that does not fit the one of its base class
+            if ($error !== null && ($error['type'] & (E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR)) !== 0) {
+                $this->renderThrowable(
+                    new ErrorException($error['message'], 0, $error['type'], $error['file'], $error['line']),
+                    (new ConsoleOutput())->getErrorOutput()
+                );
+            }
+        });
+    }
+
+    /**
+     * nuevo5: errors of PHP are also written to the log, and the plugin they come from is named.
+     */
+    public function renderThrowable(Throwable $e, OutputInterface $output): void
+    {
+        parent::renderThrowable($e, $output);
+        if (!$e instanceof Error && !$e instanceof ErrorException) {
+            return;
+        }
+
+        $plugin = $this->findPlugin($e);
+        $this->log(sprintf('Console: %s%s in %s:%d', $plugin !== null ? sprintf('error in the plugin "%s": ', $plugin) : '', $e->getMessage(), $e->getFile(), $e->getLine()));
+        if ($plugin === null) {
+            return;
+        }
+        $name = OutputFormatter::escape($plugin);
+        // The message about missing files names the plugin already, and there is nothing to move away
+        $hasFiles = !$e instanceof PluginNotLoadableError;
+        $output->writeln([
+            ...($hasFiles ? [sprintf('<error>The error comes from the plugin "%s" (%s:%d).</error>', $name, OutputFormatter::escape($e->getFile()), $e->getLine())] : []),
+            'To switch the plugin off without running its code:',
+            sprintf('  php bin/console %s %s', PluginRescueCommand::NAME, $name),
+            ...($hasFiles ? [
+                'If that is not enough, this also puts its former files back or moves its files away:',
+                sprintf('  php bin/console %s %s --withdraw', PluginRescueCommand::NAME, $name),
+            ] : []),
+            '',
+        ], OutputInterface::VERBOSITY_QUIET);
     }
 
     /**
@@ -96,6 +158,10 @@ class Application extends BaseApplication
             }
         } catch (Throwable $e) {
             // nuevo5: e.g. broken new files of an active plugin; then no command starts, not even sw:plugin:update
+            if ($e instanceof Error && $this->findPlugin($e) !== null) {
+                // renderThrowable() names it
+                throw $e;
+            }
             ($output instanceof ConsoleOutputInterface ? $output->getErrorOutput() : $output)->writeln([
                 '<error>The shop does not start. If a plugin is the reason, e.g. after its files were replaced:</error>',
                 sprintf('  php bin/console %s                    lists the plugins, the last changed first', PluginRescueCommand::NAME),
@@ -113,6 +179,7 @@ class Application extends BaseApplication
 
             $this->commandsRegistered = true;
         }
+        $this->commandRuns = true;
 
         return parent::doRun($input, $output);
     }
@@ -225,6 +292,34 @@ class Application extends BaseApplication
                     $this->addCommand($command);
                 }
             }
+        }
+    }
+
+    /**
+     * As long as no command runs, code of the shop only fails because of what a plugin does with it.
+     */
+    private function findPlugin(Throwable $error): ?string
+    {
+        $directories = $this->kernel->getConfig()['plugin_directories'] ?? [];
+
+        return \is_array($directories) ? (new PluginOfError($directories))->find($error, !$this->commandRuns) : null;
+    }
+
+    /**
+     * Into the log of the shop, without its container: that may be what does not start.
+     */
+    private function log(string $message): void
+    {
+        $directory = $this->kernel->getLogDir();
+        if (!is_dir($directory) || !is_writable($directory)) {
+            return;
+        }
+        try {
+            $logger = new Logger('core');
+            $logger->pushHandler(new RotatingFileHandler($directory . '/core_' . $this->kernel->getEnvironment() . '.log', 14));
+            $logger->critical($message);
+        } catch (Throwable $exception) {
+            // The message is on the screen already
         }
     }
 }
