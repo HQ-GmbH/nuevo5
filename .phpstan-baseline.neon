@@ -18687,7 +18687,7 @@ parameters:
 		-
 			rawMessage: Access to an undefined property Shopware_Models_Document_Order::$billing.
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: engine/Shopware/Components/Document.php
 
 		-
@@ -18729,7 +18729,7 @@ parameters:
 		-
 			rawMessage: Access to an undefined property Shopware_Models_Document_Order::$shipping.
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: engine/Shopware/Components/Document.php
 
 		-

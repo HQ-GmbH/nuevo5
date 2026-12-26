@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\Components\Update;
 
+use Symfony\Component\Filesystem\Exception\IOException;
 use Symfony\Component\Filesystem\Filesystem;
 use Throwable;
 use ZipArchive;
@@ -235,6 +236,7 @@ class UpdatePackage
      * Deletes the package and what was unpacked, never while the updater is at work.
      *
      * @throws UpdateException
+     * @throws IOException     if a file cannot be deleted
      */
     public function remove(): void
     {
