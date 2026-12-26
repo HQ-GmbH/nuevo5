@@ -149,7 +149,7 @@ td.head  {
                                 {/if}
                             {/block}
                             {block name="document_index_address_countryData"}
-                                {if $User.$address.state.shortcode}{$User.$address.state.shortcode|escape:'html':'UTF-8':false} - {/if}{$User.$address.country.countryen|escape:'html':'UTF-8':false}<br />
+                                {if $User.$address.state.shortcode|default:''}{$User.$address.state.shortcode|escape:'html':'UTF-8':false} - {/if}{$User.$address.country.countryen|escape:'html':'UTF-8':false}<br />
                             {/block}
                         {/block}
                     </div>

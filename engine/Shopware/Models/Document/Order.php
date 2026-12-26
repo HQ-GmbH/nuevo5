@@ -208,13 +208,11 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
         if ((bool) $config['_preview'] === true && (bool) $config['_previewSample'] === true) {
             $array = $this->getDemoData();
 
-            $array['_order']->language = 1;
+            $array['_order']->setFlags(ArrayObject::ARRAY_AS_PROPS);
             // nuevo5: the document settings show the document of a shop
-            if (!empty($config['_previewShopId'])) {
-                $array['_order']->language = (int) $config['_previewShopId'];
-                // The currency of the shop
-                $array['_order']->currencyID = null;
-            }
+            $array['_order']->language = (int) (($config['_previewShopId'] ?? 0) ?: 1);
+            // The currency of the shop
+            $array['_order']->currencyID = null;
 
             foreach ($array as $key => $element) {
                 $this->$key = $element;

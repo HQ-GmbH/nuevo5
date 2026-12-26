@@ -966,7 +966,7 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
         if (!\is_string($encoding)) {
             $encoding = 'utf-8';
         }
-        $string = mb_convert_encoding($string, 'HTML-ENTITIES', $encoding);
+        $string = mb_convert_encoding($string, 'UTF-8', $encoding);
 
         return html_entity_decode($string, ENT_NOQUOTES, 'UTF-8');
     }
