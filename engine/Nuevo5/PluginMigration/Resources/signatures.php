@@ -2463,7 +2463,7 @@ return [
         'Shopware\Components\Plugin\ResourceSubscriber' => ['onRegisterControllerTemplate' => '1 void', 'onRegisterTemplate' => '1 void'],
         'Shopware\Components\Plugin\XmlReader\XmlReaderBase' => ['parseFile' => '1 array'],
         'Shopware\Components\Plugin\XmlReader\XmlReaderInterface' => ['read' => '1 array'],
-        'Shopware\Components\Privacy\CookieRemoveSubscriber' => ['onDispatchLoopShutdown' => '1 void', 'onPostDispatch' => '1 void'],
+        'Shopware\Components\Privacy\CookieRemoveSubscriber' => ['onPostDispatch' => '1 void'],
         'Shopware\Components\RobotsTxtGeneratorInterface' => ['getAllows' => '0 array', 'getBaseUrls' => '0 array', 'getDisallows' => '0 array', 'getSitemaps' => '0 array', 'removeAllow' => '1 void', 'removeDisallow' => '1 void', 'setAllow' => '1 void', 'setBaseUrls' => '1 void', 'setDisallow' => '1 void', 'setHost' => '1 void', 'setSecure' => '1 void'],
         'Shopware\Components\ShopRegistrationServiceInterface' => ['registerResources' => '1 void', 'registerShop' => '1 void', 'resetTemplate' => '1 void'],
         'Shopware\Components\Template\HtmlCompressorInterface' => ['minify' => '1 string'],

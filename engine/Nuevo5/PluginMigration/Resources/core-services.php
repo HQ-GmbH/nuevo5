@@ -662,6 +662,7 @@ return [
         'Nuevo5\Components\Emotion\InStockConditionHandler',
         'Nuevo5\Components\Emotion\InStockSearchHandler',
         'Nuevo5\Components\HttpCache\CacheServers',
+        'Nuevo5\Components\HttpCache\NewCookiesSubscriber',
         'Nuevo5\Components\HttpCache\PageParameters',
         'Nuevo5\Components\HttpCache\PurgeTimes',
         'Nuevo5\Components\HttpCache\ReviewSubscriber',
