@@ -29,7 +29,27 @@ class NamespaceRowsTest extends TestCase
 
     public function testEveryNamespaceGetsItsRowsOnce(): void
     {
+        $this->compareWithSingleQueries($this->getContainer()->get(Connection::class));
+    }
+
+    /**
+     * The database does not distinguish them, so neither may the split into namespaces.
+     */
+    public function testNamespaceInOtherSpellingIsFound(): void
+    {
         $connection = $this->getContainer()->get(Connection::class);
+        $connection->beginTransaction();
+        try {
+            static::assertSame(1, $connection->executeStatement("UPDATE s_core_plugins SET namespace = 'core' WHERE name = 'Router'"));
+            static::assertSame(1, $connection->executeStatement("UPDATE s_core_plugins SET namespace = 'Backend ' WHERE name = 'Auth'"));
+            $this->compareWithSingleQueries($connection);
+        } finally {
+            $connection->rollBack();
+        }
+    }
+
+    private function compareWithSingleQueries(Connection $connection): void
+    {
         $rows = new NamespaceRows(self::NAMESPACES);
 
         foreach (self::NAMESPACES as $namespace) {

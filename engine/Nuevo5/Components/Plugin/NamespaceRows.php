@@ -106,15 +106,19 @@ final class NamespaceRows
     private function read(Connection $connection, array $without, string $sql): array
     {
         $rows = array_fill_keys($this->namespaces, []);
+        // The database finds "core" or "Core " for "Core" as well
+        $names = array_combine(array_map('strtolower', $this->namespaces), $this->namespaces);
         $result = $connection->fetchAllAssociative(
             $sql,
             ['namespaces' => $this->namespaces, 'names' => $without],
             ['namespaces' => ArrayParameterType::STRING, 'names' => ArrayParameterType::STRING]
         );
         foreach ($result as $row) {
-            $namespace = $row['namespace'];
+            $namespace = $names[strtolower(rtrim($row['namespace'], ' '))] ?? null;
             unset($row['namespace']);
-            $rows[$namespace][] = $row;
+            if ($namespace !== null) {
+                $rows[$namespace][] = $row;
+            }
         }
 
         return $rows;
