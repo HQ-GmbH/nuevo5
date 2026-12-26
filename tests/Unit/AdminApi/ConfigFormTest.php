@@ -23,6 +23,7 @@ use Nuevo5\AdminApi\Form\ConfigValueFormat;
 use Nuevo5\AdminApi\Form\FieldValidator;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Shopware\Components\Plugin\XmlReader\XmlConfigReader;
 
 /**
  * Field descriptions from configuration elements and the server-side check of values (C2a).
@@ -95,6 +96,68 @@ class ConfigFormTest extends TestCase
     {
         static::assertSame($api, ConfigValueFormat::toApi($type, $stored));
         static::assertSame($written, ConfigValueFormat::toStorage($type, $api));
+    }
+
+    /**
+     * What forms of old plugins, config.xml and the Ext JS backend leave in the database, and what the API answers.
+     *
+     * @return iterable<string, array{0: array<string, mixed>, 1: mixed, 2: mixed}>
+     */
+    public static function looselyStoredValues(): iterable
+    {
+        $boolean = ['type' => 'boolean'];
+        foreach ([[true, true], [1, true], ['1', true], [false, false], [0, false], ['0', false], ['', false]] as [$stored, $api]) {
+            yield 'boolean ' . var_export($stored, true) => [$boolean, $stored, $api];
+            yield 'checkbox ' . var_export($stored, true) => [['type' => 'checkbox'], $stored, $api];
+        }
+        $integer = ['type' => 'number', 'options' => ['allowDecimals' => false]];
+        yield 'integer as text' => [$integer, '30', 30];
+        yield 'number as text' => [['type' => 'number'], '7.5', 7.5];
+        yield 'number with comma' => [['type' => 'number'], '7,5', 7.5];
+        yield 'text that looks like a number' => [['type' => 'text'], 12345, '12345'];
+        $select = ['type' => 'select', 'options' => ['store' => [['100', 'Small'], ['200', 'Large']]]];
+        yield 'option as number' => [$select, 200, '200'];
+        yield 'option as text' => [$select, '200', '200'];
+        yield 'option that is a number' => [['type' => 'select', 'options' => ['store' => [[0, 'No'], [1, 'Yes']]]], '1', 1];
+        yield 'options as numbers' => [['options' => ['multiSelect' => true] + $select['options']] + $select, [200, '100'], ['200', '100']];
+        yield 'no options' => [['options' => ['multiSelect' => true] + $select['options']] + $select, '', []];
+    }
+
+    /**
+     * @param array<string, mixed> $element
+     */
+    #[DataProvider('looselyStoredValues')]
+    public function testTheApiAcceptsWhatItAnswers(array $element, mixed $stored, mixed $api): void
+    {
+        $field = self::map(['value' => $stored] + $element);
+
+        static::assertSame($api, $field['default']);
+        static::assertSame($api, ConfigValueFormat::toApi($field['type'], $stored, $field));
+        static::assertSame(['value' => $api], FieldValidator::validate($field, $api, true));
+    }
+
+    public function testNoValueStaysNoValue(): void
+    {
+        foreach (['boolean', 'number', 'text', 'select'] as $type) {
+            static::assertNull(self::map(['type' => $type, 'options' => ['store' => [['a', 'A']]]])['default'], $type);
+        }
+    }
+
+    public function testDefaultOfASelectionInConfigXmlIsOneOfItsOptions(): void
+    {
+        $file = (string) tempnam(sys_get_temp_dir(), 'n5-config');
+        file_put_contents($file, '<?xml version="1.0" encoding="utf-8"?><config><elements><element type="select"><name>size</name><label>Size</label><value>200</value>'
+            . '<store><option><value>100</value><label>Small</label></option><option><value>200</value><label>Large</label></option></store></element></elements></config>');
+        try {
+            $element = (new XmlConfigReader())->read($file)['elements'][0];
+        } finally {
+            unlink($file);
+        }
+        static::assertSame(200, $element['value']);
+
+        $field = self::map(['type' => 'select', 'value' => $element['value'], 'options' => ['store' => $element['store']]]);
+        static::assertContains($field['default'], array_column($field['options'], 'value'));
+        static::assertSame('Large', array_column($field['options'], 'label', 'value')[$field['default']]);
     }
 
     public function testUnreadableStoredValues(): void

@@ -24,6 +24,7 @@ use Nuevo5\AdminApi\Cache\ContentRefresh;
 use Nuevo5\AdminApi\Cache\TaggedCache;
 use Nuevo5\AdminApi\Form\ChangeGuard;
 use Nuevo5\AdminApi\Form\ConfigFieldMapper;
+use Nuevo5\AdminApi\Form\ConfigValueFormat;
 use Nuevo5\AdminApi\Form\FieldValidator;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\PluginConfig\PluginConfigService;
@@ -212,7 +213,7 @@ final class PerformanceSettings
                 $field['fallback'] = \array_key_exists('fallback', $stored[$name] ?? []) ? SettingsFieldFactory::toApi($field, $stored[$name]['fallback']) : $field['default'];
                 $field['inherited'] = $stored[$name]['inherited'] ?? true;
                 $field['readOnly'] = $field['scope'] === 'global' && !$isDefaultShop;
-                $fields[$name] = SettingsFieldFactory::keepStoredOption($field);
+                $fields[$name] = ConfigValueFormat::keepStoredOption($field);
             }
         }
         foreach ($fields as $name => $field) {
