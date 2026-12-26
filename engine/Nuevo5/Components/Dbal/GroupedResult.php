@@ -37,7 +37,26 @@ final class GroupedResult
      */
     public static function fetchAllAssociativeGrouped(Result $result): array
     {
-        return self::groupRows($result->iterateAssociative());
+        $names = [];
+        for ($index = 0, $count = $result->columnCount(); $index < $count; ++$index) {
+            $names[] = $result->getColumnName($index);
+        }
+        $rest = \array_slice($names, 1, null, true);
+        if ($rest === [] || !\in_array($names[0], $rest, true)) {
+            return self::groupRows($result->iterateAssociative());
+        }
+
+        // "SELECT id, a.*": PDO kept the second column "id" in the rows
+        $data = [];
+        foreach ($result->iterateNumeric() as $row) {
+            $values = [];
+            foreach ($rest as $index => $name) {
+                $values[$name] = $row[$index];
+            }
+            $data[$row[0]][] = $values;
+        }
+
+        return $data;
     }
 
     /**

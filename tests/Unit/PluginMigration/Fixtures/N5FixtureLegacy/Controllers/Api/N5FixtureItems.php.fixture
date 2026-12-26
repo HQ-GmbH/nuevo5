@@ -1,0 +1,11 @@
+<?php
+// nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); not executed, only parsed.
+// SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+
+class Shopware_Controllers_Api_N5FixtureItems extends Shopware_Controllers_Api_Rest // expect: nuevo5-api-controller-rights
+{
+    public function deleteAction(): void
+    {
+        $this->View()->assign('success', true);
+    }
+}

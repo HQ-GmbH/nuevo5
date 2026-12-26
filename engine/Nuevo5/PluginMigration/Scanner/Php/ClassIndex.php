@@ -40,6 +40,11 @@ final class ClassIndex
     private array $declared = [];
 
     /**
+     * @var array<string, true> lower-case names of the Doctrine entities of the plugin without an inheritance type
+     */
+    private array $entities = [];
+
+    /**
      * @param array<string, list<string>> $knownParents parent classes and interfaces of known classes
      */
     public function __construct(array $knownParents = [])
@@ -73,6 +78,19 @@ final class ClassIndex
     public function isDeclared(string $class): bool
     {
         return isset($this->declared[strtolower(ltrim($class, '\\'))]);
+    }
+
+    public function addEntity(string $class): void
+    {
+        $this->entities[strtolower($class)] = true;
+    }
+
+    /**
+     * True for a Doctrine entity of the plugin that does not say how its subclasses are stored.
+     */
+    public function isEntity(string $class): bool
+    {
+        return isset($this->entities[strtolower(ltrim($class, '\\'))]);
     }
 
     /**

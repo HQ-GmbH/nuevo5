@@ -1,0 +1,59 @@
+# Plugin anpassen
+
+## CHANGELOG: Hinzugefügt
+- **Plugin anpassen: mehr automatischer Umbau** (2026-12-26; neu unter anderem `engine/Nuevo5/PluginMigration/Fix/Fixer/`, `Scanner/ConfigSecrets.php`, `engine/Nuevo5/Components/Log/LogRecordFactory.php`): 19 neue Regeln, 9 davon bauen selbst um. Neu umgebaut werden auch eigene PSR-7-Klassen, `PDO::FETCH_GROUP`, `new DBALException()`, umbenannte Ereignisklassen und `getExtendedType()` von Symfony, Typ-Konstanten von DBAL und direkte Aufrufe von Monolog-Prozessoren.
+  *Plugin migration: 19 new rules, 9 of them rewrite the code. Own PSR-7 classes, `PDO::FETCH_GROUP`, `new DBALException()`, renamed Symfony event classes, `getExtendedType()`, DBAL type constants and direct calls of Monolog processors are now rewritten as well.*
+- **Plugin anpassen: Meldungen zu Sicherheit und Einstellungen** (2026-12-26): Der Bericht nennt REST-API-Controller ohne Recht, ändernde Aktionen ohne CSRF-Token, Zugangsdaten im Klartext in der `config.xml` und unverschlüsselt gespeicherte Einstellungen.
+  *Plugin migration: the report names REST API controllers without a permission check, changing actions without a CSRF token, access data shown in plain text in `config.xml` and settings that are stored unencrypted.*
+
+## HANDBUCH: Entwicklung und Betrieb
+### Regeln des Plugin-Migrationstools, Stand 26.12.2026
+<a id="plugin-migrationstool-regeln-2"></a>
+- Was: ergänzt und ändert die Tabelle im Abschnitt „Plugin-Migrationstool“. Wo beide abweichen, gilt diese.
+- Neue Regeln:
+
+| Regel | Stufe | Ergebnis | Was |
+| --- | --- | --- | --- |
+| `dbal-type-constants-removed` | D1 | blockiert | Typ-Konstanten ohne Nachfolger in DBAL 4 |
+| `dbal-exception-new` | D1 | geht nach Anpassung (Umbau) | new DBALException() |
+| `orm-entity-extends-entity` | D1 | blockiert | Entität erweitert eine andere Entität |
+| `orm-schema-filter` | D1 | blockiert | Filter für Tabellennamen mit einem regulären Ausdruck |
+| `symfony-exception-event-methods` | D2 | geht nach Anpassung (Umbau) | getException() am Ereignis für Ausnahmen |
+| `symfony-form-extended-type-manual` | D2 | blockiert | Form-Erweiterung mit getExtendedType(), Rückgabewert unklar |
+| `psr3-exception-context` | D5 | geht nach Anpassung (Umbau) | Ausnahme als Kontext einer Log-Meldung |
+| `nuevo5-api-controller-rights` | nuevo5 | geht | Controller der REST-API ohne eigenes Recht |
+| `nuevo5-csrf-whitelist` | nuevo5 | geht | Ändernde Aktion ohne Prüfung des CSRF-Tokens |
+| `nuevo5-document-link` | nuevo5 | blockiert | Beleg über einen Link ohne CSRF-Token |
+| `nuevo5-config-plain-secret` | nuevo5 | geht | Einstellung mit Zugangsdaten im Klartext |
+| `nuevo5-config-unencrypted` | nuevo5 | geht | Geheime Einstellung wird unverschlüsselt gespeichert |
+| `nuevo5-config-sql` | nuevo5 | geht | Einstellungen direkt aus der Datenbank |
+| `php-functions-without-effect` | PHP | geht (Umbau) | Aufruf ohne Wirkung |
+| `php-utf8-functions` | PHP | geht (Umbau) | utf8_encode() oder utf8_decode() |
+| `php81-null-argument` | PHP | geht (Umbau) | null für einen Parameter, der es nicht annimmt |
+| `php80-optional-before-required` | PHP | geht (Umbau) | Vorgabewert vor einem Pflichtparameter |
+| `php82-dynamic-property` | PHP | geht (Umbau) | Nicht deklarierte Eigenschaft |
+| `psr7-return-types-manual` | D5 | blockiert | Eigene PSR-7-Klasse ohne Rückgabetypen, Umbau unklar |
+
+- Geänderte Regeln:
+
+| Regel | Stufe | Ergebnis | Was |
+| --- | --- | --- | --- |
+| `dbal-result-fetch-removed` | D1 | geht nach Anpassung (Umbau) | Entfernte Abrufmethoden am DBAL-Ergebnis |
+| `dbal-result-fetch-manual` | D1 | blockiert | Entfernte Abrufmethoden am DBAL-Ergebnis mit anderem Abrufmodus |
+| `dbal-type-constants` | D1 | geht nach Anpassung (Umbau) | Typ-Konstanten an Doctrine\DBAL\Types\Type |
+| `dbal-removed-classes` | D1 | blockiert | Entfernte Klassen von Doctrine DBAL |
+| `symfony-removed-event-classes` | D2 | geht nach Anpassung (Umbau) | Umbenannte Ereignisklassen von Symfony |
+| `symfony-form-extended-type` | D2 | geht nach Anpassung (Umbau) | Form-Erweiterung mit getExtendedType() |
+| `monolog-processor-array-call` | D5 | geht nach Anpassung (Umbau) | Prozessor von Monolog mit einem Array aufgerufen |
+| `psr7-return-types` | D5 | geht nach Anpassung (Umbau) | Eigene PSR-7-Klasse ohne Rückgabetypen (psr/http-message 2) |
+| `php-deprecated-functions` | PHP | geht | Veraltete PHP-Funktion |
+
+- `PDO::FETCH_GROUP` wird zu `Nuevo5\Components\Dbal\GroupedResult`. Die Klasse liefert dasselbe wie PDO, auch bei doppelten Spaltennamen (`SELECT id, a.*`).
+- Prozessoren von Monolog, die ein Plugin direkt mit einem Array aufruft: `$processor(LogRecordFactory::fromArray($record))->toArray()` (`Nuevo5\Components\Log\LogRecordFactory`).
+- PSR-7-Klassen: Umgebaut wird nur, wenn jeder Rückgabewert sicher zum Typ passt. Das Tool liest dafür Typen von Eigenschaften und Parametern und die Werte privater Eigenschaften. Sonst meldet `psr7-return-types-manual` Methode und Typ.
+- Anonyme Klassen werden bei überschriebenen Methoden mitgeprüft.
+- Abgleich mit Shopware 5.7.20 am 26.12.2026 (Blöcke und Vorlagen von Bare und Responsive, Dienst-IDs, Ereignisse, jQuery-Plugins der Storefront): nichts davon fehlt in nuevo5, deshalb gibt es dafür keine Regel. Nicht verglichen: Parameter der Ereignisse und Inhalte der Blöcke.
+- Entitäten des Kerns (`Resources/core-entities.php`) erzeugt `build/plugin-migration/generate-core-data.php`.
+
+### psr/http-message 2: Umbau
+- Seit 26.12.2026 ergänzt das Plugin-Migrationstool die Rückgabetypen eigener PSR-7-Klassen (`psr7-return-types`). Der Satz „Noch kein automatischer Umbau“ im Abschnitt „psr/http-message 2: Änderungen für Plugins“ gilt nicht mehr.

@@ -43,6 +43,18 @@ class LibraryUsage
         $time = new \Monolog\DateTimeImmutable(true); // expect: monolog-datetime-class
     }
 
+    public function processors(Logger $logger, $unknown): void
+    {
+        $processor = new \Monolog\Processor\WebProcessor();
+        $logger->info('fixture', ['exception' => null]);
+        try {
+            $this->promises();
+        } catch (\RuntimeException $exception) {
+            $logger->error('fixture', $exception); // expect: psr3-exception-context
+            $unknown->error('fixture', $exception);
+        }
+    }
+
     public function promises(): void
     {
         $promise = new \React\Promise\FulfilledPromise(1); // expect: react-promise-removed

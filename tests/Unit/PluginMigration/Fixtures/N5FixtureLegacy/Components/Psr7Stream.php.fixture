@@ -13,6 +13,11 @@ class Psr7Stream implements StreamInterface
         return '';
     }
 
+    public function eof() // expect: psr7-return-types-manual
+    {
+        return $this->unknown();
+    }
+
     public function getSize(): ?int
     {
         return null;

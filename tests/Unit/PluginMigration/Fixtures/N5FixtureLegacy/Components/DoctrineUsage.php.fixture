@@ -34,6 +34,7 @@ class DoctrineUsage
         $unknown->query('SELECT 1');
         $type = \Doctrine\DBAL\Types\Type::STRING; // expect: dbal-type-constants
         $types = \Doctrine\DBAL\Types\Types::STRING;
+        $removed = \Doctrine\DBAL\Types\Type::TARRAY; // expect: dbal-type-constants-removed
         $ids = Connection::PARAM_INT_ARRAY; // expect: dbal-array-parameter-constants
         $other = Shopware()->Container()->get(Connection::class);
         $other->fetchColumn('SELECT 1'); // expect: dbal-fetch-methods
@@ -54,7 +55,8 @@ class DoctrineUsage
         $result->fetchColumn(); // expect: dbal-result-fetch-removed
         $result->fetchAll(\PDO::FETCH_GROUP | \PDO::FETCH_UNIQUE); // expect: dbal-result-fetch-removed
         $result->fetchAll(\PDO::FETCH_UNIQUE); // expect: dbal-result-fetch-removed
-        $result->fetchAll(\PDO::FETCH_GROUP | \PDO::FETCH_ASSOC); // expect: dbal-result-fetch-manual
+        $result->fetchAll(\PDO::FETCH_GROUP | \PDO::FETCH_ASSOC); // expect: dbal-result-fetch-removed
+        $result->fetchAll(\PDO::FETCH_OBJ); // expect: dbal-result-fetch-manual
         $result->fetchColumn(2); // expect: dbal-result-fetch-manual
         $statement = $connection->prepare('SELECT 1');
         $statement->fetchAll(); // expect: dbal-result-fetch-manual
@@ -62,7 +64,7 @@ class DoctrineUsage
         $result->fetchAll($mode);
         $unknown->fetchAll(\PDO::FETCH_COLUMN);
         $unknown->execute()->fetchAll(\PDO::FETCH_KEY_PAIR); // expect: dbal-result-fetch-removed
-        $unknown->execute()->fetchAll(\PDO::FETCH_GROUP); // expect: dbal-result-fetch-manual
+        $unknown->execute()->fetchAll(\PDO::FETCH_GROUP); // expect: dbal-result-fetch-removed
         $unknown->execute()->fetchAll();
         $unknown->query()->fetchAll(\PDO::FETCH_KEY_PAIR);
         $this->names()->execute(); // expect: dbal-querybuilder-execute
@@ -110,6 +112,7 @@ class DoctrineUsage
         $tool = new \Doctrine\ORM\Tools\SchemaTool($this->models);
         $tool->updateSchema([], true); // expect: orm-schema-tool-save-mode
         $tool->updateSchema([]);
+        $this->connection->getConfiguration()->setFilterSchemaAssetsExpression('~^s_~'); // expect: orm-schema-filter
         $this->connection->getConfiguration()->setSQLLogger(new \Doctrine\DBAL\Logging\DebugStack()); // expect: dbal-sql-logger, dbal-sql-logger
     }
 
@@ -118,7 +121,7 @@ class DoctrineUsage
         try {
             $driverConnection->beginTransaction();
         } catch (\Doctrine\DBAL\DBALException $exception) { // expect: dbal-exception-name
-            throw new \Doctrine\DBAL\DBALException('fixture'); // expect: dbal-removed-classes
+            throw new \Doctrine\DBAL\DBALException('fixture'); // expect: dbal-exception-new
         }
     }
 
@@ -136,6 +139,10 @@ class DoctrineUsage
         \Doctrine\Common\Annotations\AnnotationRegistry::registerLoader('class_exists'); // expect: orm-annotation-driver
         $config->newDefaultAnnotationDriver([]); // expect: orm-annotation-driver
     }
+}
+
+class FixtureException extends \Doctrine\DBAL\DBALException // expect: dbal-removed-classes
+{
 }
 
 class FixtureType extends \Doctrine\DBAL\Types\Type

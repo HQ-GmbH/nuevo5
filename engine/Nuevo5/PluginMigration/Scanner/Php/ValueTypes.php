@@ -44,6 +44,11 @@ final class ValueTypes
     private array $functions = [];
 
     /**
+     * @var list<Stmt\ClassLike>
+     */
+    private array $classes = [];
+
+    /**
      * Variables whose type is being determined (recursion guard).
      *
      * @var array<string, true>
@@ -57,6 +62,16 @@ final class ValueTypes
         private readonly ClassIndex $index,
         private readonly Signatures $signatures,
     ) {
+    }
+
+    public function enterClass(Stmt\ClassLike $class): void
+    {
+        $this->classes[] = $class;
+    }
+
+    public function leaveClass(): void
+    {
+        array_pop($this->classes);
     }
 
     public function enterFunction(Node\FunctionLike $function): void
@@ -255,7 +270,7 @@ final class ValueTypes
             $expr instanceof Expr\Variable => $this->variable($expr),
             $expr instanceof Expr\FuncCall => $this->functionCall($expr),
             $expr instanceof Expr\MethodCall, $expr instanceof Expr\StaticCall => $this->methodCall($expr),
-            $expr instanceof Expr\PropertyFetch => self::one($this->types->resolve($expr)),
+            $expr instanceof Expr\PropertyFetch => $this->property($expr),
             $expr instanceof Expr\UnaryMinus => \in_array($this->of($expr->expr), [['int'], ['float']], true) ? $this->of($expr->expr) : null,
             $expr instanceof Expr\BinaryOp\Plus, $expr instanceof Expr\BinaryOp\Minus, $expr instanceof Expr\BinaryOp\Mul => $this->of($expr->left) === ['int'] && $this->of($expr->right) === ['int'] ? ['int'] : null,
             default => null,
@@ -330,6 +345,55 @@ final class ValueTypes
     private static function one(?string $class): ?array
     {
         return $class === null ? null : [$class];
+    }
+
+    /**
+     * Type of "$this->name": the native type, else the class known from the docblock or an assignment, else the values that
+     * the class gives to its private property.
+     *
+     * @return list<string>|null
+     */
+    private function property(Expr\PropertyFetch $expr): ?array
+    {
+        $class = end($this->classes);
+        if ($class === false || !$expr->var instanceof Expr\Variable || $expr->var->name !== 'this' || !$expr->name instanceof Identifier) {
+            return self::one($this->types->resolve($expr));
+        }
+        $name = $expr->name->toString();
+        foreach ($class->getProperties() as $property) {
+            foreach ($property->type === null ? [] : $property->props as $item) {
+                if ($item->name->toString() === $name) {
+                    return self::known($this->signatures->typeText($property->type, $this->types));
+                }
+            }
+        }
+        foreach ($class->getMethod('__construct')->params ?? [] as $param) {
+            if ($param->flags !== 0 && $param->type !== null && self::isVariable($param->var, $name)) {
+                return self::known($this->signatures->typeText($param->type, $this->types));
+            }
+        }
+
+        return self::one($this->types->resolve($expr)) ?? $this->privateProperty($class, $name);
+    }
+
+    /**
+     * @return list<string>|null
+     */
+    private function privateProperty(Stmt\ClassLike $class, string $name): ?array
+    {
+        $writes = PrivateProperty::writes($class, $name);
+        if ($writes === null) {
+            return null;
+        }
+        $atoms = $writes['uninitialized'] ? ['null'] : [];
+        foreach ([...array_map($this->of(...), $writes['values']), ...array_map(fn (Node $type): ?array => self::known($this->signatures->typeText($type, $this->types)), $writes['types'])] as $types) {
+            if ($types === null) {
+                return null;
+            }
+            $atoms = array_merge($atoms, $types);
+        }
+
+        return $atoms === [] ? null : array_values(array_unique($atoms));
     }
 
     /**

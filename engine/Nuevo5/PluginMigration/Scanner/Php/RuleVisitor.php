@@ -20,6 +20,9 @@ namespace Nuevo5\PluginMigration\Scanner\Php;
 
 use Closure;
 use Nuevo5\PluginMigration\Report\Finding;
+use Nuevo5\PluginMigration\Support\DiscardedCall;
+use Nuevo5\PluginMigration\Support\NullArguments;
+use Nuevo5\PluginMigration\Support\OptionalParameters;
 use Nuevo5\PluginMigration\Support\PdoFetchMode;
 use Nuevo5\PluginMigration\Support\ReceiverName;
 use PhpParser\Comment\Doc;
@@ -95,7 +98,17 @@ final class RuleVisitor extends NodeVisitorAbstract
 
     private bool $strictTypes = false;
 
+    /**
+     * The call of the current statement if its value is not used and its argument has no side effects.
+     */
+    private ?Expr\FuncCall $discardedCall = null;
+
     private readonly ReturnTypeCheck $returnTypes;
+
+    /**
+     * @var list<Stmt\ClassLike>
+     */
+    private array $classes = [];
 
     /**
      * @param list<array{rule: string, matcher: array<string, mixed>}> $matchers
@@ -159,7 +172,12 @@ final class RuleVisitor extends NodeVisitorAbstract
             $this->strictTypes = $node->value instanceof Node\Scalar\Int_ && $node->value->value === 1;
         }
         if ($node instanceof Stmt\ClassLike) {
+            if ($node instanceof Stmt\Class_ && $node->namespacedName === null) {
+                $this->nameAnonymousClass($node);
+            }
             $this->types->enterClass($node);
+            $this->values->enterClass($node);
+            $this->classes[] = $node;
             if ($this->types->currentClass() !== null) {
                 $this->signatures->addClass($this->types->currentClass(), $node, $this->types);
             }
@@ -172,6 +190,12 @@ final class RuleVisitor extends NodeVisitorAbstract
         }
         if ($node instanceof Expr\Assign) {
             $this->types->assign($node);
+        }
+        if ($node instanceof Stmt\Catch_) {
+            $this->types->catch($node);
+        }
+        if ($node instanceof Stmt\Expression) {
+            $this->discardedCall = DiscardedCall::of($node);
         }
 
         match (true) {
@@ -212,6 +236,8 @@ final class RuleVisitor extends NodeVisitorAbstract
         }
         if ($node instanceof Stmt\ClassLike) {
             $this->types->leaveClass();
+            $this->values->leaveClass();
+            array_pop($this->classes);
         }
 
         return null;
@@ -438,9 +464,19 @@ final class RuleVisitor extends NodeVisitorAbstract
                     }
                 }
             }
+            if (self::listed($function, (array) ($matcher['except'] ?? [])) !== null) {
+                continue;
+            }
+            $isDiscarded = $node === $this->discardedCall;
+            if ((!empty($matcher['discarded']) && !$isDiscarded) || ($isDiscarded && self::listed($function, (array) ($matcher['unlessDiscarded'] ?? [])) !== null)) {
+                continue;
+            }
             if ($listed !== null && $this->argumentsMatch($node->getRawArgs(), $matcher)) {
                 $this->hit($entry['rule'], $node, $listed);
             }
+        }
+        foreach (isset($this->matchers['null_argument']) && NullArguments::replacements($node) !== [] ? $this->matchers['null_argument'] : [] as $entry) {
+            $this->hit($entry['rule'], $node, $function);
         }
     }
 
@@ -502,9 +538,76 @@ final class RuleVisitor extends NodeVisitorAbstract
                     continue;
                 }
             }
+            if (isset($matcher['unlessMethod']) && $this->currentClassHas((string) $matcher['unlessMethod'])) {
+                continue;
+            }
+            if (isset($matcher['returnsName']) && self::returnsName($node) !== (bool) $matcher['returnsName']) {
+                continue;
+            }
             $this->hit($entry['rule'], $node, $method);
         }
+        if ($node->name->toLowerString() === 'getwhitelistedcsrfactions') {
+            $this->checkCsrfWhitelist($node);
+        }
         $this->checkDocblock($node->getDocComment(), 'method');
+    }
+
+    /**
+     * True for a method that only returns a class name or another string.
+     */
+    private static function returnsName(Stmt\ClassMethod $node): bool
+    {
+        $statement = $node->stmts[0] ?? null;
+
+        return \count($node->stmts ?? []) === 1 && $statement instanceof Stmt\Return_ && $node->params === []
+            && ($statement->expr instanceof String_ || ($statement->expr instanceof Expr\ClassConstFetch && $statement->expr->name instanceof Identifier && $statement->expr->name->toLowerString() === 'class'));
+    }
+
+    private function currentClassHas(string $method): bool
+    {
+        $class = end($this->classes);
+
+        return $class !== false && $class->getMethod($method) !== null;
+    }
+
+    /**
+     * Names of writing actions in getWhitelistedCSRFActions().
+     */
+    private function checkCsrfWhitelist(Stmt\ClassMethod $node): void
+    {
+        foreach ($this->matchers['csrf_whitelist'] ?? [] as $entry) {
+            foreach ((new NodeFinder())->findInstanceOf($node->stmts ?? [], Node\ArrayItem::class) as $item) {
+                if ($item->value instanceof String_ && preg_match((string) $entry['matcher']['pattern'], $item->value->value)) {
+                    $this->hit($entry['rule'], $item, $item->value->value);
+                }
+            }
+        }
+    }
+
+    /**
+     * Anonymous classes get a name for the class index, so that methods they override are checked as well.
+     */
+    private function nameAnonymousClass(Stmt\Class_ $node): void
+    {
+        $name = 'class@anonymous:' . $this->file . ':' . $node->getStartFilePos();
+        $node->namespacedName = new Name\FullyQualified($name);
+        $this->index->add($name, array_values(array_filter(array_map(
+            fn (Name $parent): string => (string) $this->types->className($parent),
+            array_merge($node->extends === null ? [] : [$node->extends], $node->implements)
+        ))));
+    }
+
+    private function checkEntityParent(Stmt\Class_ $node): void
+    {
+        $parent = $node->extends === null ? null : $this->types->className($node->extends);
+        if ($parent === null || !isset($this->matchers['entity_parent']) || !ClassFacts::isEntity($node)) {
+            return;
+        }
+        foreach ($this->matchers['entity_parent'] as $entry) {
+            if ($this->index->isEntity($parent) || self::listed($parent, (array) $entry['matcher']['classes']) !== null) {
+                $this->hit($entry['rule'], $node, $parent);
+            }
+        }
     }
 
     private function checkProperty(Stmt\Property $node): void
@@ -542,6 +645,15 @@ final class RuleVisitor extends NodeVisitorAbstract
                 }
             }
         }
+        if ($node instanceof Stmt\Class_) {
+            $this->checkEntityParent($node);
+            foreach ($this->matchers['dynamic_property'] ?? [] as $entry) {
+                $names = ClassFacts::undeclaredProperties($node);
+                if ($names !== []) {
+                    $this->hit($entry['rule'], $node, '$' . implode(', $', $names));
+                }
+            }
+        }
         $this->checkDocblock($node->getDocComment(), 'class');
     }
 
@@ -567,6 +679,11 @@ final class RuleVisitor extends NodeVisitorAbstract
         foreach ($node->getParams() as $param) {
             if ($param->flags !== 0) {
                 $this->checkDecimalColumns($param->getDocComment(), $param);
+            }
+        }
+        foreach (isset($this->matchers['optional_before_required']) ? OptionalParameters::beforeRequired($node) : [] as $param) {
+            foreach ($this->matchers['optional_before_required'] as $entry) {
+                $this->hit($entry['rule'], $param, $param->var instanceof Expr\Variable && \is_string($param->var->name) ? '$' . $param->var->name : null);
             }
         }
         if (!isset($this->matchers['implicit_nullable'])) {
@@ -625,8 +742,8 @@ final class RuleVisitor extends NodeVisitorAbstract
     }
 
     /**
-     * How a node uses a class name: "import", "catch", "instanceof", "type" (declaration) or "code" (instantiation,
-     * static access, inheritance, traits).
+     * How a node uses a class name: "import", "catch", "instanceof", "type" (declaration), "new" or "code" (static access,
+     * inheritance, traits).
      */
     private static function referenceContext(Node $node): string
     {
@@ -634,6 +751,7 @@ final class RuleVisitor extends NodeVisitorAbstract
             $node instanceof Stmt\Use_, $node instanceof Stmt\GroupUse => 'import',
             $node instanceof Stmt\Catch_ => 'catch',
             $node instanceof Expr\Instanceof_ => 'instanceof',
+            $node instanceof Expr\New_ => 'new',
             $node instanceof Node\Param, $node instanceof Stmt\Property, $node instanceof Node\FunctionLike => 'type',
             default => 'code',
         };
@@ -929,6 +1047,7 @@ final class RuleVisitor extends NodeVisitorAbstract
                 'non_string_scalar' => $value !== null && $this->values->isNonStringScalar($value),
                 'array_value' => $value !== null && $this->values->isArray($value),
                 'array' => $value instanceof Expr\Array_,
+                'throwable' => $value instanceof Expr\Variable && $this->isThrowable($value),
                 'list' => $value instanceof Expr\Array_ && $value->items !== [] && array_filter($value->items, static fn ($item): bool => $item !== null && $item->key !== null) === [],
                 default => false,
             };
@@ -941,6 +1060,13 @@ final class RuleVisitor extends NodeVisitorAbstract
         }
 
         return true;
+    }
+
+    private function isThrowable(Expr\Variable $variable): bool
+    {
+        $type = $this->types->resolve($variable);
+
+        return $type !== null && ($this->index->isA($type, ['Throwable', 'Exception', 'Error']) || preg_match('/(?:Exception|Error)$/', $type) === 1);
     }
 
     /**

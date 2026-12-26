@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\PluginMigration\Fix\Fixer;
 
 use Nuevo5\PluginMigration\Fix\FixContext;
+use Nuevo5\PluginMigration\Support\NullableType;
 use PhpParser\Node;
 use PhpParser\NodeVisitor;
 
@@ -37,17 +38,9 @@ final class ImplicitNullableFixer implements Fixer
                     || $node->default->name->toLowerString() !== 'null') {
                     return null;
                 }
-                $type = $node->type;
-                if ($type instanceof Node\Name || ($type instanceof Node\Identifier && !\in_array($type->toLowerString(), ['mixed', 'null'], true))) {
-                    $node->type = new Node\NullableType($type);
-                    ++$this->changes;
-                } elseif ($type instanceof Node\UnionType) {
-                    foreach ($type->types as $part) {
-                        if ($part instanceof Node\Identifier && \in_array($part->toLowerString(), ['null', 'mixed'], true)) {
-                            return null;
-                        }
-                    }
-                    $node->type = new Node\UnionType([...$type->types, new Node\Identifier('null')]);
+                $type = NullableType::of($node->type);
+                if ($type !== null) {
+                    $node->type = $type;
                     ++$this->changes;
                 }
 

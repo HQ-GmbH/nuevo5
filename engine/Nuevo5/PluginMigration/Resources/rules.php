@@ -16,6 +16,10 @@
 
 declare(strict_types=1);
 
+use Nuevo5\PluginMigration\Fix\Fixer\LogContextFixer;
+use Nuevo5\PluginMigration\Fix\FixerRegistry;
+use Nuevo5\PluginMigration\Support\DiscardedCall;
+
 /*
  * Rules of the shared rule engine (plugin migration tool, migration check, plugin importer, store upload check).
  *
@@ -48,6 +52,7 @@ $resultFetch = static fn (array $methods, array $mode, bool $negate = false): ar
 ];
 $resultFetchModes = ['', 'FETCH_ASSOC', 'FETCH_NUM', 'FETCH_COLUMN'];
 // FETCH_UNIQUE contains the bit of FETCH_GROUP; without a mode for the rows DBAL 2 used FETCH_ASSOC
+$resultFetchGroupedModes = ['FETCH_GROUP', 'FETCH_ASSOC|FETCH_GROUP', 'FETCH_COLUMN|FETCH_GROUP'];
 $resultFetchRemovedModes = ['FETCH_KEY_PAIR', 'FETCH_UNIQUE', 'FETCH_ASSOC|FETCH_UNIQUE', 'FETCH_GROUP|FETCH_UNIQUE', 'FETCH_ASSOC|FETCH_GROUP|FETCH_UNIQUE'];
 $lifecycleEventArgs = [
     'Doctrine\ORM\Event\LifecycleEventArgs', 'Doctrine\Persistence\Event\LifecycleEventArgs', 'Doctrine\Common\Persistence\Event\LifecycleEventArgs',
@@ -64,6 +69,9 @@ $moneyNames = [
     'names' => '/price|preis|pric(ing)?|tax|steuer|(?<![a-z])(net|gross|vat|sum)(?![a-z])|netto|brutto|amount|betrag|summe|total|discount|rabatt|shipping|versand|surcharge|zuschlag|currency|turnover|umsatz|payment|(?<![a-z])costs?(?![a-z])/i',
     'otherNames' => '/size|bytes?|memory|time|duration|second|width|height|weight|percent|ratio|factor|rating|average|score|distance|latitude|longitude|load/i',
 ];
+
+// A link to the document of an order; Ext.Ajax sends the token itself
+$documentLink = '~(?:window\.open|href|src|location)[^\n]{0,200}(?:Order/createDocument|controller=["\']?Order["\']?\s+action=["\']?createDocument)(?![^\n]*(?:csrf|preview))~i';
 
 $rules = [
     // D1 Doctrine (docs/handbuch/STICHPUNKTE.md, "Doctrine DBAL 3 / ORM 2.20" and "Doctrine ORM 3 / DBAL 4")
@@ -124,14 +132,14 @@ $rules = [
         'severity' => 'error',
         'outcome' => 'blocked',
         'anchor' => 'doctrine-dbal-3-orm-2-20',
-        'hint' => 'Diese Aufrufe führen am Ergebnis zu einem Fehler: `fetchAll(PDO::FETCH_KEY_PAIR)` → `fetchAllKeyValue()`, `fetchAll(PDO::FETCH_UNIQUE)`, auch mit `FETCH_ASSOC` oder `FETCH_GROUP`, → `fetchAllAssociativeIndexed()`, `fetchColumn()` → `fetchOne()`. Das Tool stellt sie um und entfernt das Modus-Argument. Kommt der Name der ersten Spalte in der Abfrage ein zweites Mal vor (z. B. `SELECT id, a.*`), fehlt diese Spalte in den Zeilen von `fetchAllAssociativeIndexed()`; dann die erste Spalte umbenennen (`SELECT id AS schluessel, a.*`).',
+        'hint' => 'Diese Aufrufe führen am Ergebnis zu einem Fehler: `fetchAll(PDO::FETCH_KEY_PAIR)` → `fetchAllKeyValue()`, `fetchAll(PDO::FETCH_UNIQUE)`, auch mit `FETCH_ASSOC` oder `FETCH_GROUP`, → `fetchAllAssociativeIndexed()`, `fetchAll(PDO::FETCH_GROUP)` → `\Nuevo5\Components\Dbal\GroupedResult::fetchAllAssociativeGrouped($result)`, mit `FETCH_COLUMN` → `::fetchAllColumnGrouped($result)`, `fetchColumn()` → `fetchOne()`. Das Tool stellt sie um und entfernt das Modus-Argument. Kommt der Name der ersten Spalte in der Abfrage ein zweites Mal vor (z. B. `SELECT id, a.*`), fehlt diese Spalte in den Zeilen von `fetchAllAssociativeIndexed()`; dann die erste Spalte umbenennen (`SELECT id AS schluessel, a.*`).',
         'fix' => ['fixer' => 'dbal-result-fetch'],
         'match' => array_merge(
-            $resultFetch(['fetchAll'], $resultFetchRemovedModes),
+            $resultFetch(['fetchAll'], array_merge($resultFetchRemovedModes, $resultFetchGroupedModes)),
             $resultFetch(['fetchColumn'], ['', '0'])
         ),
         'details' => [
-            'fetchAll' => 'fetchAllKeyValue() oder fetchAllAssociativeIndexed()',
+            'fetchAll' => 'fetchAllKeyValue(), fetchAllAssociativeIndexed() oder GroupedResult',
             'fetchColumn' => 'fetchOne()',
         ],
     ],
@@ -141,9 +149,9 @@ $rules = [
         'severity' => 'error',
         'outcome' => 'blocked',
         'anchor' => 'doctrine-dbal-3-orm-2-20',
-        'hint' => 'Der Aufruf nutzt einen Abrufmodus oder ein Argument, das sich nicht mechanisch ersetzen lässt (z. B. `PDO::FETCH_GROUP` ohne `FETCH_UNIQUE`, `PDO::FETCH_OBJ`, `PDO::FETCH_CLASS`, `PDO::FETCH_BOTH`, ein Spaltenindex bei `fetchColumn()`), oder ruft die Abrufmethode an einer vorbereiteten Anweisung (`Doctrine\\DBAL\\Statement`) statt am Ergebnis von `execute()` auf. Ersatz von Hand: die Methoden `fetchAssociative()`, `fetchNumeric()`, `fetchOne()`, `fetchAllAssociative()`, `fetchAllNumeric()`, `fetchFirstColumn()`, `fetchAllKeyValue()`, `fetchAllAssociativeIndexed()` des Ergebnisses; bei vorbereiteten Anweisungen das Ergebnis von `execute()` oder `executeQuery()` verwenden. Für `FETCH_GROUP` die Zeilen selbst gruppieren: `foreach ($result->fetchAllAssociative() as $row) { $groups[array_shift($row)][] = $row; }` (mit `FETCH_COLUMN` ist `$row` der Wert der zweiten Spalte). Das Tool baut diese Stellen nicht selbst um.',
+        'hint' => 'Der Aufruf nutzt einen Abrufmodus oder ein Argument, das sich nicht mechanisch ersetzen lässt (z. B. `PDO::FETCH_OBJ`, `PDO::FETCH_CLASS`, `PDO::FETCH_BOTH`, ein Spaltenindex bei `fetchColumn()`), oder ruft die Abrufmethode an einer vorbereiteten Anweisung (`Doctrine\\DBAL\\Statement`) statt am Ergebnis von `execute()` auf. Ersatz von Hand: die Methoden `fetchAssociative()`, `fetchNumeric()`, `fetchOne()`, `fetchAllAssociative()`, `fetchAllNumeric()`, `fetchFirstColumn()`, `fetchAllKeyValue()`, `fetchAllAssociativeIndexed()` des Ergebnisses; bei vorbereiteten Anweisungen das Ergebnis von `execute()` oder `executeQuery()` verwenden. Für `FETCH_OBJ` die Zeilen umwandeln: `array_map(static fn (array $row): object => (object) $row, $result->fetchAllAssociative())`. Das Tool baut diese Stellen nicht selbst um.',
         'match' => array_merge(
-            $resultFetch(['fetchAll'], array_merge($resultFetchModes, $resultFetchRemovedModes), true),
+            $resultFetch(['fetchAll'], array_merge($resultFetchModes, $resultFetchRemovedModes, $resultFetchGroupedModes), true),
             $resultFetch(['fetch'], $resultFetchModes, true),
             $resultFetch(['fetchColumn'], ['', '0'], true),
             [['type' => 'method_call', 'methods' => ['fetchAll', 'fetch', 'fetchColumn'], 'receiver' => $dbalStatement, 'unknownReceiver' => false]]
@@ -174,10 +182,24 @@ $rules = [
         'severity' => 'error',
         'outcome' => 'blocked',
         'anchor' => 'doctrine-dbal-3-orm-2-20',
-        'hint' => 'Die Typ-Konstanten an `Doctrine\DBAL\Types\Type` gibt es nicht mehr; Ersatz sind die Konstanten von `Doctrine\DBAL\Types\Types` (z. B. `Types::DATETIME_MUTABLE`).',
+        'hint' => 'Die Typ-Konstanten an `Doctrine\DBAL\Types\Type` gibt es nicht mehr; Ersatz sind die Konstanten von `Doctrine\DBAL\Types\Types` (z. B. `Types::DATETIME_MUTABLE`). Das Tool stellt sie um; der Wert bleibt gleich.',
+        'fix' => ['fixer' => 'dbal-type-constant'],
         'match' => [
-            ['type' => 'class_constant', 'classes' => ['Doctrine\DBAL\Types\Type'], 'constants' => ['*']],
+            ['type' => 'class_constant', 'classes' => ['Doctrine\DBAL\Types\Type'], 'constants' => array_keys(FixerRegistry::DBAL_TYPE_CONSTANTS)],
         ],
+        'details' => array_map(static fn (string $constant): string => 'Types::' . $constant, FixerRegistry::DBAL_TYPE_CONSTANTS),
+    ],
+    'dbal-type-constants-removed' => [
+        'title' => 'Typ-Konstanten ohne Nachfolger in DBAL 4',
+        'step' => 'D1',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'doctrine-dbal-3-orm-2-20',
+        'hint' => 'DBAL 4 hat die Typen `array`, `object` und `json_array` entfernt, die Konstanten gibt es nicht mehr. nuevo5 kennt die Typen unter ihrem Namen weiter: den Namen als Zeichenkette schreiben. Für neue Spalten `Types::JSON` verwenden.',
+        'match' => [
+            ['type' => 'class_constant', 'classes' => ['Doctrine\DBAL\Types\Type'], 'constants' => ['TARRAY', 'OBJECT', 'JSON_ARRAY']],
+        ],
+        'details' => ['TARRAY' => "'array'", 'OBJECT' => "'object'", 'JSON_ARRAY' => "'json_array'"],
     ],
     'dbal-array-parameter-constants' => [
         'title' => 'Konstanten Connection::PARAM_*_ARRAY',
@@ -206,12 +228,22 @@ $rules = [
         'match' => [
             ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\Driver\ResultStatement'], 'prefixes' => ['Doctrine\DBAL\ForwardCompatibility\\', 'Doctrine\DBAL\Event\\']],
             ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\DBALException'], 'contexts' => ['code']],
-            ['type' => 'new', 'classes' => ['Doctrine\DBAL\Exception']],
         ],
         'details' => [
-            'Doctrine\DBAL\DBALException' => 'eigene Ausnahme, z. B. \RuntimeException (Doctrine\DBAL\Exception ist ein Interface)',
-            'Doctrine\DBAL\Exception' => 'eigene Ausnahme, z. B. \RuntimeException (Doctrine\DBAL\Exception ist ein Interface)',
+            'Doctrine\DBAL\DBALException' => 'eine Klasse aus Doctrine\DBAL\Exception\ oder eine eigene Ausnahme (Doctrine\DBAL\Exception ist ein Interface)',
             'Doctrine\DBAL\Driver\ResultStatement' => 'Doctrine\DBAL\Result',
+        ],
+    ],
+    'dbal-exception-new' => [
+        'title' => 'new DBALException()',
+        'step' => 'D1',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'doctrine-dbal-3-orm-2-20',
+        'hint' => '`Doctrine\DBAL\DBALException` gibt es nicht mehr, und `Doctrine\DBAL\Exception` ist seit DBAL 4 ein Interface. Das Tool setzt `\Doctrine\DBAL\Exception\InvalidArgumentException` ein: Sie nimmt dieselben Argumente, und jedes `catch (\Doctrine\DBAL\Exception $e)` fängt sie. Besser ist eine eigene Ausnahme des Plugins.',
+        'fix' => ['fixer' => 'dbal-exception-new'],
+        'match' => [
+            ['type' => 'new', 'classes' => ['Doctrine\DBAL\DBALException', 'Doctrine\DBAL\Exception']],
         ],
     ],
     'dbal-exception-name' => [
@@ -251,7 +283,7 @@ $rules = [
         'hint' => 'DBAL 4 hat `Configuration::setSQLLogger()`, `getSQLLogger()` und die Klassen `SQLLogger`, `DebugStack` und `LoggerChain` entfernt. Ersatz ist eine Middleware (`Doctrine\DBAL\Logging\Middleware` mit einem PSR-3-Logger), die vor dem Aufbau der Verbindung gesetzt sein muss.',
         'match' => [
             ['type' => 'method_call', 'methods' => ['setSQLLogger', 'getSQLLogger'], 'unknownReceiver' => true],
-            ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\Logging\SQLLogger', 'Doctrine\DBAL\Logging\DebugStack', 'Doctrine\DBAL\Logging\LoggerChain'], 'contexts' => ['code', 'type']],
+            ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\Logging\SQLLogger', 'Doctrine\DBAL\Logging\DebugStack', 'Doctrine\DBAL\Logging\LoggerChain'], 'contexts' => ['code', 'new', 'type']],
         ],
     ],
     'orm-schema-tool-save-mode' => [
@@ -289,7 +321,7 @@ $rules = [
         'anchor' => 'doctrine-dbal-3-orm-2-20',
         'hint' => 'Der Code implementiert oder benutzt die Schnittstelle `Doctrine\DBAL\Driver\Connection`. Ist die Verbindung des Shops gemeint (z. B. `Connection::class` als Dienst-ID), `Doctrine\DBAL\Connection` verwenden. Eine eigene Treiberklasse braucht die Methoden und Rückgabetypen von DBAL 4. Das Tool baut diese Stellen nicht selbst um; ein umgestellter Import kann sie schon beheben.',
         'match' => [
-            ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\Driver\Connection'], 'contexts' => ['code']],
+            ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\Driver\Connection'], 'contexts' => ['code', 'new']],
         ],
     ],
     'dbal-driver-statement-type' => [
@@ -446,6 +478,29 @@ $rules = [
             ['type' => 'docblock', 'on' => ['class'], 'pattern' => '/^[ \\t]*(?:\\/\\*\\*|\\*)?[ \\t]*@ORM\\\\(Entity|MappedSuperclass|Embeddable)\b/m'],
         ],
     ],
+    'orm-entity-extends-entity' => [
+        'title' => 'Entität erweitert eine andere Entität',
+        'step' => 'D1',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'plugin-migrationstool-regeln-2',
+        'hint' => 'ORM 3 lehnt das ab, sobald es die Klasse liest („no inheritance mapping type was declared“); das betrifft dann jeden Zugriff auf Modelle. Dient die eigene Klasse nur dazu, ein eigenes Repository zu bekommen: Klasse löschen und statt `$models->getRepository(EigeneKlasse::class)` das Repository selbst anlegen, `new EigenesRepository($models, $models->getClassMetadata(\Shopware\Models\Media\Media::class))` (mit der Entität des Kerns, die hier als Elternklasse steht). Eigene Spalten gehören in ein Freitextfeld oder in eine eigene Entität mit eigener Tabelle und `#[ORM\OneToOne]`.',
+        'match' => [
+            ['type' => 'entity_parent', 'classes' => '@core-entities:classes'],
+        ],
+    ],
+    'orm-schema-filter' => [
+        'title' => 'Filter für Tabellennamen mit einem regulären Ausdruck',
+        'step' => 'D1',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'plugin-migrationstool-regeln-2',
+        'hint' => 'DBAL 4 kennt nur noch `setSchemaAssetsFilter()` mit einer Funktion. Vorher `$config->setFilterSchemaAssetsExpression(\'~^s_~\')`, nachher `$config->setSchemaAssetsFilter(static fn (string|\Doctrine\DBAL\Schema\AbstractAsset $name): bool => preg_match(\'~^s_~\', \is_string($name) ? $name : $name->getName()) === 1)`. Den vorher gelesenen Filter (`getSchemaAssetsFilter()`) danach wieder einsetzen: Der Filter des Shops verhindert, dass `updateSchema()` fremde Tabellen löscht.',
+        'match' => [
+            ['type' => 'method_call', 'methods' => ['setFilterSchemaAssetsExpression', 'getFilterSchemaAssetsExpression'], 'unknownReceiver' => true],
+        ],
+        'details' => ['setFilterSchemaAssetsExpression' => 'setSchemaAssetsFilter()', 'getFilterSchemaAssetsExpression' => 'getSchemaAssetsFilter()'],
+    ],
     'orm-removed-methods' => [
         'title' => 'Entfernte Methoden des EntityManagers',
         'step' => 'D1',
@@ -543,28 +598,30 @@ $rules = [
         ],
     ],
     'symfony-removed-event-classes' => [
-        'title' => 'Entfernte Ereignisklassen von Symfony',
+        'title' => 'Umbenannte Ereignisklassen von Symfony',
         'step' => 'D2',
         'severity' => 'error',
         'outcome' => 'blocked',
         'anchor' => 'symfony-54-aenderungen-fuer-plugins',
-        'hint' => 'Symfony 6.0 hat die alten Ereignisklassen von HttpKernel entfernt.',
+        'hint' => 'Symfony 5 und 6 haben die alten Namen entfernt. Das Tool stellt sie um; ein Import behält den alten Kurznamen als Alias.',
+        'fix' => ['fixer' => 'symfony-class'],
         'match' => [
-            ['type' => 'class_reference', 'classes' => [
-                'Symfony\Component\HttpKernel\Event\PostResponseEvent',
-                'Symfony\Component\HttpKernel\Event\FilterResponseEvent',
-                'Symfony\Component\HttpKernel\Event\GetResponseEvent',
-                'Symfony\Component\HttpKernel\Event\GetResponseForExceptionEvent',
-                'Symfony\Component\HttpKernel\Event\FilterControllerEvent',
-            ]],
+            ['type' => 'class_reference', 'classes' => array_keys(FixerRegistry::SYMFONY_CLASSES)],
         ],
-        'details' => [
-            'Symfony\Component\HttpKernel\Event\PostResponseEvent' => 'Symfony\Component\HttpKernel\Event\TerminateEvent',
-            'Symfony\Component\HttpKernel\Event\FilterResponseEvent' => 'Symfony\Component\HttpKernel\Event\ResponseEvent',
-            'Symfony\Component\HttpKernel\Event\GetResponseEvent' => 'Symfony\Component\HttpKernel\Event\RequestEvent',
-            'Symfony\Component\HttpKernel\Event\GetResponseForExceptionEvent' => 'Symfony\Component\HttpKernel\Event\ExceptionEvent (getException() heißt dort getThrowable())',
-            'Symfony\Component\HttpKernel\Event\FilterControllerEvent' => 'Symfony\Component\HttpKernel\Event\ControllerEvent',
+        'details' => FixerRegistry::SYMFONY_CLASSES,
+    ],
+    'symfony-exception-event-methods' => [
+        'title' => 'getException() am Ereignis für Ausnahmen',
+        'step' => 'D2',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'symfony-54-aenderungen-fuer-plugins',
+        'hint' => 'Die Methoden heißen seit Symfony 5 `getThrowable()` und `setThrowable()`. Das Tool benennt sie um. Der Wert kann auch ein `\Error` sein: Eigene Methoden, die ihn bekommen, sollten `\Throwable` annehmen statt `\Exception`.',
+        'fix' => ['fixer' => 'exception-event'],
+        'match' => [
+            ['type' => 'method_call', 'methods' => ['getException', 'setException'], 'receiver' => ['Symfony\Component\HttpKernel\Event\GetResponseForExceptionEvent', 'Symfony\Component\HttpKernel\Event\ExceptionEvent'], 'unknownReceiver' => false],
         ],
+        'details' => ['getException' => 'getThrowable()', 'setException' => 'setThrowable()'],
     ],
     'symfony-master-request' => [
         'title' => 'MASTER_REQUEST und isMasterRequest()',
@@ -726,9 +783,21 @@ $rules = [
         'severity' => 'error',
         'outcome' => 'blocked',
         'anchor' => 'symfony-54-aenderungen-fuer-plugins',
-        'hint' => '`getExtendedType()` gibt es nicht mehr; Ersatz `public static function getExtendedTypes(): iterable`.',
+        'hint' => '`getExtendedType()` gibt es nicht mehr. Das Tool macht daraus `public static function getExtendedTypes(): iterable` und gibt den Namen in einer Liste zurück.',
+        'fix' => ['fixer' => 'extended-type'],
         'match' => [
-            ['type' => 'class_method', 'parents' => ['Symfony\Component\Form\AbstractTypeExtension', 'Symfony\Component\Form\FormTypeExtensionInterface'], 'methods' => ['getExtendedType']],
+            ['type' => 'class_method', 'parents' => ['Symfony\Component\Form\AbstractTypeExtension', 'Symfony\Component\Form\FormTypeExtensionInterface'], 'methods' => ['getExtendedType'], 'unlessMethod' => 'getExtendedTypes', 'returnsName' => true],
+        ],
+    ],
+    'symfony-form-extended-type-manual' => [
+        'title' => 'Form-Erweiterung mit getExtendedType(), Rückgabewert unklar',
+        'step' => 'D2',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'symfony-54-aenderungen-fuer-plugins',
+        'hint' => '`getExtendedType()` gibt es nicht mehr; Ersatz `public static function getExtendedTypes(): iterable { return [FormType::class]; }`. Die Methode ist statisch: Sie kann nicht auf `$this` zugreifen.',
+        'match' => [
+            ['type' => 'class_method', 'parents' => ['Symfony\Component\Form\AbstractTypeExtension', 'Symfony\Component\Form\FormTypeExtensionInterface'], 'methods' => ['getExtendedType'], 'unlessMethod' => 'getExtendedTypes', 'returnsName' => false],
         ],
     ],
     'symfony-validator-annotations' => [
@@ -1040,11 +1109,24 @@ $rules = [
         'severity' => 'error',
         'outcome' => 'blocked',
         'anchor' => 'monolog-3-aenderungen-fuer-plugins',
-        'hint' => 'Die Prozessoren von Monolog 3 (`WebProcessor`, `IntrospectionProcessor`, `UidProcessor` …) nehmen nur ein `Monolog\LogRecord` an und geben eines zurück; ein Array endet mit einem TypeError. Ersatz: ein `new LogRecord(new \DateTimeImmutable(), \'kanal\', Level::Info, \'\')` übergeben und `->extra` des Ergebnisses lesen, oder den Prozessor mit `pushProcessor()` am Logger anmelden. Das Tool baut diese Stellen nicht selbst um.',
+        'hint' => 'Die Prozessoren von Monolog 3 (`WebProcessor`, `IntrospectionProcessor`, `UidProcessor` …) nehmen nur ein `Monolog\LogRecord` an und geben eines zurück; ein Array endet mit einem TypeError. Das Tool wandelt das Array mit `\Nuevo5\Components\Log\LogRecordFactory::fromArray()` um und das Ergebnis mit `->toArray()` zurück; Einträge, die ein `LogRecord` nicht kennt, fehlen darin. Einfacher ist es, den Prozessor mit `pushProcessor()` am Logger anzumelden.',
+        'fix' => ['fixer' => 'processor-call'],
         'match' => [
             ['type' => 'method_call', 'methods' => ['__invoke'], 'receiver' => ['Monolog\Processor\ProcessorInterface'], 'argKind' => ['index' => 0, 'kind' => 'array_value']],
         ],
         'details' => ['__invoke' => '__invoke(Monolog\LogRecord $record): Monolog\LogRecord'],
+    ],
+    'psr3-exception-context' => [
+        'title' => 'Ausnahme als Kontext einer Log-Meldung',
+        'step' => 'D5',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'plugin-migrationstool-regeln-2',
+        'hint' => 'Der Kontext ist ein Array. Mit einer Ausnahme an seiner Stelle endet die Meldung mit einem `TypeError`, und die eigentliche Ursache steht nicht im Log. Das Tool schreibt `[\'exception\' => $e]`, wie es PSR-3 vorsieht.',
+        'fix' => ['fixer' => 'log-context'],
+        'match' => [
+            ['type' => 'method_call', 'methods' => LogContextFixer::METHODS, 'receiver' => ['Psr\Log\LoggerInterface', 'Monolog\Logger', 'Shopware\Components\Logger'], 'unknownReceiver' => false, 'argKind' => ['index' => 1, 'kind' => 'throwable']],
+        ],
     ],
     'monolog-level-api' => [
         'title' => 'Logger::getLevels() (entfernt in Monolog 3)',
@@ -1206,6 +1288,73 @@ $rules = [
             ['type' => 'backend_controller'],
         ],
     ],
+    'nuevo5-api-controller-rights' => [
+        'title' => 'Controller der REST-API ohne eigenes Recht',
+        'step' => 'nuevo5',
+        'severity' => 'warning',
+        'outcome' => 'works',
+        'anchor' => 'plugin-backend-rechte',
+        'hint' => 'Jeder Backend-Benutzer mit API-Schlüssel darf diesen Controller aufrufen, egal welche Rolle er hat. In jeder Aktion zuerst das Recht prüfen: über eine Ressource der API (`$this->resource = Manager::getResource(…)`, sie prüft selbst) oder mit `$resource->checkPrivilege(\'read\')`, in ändernden Aktionen `create`, `update` oder `delete`.',
+        'match' => [
+            ['type' => 'api_controller'],
+        ],
+    ],
+    'nuevo5-csrf-whitelist' => [
+        'title' => 'Ändernde Aktion ohne Prüfung des CSRF-Tokens',
+        'step' => 'nuevo5',
+        'severity' => 'warning',
+        'outcome' => 'works',
+        'anchor' => 'plugin-backend-rechte',
+        'hint' => 'Die Aktion steht in `getWhitelistedCSRFActions()` und ändert dem Namen nach etwas: Eine fremde Seite kann sie im Browser eines angemeldeten Benutzers auslösen. Aus der Liste nehmen; Aufrufe mit `Ext.Ajax` und Ext-JS-Stores senden das Token von selbst, ein Link hängt `__csrf_token` an (`Ext.CSRFService.getToken()`). Nur Aufrufe von außen, die sich anders ausweisen (z. B. mit einer Signatur), dürfen darin stehen.',
+        'match' => [
+            ['type' => 'csrf_whitelist', 'pattern' => '/^(?:save|create|update|delete|remove|add|set|insert|edit|import|clear|reset|send|activate|deactivate|enable|disable|install|uninstall|cancel|refund|capture|copy|move|change|store|write|book)/i'],
+        ],
+    ],
+    'nuevo5-document-link' => [
+        'title' => 'Beleg über einen Link ohne CSRF-Token',
+        'step' => 'nuevo5',
+        'severity' => 'warning',
+        'outcome' => 'blocked',
+        'anchor' => 'plugin-migrationstool-regeln-2',
+        'hint' => '`Order/createDocument` verlangt in nuevo5 das CSRF-Token, nur die Vorschau (`preview=1`) nicht; ein einfacher Link bekommt sonst eine Fehlerseite. In Ext JS `+ \'&__csrf_token=\' + encodeURIComponent(Ext.CSRFService.getToken())` anhängen oder die Aktion mit `Ext.Ajax.request()` aufrufen.',
+        'match' => [
+            ['type' => 'script', 'pattern' => $documentLink],
+            ['type' => 'template', 'pattern' => $documentLink],
+        ],
+    ],
+    'nuevo5-config-plain-secret' => [
+        'title' => 'Einstellung mit Zugangsdaten im Klartext',
+        'step' => 'nuevo5',
+        'severity' => 'warning',
+        'outcome' => 'works',
+        'anchor' => 'plugin-migrationstool-regeln-2',
+        'hint' => 'Dem Namen nach sind das Zugangsdaten; beide Backends und die Admin-API zeigen sie im Klartext. In der `config.xml` `type="password"` verwenden oder bei `text` und `textarea` `<options><secret>true</secret></options>` ergänzen. Der Code des Plugins liest den Wert wie bisher.',
+        'match' => [
+            ['type' => 'config_plain_secret'],
+        ],
+    ],
+    'nuevo5-config-unencrypted' => [
+        'title' => 'Geheime Einstellung wird unverschlüsselt gespeichert',
+        'step' => 'nuevo5',
+        'severity' => 'info',
+        'outcome' => 'works',
+        'anchor' => 'plugin-migrationstool-regeln-2',
+        'hint' => 'nuevo5 verschlüsselt geheime Einstellungen eines Plugins nur auf Wunsch. In `Resources/admin/extension.json` `"encryptSettings": true` eintragen, wenn das Plugin sie nur über die Dienste des Shops liest und schreibt (`config_reader`, `cached_config_reader`, `config_writer`, `Shopware()->Config()`) und nicht mit eigenem SQL auf `s_core_config_values`. Anleitung: `docs/plugins/sicherheit.md`.',
+        'match' => [
+            ['type' => 'config_unencrypted'],
+        ],
+    ],
+    'nuevo5-config-sql' => [
+        'title' => 'Einstellungen direkt aus der Datenbank',
+        'step' => 'nuevo5',
+        'severity' => 'info',
+        'outcome' => 'works',
+        'anchor' => 'plugin-migrationstool-regeln-2',
+        'hint' => 'In `s_core_config_values` stehen geheime Einstellungen des Shops (z. B. das SMTP-Passwort) verschlüsselt; der gelesene Text beginnt dann mit `nuevo5-secret:`. Dasselbe gilt für Einstellungen eines Plugins mit `"encryptSettings": true`. Besser `Shopware()->Config()->get(…)` oder den Dienst `config_reader`, zum Schreiben `config_writer`.',
+        'match' => [
+            ['type' => 'string_literal', 'pattern' => '/\bs_core_config_values\b/'],
+        ],
+    ],
     'nuevo5-rounding' => [
         'title' => 'round() oder number_format() (Rundung von Geldbeträgen)',
         'step' => 'nuevo5',
@@ -1321,9 +1470,69 @@ $rules = [
         'anchor' => 'plugin-migrationstool-regeln',
         'hint' => 'PHP meldet die Funktion als veraltet (Deprecation im Log); sie entfällt in einer späteren PHP-Version.',
         'match' => [
-            ['type' => 'function_call', 'functions' => '@php-functions:deprecated'],
+            ['type' => 'function_call', 'functions' => '@php-functions:deprecated', 'except' => ['utf8_encode', 'utf8_decode'], 'unlessDiscarded' => DiscardedCall::WITHOUT_EFFECT],
         ],
         'details' => '@php-functions:deprecatedSince',
+    ],
+    'php-functions-without-effect' => [
+        'title' => 'Aufruf ohne Wirkung',
+        'step' => 'PHP',
+        'severity' => 'info',
+        'outcome' => 'works',
+        'anchor' => 'plugin-migrationstool-regeln-2',
+        'hint' => 'Seit PHP 8.0 tut die Funktion nichts mehr, PHP meldet sie als veraltet (`curl_close()`, `imagedestroy()` und andere seit PHP 8.5). Das Tool entfernt die Zeile; PHP gibt den Speicher selbst frei.',
+        'fix' => ['fixer' => 'discarded-call'],
+        'match' => [
+            ['type' => 'function_call', 'functions' => DiscardedCall::WITHOUT_EFFECT, 'discarded' => true],
+        ],
+    ],
+    'php-utf8-functions' => [
+        'title' => 'utf8_encode() oder utf8_decode()',
+        'step' => 'PHP',
+        'severity' => 'info',
+        'outcome' => 'works',
+        'anchor' => 'plugin-migrationstool-regeln-2',
+        'hint' => 'Seit PHP 8.2 veraltet. Das Tool schreibt `mb_convert_encoding($text, \'UTF-8\', \'ISO-8859-1\')` bzw. umgekehrt, mit demselben Ergebnis.',
+        'fix' => ['fixer' => 'encoding-function'],
+        'match' => [
+            ['type' => 'function_call', 'functions' => ['utf8_encode', 'utf8_decode'], 'minArgs' => 1, 'maxArgs' => 1],
+        ],
+    ],
+    'php81-null-argument' => [
+        'title' => 'null für einen Parameter, der es nicht annimmt',
+        'step' => 'PHP',
+        'severity' => 'info',
+        'outcome' => 'works',
+        'anchor' => 'plugin-migrationstool-regeln-2',
+        'hint' => 'Seit PHP 8.1 veraltet, z. B. `http_build_query($daten, null, \'&\')`. PHP macht aus `null` den leeren Wert des Typs; das Tool schreibt ihn aus (`\'\'`, `0`, `false`).',
+        'fix' => ['fixer' => 'null-argument'],
+        'match' => [
+            ['type' => 'null_argument'],
+        ],
+    ],
+    'php80-optional-before-required' => [
+        'title' => 'Vorgabewert vor einem Pflichtparameter',
+        'step' => 'PHP',
+        'severity' => 'info',
+        'outcome' => 'works',
+        'anchor' => 'plugin-migrationstool-regeln-2',
+        'hint' => 'PHP behandelt den Parameter seit 8.0 als Pflichtparameter und meldet das beim Laden der Datei. Das Tool entfernt den Vorgabewert, der nie gilt; `null` bleibt erlaubt (`?Foo $a, $b`).',
+        'fix' => ['fixer' => 'required-parameter'],
+        'match' => [
+            ['type' => 'optional_before_required'],
+        ],
+    ],
+    'php82-dynamic-property' => [
+        'title' => 'Nicht deklarierte Eigenschaft',
+        'step' => 'PHP',
+        'severity' => 'info',
+        'outcome' => 'works',
+        'anchor' => 'plugin-migrationstool-regeln-2',
+        'hint' => 'Seit PHP 8.2 meldet PHP das Anlegen einer nicht deklarierten Eigenschaft als veraltet; eine spätere Version bricht ab. Das Tool ergänzt `#[\AllowDynamicProperties]`, die Klasse verhält sich wie bisher. Besser ist es, die Eigenschaft zu deklarieren. Geprüft werden Klassen ohne Elternklasse und ohne Traits.',
+        'fix' => ['fixer' => 'dynamic-properties'],
+        'match' => [
+            ['type' => 'dynamic_property'],
+        ],
     ],
     'php-implode-order' => [
         'title' => 'implode() mit dem Trennzeichen als zweitem Argument',
@@ -1409,9 +1618,8 @@ foreach ($flysystemMethods as $method => $replacement) {
     ];
 }
 
-// psr/http-message 2.0 (docs/handbuch/STICHPUNKTE.md, "psr/http-message 2: Änderungen für Plugins"). Report only; the
-// return types are listed from the interfaces of psr/http-message 2.0 and have to be verified against the package
-// source once composer.lock contains version 2.0.
+// psr/http-message 2.0 (docs/handbuch/STICHPUNKTE.md, "psr/http-message 2: Änderungen für Plugins"). The
+// return types come from the interfaces of the installed package (Resources/signatures.php).
 $psr7MessageMethods = [
     'getProtocolVersion', 'withProtocolVersion', 'getHeaders', 'hasHeader', 'getHeader', 'getHeaderLine', 'withHeader',
     'withAddedHeader', 'withoutHeader', 'getBody', 'withBody', 'getRequestTarget', 'withRequestTarget', 'getMethod',
@@ -1428,32 +1636,30 @@ $psr7UriMethods = [
     'withUserInfo', 'withHost', 'withPort', 'withPath', 'withQuery', 'withFragment', '__toString',
 ];
 $psr7UploadedFileMethods = ['getStream', 'moveTo', 'getSize', 'getError', 'getClientFilename', 'getClientMediaType'];
+$psr7Methods = static fn (bool $safe): array => [
+    ['type' => 'return_type', 'safe' => $safe, 'parents' => ['Psr\Http\Message\MessageInterface'], 'methods' => $psr7MessageMethods],
+    ['type' => 'return_type', 'safe' => $safe, 'parents' => ['Psr\Http\Message\StreamInterface'], 'methods' => $psr7StreamMethods],
+    ['type' => 'return_type', 'safe' => $safe, 'parents' => ['Psr\Http\Message\UriInterface'], 'methods' => $psr7UriMethods],
+    ['type' => 'return_type', 'safe' => $safe, 'parents' => ['Psr\Http\Message\UploadedFileInterface'], 'methods' => $psr7UploadedFileMethods],
+];
 $rules['psr7-return-types'] = [
     'title' => 'Eigene PSR-7-Klasse ohne Rückgabetypen (psr/http-message 2)',
     'step' => 'D5',
     'severity' => 'error',
     'outcome' => 'blocked',
     'anchor' => 'psr-http-message-2-aenderungen-fuer-plugins',
-    'hint' => '`psr/http-message` 2.0 deklariert an den Methoden der PSR-7-Interfaces Rückgabetypen (z. B. `getBody(): StreamInterface`). Eigene Klassen, die diese Interfaces implementieren, brauchen dieselben Rückgabetypen, sonst enden sie beim Laden mit einem Fatal Error. Mit den Typen laufen sie auch unter `psr/http-message` 1.1. Reine Aufrufer sind nicht betroffen.',
-    'match' => [
-        ['type' => 'class_method', 'parents' => ['Psr\Http\Message\MessageInterface', 'Psr\Http\Message\RequestInterface', 'Psr\Http\Message\ServerRequestInterface', 'Psr\Http\Message\ResponseInterface'], 'methods' => $psr7MessageMethods, 'missingReturnType' => true],
-        ['type' => 'class_method', 'parents' => ['Psr\Http\Message\StreamInterface'], 'methods' => $psr7StreamMethods, 'missingReturnType' => true],
-        ['type' => 'class_method', 'parents' => ['Psr\Http\Message\UriInterface'], 'methods' => $psr7UriMethods, 'missingReturnType' => true],
-        ['type' => 'class_method', 'parents' => ['Psr\Http\Message\UploadedFileInterface'], 'methods' => $psr7UploadedFileMethods, 'missingReturnType' => true],
-    ],
-    'details' => [
-        'getBody' => 'getBody(): StreamInterface',
-        'getUri' => 'getUri(): UriInterface',
-        'getStream' => 'getStream(): StreamInterface',
-        'getStatusCode' => 'getStatusCode(): int',
-        'getMethod' => 'getMethod(): string',
-        'getHeaders' => 'getHeaders(): array',
-        'getContents' => 'getContents(): string',
-        'close' => 'close(): void',
-        'moveTo' => 'moveTo(string $targetPath): void',
-        'getSize' => 'getSize(): ?int',
-        'getPort' => 'getPort(): ?int',
-    ],
+    'hint' => '`psr/http-message` 2.0 deklariert an den Methoden der PSR-7-Interfaces Rückgabetypen (z. B. `getBody(): StreamInterface`). Eigene Klassen, die diese Interfaces implementieren, brauchen dieselben Rückgabetypen, sonst enden sie beim Laden mit einem Fatal Error. Alle Rückgabewerte passen, das Tool ergänzt den Typ. Mit den Typen läuft die Klasse auch unter `psr/http-message` 1.1.',
+    'fix' => ['fixer' => 'return-type'],
+    'match' => $psr7Methods(true),
+];
+$rules['psr7-return-types-manual'] = [
+    'title' => 'Eigene PSR-7-Klasse ohne Rückgabetypen, Umbau unklar',
+    'step' => 'D5',
+    'severity' => 'error',
+    'outcome' => 'blocked',
+    'anchor' => 'psr-http-message-2-aenderungen-fuer-plugins',
+    'hint' => '`psr/http-message` 2.0 verlangt an dieser Methode den genannten Rückgabetyp; ohne ihn endet die Klasse beim Laden mit einem Fatal Error. Hier ist nicht sicher, dass jeder Rückgabewert passt: den Typ ergänzen und den Wert umwandeln oder die Eigenschaft mit einem Typ deklarieren (z. B. `private int $statusCode;`).',
+    'match' => $psr7Methods(false),
 ];
 
 return $rules;

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- nuevo5 test fixture for the plugin migration rules (tests/Unit/PluginMigration); all statements are test data.
+     SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception -->
+<config>
+    <elements>
+        <element type="text"> <!-- expect: nuevo5-config-plain-secret -->
+            <name>apiKey</name>
+        </element>
+        <element type="password"> <!-- expect: nuevo5-config-unencrypted -->
+            <name>password</name>
+        </element>
+        <element type="text">
+            <name>publicKey</name>
+        </element>
+    </elements>
+</config>

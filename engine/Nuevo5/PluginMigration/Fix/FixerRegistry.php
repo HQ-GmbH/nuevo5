@@ -20,25 +20,34 @@ namespace Nuevo5\PluginMigration\Fix;
 
 use InvalidArgumentException;
 use Nuevo5\PluginMigration\Fix\Fixer\AttributeTypeFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\ClassRenameFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\ContainerGetValueFixer;
-use Nuevo5\PluginMigration\Fix\Fixer\DbalExceptionFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\DbalExceptionNewFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\DbalFetchMethodsFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\DbalResultFetchFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\DecimalColumnFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\DeprecatedServiceFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\DiscardedCallFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\DoctrineCacheFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\DriverConnectionFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\DynamicPropertiesFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\EncodingFunctionFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\EventArgsEntityFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\ExtendedTypeFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\Fixer;
 use Nuevo5\PluginMigration\Fix\Fixer\GetClassFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\ImplicitNullableFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\ImplodeOrderFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\InnerBlockFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\LogContextFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\NullArgumentFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\ParameterColonFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\ProcessorCallFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\ProcessStringFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\PublicServiceFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\QueryBuilderValueFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\RenameFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\RequiredParameterFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\ReturnTypeFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\TextFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\ZendDbExprFixer;
@@ -48,6 +57,30 @@ use Nuevo5\PluginMigration\Fix\Fixer\ZendDbExprFixer;
  */
 final class FixerRegistry
 {
+    /**
+     * Classes that Symfony moved or renamed without another change that matters to their users.
+     */
+    public const SYMFONY_CLASSES = [
+        'Symfony\Component\HttpKernel\Event\PostResponseEvent' => 'Symfony\Component\HttpKernel\Event\TerminateEvent',
+        'Symfony\Component\HttpKernel\Event\FilterResponseEvent' => 'Symfony\Component\HttpKernel\Event\ResponseEvent',
+        'Symfony\Component\HttpKernel\Event\GetResponseEvent' => 'Symfony\Component\HttpKernel\Event\RequestEvent',
+        'Symfony\Component\HttpKernel\Event\GetResponseForExceptionEvent' => 'Symfony\Component\HttpKernel\Event\ExceptionEvent',
+        'Symfony\Component\HttpKernel\Event\FilterControllerEvent' => 'Symfony\Component\HttpKernel\Event\ControllerEvent',
+        'Symfony\Component\EventDispatcher\Event' => 'Symfony\Contracts\EventDispatcher\Event',
+    ];
+
+    /**
+     * Constants of Doctrine\DBAL\Types\Type that Doctrine\DBAL\Types\Types has as well: old name => new name.
+     */
+    public const DBAL_TYPE_CONSTANTS = [
+        'BIGINT' => 'BIGINT', 'BINARY' => 'BINARY', 'BLOB' => 'BLOB', 'BOOLEAN' => 'BOOLEAN', 'DATE' => 'DATE_MUTABLE',
+        'DATE_IMMUTABLE' => 'DATE_IMMUTABLE', 'DATEINTERVAL' => 'DATEINTERVAL', 'DATETIME' => 'DATETIME_MUTABLE',
+        'DATETIME_IMMUTABLE' => 'DATETIME_IMMUTABLE', 'DATETIMETZ' => 'DATETIMETZ_MUTABLE',
+        'DATETIMETZ_IMMUTABLE' => 'DATETIMETZ_IMMUTABLE', 'DECIMAL' => 'DECIMAL', 'FLOAT' => 'FLOAT', 'GUID' => 'GUID',
+        'INTEGER' => 'INTEGER', 'JSON' => 'JSON', 'SIMPLE_ARRAY' => 'SIMPLE_ARRAY', 'SMALLINT' => 'SMALLINT',
+        'STRING' => 'STRING', 'TEXT' => 'TEXT', 'TIME' => 'TIME_MUTABLE', 'TIME_IMMUTABLE' => 'TIME_IMMUTABLE',
+    ];
+
     /**
      * @param array<string, Fixer|TextFixer> $fixers
      */
@@ -68,7 +101,22 @@ final class FixerRegistry
             'container-get-value' => new ContainerGetValueFixer(),
             'process-string' => new ProcessStringFixer(),
             'implode-order' => new ImplodeOrderFixer(),
-            'dbal-exception' => new DbalExceptionFixer(),
+            'dbal-exception' => new ClassRenameFixer(['Doctrine\DBAL\DBALException' => 'Doctrine\DBAL\Exception']),
+            'dbal-exception-new' => new DbalExceptionNewFixer(),
+            'extended-type' => new ExtendedTypeFixer(),
+            'discarded-call' => new DiscardedCallFixer(),
+            'encoding-function' => new EncodingFunctionFixer(),
+            'null-argument' => new NullArgumentFixer(),
+            'required-parameter' => new RequiredParameterFixer(),
+            'log-context' => new LogContextFixer(),
+            'processor-call' => new ProcessorCallFixer(),
+            'dynamic-properties' => new DynamicPropertiesFixer(),
+            'symfony-class' => new ClassRenameFixer(self::SYMFONY_CLASSES),
+            'exception-event' => new RenameFixer(['getException' => 'getThrowable', 'setException' => 'setThrowable']),
+            'dbal-type-constant' => new RenameFixer([], ['Doctrine\DBAL\Types\Type' => array_map(
+                static fn (string $constant): array => ['Doctrine\DBAL\Types\Types', $constant],
+                self::DBAL_TYPE_CONSTANTS
+            )]),
             'public-service' => new PublicServiceFixer(),
             'querybuilder-value' => new QueryBuilderValueFixer(),
             'decimal-column' => new DecimalColumnFixer(),

@@ -21,6 +21,7 @@ namespace Shopware\Tests\Unit\PluginMigration;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Nuevo5\PluginMigration\Fix\FixContext;
+use Nuevo5\PluginMigration\Fix\Fixer\DbalExceptionNewFixer;
 use Nuevo5\PluginMigration\Fix\PluginFixer;
 use Nuevo5\PluginMigration\Report\Finding;
 use Nuevo5\PluginMigration\Report\ScanReport;
@@ -107,6 +108,109 @@ class PluginMigrationCasesTest extends TestCase
         static::assertSame('<b>shop</b>', preg_replace('/\s+/', '', $this->render($patches[0]->after)));
         $this->expectException(SmartyException::class);
         $this->render($child);
+    }
+
+    /**
+     * Findings of new rules: reported, not reported, and gone after one run of the tool.
+     *
+     * @param list<string> $before
+     * @param list<string> $after
+     */
+    #[DataProvider('adaptedProvider')]
+    public function testCodeIsAdaptedInOneRun(string $code, array $before, array $after = []): void
+    {
+        $report = $this->scan(['Uses.php' => "<?php\n" . $code . "\n"]);
+        static::assertSame($before, $report->ruleIds());
+
+        $patches = PluginFixer::createDefault()->fix($report, $this->directories[0]);
+        $adapted = $patches === [] ? "<?php\n" . $code . "\n" : $patches[0]->after;
+        $again = $this->scan(['Uses.php' => $adapted]);
+        static::assertSame($after, $again->ruleIds(), $adapted);
+        static::assertSame([], PluginFixer::createDefault()->fix($again, $this->directories[1]));
+    }
+
+    /**
+     * @return iterable<string, array{0: string, 1: list<string>, 2?: list<string>}>
+     */
+    public static function adaptedProvider(): iterable
+    {
+        yield 'type and default value of the same parameter' => ['function f(Foo $a = null, $b) {}', ['php80-optional-before-required', 'php84-implicit-nullable']];
+        yield 'exception with import' => [
+            "use Doctrine\\DBAL\\DBALException;\ntry { a(); } catch (DBALException \$e) { throw new DBALException('a'); }",
+            ['dbal-exception-name', 'dbal-exception-new'],
+        ];
+        yield 'processors one after another' => [
+            "function f(array \$r) {\n    \$a = new \\Monolog\\Processor\\WebProcessor();\n    return \$a(\$r);\n}",
+            ['monolog-processor-array-call'],
+        ];
+        yield 'log record in an array' => ["function f(\\Monolog\\LogRecord \$r) {\n    \$a = new \\Monolog\\Processor\\WebProcessor();\n    return \$a(\$r);\n}", []];
+        yield 'groups' => ['function f(\Doctrine\DBAL\Result $r) { return $r->fetchAll(\PDO::FETCH_GROUP | \PDO::FETCH_COLUMN); }', ['dbal-result-fetch-removed']];
+        yield 'anonymous class' => [
+            "return new class() extends \\Symfony\\Component\\Console\\Command\\Command {\n    protected function execute(\$input, \$output)\n    {\n        return 0;\n    }\n};",
+            ['symfony-command-execute-return-type'],
+        ];
+        yield 'undeclared property' => ['class A { function f() { $this->a[] = 1; } }', ['php82-dynamic-property']];
+        yield 'property of the parent class' => ['class A extends B { function f() { $this->a = 1; } }', []];
+        yield 'declared properties' => ['class A { public $a; function __construct(private int $b) { $this->a = 1; $this->b = 2; echo $this->c; } }', []];
+        yield 'property with a setter' => ['class A { function __set($a, $b) {} function f() { $this->a = 1; } }', []];
+        yield 'entity of the plugin as parent' => [
+            "/**\n * @ORM\\Entity\n */\nclass A {}\n/**\n * @ORM\\Entity\n */\nclass B extends A {}",
+            ['orm-annotations', 'orm-entity-extends-entity'],
+            ['orm-annotations', 'orm-entity-extends-entity'],
+        ];
+        yield 'entity with an inheritance type' => ["/**\n * @ORM\\Entity\n * @ORM\\InheritanceType(\"JOINED\")\n */\nclass A {}\n/**\n * @ORM\\Entity\n */\nclass B extends A {}", ['orm-annotations'], ['orm-annotations']];
+        yield 'model without its own mapping' => ['class B extends \Shopware\Models\Media\Media {}', []];
+
+        $psr = "class A implements \\Psr\\Http\\Message\\%s\n{\n%s\n}";
+        yield 'copy of a message' => [
+            sprintf($psr, 'ResponseInterface', "    private int \$code = 200;\n    public function getStatusCode() { return \$this->code; }\n    public function withStatus(\$code, \$reason = '') { \$new = clone \$this; \$new->code = \$code; return \$new; }"),
+            ['psr7-return-types'],
+        ];
+        yield 'values of a private property' => [
+            sprintf($psr, 'StreamInterface', "    private \$text = '';\n    private \$size = null;\n    public function __construct(string \$text) { \$this->text = \$text; \$this->size = (int) \$text; }\n    public function getContents() { return \$this->text; }\n    public function getSize() { return \$this->size; }"),
+            ['psr7-return-types'],
+        ];
+        yield 'private property without a value' => [
+            sprintf($psr, 'StreamInterface', "    private \$text;\n    public function f(string \$text) { \$this->text = \$text; }\n    public function getContents() { return \$this->text; }"),
+            ['psr7-return-types-manual'],
+            ['psr7-return-types-manual'],
+        ];
+        yield 'private property written elsewhere' => [
+            sprintf($psr, 'StreamInterface', "    private \$text = '';\n    public function f(\$x) { preg_match('/a/', 'a', \$this->text); }\n    public function getContents() { return \$this->text; }"),
+            ['psr7-return-types-manual'],
+            ['psr7-return-types-manual'],
+        ];
+        yield 'nullable property' => [
+            sprintf($psr, 'StreamInterface', "    private ?string \$text = null;\n    public function getContents() { return \$this->text; }"),
+            ['psr7-return-types-manual'],
+            ['psr7-return-types-manual'],
+        ];
+        yield 'reading action without token' => ['class A { function getWhitelistedCSRFActions() { return [\'index\', \'export\']; } }', []];
+        yield 'text about another table' => ['$a = \'SELECT * FROM s_core_config_values_old\';', []];
+    }
+
+    /**
+     * What the replacement of "new DBALException()" relies on.
+     */
+    public function testReplacementOfTheDbalExceptionIsCaught(): void
+    {
+        $class = DbalExceptionNewFixer::REPLACEMENT;
+        $exception = new $class('a', 5);
+
+        static::assertInstanceOf(\Doctrine\DBAL\Exception::class, $exception);
+        static::assertSame(['a', 5], [$exception->getMessage(), $exception->getCode()]);
+    }
+
+    /**
+     * A plugin that asks for encryption gets no finding for its secret settings.
+     */
+    public function testSecretSettings(): void
+    {
+        $xml = '<config><elements><element type="password"><name>key</name></element><element type="textarea"><name>private_key</name><options><secret>true</secret></options></element><element type="select"><name>apiToken</name></element></elements></config>';
+
+        static::assertSame(['nuevo5-config-unencrypted'], $this->scan(['Resources/config.xml' => $xml])->ruleIds());
+        static::assertSame([], $this->scan(['Resources/config.xml' => $xml, 'Resources/admin/extension.json' => '{"encryptSettings": true}'])->ruleIds());
+        static::assertSame([], $this->scan(['Resources/config.xml' => '<config><elements/></config>'])->ruleIds());
     }
 
     #[DataProvider('templateProvider')]

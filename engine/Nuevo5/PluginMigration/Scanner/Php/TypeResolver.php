@@ -152,6 +152,16 @@ final class TypeResolver
         }
     }
 
+    /**
+     * The variable of a catch block; several types count as Throwable.
+     */
+    public function catch(Stmt\Catch_ $catch): void
+    {
+        if ($catch->var instanceof Expr\Variable && \is_string($catch->var->name)) {
+            $this->scopes[\count($this->scopes) - 1][$catch->var->name] = \count($catch->types) === 1 ? (string) $this->className($catch->types[0]) : 'Throwable';
+        }
+    }
+
     public function currentClass(): ?string
     {
         $last = array_key_last($this->classes);

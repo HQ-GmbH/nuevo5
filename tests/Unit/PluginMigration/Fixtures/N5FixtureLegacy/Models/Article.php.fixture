@@ -47,3 +47,8 @@ class Article
      */
     private $own;
 }
+
+#[ORM\Entity(repositoryClass: 'FixtureRepository')] // expect: orm-entity-extends-entity
+class ArticleCopy extends \Shopware\Models\Media\Media
+{
+}
