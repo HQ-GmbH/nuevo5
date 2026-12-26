@@ -37,6 +37,7 @@ use Enlight_Controller_Request_RequestTestCase;
 use Enlight_Controller_Response_ResponseTestCase;
 use Enlight_Template_Manager;
 use Enlight_View_Default;
+use Nuevo5\Components\HttpCache\NewCookiesSubscriber;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\CookieBundle\CookieCollection;
@@ -179,7 +180,8 @@ class CookieRemoveSubscriberTest extends TestCase
         }
         $response->headers->setCookie(new Cookie('partner', '', 1));
 
-        $this->getCookieRemoveSubscriber($httpCache)->onDispatchLoopShutdown(new Enlight_Controller_EventArgs(['request' => $request, 'response' => $response]));
+        $subscriber = new NewCookiesSubscriber(Shopware()->Config(), static fn (): CookieHandler => Shopware()->Container()->get(CookieHandler::class), $httpCache);
+        $subscriber->onDispatchLoopShutdown(new Enlight_Controller_EventArgs(['request' => $request, 'response' => $response]));
 
         $names = array_map(static fn (Cookie $cookie): string => $cookie->getName(), $response->headers->getCookies());
         sort($names);
@@ -205,6 +207,39 @@ class CookieRemoveSubscriberTest extends TestCase
         yield 'all cookies, no decision yet, HTTP cache' => [CookieRemoveSubscriber::COOKIE_MODE_ALL, true, [], ['partner', 'session-1']];
         yield 'all cookies, accepted' => [CookieRemoveSubscriber::COOKIE_MODE_ALL, false, ['allowCookie' => '1'], $all];
         yield 'backend' => [CookieRemoveSubscriber::COOKIE_MODE_TECHNICAL, false, [], $all, 'backend'];
+    }
+
+    /**
+     * The list of the cookies reads the shop and texts from the database. The REST API and the backend do without it.
+     */
+    #[DataProvider('modulesWithoutCookieNote')]
+    public function testOtherModulesNeedNoListOfTheCookies(string $module): void
+    {
+        Shopware()->Config()->offsetSet('cookie_note_mode', CookieRemoveSubscriber::COOKIE_MODE_TECHNICAL);
+        Shopware()->Config()->offsetSet('show_cookie_note', 1);
+
+        $isMade = false;
+        $subscriber = new NewCookiesSubscriber(Shopware()->Config(), static function () use (&$isMade): CookieHandler {
+            $isMade = true;
+
+            return Shopware()->Container()->get(CookieHandler::class);
+        }, false);
+
+        $request = new Enlight_Controller_Request_RequestTestCase();
+        $request->setModuleName($module);
+        $subscriber->onDispatchLoopShutdown(new Enlight_Controller_EventArgs(['request' => $request, 'response' => new Enlight_Controller_Response_ResponseTestCase()]));
+
+        static::assertSame($module === 'frontend', $isMade);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function modulesWithoutCookieNote(): iterable
+    {
+        yield 'REST API' => ['api'];
+        yield 'backend' => ['backend'];
+        yield 'shop, for comparison' => ['frontend'];
     }
 
     private function getEventArgs(?Enlight_Controller_Action $controller = null): Enlight_Controller_ActionEventArgs

@@ -1226,6 +1226,14 @@
             <tag name="shopware.event_subscriber"/>
         </service>
 
+        <!-- nuevo5: concerns every request; only shop pages that hold back cookies need the list of the cookies -->
+        <service id="Nuevo5\Components\HttpCache\NewCookiesSubscriber" class="Nuevo5\Components\HttpCache\NewCookiesSubscriber">
+            <argument type="service" id="Shopware_Components_Config"/>
+            <argument type="service_closure" id="Shopware\Bundle\CookieBundle\Services\CookieHandler"/>
+            <argument>%shopware.httpcache.enabled%</argument>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
         <service id="shopware.esd.public.url_generator" class="Shopware\Components\Filesystem\PublicUrlGenerator">
             <argument type="service" id="service_container"/>
             <argument>%kernel.root_dir%</argument>
