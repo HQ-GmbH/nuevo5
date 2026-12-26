@@ -192,7 +192,8 @@ class Repository extends ModelRepository
 
         if ($filter !== null) {
             $builder->andWhere($builder->expr()->orX(
-                'mailing.subject LIKE :search'
+                'sender.email LIKE :search',
+                'sender.name LIKE :search'
             ));
             $builder->setParameter('search', '%' . $filter[0]['value'] . '%');
         }

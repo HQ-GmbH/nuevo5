@@ -25,6 +25,9 @@
  * @subpackage Main
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 /*{namespace name="backend/banner/controller/main"}*/
@@ -157,11 +160,15 @@ Ext.define('Shopware.apps.Banner.controller.Main', {
             store   = me.subApplication.bannerStore,
             record  = form.getRecord();
 
-        form.getForm().updateRecord(record);
-
         if (formBasis.isValid()) {
+            form.getForm().updateRecord(record);
             record.save({
                 callback: function(self, operation) {
+                    if (!operation.wasSuccessful()) {
+                        Shopware.Msg.createGrowlMessage('', Ext.String.htmlEncode(Shopware.helper.Result.getMessage(operation, '{s name="save_error"}The banner could not be saved.{/s}')), '{s name="main_title"}{/s}');
+                        return;
+                    }
+
                     var response = Ext.JSON.decode(operation.response.responseText);
                     var data = response.data;
                     attributeForm.saveAttribute(data.id);
@@ -228,14 +235,21 @@ Ext.define('Shopware.apps.Banner.controller.Main', {
                     return false;
                 }
                 if (selection.length > 0) {
+                    var categoryId = selection[0].get('categoryId');
+
                     store.remove(selection);
-                    try {
-                        Shopware.Msg.createGrowlMessage('', '{s name="delete_success"}Banner has been deleted.{/s}', '{s name="main_title"}{/s}');
-                        store.save();
-                        store.load();
-                    } catch (e) {
-                        Shopware.Msg.createGrowlMessage('', '{s name="delete_error"}Not every banner could be deleted:{/s} ' + e.message, '{s name="main_title"}{/s}');
-                    }
+                    store.sync({
+                        callback: function(batch) {
+                            if (batch.hasException) {
+                                Shopware.Msg.createGrowlMessage('', '{s name="delete_error"}Not every banner could be deleted:{/s} ' + Ext.String.htmlEncode(Shopware.helper.Result.getMessage(batch.exceptions[0])), '{s name="main_title"}{/s}');
+                            } else {
+                                Shopware.Msg.createGrowlMessage('', '{s name="delete_success"}Banner has been deleted.{/s}', '{s name="main_title"}{/s}');
+                            }
+                            store.load({
+                                params: { categoryId: categoryId }
+                            });
+                        }
+                    });
                 }
             });
     },

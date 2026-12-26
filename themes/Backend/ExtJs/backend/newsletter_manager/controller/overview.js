@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 // {namespace name="backend/newsletter_manager/main"}
@@ -127,8 +130,16 @@ Ext.define('Shopware.apps.NewsletterManager.controller.Overview', {
                 return;
             }
             store.remove([record]);
-            Shopware.Notification.createGrowlMessage(me.snippets.deleteNewsletter.successTitle, me.snippets.deleteNewsletter.successMessage, me.snippets.growl);
-            store.save();
+            store.sync({
+                callback: function(batch) {
+                    if (batch.hasException) {
+                        Shopware.Notification.createGrowlMessage(me.snippets.deleteNewsletter.errorTitle, Ext.String.htmlEncode(Shopware.helper.Result.getMessage(batch.exceptions[0], me.snippets.deleteNewsletter.errorMessage)), me.snippets.growl);
+                    } else {
+                        Shopware.Notification.createGrowlMessage(me.snippets.deleteNewsletter.successTitle, me.snippets.deleteNewsletter.successMessage, me.snippets.growl);
+                    }
+                    store.load();
+                }
+            });
         });
     },
 
@@ -261,12 +272,16 @@ Ext.define('Shopware.apps.NewsletterManager.controller.Overview', {
 
         Ext.Ajax.request({
             url: '{url controller="newsletterManager" action="releaseNewsletter"}',
-            method: 'GET',
+            method: 'POST',
             params: {
                 status: status,
                 id: id
             },
-            success: function() {
+            success: function(response) {
+                if (!Shopware.helper.Result.isSuccessful(response)) {
+                    Shopware.Notification.createGrowlMessage(me.snippets.growl, Ext.String.htmlEncode(Shopware.helper.Result.getMessage(response, me.snippets.deleteNewsletter.errorTitle)));
+                    return;
+                }
                 record.set('status', status);
                 grid.getStore().reload();
                 if (status) {
