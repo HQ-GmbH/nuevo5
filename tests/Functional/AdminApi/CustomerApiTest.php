@@ -68,6 +68,14 @@ class CustomerApiTest extends TestCase
         $byCity = $this->requestJson(200, 'GET', '/v1/customers?q=' . $this->marker . '&filter[city][contains]=ambur');
         static::assertSame([$customer], array_column($byCity['data'], 'id'));
 
+        $group = (int) $this->connection->fetchOne("SELECT id FROM s_core_customergroups WHERE groupkey = 'EK'");
+        foreach (['customerGroup', '-customerGroup,lastname', 'lastname'] as $sort) {
+            $ofGroup = $this->requestJson(200, 'GET', '/v1/customers?q=' . $this->marker . '&filter[customerGroupId]=' . $group . '&sort=' . $sort);
+            static::assertSame(2, $ofGroup['meta']['total']);
+            static::assertSame([$row['customerGroup'], $row['customerGroup']], array_column($ofGroup['data'], 'customerGroup'));
+        }
+        static::assertSame(0, $this->requestJson(200, 'GET', '/v1/customers?q=' . $this->marker . '&filter[customerGroupId]=99999')['meta']['total']);
+
         $this->requestJson(400, 'GET', '/v1/customers?filter[password]=x');
         $this->requestJson(400, 'GET', '/v1/customers?sort=country,-nope');
         $this->requestJson(401, 'GET', '/v1/customers', signedIn: false);

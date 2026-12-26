@@ -139,6 +139,38 @@ class ListKeysetTest extends TestCase
         }
     }
 
+    /**
+     * Finding the page first gives the same rows and the same total, whatever is sorted, filtered and searched.
+     */
+    public function testKeysFirstChangesNoAnswer(): void
+    {
+        $definition = new ListDefinition([
+            new ListColumn('number', 'd.ordernumber', searchable: true, unique: true),
+            new ListColumn('name', 'a.name', searchable: true),
+            new ListColumn('main', '(d.kind = 1)', ListColumn::TYPE_BOOLEAN, sortable: false),
+            new ListColumn('active', 'a.active', ListColumn::TYPE_BOOLEAN),
+            new ListColumn('inStock', 'd.instock', ListColumn::TYPE_INTEGER),
+        ], 'number', 'd.id');
+        $list = function (array $parameters, bool $keysFirst) use ($definition): array {
+            $builder = $this->connection->createQueryBuilder()->select('d.id')->from('s_articles_details', 'd')
+                ->innerJoin('d', 's_articles', 'a', 'a.id = d.articleID');
+            $total = $definition->apply($builder, $definition->parse(Request::create('/x', 'GET', $parameters + ['limit' => '7'])), $keysFirst);
+
+            return [$total, array_map('intval', $builder->executeQuery()->fetchFirstColumn())];
+        };
+
+        $total = $list([], true)[0];
+        static::assertGreaterThan(14, $total);
+        foreach (['number', '-number', 'name', '-inStock,name'] as $sort) {
+            foreach ([[], ['main' => 'true'], ['main' => 'false', 'inStock' => ['gt' => '0']], ['active' => 'true'], ['active' => 'true', 'main' => 'true'], ['inStock' => ['lt' => '-99999']]] as $filter) {
+                foreach ([[], ['q' => 'e'], ['q' => 'no-article-has-this'], ['page' => '2'], ['page' => (string) $total]] as $further) {
+                    $parameters = ['sort' => $sort, 'filter' => $filter] + $further;
+                    static::assertSame($list($parameters, false), $list($parameters, true), json_encode($parameters, JSON_THROW_ON_ERROR));
+                }
+            }
+        }
+    }
+
     public function testCursorKeepsFilters(): void
     {
         $first = $this->list(['sort' => 'name', 'limit' => '2', 'filter' => ['active' => 'false']]);

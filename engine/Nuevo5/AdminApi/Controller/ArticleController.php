@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Controller;
 use Closure;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Query\QueryBuilder;
 use Nuevo5\AdminApi\Article\ArticleFilterFields;
 use Nuevo5\AdminApi\Article\MassEditOperations;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
@@ -431,7 +432,6 @@ final class ArticleController
             ->innerJoin('d', 's_articles', 'a', 'a.id = d.articleID')
             ->leftJoin('a', 's_articles_supplier', 's', 's.id = a.supplierID')
             ->leftJoin('a', 's_core_tax', 't', 't.id = a.taxID')
-            ->leftJoin('d', 's_articles_prices', 'p', "p.articledetailsID = d.id AND p.`from` = 1 AND p.pricegroup = 'EK'")
             // Free text fields (C3c13); the Ext JS list joined them as well
             ->leftJoin('d', 's_articles_attributes', 'at', 'at.articledetailsID = d.id');
         foreach (array_keys($chosen) as $index => $name) {
@@ -445,7 +445,16 @@ final class ArticleController
                 $this->filterFields->tree()->apply($builder, $conditions);
             }
         }
+        // One price at most: only sorting by it needs the prices to count and to find the page
+        $prices = static fn (): QueryBuilder => $builder->leftJoin('d', 's_articles_prices', 'p', "p.articledetailsID = d.id AND p.`from` = 1 AND p.pricegroup = 'EK'");
+        $sortsByPrice = $query->reads('p');
+        if ($sortsByPrice) {
+            $prices();
+        }
         $total = $definition->apply($builder, $query, $conditions === null);
+        if (!$sortsByPrice) {
+            $prices();
+        }
 
         $rows = $builder->executeQuery()->fetchAllAssociative();
         $optionTexts = $this->optionTexts(array_values(array_map(

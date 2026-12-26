@@ -193,7 +193,8 @@ final class ListDefinition
         $total = 0;
         if ($query->countTotal) {
             $count = clone $builder;
-            $total = (int) $count->select('COUNT(*)')->resetOrderBy()->executeQuery()->fetchOne();
+            $ownTable = $keysFirst && ($query->filters !== [] || $query->search !== null) && $this->readsOwnTable($query);
+            $total = (int) $count->select(($ownTable ? 'STRAIGHT_JOIN ' : '') . 'COUNT(*)')->resetOrderBy()->executeQuery()->fetchOne();
         }
 
         // The order ends with the first unique column: the database cannot read further ones from its index
@@ -224,7 +225,7 @@ final class ListDefinition
         }
         $builder->setMaxResults($query->limit)->setFirstResult($query->offset());
         if ($keysFirst) {
-            $this->restrictToPage($builder, $query, $keys[0]['expression']);
+            $this->restrictToPage($builder, $query, $keys[0]['expression'], $total);
         }
 
         return $total;
@@ -264,15 +265,19 @@ final class ListDefinition
     }
 
     /**
-     * Without a condition and sorted by the table of the tie-breaker, the database is to begin with that table: MariaDB
-     * otherwise begins with a joined table that has fewer rows, and sorts all of them.
+     * Without a filter by another table and sorted by the table of the tie-breaker, the database is to begin with that
+     * table: MariaDB otherwise begins with a joined table that has fewer rows, and sorts all of them. A search reads
+     * every row either way.
      */
-    private function restrictToPage(QueryBuilder $builder, ListQuery $query, string $firstKey): void
+    private function restrictToPage(QueryBuilder $builder, ListQuery $query, string $firstKey, int $total): void
     {
-        $alias = strstr($this->tieBreaker, '.', true) . '.';
-        $inOrder = $query->filters === [] && $query->search === null && str_starts_with($firstKey, $alias);
-        $page = clone $builder;
-        $rows = $page->select(($inOrder ? 'STRAIGHT_JOIN ' : '') . $this->tieBreaker)->executeQuery()->fetchFirstColumn();
+        $rows = [];
+        // Behind the last row there is nothing to look for
+        if (!$query->countTotal || $total > $query->offset()) {
+            $inOrder = str_starts_with($firstKey, $this->ownAlias() . '.') && $this->readsOwnTable($query);
+            $page = clone $builder;
+            $rows = $page->select(($inOrder ? 'STRAIGHT_JOIN ' : '') . $this->tieBreaker)->executeQuery()->fetchFirstColumn();
+        }
         if ($rows === []) {
             $builder->andWhere('1 = 0');
 
@@ -280,6 +285,25 @@ final class ListDefinition
         }
         $builder->andWhere($this->tieBreaker . ' IN (' . $builder->createNamedParameter(array_map('intval', $rows), ArrayParameterType::INTEGER) . ')')
             ->setFirstResult(0);
+    }
+
+    /**
+     * Whether all filters only read the table of the tie-breaker.
+     */
+    private function readsOwnTable(ListQuery $query): bool
+    {
+        foreach ($query->filters as $filter) {
+            if ($filter['column']->aliases() !== [$this->ownAlias()]) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function ownAlias(): string
+    {
+        return (string) strstr($this->tieBreaker, '.', true);
     }
 
     /**

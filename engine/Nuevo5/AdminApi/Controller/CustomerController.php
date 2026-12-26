@@ -136,10 +136,17 @@ final class CustomerController
             ->from('s_user', 'u')
             ->leftJoin('u', 's_user_addresses', 'a', 'a.id = u.default_billing_address_id')
             ->leftJoin('a', 's_core_countries', 'c', 'c.id = a.country_id')
-            ->leftJoin('u', 's_core_customergroups', 'g', 'g.groupkey = u.customergroup')
-            ->leftJoin('u', 's_core_customergroups', 'rg', 'rg.groupkey = u.validation')
             ->leftJoin('u', 's_core_shops', 's', 's.id = u.subshopID');
+        // The keys of the groups have no unique index: the database would look them up for every customer it counts
+        $groupsFirst = $query->reads('g');
+        if ($groupsFirst) {
+            $builder->leftJoin('u', 's_core_customergroups', 'g', 'g.groupkey = u.customergroup');
+        }
         $total = $definition->apply($builder, $query, true);
+        if (!$groupsFirst) {
+            $builder->leftJoin('u', 's_core_customergroups', 'g', 'g.groupkey = u.customergroup');
+        }
+        $builder->leftJoin('u', 's_core_customergroups', 'rg', 'rg.groupkey = u.validation');
 
         $data = [];
         $rows = $builder->executeQuery()->fetchAllAssociative();

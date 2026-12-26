@@ -42,6 +42,23 @@ final class ListQuery
     ) {
     }
 
+    /**
+     * Whether a sort or filter column reads the table with this alias. Joins that add at most one row, and that nothing
+     * reads, are left to the query of the page, so that counting and finding the page do without them.
+     *
+     * @internal
+     */
+    public function reads(string $alias): bool
+    {
+        foreach ([...$this->sort, ...$this->filters] as $entry) {
+            if (\in_array($alias, $entry['column']->aliases(), true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function offset(): int
     {
         return $this->after !== null ? 0 : ($this->page - 1) * $this->limit;

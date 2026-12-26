@@ -52,7 +52,8 @@ final class LowStockTask implements DashboardTask
     public function load(AdminApiContext $context, string $language): TaskResult
     {
         return new TaskResult((int) $this->connection->fetchOne(
-            'SELECT COUNT(*) FROM s_articles_details d INNER JOIN s_articles a ON a.id = d.articleID WHERE ' . ArticleController::BELOW_STOCK_MIN
+            // Beginning with the variants, which hold the condition; MariaDB would read them article by article
+            'SELECT STRAIGHT_JOIN COUNT(*) FROM s_articles_details d INNER JOIN s_articles a ON a.id = d.articleID WHERE ' . ArticleController::BELOW_STOCK_MIN
         ));
     }
 }

@@ -103,6 +103,20 @@ final class ListColumn
     }
 
     /**
+     * Aliases of the tables the column reads.
+     *
+     * @internal
+     *
+     * @return list<string>
+     */
+    public function aliases(): array
+    {
+        preg_match_all('/\b([a-z_]\w*)`?\.(?=[a-z_`])/i', $this->expression . ' ' . $this->exists, $matches);
+
+        return array_values(array_unique($matches[1]));
+    }
+
+    /**
      * Columns with a fixed list of values also have "options" (list of value and label). The type leaves it out, because
      * every controller with a list repeats this type.
      *
