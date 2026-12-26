@@ -3061,6 +3061,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Trigger von `swCollapsePanel` mit einem Link `href="#"` darin: Der Link trägt `role="button"` und `aria-expanded`, sonst der Trigger selbst.
 - Blog-Kommentar: sichtbare Beschriftungen statt Platzhaltern, Fehlertexte am Feld. Das Auswahlfeld der Bewertung steht in einem eigenen `div.select-field` innerhalb von `.blog--comments-voting`.
 - `$.modal.open(…, { label: '…' })` gibt Fenstern ohne Titel einen Namen.
+- Seit 26.12.2026 stehen die Standardtexte der Skripte in `src/js/jquery.accessibility-texts.js`. Im HTML gibt `frontend/index/index.tpl` nur Texte aus, die davon abweichen (Modifier `accessibility_texts`). `window.a11ySnippets` ist vollständig, sobald die Skripte des Themes geladen sind (`document.asyncReady`); `$.a11y.snippet()` und `$.a11y.format()` sind unverändert. Gibt ein Theme `a11ySnippets` selbst aus oder überschreibt es den Block `frontend_index_header_javascript_inline` ohne diese Texte, ergänzt das Skript nichts; es bleibt wie bisher.
 
 ### Risikoregeln für das neue Backend
 
@@ -3562,3 +3563,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Wann sich der Wert ändert: beim Leeren der Einstellungen, der Metadaten oder des ganzen Caches (Backend, REST-API, Kommandozeile), bei `sw:config:set` und `sw:plugin:config:set`, bei geänderten Freitextfeldern auf der Kommandozeile und wenn das Cache-Verzeichnis gelöscht wird, also auch bei jedem Update.
 - Kosten: je Aufruf wird eine kleine Datei gelesen. Nach einer Änderung liest der erste Aufruf Einstellungen und Metadaten neu.
 - Grenzen: Redis nutzt die Marke nicht, weil sich mehrere Server eine Datenbank teilen können. Einstellungen, die ein Template mit `{config}` ausgibt, stehen im kompilierten Template und ändern sich erst nach `sw:cache:clear`.
+
+### Service-Container: Prüfung auf Änderungen
+
+- Der Container wird neu erzeugt, wenn sich eine Datei ändert, aus der er entstanden ist. PHP-Klassen prüft der Shop mit APCu höchstens alle zwei Sekunden, `services.xml`, `config.php` und alle anderen Dateien bei jedem Aufruf. Ohne APCu prüft er alle Dateien bei jedem Aufruf.
