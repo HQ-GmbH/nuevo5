@@ -654,6 +654,18 @@ final class Figures
         'vouchers' => ['Gutscheine', 'SELECT COUNT(*) FROM s_emarketing_vouchers'],
     ];
 
+    /** nuevo5 adds entries of its own: more than before is right, less is not. */
+    public const GROWING = ['pages', 'settings'];
+
+    public static function judge(string $key, ?string $before, ?string $after): string
+    {
+        if ($before === $after) {
+            return 'gleich';
+        }
+
+        return \in_array($key, self::GROWING, true) && $before !== null && (int) $after > (int) $before ? 'mehr, von nuevo5 ergänzt' : 'anders';
+    }
+
     /**
      * @return array<string, string|null>
      */
@@ -1115,7 +1127,7 @@ final class Assistant
     }
 
     /**
-     * @return list<array{label: string, before: string|null, after: string|null}>
+     * @return list<array{label: string, before: string|null, after: string|null, result: string}>
      */
     public function comparison(): array
     {
@@ -1123,7 +1135,7 @@ final class Assistant
         $after = Figures::read($this->database());
         $rows = [];
         foreach (Figures::QUERIES as $key => [$label]) {
-            $rows[] = ['label' => $label, 'before' => $before[$key] ?? null, 'after' => $after[$key] ?? null];
+            $rows[] = ['label' => $label, 'before' => $before[$key] ?? null, 'after' => $after[$key] ?? null, 'result' => Figures::judge($key, $before[$key] ?? null, $after[$key] ?? null)];
         }
 
         return $rows;
@@ -1290,6 +1302,7 @@ final class Assistant
             $original = $directory . '/' . basename($entry) . '.txt';
             if (is_file($file) && !$this->isClosed($file)) {
                 Files::write($original, (string) file_get_contents($file), 0600);
+                $this->state()->data['modes'][$entry] = (int) fileperms($file) & 0777;
             }
             if (is_file($original)) {
                 Files::write($file, $this->closedEntry($entry), $entry === 'bin/console' ? 0755 : 0644);
@@ -1304,7 +1317,7 @@ final class Assistant
         foreach (self::ENTRIES as $entry) {
             $original = $this->state()->directory . '/original/' . basename($entry) . '.txt';
             if (is_file($original) && $this->isClosed($this->root . '/' . $entry)) {
-                Files::write($this->root . '/' . $entry, (string) file_get_contents($original), $entry === 'bin/console' ? 0755 : 0644);
+                Files::write($this->root . '/' . $entry, (string) file_get_contents($original), $this->state()->data['modes'][$entry] ?? 0755);
             }
         }
     }
@@ -1349,7 +1362,7 @@ PHP;
             $unreadable = [];
             $inPackage = array_fill_keys($this->lines(self::PACKAGE_LIST), true);
             foreach ($this->shopFiles($state->data['withMedia']) as $path) {
-                if (!is_link($this->root . '/' . $path) && !is_readable($this->root . '/' . $path)) {
+                if (!is_link(rtrim($this->root . '/' . $path, '/')) && !is_readable($this->root . '/' . $path)) {
                     if (isset($inPackage[$path])) {
                         throw new Problem(sprintf('„%s“ ist nicht lesbar und kann nicht gesichert werden. Setze die Rechte der Datei so, dass der Shop sie lesen darf, und mache dann weiter.', $path));
                     }
@@ -1414,10 +1427,15 @@ PHP;
 
             return $this->tarHeader($path, 0, 0777, $stat['mtime'], '2', (string) readlink($source));
         }
+        if (is_dir($source)) {
+            ++$progress['done'];
+
+            return $this->tarHeader($path, 0, $stat['mode'] & 0777, $stat['mtime'], '5');
+        }
         $header = '';
         if ($progress['offset'] === 0) {
             $progress['size'] = $stat['size'];
-            $header = $this->tarHeader($path, $stat['size'], $stat['mode'] & 0777, $stat['mtime'], '0');
+            $header = $this->tarHeader($path, $stat['size'], $source === $file ? $stat['mode'] & 0777 : ($this->state()->data['modes'][$path] ?? 0755), $stat['mtime'], '0');
         }
         $length = min(self::PIECE, $progress['size'] - $progress['offset']);
         $content = '';
@@ -1685,6 +1703,9 @@ PHP;
             Files::write($lock, date('YmdHi'));
         }
         foreach ($this->walk('files/update/files/recovery') as $path) {
+            if (substr($path, -1) === '/') {
+                continue;
+            }
             $target = 'recovery' . substr($path, \strlen('files/update/files/recovery'));
             Files::write($this->root . '/' . $target, (string) file_get_contents($this->root . '/' . $path));
         }
@@ -1755,6 +1776,10 @@ PHP;
                 if (Files::safeName($path) === null) {
                     throw new Problem('Die Sicherung enthält einen unzulässigen Dateinamen und wird nicht zurückgespielt.');
                 }
+                if ($type === '5') {
+                    Files::makeDirectory($this->root . '/' . rtrim($path, '/'));
+                    continue;
+                }
                 if ($type === '2') {
                     if (!is_link($this->root . '/' . $path) && !file_exists($this->root . '/' . $path)) {
                         Files::makeDirectory(\dirname($this->root . '/' . $path));
@@ -1805,8 +1830,8 @@ PHP;
         }
         krsort($directories);
         foreach (array_keys($directories) as $directory) {
-            // Only empty ones disappear
-            for ($directory = (string) $directory; $directory !== '.' && @rmdir($this->root . '/' . $directory); $directory = \dirname($directory)) {
+            // Only empty ones disappear, and none that was there before
+            for ($directory = (string) $directory; $directory !== '.' && !preg_match('#^(?:media|files|var)(?:/|$)#', $directory) && !isset($old[$directory . '/']) && @rmdir($this->root . '/' . $directory); $directory = \dirname($directory)) {
                 continue;
             }
         }
@@ -1908,6 +1933,9 @@ PHP;
             if (is_file($path) || is_link($path)) {
                 yield $name;
             } elseif ($withMedia || ($name !== 'media' && $name !== 'files')) {
+                if (\count(scandir($path) ?: []) === 2) {
+                    yield $name . '/';
+                }
                 yield from $this->walk($name);
             }
         }
@@ -1921,7 +1949,7 @@ PHP;
     }
 
     /**
-     * @return iterable<string> paths relative to the shop; links are named, not followed
+     * @return iterable<string> paths relative to the shop; links are named, not followed; empty directories end with "/"
      */
     private function walk(string $directory): iterable
     {
@@ -1937,9 +1965,12 @@ PHP;
                 return !preg_match('#^(?:var/cache/.|files/(?:backup|update)$)#', $path) && $file->getFilename() !== '.git';
             }
         );
-        foreach (new RecursiveIteratorIterator($filter, RecursiveIteratorIterator::LEAVES_ONLY, RecursiveIteratorIterator::CATCH_GET_CHILD) as $file) {
+        foreach (new RecursiveIteratorIterator($filter, RecursiveIteratorIterator::SELF_FIRST, RecursiveIteratorIterator::CATCH_GET_CHILD) as $file) {
+            $path = str_replace('\\', '/', substr($file->getPathname(), $base));
             if ($file->isLink() || $file->isFile()) {
-                yield str_replace('\\', '/', substr($file->getPathname(), $base));
+                yield $path;
+            } elseif ($file->isDir() && \count(@scandir($file->getPathname()) ?: ['', '', '']) === 2) {
+                yield $path . '/';
             }
         }
     }
@@ -2343,7 +2374,7 @@ final class Pages
     {
         $html = '<table><thead><tr><th>Was</th><th>Vorher</th><th>Nachher</th><th></th></tr></thead><tbody>';
         foreach ($this->assistant->comparison() as $row) {
-            $html .= '<tr><td>' . self::e($row['label']) . '</td><td>' . self::e($row['before'] ?? '–') . '</td><td>' . self::e($row['after'] ?? '–') . '</td><td>' . ($row['before'] === $row['after'] ? 'gleich' : '<strong>anders</strong>') . '</td></tr>';
+            $html .= '<tr><td>' . self::e($row['label']) . '</td><td>' . self::e($row['before'] ?? '–') . '</td><td>' . self::e($row['after'] ?? '–') . '</td><td>' . ($row['result'] === 'anders' ? '<strong>anders</strong>' : $row['result']) . '</td></tr>';
         }
 
         return $html . '</tbody></table>';
@@ -2606,15 +2637,17 @@ final class Console
 
     private function work(): void
     {
-        $last = '';
+        $steps = array_values($this->assistant->steps());
+        $next = $this->assistant->state->data['step'];
         do {
-            $steps = array_values($this->assistant->steps());
-            $label = $steps[$this->assistant->state->data['step']] ?? '';
-            if ($label !== $last && $label !== '') {
-                $this->line('– ' . $label);
-                $last = $label;
+            // Some steps are over at once: name every one
+            for (; $next <= $this->assistant->state->data['step'] && isset($steps[$next]); ++$next) {
+                $this->line('– ' . $steps[$next]);
             }
         } while ($this->assistant->run(microtime(true) + 1));
+        for (; isset($steps[$next]); ++$next) {
+            $this->line('– ' . $steps[$next]);
+        }
     }
 
     private function compare(): int
@@ -2622,10 +2655,9 @@ final class Console
         $this->line(sprintf("\n%-32s %16s %16s", 'Zahlen', 'vorher', 'nachher'));
         $isSame = true;
         foreach ($this->assistant->comparison() as $row) {
-            $isEqual = $row['before'] === $row['after'];
-            $isSame = $isSame && $isEqual;
+            $isSame = $isSame && $row['result'] !== 'anders';
             // sprintf() counts bytes, not letters
-            $this->line($row['label'] . str_repeat(' ', max(1, 33 - \strlen((string) preg_replace('/[\x80-\xBF]/', '', $row['label'])))) . sprintf('%16s %16s %s', $row['before'] ?? '-', $row['after'] ?? '-', $isEqual ? '' : ' anders'));
+            $this->line($row['label'] . str_repeat(' ', max(1, 33 - \strlen((string) preg_replace('/[\x80-\xBF]/', '', $row['label'])))) . sprintf('%16s %16s %s', $row['before'] ?? '-', $row['after'] ?? '-', $row['result']));
         }
         foreach ($this->assistant->state->data['notes'] ?? [] as $note) {
             $this->line('Hinweis: ' . $note);
