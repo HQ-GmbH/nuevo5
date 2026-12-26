@@ -210,7 +210,7 @@ class ClassicModulesTest extends Enlight_Components_Test_Controller_TestCase
         $texts = $this->connection->fetchAllKeyValue("SELECT e.css_class, t.objectdata FROM s_emotion_element e INNER JOIN s_core_translations t ON t.objecttype = 'emotionElement' AND t.objectkey = e.id WHERE e.emotionID = ?", [$copy]);
         static::assertCount(2, $texts);
         foreach ($texts as $class => $data) {
-            static::assertStringContainsString($class, (string) $data);
+            static::assertStringContainsString((string) $class, (string) $data);
         }
     }
 
