@@ -475,6 +475,7 @@ return [
         'Nuevo5\AdminApi\Report\ReportRunner',
         'Nuevo5\AdminApi\Review\ReviewStore',
         'Nuevo5\AdminApi\Routing\AdminPaths',
+        'Nuevo5\AdminApi\Routing\CoreRoutes',
         'Nuevo5\AdminApi\Routing\PluginRouteGuard',
         'Nuevo5\AdminApi\Runs\BackgroundRuns',
         'Nuevo5\AdminApi\Runs\BackgroundRunsCronSubscriber',
