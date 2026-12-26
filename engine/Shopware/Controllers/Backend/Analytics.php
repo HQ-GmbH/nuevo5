@@ -280,7 +280,11 @@ class Shopware_Controllers_Backend_Analytics extends Shopware_Controllers_Backen
         }
 
         foreach ($data as $date => &$row) {
-            $row = array_merge($columns, $row);
+            foreach ($columns as $column => $empty) {
+                $value = $row[$column] ?? $empty;
+                unset($row[$column]);
+                $row[$column] = $value;
+            }
             $row['date'] = strtotime($date);
             $orders = (int) $row['orderCount'];
             $visitors = (int) $row['visits'];
