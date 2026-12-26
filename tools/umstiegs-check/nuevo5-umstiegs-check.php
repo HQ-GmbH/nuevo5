@@ -42,6 +42,7 @@ namespace Nuevo5\UmstiegsCheck;
 
 use DOMDocument;
 use DOMElement;
+use DOMNode;
 use DOMXPath;
 use FilesystemIterator;
 use PDO;
@@ -951,7 +952,7 @@ final class RuleScanner
             foreach ($xpath->query((string) $matcher['xpath']) ?: [] as $node) {
                 $id = $node instanceof DOMElement ? $node->getAttribute('id') : '';
                 if (!isset($matcher['ids']) || \in_array($id, (array) $matcher['ids'], true)) {
-                    $this->hit($entry['rule'], max(1, $node->getLineNo()));
+                    $this->hit($entry['rule'], $node instanceof DOMNode ? max(1, $node->getLineNo()) : 1);
                 }
             }
         }
@@ -969,7 +970,9 @@ final class RuleScanner
         $header = null;
         $count = \count($this->tokens);
         for ($i = 0; $i < $count; ++$i) {
-            [$id, $text, $line] = $this->tokens[$i];
+            $id = $this->tokens[$i][0];
+            $text = $this->tokens[$i][1];
+            $line = $this->tokens[$i][2];
             $class = $classes !== [] ? $classes[\count($classes) - 1] : null;
             $isMember = $class !== null && $class['depth'] === $depth;
             if ($text === '{' || $id === \T_CURLY_OPEN || $id === \T_DOLLAR_OPEN_CURLY_BRACES) {
@@ -1039,7 +1042,8 @@ final class RuleScanner
             $line = \is_array($token) ? $token[2] : $line;
             if (\in_array($id, $names, true)) {
                 if ($isOpen) {
-                    $this->tokens[\count($this->tokens) - 1][1] .= $text;
+                    $last = \count($this->tokens) - 1;
+                    $this->tokens[$last] = [\T_STRING, $this->tokens[$last][1] . $text, $this->tokens[$last][2]];
                 } else {
                     $this->tokens[] = [\T_STRING, $text, $line];
                 }

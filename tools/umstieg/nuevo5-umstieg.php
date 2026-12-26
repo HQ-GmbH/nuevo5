@@ -175,8 +175,9 @@ final class PackedFile
             throw new Problem(sprintf('„%s“ ist unvollständig. Beginne die Sicherung neu.', basename($this->file)));
         }
         $last = $pieces > 0 ? $index[$pieces - 1] : [0, 0];
+        $length = max(0, $last[0] + $last[1]);
         $handle = @fopen($this->file, 'cb');
-        if ($handle === false || !ftruncate($handle, $last[0] + $last[1])) {
+        if ($handle === false || !ftruncate($handle, $length)) {
             throw new Problem(sprintf('„%s“ kann nicht geschrieben werden.', $this->file));
         }
         fclose($handle);
@@ -232,7 +233,7 @@ final class PackedFile
         fseek($handle, $entry[0]);
         $packed = '';
         while (\strlen($packed) < $entry[1] && !feof($handle)) {
-            $packed .= (string) fread($handle, $entry[1] - \strlen($packed));
+            $packed .= (string) fread($handle, max(1, $entry[1] - \strlen($packed)));
         }
         fclose($handle);
         $content = @gzdecode($packed);
@@ -252,10 +253,10 @@ final class PackedFile
             $this->index = [];
             foreach (is_file($this->file . '.index') ? file($this->file . '.index', \FILE_IGNORE_NEW_LINES) ?: [] : [] as $line) {
                 $piece = json_decode($line, true);
-                if (!\is_array($piece)) {
+                if (!\is_array($piece) || \count($piece) < 4) {
                     break;
                 }
-                $this->index[] = $piece;
+                $this->index[] = [(int) $piece[0], (int) $piece[1], (int) $piece[2], $piece[3]];
             }
         }
 
@@ -727,7 +728,7 @@ final class Package
             if (Files::safeName(rtrim($name, '/')) === null || preg_match(self::FOREIGN, $name)) {
                 throw new Problem(sprintf('„%s“ ist kein Paket von nuevo5: Es enthält „%s“.', basename($file), substr($name, 0, 100)));
             }
-            if (substr($name, -1) !== '/') {
+            if ($stat !== false && substr($name, -1) !== '/') {
                 $names[$name] = true;
                 $bytes += (int) $stat['size'];
                 $hasMigration = $hasMigration || preg_match('#^update-assets/migrations/\d+-[^/]+\.php$#D', $name) === 1;
@@ -1187,7 +1188,7 @@ final class Assistant
         return isset($progress['total']) && $progress['total'] > 0 ? sprintf('%d %%', min(100, (int) floor(100 * ($progress['done'] ?? 0) / $progress['total']))) : '';
     }
 
-    private function state(): State
+    public function state(): State
     {
         if ($this->state === null) {
             throw new Problem('Prüfe zuerst den Shop.');
@@ -1232,7 +1233,7 @@ final class Assistant
     }
 
     /**
-     * @param array{bytes: int} $package
+     * @param array{bytes: int, ...} $package
      *
      * @return array{needed: float, free: float|null, media: float}
      */
@@ -1438,7 +1439,7 @@ PHP;
             $progress['size'] = $stat['size'];
             $header = $this->tarHeader($path, $stat['size'], $source === $file ? $stat['mode'] & 0777 : ($this->state()->data['modes'][$path] ?? 0755), $stat['mtime'], '0');
         }
-        $length = min(self::PIECE, $progress['size'] - $progress['offset']);
+        $length = (int) min(self::PIECE, $progress['size'] - $progress['offset']);
         $content = '';
         if ($length > 0) {
             $handle = @fopen($source, 'rb');
@@ -1447,7 +1448,7 @@ PHP;
             }
             fseek($handle, $progress['offset']);
             while (\strlen($content) < $length && !feof($handle)) {
-                $content .= (string) fread($handle, $length - \strlen($content));
+                $content .= (string) fread($handle, max(1, $length - \strlen($content)));
             }
             fclose($handle);
             // A log file that became shorter meanwhile: the header has promised the length
@@ -2026,6 +2027,11 @@ final class Pages
      */
     private $code = '';
 
+    /**
+     * @var bool false while a step is at work
+     */
+    private $isFinished = true;
+
     public function __construct(Assistant $assistant)
     {
         $this->assistant = $assistant;
@@ -2203,7 +2209,7 @@ final class Pages
 
     private function checkPage(): void
     {
-        $data = $this->assistant->state->data;
+        $data = $this->assistant->state()->data;
         $obstacles = $this->assistant->obstacles();
         $html = '<p>Paket: ' . self::e($data['package']['file']) . ', Version ' . self::e($data['package']['version']) . '<br>Prüfsumme (SHA-256): <code>' . self::e($data['package']['sha256']) . '</code><br>Vergleiche sie mit der Angabe auf der Downloadseite.</p>';
         if ($obstacles !== []) {
@@ -2267,10 +2273,10 @@ final class Pages
     {
         $limit = (int) ini_get('max_execution_time');
         $seconds = $limit > 0 ? min(self::SECONDS, max(2, intdiv($limit, 3))) : self::SECONDS;
-        $isFinished = false;
+        $this->isFinished = false;
         // A plugin of the old shop may end PHP while it is disabled: the next request goes on without it
-        register_shutdown_function(static function () use (&$isFinished): void {
-            if (!$isFinished) {
+        register_shutdown_function(function (): void {
+            if (!$this->isFinished) {
                 while (ob_get_level() > 0) {
                     ob_end_clean();
                 }
@@ -2280,7 +2286,7 @@ final class Pages
         try {
             $isOpen = $this->assistant->run(microtime(true) + $seconds);
         } finally {
-            $isFinished = true;
+            $this->isFinished = true;
         }
         if (!$isOpen) {
             $this->redirect();
@@ -2299,7 +2305,7 @@ final class Pages
     private function updaterPage(bool $isHandedOver): void
     {
         $missing = $this->assistant->missingForUpdate();
-        $html = '<p class="good">Die Sicherung ist fertig und geprüft (' . Files::size((float) $this->assistant->state->data['backup']['bytes']) . '), das Paket liegt bereit.</p>' . $this->notes();
+        $html = '<p class="good">Die Sicherung ist fertig und geprüft (' . Files::size((float) $this->assistant->state()->data['backup']['bytes']) . '), das Paket liegt bereit.</p>' . $this->notes();
         if ($missing !== []) {
             $html .= '<h2>Jetzt PHP umstellen</h2><p>nuevo5 läuft mit PHP 8.3, 8.4 oder 8.5. Stelle in der Verwaltung deines Hosters für diese Domain eine dieser Versionen ein. Wenn du die Wahl hast: 8.3 oder 8.4, dafür gibt es die meisten Plugins.</p>'
                 . '<p>Es fehlt noch: ' . self::e(implode(', ', $missing)) . '.</p><p>Die Umstellung kann einige Minuten dauern. Danach:</p><p><a class="button" href="' . self::e(basename(__FILE__)) . '">Noch einmal prüfen</a></p>';
@@ -2315,7 +2321,7 @@ final class Pages
 
     private function donePage(): void
     {
-        $data = $this->assistant->state->data;
+        $data = $this->assistant->state()->data;
         $this->page('nuevo5 läuft', '<p class="good">Der Umstieg auf ' . self::e($data['package']['version']) . ' ist fertig, der Shop ist wieder offen.</p>'
             . '<p><a class="button" href="' . self::e($data['shop'] . '/' . REPORT_PATH) . '">Bericht im neuen Backend öffnen</a></p>'
             . '<h2>Vorher und nachher</h2>' . $this->comparison() . $this->notes()
@@ -2326,7 +2332,7 @@ final class Pages
 
     private function restoredPage(): void
     {
-        $php = $this->assistant->state->data['php'];
+        $php = $this->assistant->state()->data['php'];
         $isSame = $php === null || strncmp($php, \PHP_VERSION, 3) === 0;
         $this->page('Der alte Stand ist zurück', '<p class="good">Dateien und Datenbank sind wieder auf dem Stand der Sicherung.</p>' . $this->notes()
             . ($isSame ? '<p>PHP ' . \PHP_VERSION . ' ist wieder die Version von vorher.</p>' . $this->form('reopen', 'Shop öffnen')
@@ -2342,14 +2348,14 @@ final class Pages
 
     private function confirmBack(): void
     {
-        $this->page('Zurück zum alten Stand', '<p>Der Assistent spielt Dateien und Datenbank aus der Sicherung vom ' . self::e($this->assistant->state->data['started']) . ' (UTC) zurück.</p>'
+        $this->page('Zurück zum alten Stand', '<p>Der Assistent spielt Dateien und Datenbank aus der Sicherung vom ' . self::e($this->assistant->state()->data['started']) . ' (UTC) zurück.</p>'
             . '<p class="warn">Alles, was seitdem im Shop passiert ist, geht verloren: Bestellungen, Kunden, Änderungen im Backend. Schreibe dir neue Bestellungen vorher auf.</p>'
             . $this->form('back', 'Ja, alten Stand zurückspielen', '<input type="hidden" name="sure" value="1">') . '<p><a href="' . self::e(basename(__FILE__)) . '">Nein, zurück zur Übersicht</a></p>');
     }
 
     private function ways(): string
     {
-        $phase = $this->assistant->state->data['phase'];
+        $phase = $this->assistant->state()->data['phase'];
         if ($phase === 'back') {
             return '';
         }
@@ -2361,7 +2367,7 @@ final class Pages
 
     private function stepList(): string
     {
-        $current = $this->assistant->state->data['step'];
+        $current = $this->assistant->state()->data['step'];
         $html = '<ol class="steps">';
         foreach (array_values($this->assistant->steps()) as $index => $label) {
             $status = $index < $current ? 'fertig' : ($index === $current ? 'läuft ' . $this->assistant->progress() : 'offen');
@@ -2383,14 +2389,14 @@ final class Pages
 
     private function notes(): string
     {
-        $notes = $this->assistant->state->data['notes'];
+        $notes = $this->assistant->state()->data['notes'];
 
         return $notes === [] ? '' : '<div class="warn"><p>Zur Kenntnis:</p>' . self::items($notes) . '</div>';
     }
 
     private function problem(string $message): void
     {
-        $canGoOn = $this->assistant->state !== null && \in_array($this->assistant->state->data['phase'], ['forward', 'back'], true);
+        $canGoOn = $this->assistant->state !== null && \in_array($this->assistant->state()->data['phase'], ['forward', 'back'], true);
         $this->page('Das ging nicht', '<p class="bad" role="alert">' . self::e($message) . '</p><p><a class="button" href="' . self::e(basename(__FILE__) . ($canGoOn ? '?weiter' : '')) . '">' . ($canGoOn ? 'Weitermachen' : 'Zurück') . '</a></p>'
             . ($canGoOn ? $this->ways() : ''));
     }
@@ -2541,7 +2547,7 @@ final class Console
     private function check(array $options): int
     {
         $this->assistant->check(isset($options['paket']) ? basename($options['paket']) : null);
-        $data = $this->assistant->state->data;
+        $data = $this->assistant->state()->data;
         foreach ($data['check'] as $result) {
             $this->line(sprintf("\n[%s] %s\n    %s", $result['status'], $result['title'], $result['message']));
             foreach ($result['details'] as $detail) {
@@ -2575,7 +2581,7 @@ final class Console
             if ($this->check($options) !== 0) {
                 return 2;
             }
-            $data = $this->assistant->state->data;
+            $data = $this->assistant->state()->data;
             $names = array_column($data['plugins'], 'name');
             $more = $this->plugins($options['abschalten'] ?? '', $names);
             $keep = $this->plugins($options['behalten'] ?? '', $names);
@@ -2586,7 +2592,7 @@ final class Console
             }
             $this->assistant->start($disable, isset($options['mit-medien']));
         }
-        if ($this->assistant->state->data['phase'] === 'back') {
+        if ($this->assistant->state()->data['phase'] === 'back') {
             throw new Problem('Der Rückweg hat begonnen. Mache ihn mit „zurueck“ fertig.');
         }
         $this->work();
@@ -2601,7 +2607,7 @@ final class Console
         }
         $this->assistant->finish();
         $this->compare();
-        $this->line("\nJetzt noch zwei Dinge:\n1. Stelle für die Domain PHP 8.3, 8.4 oder 8.5 ein, falls noch nicht geschehen. Vorher zeigt der Shop nur eine Fehlermeldung.\n2. Öffne im neuen Backend den Bericht zum Umstieg: https://<dein Shop>/" . $this->assistant->state->data['shop'] . '/' . REPORT_PATH);
+        $this->line("\nJetzt noch zwei Dinge:\n1. Stelle für die Domain PHP 8.3, 8.4 oder 8.5 ein, falls noch nicht geschehen. Vorher zeigt der Shop nur eine Fehlermeldung.\n2. Öffne im neuen Backend den Bericht zum Umstieg: https://<dein Shop>/" . $this->assistant->state()->data['shop'] . '/' . REPORT_PATH);
 
         return 0;
     }
@@ -2628,10 +2634,10 @@ final class Console
         }
         $this->work();
         $this->assistant->reopen();
-        foreach ($this->assistant->state->data['notes'] as $note) {
+        foreach ($this->assistant->state()->data['notes'] as $note) {
             $this->line('Hinweis: ' . $note);
         }
-        $this->line("\nDer alte Stand ist zurück und der Shop offen. Stelle für die Domain wieder die alte PHP-Version ein" . ($this->assistant->state->data['php'] !== null ? ' (' . $this->assistant->state->data['php'] . ')' : '') . ', falls du sie geändert hast.');
+        $this->line("\nDer alte Stand ist zurück und der Shop offen. Stelle für die Domain wieder die alte PHP-Version ein" . ($this->assistant->state()->data['php'] !== null ? ' (' . $this->assistant->state()->data['php'] . ')' : '') . ', falls du sie geändert hast.');
 
         return 0;
     }
@@ -2639,10 +2645,10 @@ final class Console
     private function work(): void
     {
         $steps = array_values($this->assistant->steps());
-        $next = $this->assistant->state->data['step'];
+        $next = $this->assistant->state()->data['step'];
         do {
             // Some steps are over at once: name every one
-            for (; $next <= $this->assistant->state->data['step'] && isset($steps[$next]); ++$next) {
+            for (; $next <= $this->assistant->state()->data['step'] && isset($steps[$next]); ++$next) {
                 $this->line('– ' . $steps[$next]);
             }
         } while ($this->assistant->run(microtime(true) + 1));
@@ -2660,7 +2666,7 @@ final class Console
             // sprintf() counts bytes, not letters
             $this->line($row['label'] . str_repeat(' ', max(1, 33 - \strlen((string) preg_replace('/[\x80-\xBF]/', '', $row['label'])))) . sprintf('%16s %16s %s', $row['before'] ?? '-', $row['after'] ?? '-', $row['result']));
         }
-        foreach ($this->assistant->state->data['notes'] ?? [] as $note) {
+        foreach ($this->assistant->state()->data['notes'] ?? [] as $note) {
             $this->line('Hinweis: ' . $note);
         }
 

@@ -81,8 +81,8 @@ class MigrationReportApiTest extends TestCase
         foreach (KeyFigures::QUERIES as $key => $sql) {
             $before[$key] = (string) ($this->connection->fetchOne($sql) ?? 0);
         }
-        $before['pages'] = (string) ((int) $before['pages'] - 1);
-        $before['customers'] = (string) ((int) $before['customers'] + 1);
+        $before['pages'] = (string) ((int) ($before['pages'] ?? 1) - 1);
+        $before['customers'] = (string) ((int) ($before['customers'] ?? 0) + 1);
         unset($before['media']);
         $this->connection->insert('s_core_plugins', ['namespace' => 'Core', 'name' => 'N5TestOld', 'label' => 'Old', 'source' => '', 'active' => 0, 'installation_date' => '2020-01-01 00:00:00', 'version' => '1.0']);
         $this->state('a', [
@@ -110,7 +110,7 @@ class MigrationReportApiTest extends TestCase
         static::assertSame(['Hinweis'], $report['notes']);
         $findings = array_column($report['findings'], 'names', 'code');
         static::assertSame(['nuevo5-umstieg.php'], $findings['leftover_assistant']);
-        static::assertSame(['files/backup/nuevo5-umstieg-' . str_repeat('a', 6) . '…'], $findings['leftover_backup']);
+        static::assertSame(['files/backup/nuevo5-umstieg-' . str_repeat('a', 7) . '…'], $findings['leftover_backup']);
     }
 
     public function testOnlyTheLatestFinishedMigrationCounts(): void

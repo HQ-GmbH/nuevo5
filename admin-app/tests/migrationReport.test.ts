@@ -108,7 +108,7 @@ describe('page', () => {
 
     const names = MODULES.flatMap(({ routes }) => (routes ?? []).map(({ name }) => name));
     const pages = [...state().next.map(({ to }) => to.name), ...['no_shipping', 'no_payment', 'payment_without_plugin'].map((code) => state().pageOf({ code, severity: 'problem', names: [] })?.to.name)];
-    expect(pages.filter((name) => !names.includes(name))).toEqual([]);
+    expect(pages.filter((name) => !names.includes(name ?? ''))).toEqual([]);
   });
 
   it('writes plugins and numbers', async () => {

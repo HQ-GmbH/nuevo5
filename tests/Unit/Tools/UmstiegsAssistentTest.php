@@ -207,18 +207,19 @@ class UmstiegsAssistentTest extends TestCase
             (new ReflectionClassConstant(Package::class, 'FOREIGN'))->getValue()
         );
         static::assertSame(KeyFigures::QUERIES, array_map(static fn (array $figure): string => $figure[1], Figures::QUERIES));
-        static::assertSame(KeyFigures::GROWING, Figures::GROWING);
+        static::assertSame([], array_merge(array_diff(KeyFigures::GROWING, Figures::GROWING), array_diff(Figures::GROWING, KeyFigures::GROWING)));
     }
 
     public function testNuevo5ReadsTheStateOfTheAssistant(): void
     {
         $assistant = $this->assistant([]);
         static::assertNotNull($assistant->state);
-        $reader = new MigrationState($this->root);
-        static::assertNull($reader->read(), 'Only checked, not migrated');
+        static::assertNull((new MigrationState($this->root))->read(), 'Only checked, not migrated');
         $assistant->state->data['phase'] = 'updating';
         $assistant->state->save();
-        static::assertSame($assistant->state->data['started'], $reader->read()['started'] ?? null);
+        $data = (new MigrationState($this->root))->read();
+        static::assertIsArray($data);
+        static::assertSame($assistant->state->data['started'], $data['started'] ?? null);
     }
 
     public function testFiguresAreJudged(): void

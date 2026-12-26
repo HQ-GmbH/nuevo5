@@ -88,7 +88,7 @@ final class CheckRules
     /**
      * Classes of the services in the container that a matcher asks for.
      *
-     * @param list<array{match: list<array<string, mixed>>}> $export
+     * @param list<array{match: list<array<string, mixed>>, ...}> $export
      *
      * @return array<string, string>
      */

@@ -45,8 +45,8 @@ class MigrationReport
      */
     public function read(): array
     {
-        $data = $this->state->read();
-        $started = $data !== null ? strtotime((string) $data['started']) : false;
+        $data = $this->state->read() ?? [];
+        $started = $data !== [] ? strtotime((string) $data['started']) : false;
         $orders = $started !== false ? (int) $this->connection->fetchOne("SELECT COUNT(*) FROM s_order WHERE status <> -1 AND ordertime >= ? AND ordernumber <> '0'", [date('Y-m-d H:i:s', $started)]) : 0;
         $before = \is_array($data['figures']['before'] ?? null) ? $data['figures']['before'] : [];
         $core = \is_array($data['core'] ?? null) ? $data['core'] : [];
@@ -56,7 +56,7 @@ class MigrationReport
             'findings' => [...$this->orderFindings(), ...$this->leftovers()],
             'orders' => $orders,
             'figures' => $before !== [] ? $this->figures->compare($before) : [],
-            'plugins' => $data !== null ? $this->switchedOff(MigrationState::disabledPlugins($data)) : $this->inactive(),
+            'plugins' => $data !== [] ? $this->switchedOff(MigrationState::disabledPlugins($data)) : $this->inactive(),
             'coreFiles' => \array_slice([...MigrationState::texts($core['changed'] ?? null), ...MigrationState::texts($core['added'] ?? null)], 0, self::MAX_FILES),
             'notes' => MigrationState::texts($data['notes'] ?? null),
         ];

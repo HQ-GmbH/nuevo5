@@ -20,7 +20,7 @@
 | Umstiegs-Check: Vergleich der Kerndateien mit Prüfsummen von 5.7.20, Lizenz je Plugin, Regeln des Werkzeugs „Plugin anpassen“ | fertig (Vorabversion) | Betreiber | 2026-12-26 | [Anleitung](docs/handbuch/umstieg-von-shopware-5.md#5-shop-prüfen) |
 
 ## FEATURELISTE: Geplant
-<!-- ersetzt: | Umstieg von Shopware 5.7 in jeder Version, von Betreibern selbst durchführbar: -->
+<!-- ersetzt: Umstieg von Shopware 5.7 in jeder Version, von Betreibern selbst durchführbar: -->
 | Umstieg von Shopware 5.7 in jeder Version, von Betreibern selbst durchführbar: Prüfung vorab, Sicherung, Assistent im Browser und Konsole, Prüfbericht, Anleitung; vor jedem Release getestet, siehe `docs/ROADMAP.md` (Grundsatz). Werkzeuge und Anleitung stehen seit 26.12.2026, das Paket gibt es mit dem ersten Release | in Arbeit | Betreiber | 2026-12-12 | [Umstieg von Shopware 5](docs/handbuch/STICHPUNKTE.md#umstieg-von-shopware-5) |
 
 ## HANDBUCH: Betreiberinnen und Betreiber
