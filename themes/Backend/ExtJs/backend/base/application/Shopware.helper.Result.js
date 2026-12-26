@@ -21,8 +21,8 @@ Ext.define('Shopware.helper.Result', {
     singleton: true,
 
     /**
-     * Reason of a failure as given by the server. Plain text or simple markup: createGrowlMessage() takes it as it is,
-     * everywhere else it has to be encoded.
+     * Reason of a failure as given by the server. It is plain text: createGrowlMessage(), Ext.Msg and other places which
+     * take HTML need it encoded with Ext.String.htmlEncode().
      *
      * @param { Ext.data.Operation|XMLHttpRequest|Object } source - operation, response of Ext.Ajax or decoded answer
      * @param { String } fallback - returned when the server gives no reason
