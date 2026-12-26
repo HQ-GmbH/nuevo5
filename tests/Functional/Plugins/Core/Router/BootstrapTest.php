@@ -78,8 +78,6 @@ class BootstrapTest extends TestCase
                 $request = new Enlight_Controller_Request_RequestTestCase();
                 $request->setHttpHost((string) $this->getContainer()->get('shop')->getHost());
                 $request->setRequestUri($address);
-                parse_str((string) parse_url($address, PHP_URL_QUERY), $query);
-                $request->setQuery($query);
                 $request->setPathInfo((string) parse_url($address, PHP_URL_PATH));
                 $response = new Enlight_Controller_Response_ResponseTestCase();
                 $this->getContainer()->get('plugins')->Core()->Router()->onRouteShutdown(new Enlight_Controller_EventArgs(['request' => $request, 'response' => $response]));

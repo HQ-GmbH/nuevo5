@@ -437,12 +437,16 @@ class Shopware_Plugins_Core_Router_Bootstrap extends Shopware_Components_Plugin_
             return null;
         }
 
-        $path = $this->removePartOfUrl(explode('?', $uri, 2)[0], (string) $request->getBaseUrl());
+        [$path, $queryString] = array_pad(explode('?', $uri, 2), 2, '');
+        $path = $this->removePartOfUrl($path, (string) $request->getBaseUrl());
+        // Not the query of the request: at this point it also contains the parameters of the router
+        parse_str($queryString, $query);
+        $query = array_filter($query, '\is_string', ARRAY_FILTER_USE_KEY);
 
         $router = $this->get(RouterInterface::class);
         /** @var Context $context */
         $context = clone $router->getContext();
-        $context->setParams($request->getQuery());
+        $context->setParams($query);
         $params = $router->match($path, $context);
         if (!\is_array($params) || empty($params['rewriteAlias']) || ($params['module'] ?? 'frontend') !== 'frontend') {
             return null;
