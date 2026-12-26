@@ -22,6 +22,7 @@ use FilesystemIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
+use UnexpectedValueException;
 
 /**
  * What an update from the backend leaves behind: package, migrations, texts and empty directories. It is only
@@ -51,6 +52,16 @@ final class UpdateLeftovers
      *              updates in the backend deletes the rest.
      */
     public function delete(): bool
+    {
+        try {
+            return $this->deleteUnlessNeeded();
+        } catch (UnexpectedValueException) {
+            // A directory cannot be read: nobody knows what is in it, so it stays
+            return false;
+        }
+    }
+
+    private function deleteUnlessNeeded(): bool
     {
         clearstatcache();
         if (is_link($this->directory) || is_file($this->metaFile) || $this->hasFiles($this->filesPath)) {

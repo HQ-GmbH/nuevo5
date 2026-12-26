@@ -170,12 +170,13 @@ class SoftwareUpdateApiTest extends TestCase
         static::assertSame([], glob($this->world->root . '/var/updates/*.zip'));
         static::assertSame(0, $this->task('1.2.0')->count);
 
-        // Deleting was broken off: the rest goes with the next visit, files of an update that is not finished stay
+        // Deleting was broken off: the rest goes with the next visit. Files of an update that is not finished stay, also
+        // those of the same package after going back to the older version.
         $state = ['done' => 1, 'total' => 1, 'complete' => true];
-        foreach ([str_repeat('0', 64) => true, $manifest->sha256 => false] as $checksum => $stays) {
+        foreach ([['1.2.0', str_repeat('0', 64), true], ['1.1.0', $manifest->sha256, true], ['1.2.0', $manifest->sha256, false]] as [$installed, $checksum, $stays]) {
             (new Filesystem())->dumpFile($this->world->root . '/files/update/update-assets/migrations/1.php', '');
-            (new Filesystem())->dumpFile($this->world->root . '/var/updates/unpacked.json', (string) json_encode(['sha256' => (string) $checksum] + $state));
-            $this->call($this->handler('1.2.0'), 200, 'GET', '');
+            (new Filesystem())->dumpFile($this->world->root . '/var/updates/unpacked.json', (string) json_encode(['sha256' => $checksum] + $state));
+            $this->call($this->handler($installed), 200, 'GET', '');
             static::assertSame($stays, is_dir($this->world->root . '/files/update/update-assets'));
         }
     }

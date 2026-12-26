@@ -71,6 +71,22 @@ class UpdateLeftoversTest extends TestCase
         static::assertFileExists($this->root . '/var/updates/' . str_repeat('a', 64) . '.zip');
     }
 
+    public function testKeepsWhatCannotBeRead(): void
+    {
+        if (\function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            static::markTestSkipped('root can read everything.');
+        }
+        $closed = $this->root . '/files/update/files/engine';
+        chmod($closed, 0);
+        try {
+            static::assertFalse($this->leftovers()->delete());
+        } finally {
+            chmod($closed, 0755);
+        }
+        static::assertDirectoryExists($closed . '/Shopware');
+        static::assertFileExists($this->root . '/files/update/update-assets/migrations/1.php');
+    }
+
     public function testKeepsForeignFilesAndTargetsOfLinks(): void
     {
         $this->filesystem->dumpFile($this->root . '/files/update/notes.txt', 'of the operator');

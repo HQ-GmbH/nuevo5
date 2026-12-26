@@ -97,9 +97,15 @@ class UpdateSettings
         ) > 0;
     }
 
-    public function isFinished(string $sha256): bool
+    /**
+     * Whether the installed version came with this very package. After going back to an older version it is needed again.
+     */
+    public function isFinished(string $installed, string $sha256): bool
     {
-        return $this->connection->fetchOne('SELECT 1 FROM ' . self::HISTORY . ' WHERE sha256 = ? AND finished_at IS NOT NULL LIMIT 1', [$sha256]) !== false;
+        return $this->connection->fetchOne(
+            'SELECT 1 FROM ' . self::HISTORY . ' WHERE to_version = ? AND sha256 = ? AND finished_at IS NOT NULL LIMIT 1',
+            [$installed, $sha256]
+        ) !== false;
     }
 
     public function forget(int $id): void
