@@ -89,6 +89,7 @@ use Shopware\Components\DependencyInjection\Compiler\PluginLoggerCompilerPass;
 use Shopware\Components\DependencyInjection\Compiler\PluginResourceCompilerPass;
 use Shopware\Components\DependencyInjection\Container;
 use Shopware\Components\DependencyInjection\LegacyPhpDumper;
+use Shopware\Components\Logger;
 use Shopware\Components\Plugin;
 use Symfony\Component\Config\ConfigCache;
 use Symfony\Component\Config\FileLocator;
@@ -335,6 +336,8 @@ class Kernel extends SymfonyKernel
 
         DeferredFiles::load();
         $this->initializeBundles();
+        // nuevo5: plugins can bring older versions of Monolog and psr/log, those of the shop have to be loaded first
+        class_exists(Logger::class);
 
         if (!$skipDatabase) {
             $dbConn = $this->config['db'];
