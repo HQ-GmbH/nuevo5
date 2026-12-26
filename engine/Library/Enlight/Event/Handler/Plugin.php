@@ -153,7 +153,7 @@ class Enlight_Event_Handler_Plugin extends Enlight_Event_Handler
         $plugin = $this->Plugin();
         if ($plugin === null) {
             // nuevo5: names the plugin; PHP only said that method_exists() got null
-            throw new PluginNotLoadableError((string) $this->plugin);
+            throw new PluginNotLoadableError($this->plugin instanceof Enlight_Plugin_Bootstrap ? $this->plugin->getName() : $this->plugin);
         }
         if (!method_exists($plugin, $this->listener)) {
             $name = $this->plugin instanceof Enlight_Plugin_Bootstrap ? $this->plugin->getName() : $this->plugin;

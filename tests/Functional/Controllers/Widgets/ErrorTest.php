@@ -82,7 +82,7 @@ class ErrorTest extends Enlight_Components_Test_Controller_TestCase
         $this->dispatch('/widgets/index/shopMenu');
 
         static::assertSame($status, $this->Response()->getHttpResponseCode());
-        static::assertSame('', trim((string) $this->Response()->getBody()));
+        static::assertSame('', trim($this->body()));
         static::assertSame('noindex', $this->Response()->getHeader('x-robots-tag'));
         static::assertStringNotContainsString('public', (string) $this->Response()->getHeader('cache-control'));
     }
@@ -92,7 +92,7 @@ class ErrorTest extends Enlight_Components_Test_Controller_TestCase
         $this->dispatch('/widgets/n5missing/index');
 
         static::assertSame(404, $this->Response()->getHttpResponseCode());
-        static::assertSame('', trim((string) $this->Response()->getBody()));
+        static::assertSame('', trim($this->body()));
     }
 
     public function testDevelopersSeeTheErrorIfTheShopIsSetToShowIt(): void
@@ -103,7 +103,7 @@ class ErrorTest extends Enlight_Components_Test_Controller_TestCase
         $this->dispatch('/widgets/index/shopMenu');
 
         static::assertSame(503, $this->Response()->getHttpResponseCode());
-        static::assertStringContainsString('n5 &lt;b&gt;message', (string) $this->Response()->getBody());
+        static::assertStringContainsString('n5 &lt;b&gt;message', $this->body());
     }
 
     /**
@@ -129,6 +129,14 @@ class ErrorTest extends Enlight_Components_Test_Controller_TestCase
             $logger->popHandler();
         }
         static::assertTrue($log->hasErrorThatContains('n5 block'));
+    }
+
+    private function body(): string
+    {
+        $body = $this->Response()->getBody();
+        static::assertIsString($body);
+
+        return $body;
     }
 
     /**

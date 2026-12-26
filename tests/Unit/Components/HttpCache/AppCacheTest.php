@@ -33,6 +33,7 @@ use ArrayObject;
 use Closure;
 use Enlight_Controller_Request_RequestTestCase;
 use Enlight_Controller_Response_ResponseTestCase;
+use LogicException;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Shopware\Bundle\CookieBundle\CookieGroupCollection;
@@ -193,17 +194,17 @@ class AppCacheTest extends TestCase
      */
     public function testAFailingBlockStaysEmpty(): void
     {
-        $fails = true;
-        $cache = $this->createCache(static function (Request $request) use (&$fails): Response {
+        $blockHeaders = ['Cache-Control' => 'public, s-maxage=100'];
+        $answers = [static fn (): Response => throw new RuntimeException('n5'), static fn (): Response => new Response('block', 200, $blockHeaders)];
+        $cache = $this->createCache(static function (Request $request) use (&$answers, $blockHeaders): Response {
             if (str_contains($request->getRequestUri(), 'block')) {
-                return $fails ? throw new RuntimeException('n5') : new Response('block', 200, ['Cache-Control' => 'public, s-maxage=100']);
+                return (array_shift($answers) ?? throw new LogicException('The block was not stored'))();
             }
 
-            return new Response('page <esi:include src="/block" onerror="continue" />', 200, ['Cache-Control' => 'public, s-maxage=100', 'Surrogate-Control' => 'content="ESI/1.0"']);
+            return new Response('page <esi:include src="/block" onerror="continue" />', 200, $blockHeaders + ['Surrogate-Control' => 'content="ESI/1.0"']);
         });
 
         static::assertSame('page ', $cache->handle($this->createPageRequest())->getContent());
-        $fails = false;
         static::assertSame('page block', $cache->handle($this->createPageRequest())->getContent());
     }
 

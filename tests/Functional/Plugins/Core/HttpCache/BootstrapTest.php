@@ -216,7 +216,9 @@ class BootstrapTest extends Enlight_Components_Test_Controller_TestCase
             } finally {
                 Shopware()->Front()->throwExceptions($setting);
             }
-            preg_match_all('#<esi:include src="[^"]*"([^>]*) />#', (string) $this->Response()->getBody(), $blocks);
+            $body = $this->Response()->getBody();
+            static::assertIsString($body);
+            preg_match_all('#<esi:include src="[^"]*"([^>]*) />#', $body, $blocks);
             static::assertNotSame([], $blocks[1]);
             static::assertSame([$attribute], array_values(array_unique($blocks[1])));
         }

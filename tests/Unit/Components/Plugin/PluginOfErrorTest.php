@@ -68,7 +68,8 @@ class PluginOfErrorTest extends TestCase
 
     public function testListenerOfAPluginWithoutFilesNamesThePlugin(): void
     {
-        $handler = new Enlight_Event_Handler_Plugin('n5', self::namespaceWithout(), 'N5Gone', 'onEvent');
+        $handler = new Enlight_Event_Handler_Plugin('n5', self::namespaceWithout(), null, 'onEvent');
+        $handler->setPlugin('N5Gone');
 
         try {
             $handler->execute(new Enlight_Event_EventArgs());
