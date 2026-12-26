@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/form/controller/main"}
@@ -181,7 +184,8 @@ Ext.define('Shopware.apps.Form.controller.Main', {
      * @return void
      */
     onDeleteSingleForm: function (grid, rowIndex, colIndex, item) {
-        var store  = grid.getStore(),
+        var me = this,
+            store  = grid.getStore(),
             record = store.getAt(rowIndex);
 
         var message = Ext.String.format('{s name="dialog_delete_form_message"}Are you sure you want to delete the selected form ([0])?{/s}', record.get('name'));
@@ -192,7 +196,10 @@ Ext.define('Shopware.apps.Form.controller.Main', {
             }
 
             record.destroy({
-                callback: function() {
+                callback: function(form, operation) {
+                    if (!operation.wasSuccessful()) {
+                        me.showFailure('{s name="delete_error"}The form could not be deleted.{/s}', operation);
+                    }
                     store.load();
                 }
             });
@@ -293,7 +300,8 @@ Ext.define('Shopware.apps.Form.controller.Main', {
      * @return void
      */
     onDeleteMultipleForms: function() {
-        var grid = this.getFormgrid(),
+        var me = this,
+            grid = this.getFormgrid(),
             sm = grid.getSelectionModel(),
             selected = sm.selected.items,
             store = grid.getStore();
@@ -307,16 +315,26 @@ Ext.define('Shopware.apps.Form.controller.Main', {
 
             grid.setLoading(true);
 
-            Ext.each(selected, function(record) {
-                record.destroy();
-            });
-
-            store.load({
-                callback: function() {
-                    grid.setLoading(false);
+            Shopware.helper.Result.destroyAll(selected, function(failed, message) {
+                if (failed.length) {
+                    me.showFailure('{s name="delete_error"}The form could not be deleted.{/s}', { message: message });
                 }
+                store.load({
+                    callback: function() {
+                        grid.setLoading(false);
+                    }
+                });
             });
         });
+    },
+
+    /**
+     * Shows that an action has failed, with the reason of the server.
+     * @param text
+     * @param source - operation or answer
+     */
+    showFailure: function(text, source) {
+        Shopware.Notification.createGrowlMessage('{s name="save_title"}Form{/s}', Ext.String.htmlEncode(Shopware.helper.Result.getMessage(source, text)));
     },
 
     /**
@@ -346,15 +364,26 @@ Ext.define('Shopware.apps.Form.controller.Main', {
 
         formPanel.setLoading(true);
         record.save({
-            callback: function() {
+            callback: function(form, operation) {
                 formPanel.setLoading(false);
+                if (!operation.wasSuccessful()) {
+                    me.showFailure('{s name="save_error"}The form could not be saved.{/s}', operation);
+                    return;
+                }
+                Shopware.Notification.createGrowlMessage('{s name="save_title"}Form{/s}', '{s name="save_success"}The form has been saved.{/s}');
                 formPanel.loadRecord(record);
                 // set extra params
                 win.down('form-main-fieldgrid').setDisabled(false);
 
                 formPanel.attributeForm.saveAttribute(record.data.id);
                 fieldStore.getProxy().extraParams.formId = record.data.id;
-                fieldStore.load();
+                fieldStore.load({
+                    callback: function() {
+                        if (!formPanel.isDestroyed) {
+                            formPanel.updateHints(record, fieldStore);
+                        }
+                    }
+                });
             }
         });
     }

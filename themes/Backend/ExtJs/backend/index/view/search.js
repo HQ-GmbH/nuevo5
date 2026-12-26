@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -115,6 +118,10 @@ Ext.define('Shopware.apps.Index.view.Search', {
             me = this;
 
         // Check the length of the search query
+        // An answer to an older request must not replace the newer one
+        me.requestNumber = (me.requestNumber || 0) + 1;
+        var requestNumber = me.requestNumber;
+
         if (value.length < this.minSearchLength) {
             me.searchDropDown.update('');
             me.searchDropDown.hide();
@@ -127,6 +134,10 @@ Ext.define('Shopware.apps.Index.view.Search', {
             params: { search: value },
             method: 'POST',
             success: function (response) {
+                if (requestNumber !== me.requestNumber) {
+                    return;
+                }
+
                 var html = response.responseText,
                     parent = me.searchField.getEl().parent('.searchfield-container'),
                     left = parent.dom.offsetLeft,

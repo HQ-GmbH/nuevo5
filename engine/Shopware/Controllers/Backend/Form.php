@@ -88,7 +88,7 @@ class Shopware_Controllers_Backend_Form extends Shopware_Controllers_Backend_Ext
         $params = FieldNames::canonical(Form::class, $this->Request()->getParams());
 
         $formModel = new Form();
-        $params['shopIds'] = $params['shopIds'] ? '|' . implode('|', $params['shopIds']) . '|' : null;
+        $params['shopIds'] = !empty($params['shopIds']) ? '|' . implode('|', $params['shopIds']) . '|' : null;
 
         $formModel->fromArray($params);
 
@@ -127,7 +127,7 @@ class Shopware_Controllers_Backend_Form extends Shopware_Controllers_Backend_Ext
         // unset fields - fields should only be updated via the updateField-Action
         unset($params['fields']);
 
-        $params['shopIds'] = $params['shopIds'] ? '|' . implode('|', $params['shopIds']) . '|' : null;
+        $params['shopIds'] = !empty($params['shopIds']) ? '|' . implode('|', $params['shopIds']) . '|' : null;
 
         $result->fromArray($params);
         $this->getManager()->persist($result);
@@ -182,7 +182,7 @@ class Shopware_Controllers_Backend_Form extends Shopware_Controllers_Backend_Ext
         }
 
         $clonedForm = $result->getClone();
-        $clonedForm->setName('Copy of ' . $result->getName());
+        $clonedForm->setName(sprintf($this->get('snippets')->getNamespace('backend/form/controller/main')->get('copy_name', 'Copy of %s'), $result->getName()));
 
         $this->getManager()->persist($clonedForm);
         $this->getManager()->flush();

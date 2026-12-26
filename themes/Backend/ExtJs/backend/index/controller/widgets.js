@@ -509,7 +509,7 @@ Ext.define('Shopware.apps.Index.controller.Widgets', {
                 var response = Ext.decode(res.responseText);
 
                 if (!response.success) {
-                    Shopware.notification.createGrowlMessage(me.snippets.error.deleteWidget + response.message);
+                    Shopware.Notification.createGrowlMessage('', me.snippets.error.deleteWidget + (response.message || ''));
                     return;
                 }
 
@@ -586,7 +586,7 @@ Ext.define('Shopware.apps.Index.controller.Widgets', {
     },
 
     askForNotificationPermission: function () {
-        if (!'Notification' in window) {
+        if (!('Notification' in window)) {
             return;
         }
 
