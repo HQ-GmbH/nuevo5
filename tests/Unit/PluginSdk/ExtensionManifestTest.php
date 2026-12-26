@@ -45,6 +45,45 @@ class ExtensionManifestTest extends TestCase
         static::assertTrue(ExtensionManifest::parse('{"sdk": "1.0", "prefix": "acme-x", "encryptSettings": true}')->encryptSettings);
     }
 
+    public function testRightsForCredentials(): void
+    {
+        $manifest = ExtensionManifest::parse('{"sdk": "1.0", "prefix": "acme-x"}');
+        static::assertSame([null, [], false], [$manifest->credentialRights, $manifest->credentialSettings, $manifest->storesSecrets]);
+
+        $manifest = ExtensionManifest::parse('{"sdk": "1.0", "prefix": "acme-x", "credentialRights": [["acme_x", "credentials"]], "credentialSettings": ["publicKey"], "storesSecrets": true}');
+        static::assertNull($manifest->problem);
+        static::assertSame([[['acme_x', 'credentials']], ['publicKey'], true], [$manifest->credentialRights, $manifest->credentialSettings, $manifest->storesSecrets]);
+        static::assertSame([], $manifest->unknown);
+    }
+
+    /**
+     * Other versions of the SDK do not open the credentials to everybody, and a typing error does not either.
+     */
+    #[DataProvider('unreadableRightsProvider')]
+    public function testAStatementThatCannotBeReadStillProtects(string $json): void
+    {
+        static::assertSame([], ExtensionManifest::parse($json)->credentialRights);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function unreadableRightsProvider(): iterable
+    {
+        yield 'no JSON' => ['{'];
+        yield 'text' => ['{"sdk": "1.0", "prefix": "acme-x", "credentialRights": "acme_x:credentials"}'];
+        yield 'one right without the list' => ['{"sdk": "1.0", "prefix": "acme-x", "credentialRights": ["acme_x", "credentials"]}'];
+        yield 'null' => ['{"sdk": "1.0", "prefix": "acme-x", "credentialRights": null}'];
+        yield 'settings only' => ['{"sdk": "1.0", "prefix": "acme-x", "credentialSettings": ["publicKey"]}'];
+    }
+
+    public function testTheRightAlsoAppliesWithAnotherVersionOfTheSdk(): void
+    {
+        $manifest = ExtensionManifest::parse('{"sdk": "0.9", "prefix": "acme-x", "credentialRights": [["acme_x", "credentials"]], "storesSecrets": true}');
+        static::assertNotNull($manifest->problem);
+        static::assertSame([[['acme_x', 'credentials']], true], [$manifest->credentialRights, $manifest->storesSecrets]);
+    }
+
     #[DataProvider('mistakeProvider')]
     public function testMistakes(string $json, string $status, string $reason): void
     {
@@ -74,6 +113,9 @@ class ExtensionManifestTest extends TestCase
         yield 'styles' => ['{"sdk": "1.0", "prefix": "acme-x", "styles": "a.css"}', 'invalid_manifest', 'styles'];
         yield 'rights' => ['{"sdk": "1.0", "prefix": "acme-x", "rights": ["acme:read"]}', 'invalid_manifest', 'rights'];
         yield 'encryption' => ['{"sdk": "1.0", "prefix": "acme-x", "encryptSettings": "yes"}', 'invalid_manifest', 'encryptSettings'];
+        yield 'rights for credentials' => ['{"sdk": "1.0", "prefix": "acme-x", "credentialRights": ["acme:read"]}', 'invalid_manifest', 'credentialRights'];
+        yield 'further credentials' => ['{"sdk": "1.0", "prefix": "acme-x", "credentialRights": [["acme", "read"]], "credentialSettings": [1]}', 'invalid_manifest', 'credentialSettings'];
+        yield 'secrets in tables' => ['{"sdk": "1.0", "prefix": "acme-x", "storesSecrets": 1}', 'invalid_manifest', 'storesSecrets'];
         yield 'shop too old' => ['{"sdk": "1.99", "prefix": "acme-x"}', 'sdk_too_old', 'sdk_too_old'];
         yield 'plugin too old' => ['{"sdk": "0.9", "prefix": "acme-x"}', 'sdk_too_new', 'sdk_too_new'];
     }
