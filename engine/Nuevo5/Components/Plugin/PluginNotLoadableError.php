@@ -20,14 +20,15 @@ namespace Nuevo5\Components\Plugin;
 use Error;
 
 /**
- * A plugin of the old style (Bootstrap.php) is switched on, but its files are missing. An Error and no exception, as
- * the call of a method on nothing was before: the shop must not go on without a plugin that is meant to work.
+ * A plugin of the old style (Bootstrap.php) is switched on, but its class cannot be found, mostly because its files are
+ * missing. An Error and no exception, as the call of a method on nothing was before: the shop must not go on without a
+ * plugin that is meant to work.
  */
 final class PluginNotLoadableError extends Error
 {
     public function __construct(private readonly string $plugin)
     {
-        parent::__construct(sprintf('The plugin "%s" is switched on, but its Bootstrap.php is missing.', $plugin));
+        parent::__construct(sprintf('The plugin "%s" is switched on, but its Bootstrap.php is missing or does not contain its class.', $plugin));
     }
 
     public function getPlugin(): string
