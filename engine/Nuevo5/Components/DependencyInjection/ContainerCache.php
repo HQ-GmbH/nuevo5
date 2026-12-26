@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\Components\DependencyInjection;
 
 use Symfony\Component\Config\ConfigCache;
+use Symfony\Component\Config\Resource\FileExistenceResource;
 use Symfony\Component\Config\Resource\FileResource;
 use Symfony\Component\Config\Resource\ReflectionClassResource;
 use Symfony\Component\Config\Resource\ResourceInterface;
@@ -29,7 +30,8 @@ use Symfony\Component\Filesystem\Filesystem;
  * Cache of the container that checks its source files without reading Symfony's description of about 1,000 resources.
  *
  * Symfony considers a file or a class fresh as long as none of its files is newer than the cache. The list of these files
- * is enough for that and stays in the OPcache. Only if a file is newer or missing, Symfony decides as before.
+ * is enough for that and stays in the OPcache. Only if a file is newer or missing, Symfony decides as before. The same
+ * holds for files whose existence matters, such as the extension.json that many plugins do not have.
  *
  * Most of the files are PHP classes. PHP itself looks for changes in them only every two seconds (opcache.revalidate_freq),
  * so between two requests within this time they are not checked again. All other files are checked in every request.
@@ -72,8 +74,13 @@ class ContainerCache extends ConfigCache
     {
         $time = @filemtime($this->getPath());
         $list = $time === false || !is_file($this->listFile()) ? null : @include $this->listFile();
-        if (!isset($list['files'], $list['classes']) || !self::areOlder($list['files'], $time)) {
+        if (!isset($list['files'], $list['classes'], $list['existence']) || !self::areOlder($list['files'], $time)) {
             return false;
+        }
+        foreach ($list['existence'] as $file => $exists) {
+            if (file_exists((string) $file) !== $exists) {
+                return false;
+            }
         }
 
         $checked = \function_exists('apcu_enabled') && apcu_enabled() ? 'nuevo5-container-' . $time . '-' . $this->getPath() : null;
@@ -108,16 +115,18 @@ class ContainerCache extends ConfigCache
     /**
      * @param array<ResourceInterface> $resources
      *
-     * @return array{files: list<string>, classes: list<string>}|null null: there are resources that need more than the age of files
+     * @return array{files: list<string>, classes: list<string>, existence: array<string, bool>}|null null: there are resources that need more than the age of files
      */
     private static function files(array $resources): ?array
     {
-        $files = $classes = [];
+        $files = $classes = $existence = [];
         foreach ($resources as $resource) {
             if ($resource instanceof FileResource) {
                 $files[$resource->getResource()] = true;
             } elseif ($resource instanceof ReflectionClassResource) {
                 $classes += array_fill_keys(array_keys($resource->__serialize()['files']), true);
+            } elseif ($resource instanceof FileExistenceResource) {
+                $existence[$resource->getResource()] = $resource->__serialize()['exists'];
             } else {
                 return null;
             }
@@ -126,6 +135,7 @@ class ContainerCache extends ConfigCache
         return [
             'files' => array_map('strval', array_keys($files)),
             'classes' => array_map('strval', array_keys(array_diff_key($classes, $files))),
+            'existence' => $existence,
         ];
     }
 

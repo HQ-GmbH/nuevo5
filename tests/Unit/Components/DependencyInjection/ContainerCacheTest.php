@@ -21,6 +21,7 @@ namespace Shopware\Tests\Unit\Components\DependencyInjection;
 use Nuevo5\Components\DependencyInjection\ContainerCache;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use Symfony\Component\Config\Resource\DirectoryResource;
 use Symfony\Component\Config\Resource\FileExistenceResource;
 use Symfony\Component\Config\Resource\FileResource;
 use Symfony\Component\Config\Resource\ReflectionClassResource;
@@ -118,15 +119,53 @@ class ContainerCacheTest extends TestCase
         static::assertFalse($this->cache->isFresh());
     }
 
+    /**
+     * E.g. the extension.json that many plugins do not have.
+     */
+    public function testExistenceOfFilesIsPartOfTheList(): void
+    {
+        $missing = $this->directory . '/missing';
+        $present = $this->directory . '/present';
+        touch($present);
+        $write = function () use ($missing, $present): void {
+            $this->cache->write('<?php', [new FileResource($this->source), new FileExistenceResource($missing), new FileExistenceResource($present)]);
+            clearstatcache();
+        };
+
+        $write();
+        $list = include $this->directory . '/Container.php.files.php';
+        static::assertSame([$missing => false, $present => true], $list['existence']);
+        $description = (string) file_get_contents($this->directory . '/Container.php.meta');
+        file_put_contents($this->directory . '/Container.php.meta', 'broken');
+        static::assertTrue($this->cache->isFresh(), 'without reading the description');
+        file_put_contents($this->directory . '/Container.php.meta', $description);
+
+        touch($missing);
+        // Symfony remembers its answers for the time of the cache
+        touch($this->directory . '/Container.php', time() + 5);
+        clearstatcache();
+        static::assertFalse($this->cache->isFresh(), 'a file has appeared');
+
+        unlink($missing);
+        $write();
+        static::assertTrue($this->cache->isFresh());
+        unlink($present);
+        touch($this->directory . '/Container.php', time() + 10);
+        clearstatcache();
+        static::assertFalse($this->cache->isFresh(), 'a file is gone');
+    }
+
     public function testOtherResourcesAreLeftToSymfony(): void
     {
         $this->write();
-        $appears = $this->directory . '/appears';
-        $this->cache->write('<?php', [new FileResource($this->source), new FileExistenceResource($appears)]);
+        $folder = $this->directory . '/folder';
+        mkdir($folder);
+        touch($folder, time() - 100);
+        $this->cache->write('<?php', [new FileResource($this->source), new DirectoryResource($folder)]);
         static::assertFileDoesNotExist($this->directory . '/Container.php.files.php');
         static::assertTrue($this->cache->isFresh());
 
-        touch($appears);
+        touch($folder . '/appears', time() + 100);
         // Symfony remembers its answers for the time of the cache
         touch($this->directory . '/Container.php', time() + 5);
         clearstatcache();
