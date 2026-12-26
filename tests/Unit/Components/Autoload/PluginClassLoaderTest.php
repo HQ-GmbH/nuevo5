@@ -38,7 +38,6 @@ class PluginClassLoaderTest extends TestCase
         'Autoload\\PluginClassLoaderTest',
         'Missing\\PluginClassLoaderTest',
         'Mapped',
-        '',
     ];
 
     /**
