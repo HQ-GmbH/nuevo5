@@ -97,6 +97,7 @@ class Theme extends BaseTheme
         'src/js/jquery.plugin-base.js',
         'src/js/jquery.state-manager.js',
         'src/js/jquery.storage-manager.js',
+        'src/js/jquery.accessibility-texts.js',
         'src/js/jquery.accessibility.js',
         'src/js/jquery.accessibility-content.js',
         'src/js/jquery.off-canvas-menu.js',

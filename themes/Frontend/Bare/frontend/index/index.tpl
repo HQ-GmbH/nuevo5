@@ -256,8 +256,9 @@
                 };
                 var controller = controller || {$controllerData|json_encode};
                 var snippets = snippets || { "noCookiesNotice": {s json="true" name='IndexNoCookiesNotice'}{/s} };
-                {* nuevo5 (R5): texts for screen readers, used by jquery.accessibility.js *}
-                var a11ySnippets = a11ySnippets || {
+                {* nuevo5 (R5): texts for screen readers, used by jquery.accessibility.js. The page only contains those that differ
+                   from the standard texts in jquery.accessibility-texts.js, see Nuevo5\Components\Template\AccessibilityTexts *}
+                {capture name="a11ySnippets"}{
                     "fieldRequired": {s json="true" name='A11yFieldRequired' namespace='frontend/index/accessibility'}{/s},
                     "checkboxRequired": {s json="true" name='A11yCheckboxRequired' namespace='frontend/index/accessibility'}{/s},
                     "selectConfirm": {s json="true" name='A11ySelectConfirm' namespace='frontend/index/accessibility'}{/s},
@@ -296,7 +297,8 @@
                     "compareRemoved": {s json="true" name='A11yCompareRemoved' namespace='frontend/index/accessibility'}{/s},
                     "compareEmpty": {s json="true" name='A11yCompareEmpty' namespace='frontend/index/accessibility'}{/s},
                     "menuToggle": {s json="true" name='A11yMenuToggle' namespace='frontend/index/accessibility'}{/s}
-                };
+                }{/capture}
+                var a11ySnippets = a11ySnippets || {$smarty.capture.a11ySnippets|accessibility_texts};
                 var themeConfig = themeConfig || {$themeConfig|json_encode};
                 var lastSeenProductsConfig = lastSeenProductsConfig || {$lastSeenProductsConfig|json_encode};
                 var csrfConfig = csrfConfig || {$csrfConfig|json_encode};
