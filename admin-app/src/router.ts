@@ -1,6 +1,6 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
-import { createRouter, createWebHistory, type Router, type RouteRecordRaw, type RouterHistory } from 'vue-router';
+import { createRouter, createWebHistory, type RouteLocationNormalized, type Router, type RouteRecordRaw, type RouterHistory } from 'vue-router';
 import { ApiError } from './api/client';
 import type { AdminConfig } from './config';
 import { startExtensions } from './extensions/loader';
@@ -39,6 +39,43 @@ export function pageRoutes(): RouteRecordRaw {
   return { path: '/', name: 'shell', component: () => import('./layouts/ShellLayout.vue'), children };
 }
 
+const SIGNED_IN = 'nuevo5.signedIn';
+
+/** Only a hint for preloading: without a sign-in the login page would load scripts it does not need. */
+function signedInBefore(): boolean {
+  try {
+    return localStorage.getItem(SIGNED_IN) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function rememberSignIn(signedIn: boolean): void {
+  try {
+    if (signedIn) {
+      localStorage.setItem(SIGNED_IN, '1');
+    } else {
+      localStorage.removeItem(SIGNED_IN);
+    }
+  } catch {
+    // Blocked by the browser: the parts of the page load after the check
+  }
+}
+
+/** Requests the scripts and texts of a page. Failures show when the page itself loads them. */
+function preloadPage(to: RouteLocationNormalized): void {
+  for (const { components } of to.matched) {
+    for (const component of Object.values(components ?? {})) {
+      if (typeof component === 'function') {
+        void (component as () => Promise<unknown>)().catch(() => undefined);
+      }
+    }
+  }
+  if (to.meta.module !== undefined) {
+    void loadModuleMessages(to.meta.module).catch(() => undefined);
+  }
+}
+
 /** $history is only passed by the tests, which have no browser. */
 export function createAdminRouter(config: AdminConfig, history: RouterHistory = createWebHistory(`${config.baseUrl}/${config.adminPath}/`)): Router {
   const router = createRouter({
@@ -58,6 +95,10 @@ export function createAdminRouter(config: AdminConfig, history: RouterHistory = 
       return true;
     }
     if (!session.checked) {
+      if (!to.meta.public && signedInBefore()) {
+        // The parts of the page load while the server checks the session
+        preloadPage(to);
+      }
       try {
         await session.restore();
       } catch (error) {
@@ -68,6 +109,7 @@ export function createAdminRouter(config: AdminConfig, history: RouterHistory = 
         throw error;
       }
     }
+    rememberSignIn(session.isAuthenticated);
     if (!to.meta.public && !session.isAuthenticated) {
       return { name: 'login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} };
     }

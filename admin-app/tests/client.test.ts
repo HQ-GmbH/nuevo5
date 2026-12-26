@@ -49,6 +49,36 @@ describe('AdminApiClient', () => {
     await expect(client.get('/me')).rejects.toMatchObject({ status: 0 });
   });
 
+  it('reads answers ahead for the next request of the same address only', async () => {
+    const calls: string[] = [];
+    const client = new AdminApiClient(config, async (input, init) => {
+      calls.push(`${init?.method} ${input.replace('/shop/admin-api/v1', '')}`);
+      return input.endsWith('/gone') ? json(404, { type: 'about:blank', title: 'Not Found', status: 404 }) : json(200, { call: calls.length });
+    });
+
+    client.readAhead('/orders/1');
+    client.readAhead('/gone');
+    await expect(client.get('/orders/1')).resolves.toEqual({ call: 1 });
+    await expect(client.get('/gone')).rejects.toMatchObject({ status: 404 });
+    expect(calls).toEqual(['GET /orders/1', 'GET /gone']);
+    // taken once
+    await expect(client.get('/orders/1')).resolves.toEqual({ call: 3 });
+
+    // a writing request may have changed the record
+    client.readAhead('/orders/1');
+    await client.put('/orders/1', {});
+    await expect(client.get('/orders/1')).resolves.toEqual({ call: 6 });
+
+    vi.useFakeTimers();
+    try {
+      client.readAhead('/orders/1');
+      vi.advanceTimersByTime(10_000);
+      await expect(client.get('/orders/1')).resolves.toEqual({ call: 8 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('accepts 204 without body', async () => {
     const client = new AdminApiClient(config, async () => new Response(null, { status: 204 }));
     await expect(client.post('/auth/logout')).resolves.toBeUndefined();

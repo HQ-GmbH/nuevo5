@@ -120,8 +120,11 @@ async function load(): Promise<void> {
   message.value = null;
   customer.value = null;
   try {
+    // Together; if both fail, the message is that of the choices
+    const record = creating.value ? null : session.api().get<CustomerDetail>(`/customers/${props.id}`);
+    record?.catch(() => undefined);
     options.value ??= await session.api().get<CustomerFormOptions>('/customers/form-options');
-    if (creating.value) {
+    if (record === null) {
       edit.value = editState(null);
       edit.value.customerGroupKey = options.value.customerGroups[0]?.key ?? null;
       edit.value.languageShopId = options.value.shops.find((shop) => shop.active)?.id ?? null;
@@ -131,7 +134,7 @@ async function load(): Promise<void> {
       paymentId.value = null;
       bankData.value = bankDataState(null, null);
     } else {
-      apply(await session.api().get<CustomerDetail>(`/customers/${props.id}`));
+      apply(await record);
     }
   } catch (error) {
     noteMissing(error);

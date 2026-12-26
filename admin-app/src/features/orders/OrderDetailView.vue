@@ -157,12 +157,18 @@ async function load(): Promise<void> {
   conflict.value = false;
   message.value = null;
   try {
-    attributeDescription.value ??= await session.api().get<AttributeFields>('/attributes/s_order_attributes').catch(() => null);
-    if (states.value.orderStates.length === 0) {
-      states.value = await session.api().get<OrderFilterOptions>('/orders/filter-options').catch(() => states.value);
-    }
-    formOptions.value ??= await session.api().get<OrderFormOptions>('/orders/form-options').catch(() => null);
-    apply(await session.api().get<OrderDetail>(`/orders/${props.id}`));
+    // Together, so that nothing waits for the answer before
+    const api = session.api();
+    const [description, options, form, data] = await Promise.all([
+      attributeDescription.value ?? api.get<AttributeFields>('/attributes/s_order_attributes').catch(() => null),
+      states.value.orderStates.length === 0 ? api.get<OrderFilterOptions>('/orders/filter-options').catch(() => states.value) : states.value,
+      formOptions.value ?? api.get<OrderFormOptions>('/orders/form-options').catch(() => null),
+      api.get<OrderDetail>(`/orders/${props.id}`),
+    ]);
+    attributeDescription.value = description;
+    states.value = options;
+    formOptions.value = form;
+    apply(data);
     void loadHistory();
   } catch (error) {
     noteMissing(error);

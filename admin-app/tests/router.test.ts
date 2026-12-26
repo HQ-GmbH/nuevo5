@@ -51,6 +51,23 @@ describe('router', () => {
     expect(router.currentRoute.value.name).toBe('home');
   }, 20_000);
 
+  it('requests page and texts while the session is checked, if the browser was signed in before', async () => {
+    const stored = new Map([['nuevo5.signedIn', '1']]);
+    vi.stubGlobal('localStorage', { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => stored.set(key, value), removeItem: (key: string) => stored.delete(key) });
+    try {
+      const router = routerFor(false);
+      const requested = vi.fn(() => Promise.resolve({ render: () => null }));
+      router.addRoute({ path: '/early', name: 'early', component: requested });
+      await router.push('/early');
+      expect(requested).toHaveBeenCalledTimes(1);
+      expect(router.currentRoute.value.name).toBe('login');
+      // The session has ended: the next visit waits for the sign-in
+      expect(stored.has('nuevo5.signedIn')).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   // Each module with texts and a page that can be opened without parameter
   const withTexts = MODULES.flatMap(({ name, routes, messages = [] }) => {
     const page = routes.find((route) => !route.path.includes(':'));

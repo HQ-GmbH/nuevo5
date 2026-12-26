@@ -73,6 +73,8 @@ export type DeletionListener = (method: string, path: string, body: unknown, ans
 
 export type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
+/** An answer read ahead is only used while it is fresh */
+const AHEAD_MS = 10_000;
 const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 /**
@@ -83,6 +85,7 @@ export class AdminApiClient {
   private csrfToken: string | null = null;
   private askPassword: (() => Promise<boolean>) | null = null;
   private deleted: DeletionListener = () => {};
+  private readonly ahead = new Map<string, { answer: Promise<unknown>; until: number }>();
 
   constructor(
     private readonly config: AdminConfig,
@@ -108,7 +111,25 @@ export class AdminApiClient {
     this.deleted = listener;
   }
 
+  /**
+   * Sends a GET whose answer the page needs in a moment, while it still waits for something else. The next get() of the
+   * same address takes the answer, also a failed one.
+   */
+  readAhead(path: string): void {
+    const answer = this.request<unknown>('GET', path);
+    answer.catch(() => undefined);
+    this.ahead.set(path, { answer, until: Date.now() + AHEAD_MS });
+  }
+
   get<T>(path: string): Promise<T> {
+    const early = this.ahead.get(path);
+    if (early !== undefined) {
+      this.ahead.delete(path);
+      if (early.until > Date.now()) {
+        return early.answer as Promise<T>;
+      }
+    }
+
     return this.request<T>('GET', path);
   }
 
@@ -139,6 +160,10 @@ export class AdminApiClient {
   }
 
   async request<T>(method: string, path: string, body?: unknown): Promise<T> {
+    if (UNSAFE.has(method)) {
+      // may change what was read
+      this.ahead.clear();
+    }
     return this.withPassword(async () => {
       const response = await this.send(method, path, body);
       const answer: unknown = response.status === 204 ? undefined : await response.json().catch(() => null);

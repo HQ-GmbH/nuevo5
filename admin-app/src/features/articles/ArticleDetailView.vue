@@ -193,8 +193,11 @@ async function load(): Promise<void> {
   article.value = null;
   history.value = null;
   try {
+    // Together; if both fail, the message is that of the choices
+    const record = creating.value ? null : session.api().get<ArticleDetail>(`/articles/${props.id}`);
+    record?.catch(() => undefined);
     options.value ??= await session.api().get<ArticleFormOptions>('/articles/form-options');
-    if (creating.value) {
+    if (record === null) {
       edit.value = editState(null, locale.value);
       edit.value.taxId = options.value.taxes[0]?.id ?? null;
       edit.value.mainVariant.number = options.value.numberSuggestion ?? '';
@@ -207,7 +210,7 @@ async function load(): Promise<void> {
       errors.value = { article: {}, attributes: {}, prices: {} };
       editorKey.value += 1;
     } else {
-      apply(await session.api().get<ArticleDetail>(`/articles/${props.id}`));
+      apply(await record);
       void loadHistory();
     }
   } catch (error) {

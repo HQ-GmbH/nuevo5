@@ -57,6 +57,7 @@ import { formatDate } from '../customers/customers';
 import { findMenuItemByController } from '../../legacy';
 import { useEntityLabels } from '../../composables/useEntityLabels';
 import { useSessionStore } from '../../stores/session';
+import { useListSettings } from '../../shellSettings';
 import { useUserSettings } from '../../stores/userSettings';
 
 const { t, locale } = useI18n();
@@ -143,7 +144,11 @@ const flagChoices = computed(() => [
 
 const options = ref<ArticleFilterOptions>({ suppliers: [], taxes: [], customerGroups: [], editModuleId: null, attributeColumns: [], canEditRows: false, canMassEdit: false, canManageRuns: false });
 const attributesLoaded = ref(false);
+const listSettings = useListSettings();
 onMounted(async () => {
+  // The list asks for both as soon as it is drawn
+  session.api().readAhead('/articles/schema');
+  void listSettings.load();
   try {
     [options.value] = await Promise.all([session.api().get<ArticleFilterOptions>('/articles/filter-options'), settings.load()]);
   } catch {
