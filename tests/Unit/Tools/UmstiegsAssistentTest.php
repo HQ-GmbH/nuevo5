@@ -200,6 +200,7 @@ class UmstiegsAssistentTest extends TestCase
         $assistant->state->data['started'] = gmdate('Y-m-d\TH:i:s\Z', time() - 7200);
         $assistant->state->save();
         $assistant->start([], false);
+        static::assertNotNull($assistant->state);
         static::assertEqualsWithDelta(time(), strtotime($assistant->state->data['started']), 60);
 
         $assistant->state->data['phase'] = 'checked';
@@ -402,6 +403,7 @@ class UmstiegsAssistentTest extends TestCase
         $assistant = $this->assistant([]);
         static::assertNotNull($assistant->state);
         $this->repeat($assistant, 'files');
+        static::assertNotNull($assistant->state);
         $database = new PackedFile($assistant->state->directory . '/datenbank.sql.gz');
         $database->truncate(0);
         $database->append('SELECT 1;', 1);
