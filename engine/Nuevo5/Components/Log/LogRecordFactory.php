@@ -22,7 +22,6 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use Monolog\Level;
 use Monolog\LogRecord;
-use Throwable;
 
 /**
  * Makes a LogRecord of Monolog 3 from the array that Monolog 1 and 2 used. For plugins that call a processor directly
@@ -56,15 +55,14 @@ final class LogRecordFactory
         if ($level instanceof Level) {
             return $level;
         }
-        try {
-            return match (true) {
-                \is_int($level) => Level::from($level),
-                \is_string($level) && is_numeric($level) => Level::from((int) $level),
-                \is_string($level) => Level::fromName($level),
-                default => Level::Debug,
-            };
-        } catch (Throwable) {
-            return Level::Debug;
+        $value = is_numeric($level) ? (int) $level : null;
+        $name = \is_string($level) ? strtoupper($level) : null;
+        foreach (Level::cases() as $case) {
+            if ($case->value === $value || $case->getName() === $name) {
+                return $case;
+            }
         }
+
+        return Level::Debug;
     }
 }

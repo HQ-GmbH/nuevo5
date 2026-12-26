@@ -88,7 +88,7 @@ final class XmlAnalyzer
     }
 
     /**
-     * @param list<string> $prefixes only classes of these libraries; a class of the plugin itself is not judged here
+     * @param array<mixed> $prefixes only classes of these libraries; a class of the plugin itself is not judged here
      */
     private function isMissing(string $class, array $prefixes): bool
     {
@@ -96,7 +96,7 @@ final class XmlAnalyzer
             return false;
         }
         foreach ($prefixes as $prefix) {
-            if (str_starts_with($class, $prefix)) {
+            if (str_starts_with($class, (string) $prefix)) {
                 return !($this->classExists)($class);
             }
         }

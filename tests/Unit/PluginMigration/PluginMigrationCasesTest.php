@@ -197,7 +197,7 @@ class PluginMigrationCasesTest extends TestCase
         $class = DbalExceptionNewFixer::REPLACEMENT;
         $exception = new $class('a', 5);
 
-        static::assertInstanceOf(\Doctrine\DBAL\Exception::class, $exception);
+        static::assertContains(\Doctrine\DBAL\Exception::class, class_implements($class));
         static::assertSame(['a', 5], [$exception->getMessage(), $exception->getCode()]);
     }
 

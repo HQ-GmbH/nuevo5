@@ -361,9 +361,13 @@ final class ValueTypes
         }
         $name = $expr->name->toString();
         foreach ($class->getProperties() as $property) {
-            foreach ($property->type === null ? [] : $property->props as $item) {
+            $type = $property->type;
+            if ($type === null) {
+                continue;
+            }
+            foreach ($property->props as $item) {
                 if ($item->name->toString() === $name) {
-                    return self::known($this->signatures->typeText($property->type, $this->types));
+                    return self::known($this->signatures->typeText($type, $this->types));
                 }
             }
         }
