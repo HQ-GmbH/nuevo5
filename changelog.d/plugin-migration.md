@@ -6,6 +6,21 @@
 - **Plugin anpassen: Meldungen zu Sicherheit und Einstellungen** (2026-12-26): Der Bericht nennt REST-API-Controller ohne Recht, ändernde Aktionen ohne CSRF-Token, Zugangsdaten im Klartext in der `config.xml` und unverschlüsselt gespeicherte Einstellungen.
   *Plugin migration: the report names REST API controllers without a permission check, changing actions without a CSRF token, access data shown in plain text in `config.xml` and settings that are stored unencrypted.*
 
+## CHANGELOG: Geändert
+- **Seite „Plugin anpassen“** (2026-12-26; `admin-app/src/features/plugins/PluginMigrationView.vue`, `engine/Nuevo5/AdminApi/Controller/PluginMigrationController.php`): Rückfragen vor Installieren und Löschen im Dialog, mit Hinweis auf blockierte Funde; Name des Plugins im Titel; Schaltflächen über dem Bericht; Meldung auf Deutsch, wenn die Datei zu groß ist; bis zu 300 Sekunden für große Plugins.
+  *Page "Plugin anpassen": questions in a dialog, with a note about blocked findings; name of the plugin in the title; buttons above the report; own text if the file is too large; up to 300 seconds for large plugins.*
+
+## CHANGELOG: Behoben
+- **Seite „Plugin anpassen“: Lizenz** (2026-12-26; `admin-app/src/features/plugins/migration.ts`): Die Seite zeigte immer „keine Angabe“. Sie nennt jetzt die Lizenz mit ihrer Quelle.
+  *Page "Plugin anpassen": the licence was always shown as "not stated"; it is now shown with its source.*
+
+## FEATURELISTE: Backend
+<!-- ersetzt: Plugin-Migrationstool im neuen Backend -->
+| Plugin-Migrationstool im neuen Backend (Seite „Plugin anpassen“) und über die Admin-API: Shopware-5-Plugin als ZIP hochladen, Bericht, Zustimmung des Herstellers, Vergleich, angepasstes Plugin als ZIP herunterladen oder direkt im Testshop installieren und aktivieren (vorhandene Plugins werden nie überschrieben); standardmäßig aus (Schalter in `config.php`), nur Administratoren; große Plugins im Hintergrund: offen | fertig (M1c1–M1c3) | Betreiber, Plugin-Anbieter | 2026-12-26 | [Plugin anpassen](docs/handbuch/plugin-anpassen.md) |
+
+## FEATURELISTE: Umstieg von Shopware 5
+| Plugin-Migrationstool: 20 weitere Regeln, davon neun mit Umbau, dazu Umbau eigener PSR-7-Klassen und Meldungen zu Sicherheit und Einstellungen | fertig | Plugin-Anbieter, Betreiber | 2026-12-26 | [Regeln, Stand 26.12.2026](docs/handbuch/STICHPUNKTE.md#plugin-migrationstool-regeln-2) |
+
 ## HANDBUCH: Entwicklung und Betrieb
 ### Regeln des Plugin-Migrationstools, Stand 26.12.2026
 <a id="plugin-migrationstool-regeln-2"></a>
@@ -56,5 +71,5 @@
 - Abgleich mit Shopware 5.7.20 am 26.12.2026 (Blöcke und Vorlagen von Bare und Responsive, Dienst-IDs, Ereignisse, jQuery-Plugins der Storefront): nichts davon fehlt in nuevo5, deshalb gibt es dafür keine Regel. Nicht verglichen: Parameter der Ereignisse und Inhalte der Blöcke.
 - Entitäten des Kerns (`Resources/core-entities.php`) erzeugt `build/plugin-migration/generate-core-data.php`.
 
-### psr/http-message 2: Umbau
-- Seit 26.12.2026 ergänzt das Plugin-Migrationstool die Rückgabetypen eigener PSR-7-Klassen (`psr7-return-types`). Der Satz „Noch kein automatischer Umbau“ im Abschnitt „psr/http-message 2: Änderungen für Plugins“ gilt nicht mehr.
+### psr/http-message 2: Änderungen für Plugins
+- Seit 26.12.2026 ergänzt das Plugin-Migrationstool die Rückgabetypen eigener PSR-7-Klassen (`psr7-return-types`). Der Satz „Noch kein automatischer Umbau“ oben gilt nicht mehr.

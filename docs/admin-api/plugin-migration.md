@@ -10,7 +10,8 @@ Shopware-5-Plugins an nuevo5 anpassen, wie mit den Befehlen `nuevo5:plugin:migra
 - Jeder Upload gehört dem Benutzer, der ihn hochgeladen hat; andere sehen ihn nicht (`404`). Uploads werden nach 24 Stunden gelöscht, höchstens 10 je Benutzer (`409`).
 - Der hochgeladene Code wird nur gelesen, nie ausgeführt oder eingebunden – erst `activate` führt die angepasste Kopie im Shop aus. Abgelegt wird er unter `var/plugin-migration/jobs/` (einstellbar mit `'plugin_migration' => ['directory' => …]`). Dieses Verzeichnis darf nicht über das Web erreichbar sein: Unter Apache sperrt es die mitgelieferte `.htaccess`; bei nginx muss die Server-Konfiguration `var/` sperren (Beispiel in [`docs/SYSTEMANFORDERUNGEN.md`](../SYSTEMANFORDERUNGEN.md#nginx-var-sperren)), oder das Verzeichnis liegt außerhalb des Web-Verzeichnisses.
 - Plugins ohne erkannte Open-Source-Lizenz: Bericht und Änderungen erst nach Bestätigung der schriftlichen Zustimmung des Herstellers (`409` mit `code` `consent_missing`). Bis dahin enthält der Upload eine Vorlage für die Anfrage an den Hersteller zum Kopieren; versendet wird nichts.
-- Fehler mit eigenem Grund nennen ihn in `code`: `too_many_jobs`, `consent_missing`, `not_applied`, `plugin_exists`, `already_installed`, `not_installed` (`409`), `archive_invalid` (`422`, den Grund nennt `archive`, siehe [Plugin-Verwaltung](./plugin-management.md#archivprüfung)), `not_installable`, `namespace_required`, `install_failed` (`422`; bei `not_installable` und `install_failed` nennt `reason` den Ordner oder die technische Meldung oder ist `null`).
+- Prüfen, Vergleichen, Umbauen und Installieren laufen in der Anfrage und dürfen bis zu 300 Sekunden dauern, soweit der Server das zulässt. Bei großen Plugins auch die Zeitgrenze des Webservers beachten (z. B. `fastcgi_read_timeout`).
+- Fehler mit eigenem Grund nennen ihn in `code`: `too_many_jobs`, `consent_missing`, `not_applied`, `plugin_exists`, `already_installed`, `not_installed` (`409`), `size` (`413`), `archive_invalid` (`422`, den Grund nennt `archive`, siehe [Plugin-Verwaltung](./plugin-management.md#archivprüfung)), `not_installable`, `namespace_required`, `install_failed` (`422`; bei `not_installable` und `install_failed` nennt `reason` den Ordner oder die technische Meldung oder ist `null`).
 
 ## `GET /v1/plugin-migration/jobs` – Uploads auflisten
 
@@ -18,7 +19,7 @@ Eigene Uploads, neueste zuerst, mit `id`, `createdAt`, `expiresAt`, `plugin` (`n
 
 ## `POST /v1/plugin-migration/jobs` – Plugin hochladen und prüfen
 
-Mit `X-CSRF-Token`. Die ZIP-Datei als `multipart/form-data` im Feld `plugin`. Grenzen wie bei den Befehlen (20.000 Einträge, 64 MB je Datei, 256 MB insgesamt) und das Upload-Limit von PHP (`upload_max_filesize`, `post_max_size`, sonst `413`). Antwort `201` mit dem Upload wie bei `GET …/{id}`.
+Mit `X-CSRF-Token`. Die ZIP-Datei als `multipart/form-data` im Feld `plugin`. Grenzen wie bei den Befehlen (20.000 Einträge, 64 MB je Datei, 256 MB insgesamt) und das Upload-Limit von PHP (`upload_max_filesize`, `post_max_size`, sonst `413` mit `code` `size`). Antwort `201` mit dem Upload wie bei `GET …/{id}`.
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 

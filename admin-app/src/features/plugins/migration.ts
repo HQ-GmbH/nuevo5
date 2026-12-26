@@ -61,8 +61,15 @@ export function isZipFile(file: { name: string }): boolean {
   return /\.zip$/i.test(file.name);
 }
 
+/** Licence statements with their source; the server sends an object by source, or an empty list without any. */
+export function licenceText(licenses: Record<string, string> | readonly never[] | undefined): string | null {
+  const statements = Object.entries(licenses ?? {}).map(([source, licence]) => `${licence} (${source})`);
+
+  return statements.length > 0 ? statements.join(', ') : null;
+}
+
 const CODES: readonly string[] = [
-  'already_installed', 'consent_missing', 'install_failed', 'namespace_required', 'not_applied', 'not_installable', 'not_installed', 'plugin_exists', 'too_many_jobs',
+  'already_installed', 'consent_missing', 'install_failed', 'namespace_required', 'not_applied', 'not_installable', 'not_installed', 'plugin_exists', 'size', 'too_many_jobs',
 ];
 
 /** Text key with values for a refusal of the server; null: another problem */

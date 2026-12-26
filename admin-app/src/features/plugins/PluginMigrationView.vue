@@ -13,7 +13,7 @@ import { ApiError } from '../../api/client';
 import type { MigrationChange, MigrationJob, MigrationJobSummary, MigrationReport } from '../../api/types/plugins';
 import { apiUrl, type AdminConfig } from '../../config';
 import { formatDateTime } from '../integration-tokens/integrationTokens';
-import { diffLines, isZipFile, migrationProblem, OUTCOMES, outcomeColor, sortFindings } from './migration';
+import { diffLines, isZipFile, licenceText, migrationProblem, OUTCOMES, outcomeColor, sortFindings } from './migration';
 import PageHeader from '../../components/PageHeader.vue';
 import { useConfirm } from '../../composables/confirm';
 import { useSessionStore } from '../../stores/session';
@@ -241,7 +241,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <PageHeader :title="t('migration.title')" :subtitle="t('migration.intro')" />
+  <PageHeader :title="job ? t('migration.titleOf', { name: pluginName(job.plugin) }) : t('migration.title')" :subtitle="t('migration.intro')" />
   <v-alert type="warning" variant="tonal" class="mb-4">{{ t('migration.testOnly') }}</v-alert>
 
   <v-alert v-if="unavailable" type="info" variant="tonal" class="mb-4" role="status">{{ unavailable }}</v-alert>
@@ -302,7 +302,7 @@ onMounted(async () => {
       <v-divider class="mb-4" />
       <h2 class="mb-1">{{ pluginName(job.plugin) }}</h2>
       <p class="text-body-2 mb-4">
-        {{ t('migration.licence') }}: {{ job.plugin?.licenses.length ? job.plugin.licenses.join(', ') : t('migration.noLicence') }}
+        {{ t('migration.licence') }}: {{ licenceText(job.plugin?.licenses) ?? t('migration.noLicence') }}
         · {{ t('migration.expiresAt', { date: formatDateTime(job.expiresAt, locale) }) }}
       </p>
 
@@ -330,6 +330,35 @@ onMounted(async () => {
         </div>
         <p class="text-body-2 mb-2">{{ t('migration.filesScanned', { count: report.filesScanned }) }}</p>
         <v-alert v-if="!report.complete" type="error" variant="tonal" class="mb-2">{{ t('migration.incomplete') }}</v-alert>
+
+        <div class="d-flex flex-wrap ga-2 mb-4">
+          <v-btn variant="tonal" :loading="busy === 'changes'" @click="loadChanges">{{ t('migration.showChanges') }}</v-btn>
+          <v-btn color="primary" variant="flat" :loading="busy === 'apply'" :disabled="job.installed !== null" @click="applyChanges">{{ t('migration.apply') }}</v-btn>
+          <v-btn v-if="job.applied" :href="downloadUrl" variant="tonal" color="primary">{{ t('migration.download') }}</v-btn>
+          <v-select
+            v-if="namespaceNeeded && !job.installed"
+            v-model="namespace"
+            :items="[...NAMESPACES]"
+            :label="t('migration.namespace')"
+            density="compact"
+            hide-details
+            style="max-width: 14rem"
+          />
+          <v-btn
+            v-if="job.applied && !job.installed?.activatedAt"
+            variant="tonal"
+            color="warning"
+            :loading="busy === 'install'"
+            :disabled="busy !== null || (namespaceNeeded && !namespace)"
+            @click="installInShop"
+          >{{ job.installed ? t('migration.finishInstall') : t('migration.install') }}</v-btn>
+        </div>
+        <p v-if="job.applied && !job.installed" class="text-body-2 mb-4">{{ t('migration.installHint') }}</p>
+        <v-alert v-if="job.installed" :type="job.installed.activatedAt ? 'success' : 'warning'" variant="tonal" class="mb-4">
+          {{ t('migration.installedTo', { directory: job.installed.directory, date: formatDateTime(job.installed.at, locale) }) }}
+          <template v-if="job.installed.activatedAt">{{ t('migration.activatedAt', { date: formatDateTime(job.installed.activatedAt, locale) }) }}</template>
+          <template v-else>{{ t('migration.notActivated') }}</template>
+        </v-alert>
 
         <v-table v-if="findings.length > 0" density="compact" class="mb-4 findings">
           <thead>
@@ -361,35 +390,6 @@ onMounted(async () => {
           </ul>
         </template>
 
-        <div class="d-flex flex-wrap ga-2 mb-4">
-          <v-btn variant="tonal" :loading="busy === 'changes'" @click="loadChanges">{{ t('migration.showChanges') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="busy === 'apply'" :disabled="job.installed !== null" @click="applyChanges">{{ t('migration.apply') }}</v-btn>
-          <v-btn v-if="job.applied" :href="downloadUrl" variant="tonal" color="primary">{{ t('migration.download') }}</v-btn>
-          <v-select
-            v-if="namespaceNeeded && !job.installed"
-            v-model="namespace"
-            :items="[...NAMESPACES]"
-            :label="t('migration.namespace')"
-            density="compact"
-            hide-details
-            style="max-width: 14rem"
-          />
-          <v-btn
-            v-if="job.applied && !job.installed?.activatedAt"
-            variant="tonal"
-            color="warning"
-            :loading="busy === 'install'"
-            :disabled="busy !== null || (namespaceNeeded && !namespace)"
-            @click="installInShop"
-          >{{ job.installed ? t('migration.finishInstall') : t('migration.install') }}</v-btn>
-        </div>
-        <p v-if="job.applied && !job.installed" class="text-body-2 mb-4">{{ t('migration.installHint') }}</p>
-        <v-alert v-if="job.installed" :type="job.installed.activatedAt ? 'success' : 'warning'" variant="tonal" class="mb-4">
-          {{ t('migration.installedTo', { directory: job.installed.directory, date: formatDateTime(job.installed.at, locale) }) }}
-          <template v-if="job.installed.activatedAt">{{ t('migration.activatedAt', { date: formatDateTime(job.installed.activatedAt, locale) }) }}</template>
-          <template v-else>{{ t('migration.notActivated') }}</template>
-        </v-alert>
-
         <template v-if="changes">
           <h3 class="mb-2">{{ t('migration.changes', { count: changes.length }) }}</h3>
           <p v-if="changes.length === 0" class="mb-4">{{ t('migration.noChanges') }}</p>
@@ -418,7 +418,12 @@ onMounted(async () => {
 }
 .location {
   font-family: monospace;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 960px) {
+  .location {
+    white-space: nowrap;
+  }
 }
 .diff {
   font-family: monospace;
