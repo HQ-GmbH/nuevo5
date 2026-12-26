@@ -5,9 +5,9 @@
 |---|---|
 | `measure.py` | Abfragen, Speicher und Größen je Seite, unabhängig von der Last des Servers |
 | `times.py` | Zeit bis zum ersten Byte und CPU-Zeit mehrerer Testshops im Wechsel, mit Kontrolle des Rauschens |
-| `browser.py` | Laborwerte in Chrome: LCP, CLS, TBT, übertragene Daten |
+| `browser.py` | Laborwerte in Chrome: LCP, CLS, TBT, übertragene Daten; im neuen Backend auch die Zeit, bis eine Seite benutzbar ist |
 
-`measure.py` ruft feste Seiten eines Testshops auf (Storefront, Admin-API, REST-API, klassisches Backend) und zählt je Seite, was nicht von der Last des Servers abhängt. So lassen sich zwei Stände mit denselben Daten vergleichen, zum Beispiel nuevo5 und Shopware 5.7.20.
+`measure.py` ruft feste Seiten eines Testshops auf (Storefront, REST-API und Admin-API des neuen Backends) und zählt je Seite, was nicht von der Last des Servers abhängt. So lassen sich zwei Stände mit denselben Daten vergleichen, zum Beispiel nuevo5 und Shopware 5.7.20.
 
 | Wert | Bedeutung |
 |---|---|
@@ -19,7 +19,9 @@
 | HTML, CSS, JS, Bilder | Zahl und Größe, unkomprimiert und wie übertragen; Bilder getrennt nach sofort und spät geladen |
 | `cache`, `sets_cookie` | Kopfzeilen für den HTTP-Cache |
 
-**Nur für Testshops ohne echte Daten.** Das Skript meldet einen Kunden und einen Backend-Benutzer an, füllt Warenkörbe und schaltet das Slow-Query-Log des Datenbankservers für alle Datenbanken ein. Am Ende stellt es die Einstellungen wieder her und leert `mysql.slow_log`. Die Ergebnisdatei enthält die Abfragen mit ihren Werten, also auch Kundendaten: nicht weitergeben.
+Das klassische Backend (Ext JS) wird nicht gemessen: Es muss funktionieren, beschleunigt wird nur das neue.
+
+**Nur für Testshops ohne echte Daten.** Das Skript meldet einen Kunden und einen Backend-Benutzer an, füllt Warenkörbe, ändert bei jedem Aufruf von `admin-product-save` die Suchbegriffe eines Artikels und schaltet das Slow-Query-Log des Datenbankservers für alle Datenbanken ein. Am Ende stellt es die Einstellungen wieder her und leert `mysql.slow_log`. Die Ergebnisdatei enthält die Abfragen mit ihren Werten, also auch Kundendaten: nicht weitergeben.
 
 Der Ordner `build/` ist nicht Teil des Release-Archivs.
 
@@ -44,7 +46,9 @@ build/performance/measure.py queries nachher.json product
 - `--group storefront` und `--page product` beschränken den Lauf, `--repeat 5` ändert die Zahl der Durchläufe. Vorher ruft das Skript jede Seite fünfmal ungezählt auf (`--warm-up`), damit OPcache und Zwischenspeicher gefüllt sind; hat PHP viele Arbeitsprozesse, den Wert erhöhen.
 - `--times` nimmt auch Antwortzeiten auf (Median), nur als Anhaltspunkt. Shops vergleichen: `times.py`.
 - `queries` zeigt wiederholte Abfragen einer Seite, mit `--all` alle. Mit `trace.php` (siehe Kommentar in der Datei) zeigt `--callers` auch die aufrufenden Stellen; die Zahlen eines solchen Laufs nicht vergleichen.
-- Seiten stehen in `pages.json`, die Werte in geschweiften Klammern kommen aus `values`.
+- `queries` nennt auch die Dauer der Abfragen, nur als Anhaltspunkt: Das Slow-Query-Log kostet selbst Zeit.
+- Seiten stehen in `pages.json`, die Werte in geschweiften Klammern kommen aus `values`. Mit `method` und `payload` (JSON) sind auch Anmelden und Speichern möglich; `{call}` ist die laufende Nummer des Aufrufs.
+- **Menge der Daten:** Listen und Suche des neuen Backends sind erst mit vielen Datensätzen aussagekräftig, mindestens 10.000 Artikel mit Varianten, 20.000 Bestellungen und 10.000 Kunden.
 
 Nicht enthalten: Schriften und Hintergrundbilder aus dem CSS, Dateien von fremden Servern.
 
@@ -64,7 +68,7 @@ build/performance/times.py report werte.jsonl "Shopware 5.7.20" "nuevo5"
 - **Fremde Last:** Je Runde wird erfasst, wie viele Kerne andere Prozesse belegen. Über `--foreign` (1,5) zählt die Runde nicht und wird wiederholt; ist es schon am Anfang zu unruhig, bricht das Skript ab.
 - **CPU-Zeit** enthält auch Arbeit nach der Antwort und den Aufbau des Aufrufs, auf Mikrosekunden genau.
 - **Ergebnis:** Median und 95. Perzentil. „schneller“ oder „langsamer“ steht nur da, wenn der Unterschied größer ist als das Rauschen (Abstand der Kopien auf dieser Seite, mindestens der auf 90 % aller Seiten) und der 95-%-Bereich der Differenz die Null nicht enthält. Sonst „gleich“.
-- Klassisches Backend und Admin-API getrennt messen (`--group`), wenn beide denselben Benutzer verwenden: Eine Anmeldung beendet die andere.
+- `admin-login` meldet bei jedem Aufruf eine neue Sitzung an.
 
 ## Laborwerte im Browser: `browser.py`
 
@@ -73,8 +77,10 @@ build/performance/browser.py run a1.json a2.json b1.json b2.json --out browser.j
 build/performance/browser.py report browser.jsonl "Shopware 5.7.20" "nuevo5"
 ```
 
+- **Neues Backend:** `--group backend` (Seiten mit `admin-` am Anfang), nur Desktop, für Shops mit dem neuen Backend unter `/admin`. „Benutzbar“ heißt: Das, worauf der Benutzer wartet (zum Beispiel die erste Zeile der Liste), ist da, und keine Ladeanzeige ist mehr zu sehen. `--cached` misst zusätzlich den zweiten Aufruf, bei dem Skripte und Stile schon im Browser liegen; das ist im Alltag der häufigere Fall.
+
 - Startet ein eigenes Chrome ohne Fenster mit leerem Profil (`--chrome` für den Pfad). Der Shop kann über einen SSH-Tunnel erreicht werden; der Port muss auf beiden Seiten gleich sein.
-- **Drosselung** für alle Shops gleich: mobil 1,5 MBit/s, 562 ms je Anfrage, CPU 4-fach langsamer; Desktop 10 MBit/s, 40 ms. Jeder Aufruf mit leerem Browser-Cache. Hört Chrome auf zu zeichnen, weil der Bildschirm des Rechners an- oder ausgeht, startet das Werkzeug Chrome neu und wiederholt den Aufruf.
+- **Drosselung** für alle Shops gleich: mobil 1,5 MBit/s, 562 ms je Anfrage, CPU 4-fach langsamer; Desktop 10 MBit/s, 40 ms. Jeder Aufruf mit leerem Browser-Cache, außer den zweiten mit `--cached`. Hört Chrome auf zu zeichnen, weil der Bildschirm des Rechners an- oder ausgeht, startet das Werkzeug Chrome neu und wiederholt den Aufruf.
 - **HTTP/2** und HTTP/1.1 getrennt messen: Über HTTP/1.1 warten Anfragen auf eine der sechs Verbindungen, dadurch kann dieselbe Seite einen anderen LCP haben.
 - `--cookie cookieDeclined=1` blendet die Cookie-Leiste aus. Ohne diese Angabe ist auf vielen Seiten die Leiste selbst das größte Element (LCP).
 - **TBT** ist die Summe der Zeit über 50 ms aller langen Aufgaben nach dem ersten Inhalt. INP lässt sich so nicht messen, es braucht echte Eingaben.

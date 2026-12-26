@@ -34,6 +34,13 @@ MARK = '/* nuevo5-measure */'
 HERE = pathlib.Path(__file__).resolve().parent
 
 
+def fill(value, values):
+    """Puts the values into the placeholders {name} of the payload of a page."""
+    if isinstance(value, dict):
+        return {key: fill(entry, values) for key, entry in value.items()}
+    return re.sub(r'\{(\w+)\}', lambda match: str(values[match[1]]), value) if isinstance(value, str) else value
+
+
 def shape(sql):
     """Query without its values, so that the same query in a loop is recognised."""
     sql = re.sub(r"'(?:[^'\\]|\\.|'')*'", '?', sql)
@@ -76,18 +83,18 @@ class Database:
         self.query('TRUNCATE mysql.slow_log')
 
     def read(self):
-        rows = self.query('SELECT rows_examined, rows_sent, HEX(sql_text) FROM mysql.slow_log '
+        rows = self.query('SELECT rows_examined, rows_sent, TIME_TO_SEC(query_time) * 1000, HEX(sql_text) FROM mysql.slow_log '
                           f"WHERE db='{self.schema}' ORDER BY start_time, thread_id")
         result = []
-        for examined, sent, text in rows:
+        for examined, sent, duration, text in rows:
             sql = re.sub(r'\s+', ' ', bytes.fromhex(text).decode('utf-8', 'replace')).strip()
             caller = re.search(r'\s*/\*@ (.*?) \*/', sql)
             sql = re.sub(r'\s*/\*@ .*? \*/', '', sql)
-            # Sessions contain access data; the values also differ in every request.
-            if 's_core_sessions' in sql:
+            # Sessions and users contain access data; the values of a session also differ in every request.
+            if 's_core_sessions' in sql or 's_core_auth' in sql:
                 sql = shape(sql)
             if MARK not in sql and re.match(r'\(?\s*(select|insert|update|delete|replace|show|with|truncate)\b', sql, re.I):
-                result.append({'examined': int(examined), 'sent': int(sent), 'sql': sql, **({'caller': caller[1]} if caller else {})})
+                result.append({'examined': int(examined), 'sent': int(sent), 'ms': round(float(duration), 2), 'sql': sql, **({'caller': caller[1]} if caller else {})})
         return result
 
 
@@ -110,7 +117,7 @@ class Session:
         self.base = urllib.parse.urlparse(base.rstrip('/'))
         self.cookies, self.extra = {}, {}
 
-    def call(self, path, form=None, payload=None, headers=None, redirects=5):
+    def call(self, path, form=None, payload=None, headers=None, redirects=5, method=None):
         data, send = None, {'Host': self.base.netloc, 'User-Agent': 'nuevo5-measure', 'Accept-Encoding': 'gzip',
                             'Accept': '*/*', **self.extra, **(headers or {})}
         if self.cookies:
@@ -124,7 +131,7 @@ class Session:
         kind = http.client.HTTPSConnection if self.base.scheme == 'https' else http.client.HTTPConnection
         connection = kind(self.base.netloc, timeout=300)
         started = time.perf_counter()
-        connection.request('GET' if data is None else 'POST', self.base.path + path, data, send)
+        connection.request(method or ('GET' if data is None else 'POST'), self.base.path + path, data, send)
         response = connection.getresponse()
         answer = Answer(response, response.read(), time.perf_counter() - started)
         connection.close()
@@ -198,14 +205,22 @@ class Measurement:
         self.customer_password, self.backend_password, self.api_key = (passwords + ['', '', ''])[:3]
         self.database = Database(shop['database'], shop['schema'])
         self.memory_log = pathlib.Path(shop['memory_log'])
-        self.sessions, self.files = {}, {}
+        self.sessions, self.files, self.calls = {}, {}, 0
 
     def session(self, kind):
+        if kind == 'login':
+            # Every sign-in is one of a new visitor
+            return Session(self.shop['url'])
         if kind not in self.sessions:
             session = Session(self.shop['url'])
             getattr(self, 'open_' + kind)(session)
             self.sessions[kind] = session
         return self.sessions[kind]
+
+    def payload(self, page):
+        self.calls += 1
+        return fill(page.get('payload'), {**self.shop['values'], 'backend_user': self.shop['backend_user'],
+                                          'backend_password': self.backend_password, 'call': self.calls})
 
     def open_guest(self, session):
         session.call('/')
@@ -223,14 +238,6 @@ class Measurement:
         if 'account--menu' not in answer.text and '/account/logout' not in answer.text:
             raise SystemExit(f"Customer {self.shop['customer']}: login failed")
         session.shop_token()
-
-    def open_backend(self, session):
-        session.call('/backend/')
-        session.extra['X-CSRF-Token'] = session.call('/backend/CSRFToken/generate').headers.get('X-CSRF-Token') or ''
-        answer = session.call('/backend/Login/login', {'username': self.shop['backend_user'], 'password': self.backend_password, 'locale': 1})
-        if '"success":true' not in answer.text:
-            raise SystemExit('Backend: login failed')
-        session.extra['X-CSRF-Token'] = session.call('/backend/CSRFToken/generate').headers.get('X-CSRF-Token') or ''
 
     def open_admin(self, session):
         answer = session.call('/admin-api/v1/auth/login', payload={'username': self.shop['backend_user'], 'password': self.backend_password})
@@ -266,7 +273,7 @@ class Measurement:
     def once(self, page):
         session, identifier = self.session(page['session']), uuid.uuid4().hex
         self.database.clear()
-        answer = session.call(page['path'], headers={'X-Measure-Id': identifier}, redirects=0)
+        answer = session.call(page['path'], payload=self.payload(page), headers={'X-Measure-Id': identifier}, redirects=0, method=page.get('method'))
         memory = self.memory(identifier)
         queries = self.database.read()
         return answer, memory, queries
@@ -370,15 +377,16 @@ def compare(before, after):
 
 
 def show_queries(result, name, everything, callers):
-    count, examined, places = {}, {}, {}
+    count, examined, duration, places = {}, {}, {}, {}
     for entry in result['pages'][name]['statements']:
         key = shape(entry['sql'])
         count.setdefault(key, []).append(entry['sql'])
         examined[key] = examined.get(key, 0) + entry['examined']
+        duration[key] = duration.get(key, 0) + entry.get('ms', 0)
         places.setdefault(key, []).append(entry.get('caller', '?'))
     for key, texts in sorted(count.items(), key=lambda item: (-len(item[1]), -examined[item[0]])):
         if everything or len(texts) > 1:
-            print(f'{len(texts):>4}x, {len(texts) - len(set(texts))} identical, {examined[key]} rows: {key[:400]}')
+            print(f'{len(texts):>4}x, {len(texts) - len(set(texts))} identical, {examined[key]} rows, {duration[key]:.1f} ms: {key[:400]}')
             for place in dict.fromkeys(places[key]) if callers else ():
                 print(f'        {places[key].count(place)}x {place}')
 
@@ -415,7 +423,7 @@ def main():
              if page['group'] in shop['groups'] and (not args.group or page['group'] in args.group)
              and (not args.page or page['id'] in args.page)]
     for page in pages:
-        page['path'] = re.sub(r'\{(\w+)\}', lambda match: urllib.parse.quote(str(shop['values'][match[1]])), page['path'])
+        page['path'] = re.sub(r'\{(\w+)\}', lambda match: urllib.parse.quote(str(shop['values'][match[1]])), page['path']).replace('[', '%5B').replace(']', '%5D')
     passwords = [] if sys.stdin.isatty() else sys.stdin.read().splitlines()
     result = Measurement(shop, passwords, args.repeat, args.times, args.warm_up).run(pages)
     result['load'] = os.getloadavg()[0] if args.times else None

@@ -6,12 +6,12 @@
   "memory_log": "/path/to/measure.log",
   "php_pid": "/path/to/php-fpm.pid",
   "database_pid": "/path/to/mariadb.pid",
-  "groups": ["storefront", "admin-api", "rest-api", "backend"],
+  "groups": ["storefront", "admin-api", "rest-api"],
   "customer": "customer@example.com",
   "backend_user": "testuser",
   "basket": [["SW10009", 2], ["SW10010", 1]],
   "values": {
     "home_emotion": 1, "category": 5, "manufacturer": 2, "price": 100, "product": 3, "variant_product": 1, "search": "Tee",
-    "blog_category": 17, "blog_article": 3, "landing_page": 5, "order": 15, "customer_id": 1
+    "blog_category": 17, "blog_article": 3, "landing_page": 5, "order": 15, "customer_id": 1, "customer_name": "Muster", "settings_form": "MasterData"
   }
 }

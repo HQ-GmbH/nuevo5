@@ -2,7 +2,7 @@
 # nuevo5 – modified version of Shopware 5
 # Copyright (c) 2026 HQ GmbH and contributors
 # SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
-"""Lab values of pages in a headless Chrome: LCP, CLS, TBT and transferred bytes (see README.md).
+"""Lab values of pages in a headless Chrome: LCP, CLS, TBT, transferred bytes, time until usable (see README.md).
 
 Starts its own Chrome with an empty profile, throttles network and CPU the same way for all shops and
 calls the shops alternating in random order. Shops with the same name are copies of each other: the difference
@@ -35,25 +35,45 @@ import measure
 import times
 
 PAGES = (
+    # id, title, session, path; pages of the new backend also: selector of what the user waits for
     ('home', 'Startseite', 'guest', '/'),
     ('category', 'Kategorie', 'guest', '/cat/index/sCategory/{category}'),
     ('product', 'Artikel', 'guest', '/detail/index/sArticle/{variant_product}'),
     ('search', 'Suche', 'guest', '/search?sSearch={search}'),
     ('basket', 'Warenkorb', 'basket', '/checkout/cart'),
     ('confirm', 'Kasse, Bestätigung', 'customer', '/checkout/confirm'),
+    ('admin-login', 'Backend: Anmeldung', 'guest', '/admin/login', 'input[type=password]'),
+    ('admin-home', 'Backend: Startseite', 'admin', '/admin/', '#main .tiles section'),
+    ('admin-products', 'Backend: Artikel, Liste', 'admin', '/admin/articles', '#main tbody a'),
+    ('admin-product', 'Backend: Artikel, Detail', 'admin', '/admin/articles/{variant_product}', '#main input'),
+    ('admin-orders', 'Backend: Bestellungen, Liste', 'admin', '/admin/orders', '#main tbody a'),
+    ('admin-order', 'Backend: Bestellung, Detail', 'admin', '/admin/orders/{order}', '#main table tbody td'),
+    ('admin-customers', 'Backend: Kunden, Liste', 'admin', '/admin/customers', '#main tbody a'),
+    ('admin-customer', 'Backend: Kunde, Detail', 'admin', '/admin/customers/{customer_id}', '#main input'),
+    ('admin-settings', 'Backend: Einstellungen', 'admin', '/admin/settings', '#main a[href*="/settings/"]'),
 )
 # Round trip in ms, bits per second down and up, factor for the CPU: the values Lighthouse uses for slow 4G and desktop.
 DEVICES = {
     'mobil': {'size': (412, 823, 1.75, True), 'network': (562.5, 1474560, 675000), 'cpu': 4},
     'desktop': {'size': (1350, 940, 1, False), 'network': (40, 10240000, 10240000), 'cpu': 1},
 }
-METRICS = (('lcp', 'LCP in ms', 0), ('cls', 'CLS', 3), ('tbt', 'TBT in ms', 0), ('kb', 'Übertragen in KB', 0), ('requests', 'Anfragen', 0), ('fcp', 'FCP in ms', 0))
+# Second visit, the files of the first are in the browser
+CACHED = 'desktop, 2. Aufruf'
+METRICS = (('usable', 'Benutzbar nach ms', 0), ('lcp', 'LCP in ms', 0), ('cls', 'CLS', 3), ('tbt', 'TBT in ms', 0), ('kb', 'Übertragen in KB', 0), ('js', 'JavaScript übertragen in KB', 0), ('long', 'Lange Aufgaben', 0), ('requests', 'Anfragen', 0), ('fcp', 'FCP in ms', 0))
 OBSERVER = """(() => {
   const found = window.__lab = {lcp: 0, element: '', cls: 0, shifts: [], tasks: [], fcp: 0};
   const watch = (type, use) => new PerformanceObserver(list => list.getEntries().forEach(use)).observe({type, buffered: true});
   const name = node => node && node.nodeType === 1 ? node.tagName.toLowerCase() + '.' + String(node.className).trim().split(/\\s+/).join('.') : '';
   watch('largest-contentful-paint', entry => { found.lcp = entry.startTime; found.element = name(entry.element); });
   watch('paint', entry => { if (entry.name === 'first-contentful-paint') found.fcp = entry.startTime; });
+  // Usable: what the user waits for is there and nothing in the page is loading any more; the last such moment counts
+  let usable = false;
+  const check = () => {
+    const now = !!window.__labReady && !!document.querySelector(window.__labReady) && ![...document.querySelectorAll('#main [role=progressbar]:not([aria-hidden=true], [aria-valuenow])')].some(bar => bar.checkVisibility());
+    if (now && !usable) found.usable = performance.now();
+    usable = now;
+  };
+  new MutationObserver(check).observe(document, {childList: true, subtree: true, attributes: true, attributeFilter: ['aria-hidden', 'aria-valuenow']});
   watch('longtask', entry => found.tasks.push([entry.startTime, entry.duration]));
   let first = 0, last = 0, sum = 0;
   watch('layout-shift', entry => {
@@ -138,16 +158,22 @@ class Chrome:
             self.process.kill()
         shutil.rmtree(self.profile, ignore_errors=True)
 
-    def load(self, address, cookies, device, quiet=2.0, limit=90):
-        """One visit with an empty cache, until the network and the main thread are quiet."""
+    def load(self, address, cookies, device, ready=None, cached=False, quiet=2.0, limit=90):
+        """One visit until the network and the main thread are quiet; $cached keeps the files of the visit before."""
         page, setting = self.page, DEVICES[device]
         width, height, scale, mobile = setting['size']
         page('Page.navigate', url='about:blank')
-        page('Network.clearBrowserCache')
+        if not cached:
+            page('Network.clearBrowserCache')
         page('Network.clearBrowserCookies')
         page('Storage.clearDataForOrigin', origin=address.split('/', 3)[0] + '//' + urllib.parse.urlsplit(address).netloc, storageTypes='all')
         for name, value in cookies.items():
-            page('Network.setCookie', name=name, value=value, url=address)
+            page('Network.setCookie', name=name, value=value, url=address, path='/')
+        script = page('Page.addScriptToEvaluateOnNewDocument', source=f'''
+            window.__labReady = {json.dumps(ready)};
+            // as in the browser of somebody who works with the backend (admin-app/src/router.ts)
+            if ({json.dumps(any(name == 'SHOPWAREBACKEND' for name in cookies))}) localStorage.setItem('nuevo5.signedIn', '1');
+        ''')['identifier']
         page('Emulation.setDeviceMetricsOverride', width=width, height=height, deviceScaleFactor=scale, mobile=mobile)
         page('Emulation.setTouchEmulationEnabled', enabled=mobile)
         page('Emulation.setCPUThrottlingRate', rate=setting['cpu'])
@@ -156,17 +182,23 @@ class Chrome:
         page.events.clear()
         page('Page.navigate', url=address)
         started = last = time.monotonic()
-        open_requests, loaded, size, count, failed, status = set(), False, 0, 0, [], None
+        open_requests, loaded, size, count, failed, status, scripts, script_size, calls, began = set(), False, 0, 0, [], None, set(), 0, [], 0
         while time.monotonic() - started < limit:
             state = page.value('[document.readyState, performance.now(), window.__lab ? window.__lab.tasks.reduce((end, task) => Math.max(end, task[0] + task[1]), 0) : 0]')
             events, page.events = page.events, []
             for event in events:
                 method, data = event.get('method'), event.get('params', {})
+                if method == 'Network.requestWillBeSent':
+                    began = began or data['timestamp']
                 if method == 'Network.requestWillBeSent' and not data['request']['url'].startswith('data:'):
                     open_requests.add(data['requestId'])
                     count += 'redirectResponse' not in data
+                    if data.get('type') in ('Fetch', 'XHR'):
+                        calls.append([data['request']['method'], data['request']['url'].split('/', 3)[3], round(data['timestamp'] - began, 3)] if began else [])
                     last = time.monotonic()
                 elif method == 'Network.responseReceived':
+                    if data['type'] == 'Script':
+                        scripts.add(data['requestId'])
                     if status is None and data['type'] == 'Document':
                         status = data['response']['status']
                     if data['response']['status'] >= 400:
@@ -174,6 +206,7 @@ class Chrome:
                 elif method in ('Network.loadingFinished', 'Network.loadingFailed'):
                     open_requests.discard(data['requestId'])
                     size += data.get('encodedDataLength', 0)
+                    script_size += data.get('encodedDataLength', 0) if data['requestId'] in scripts else 0
                     last = time.monotonic()
                 elif method == 'Page.loadEventFired':
                     loaded, last = True, time.monotonic()
@@ -183,10 +216,12 @@ class Chrome:
                 break
             time.sleep(0.1)
         found = page.value('window.__lab')
+        page('Page.removeScriptToEvaluateOnNewDocument', identifier=script)
         return {'status': status, 'lcp': found['lcp'], 'element': found['element'], 'cls': found['cls'], 'fcp': found['fcp'],
                 'tbt': sum(max(0, duration - 50) for start, duration in found['tasks'] if start + duration > found['fcp']),
                 'ttfb': page.value("performance.getEntriesByType('navigation')[0].responseStart"),
                 'load': page.value("performance.getEntriesByType('navigation')[0].loadEventEnd"),
+                'usable': found.get('usable'), 'js': script_size / 1024, 'long': len(found['tasks']), 'calls': calls,
                 'kb': size / 1024, 'requests': count, 'complete': loaded and not open_requests, 'shifts': found['shifts'][:5], 'failed': failed[:5]}
 
     def screenshot(self, path):
@@ -209,20 +244,23 @@ def run(args, passwords):
     chrome = Chrome(args.chrome)
     try:
         print(chrome.version)
-        tasks = [(page, device) for page in PAGES for device in DEVICES if (not args.page or page[0] in args.page) and (not args.device or device in args.device)]
+        # The backend is work at a desk, not with a phone network
+        tasks = [(page, device) for page in PAGES for device in DEVICES
+                 if (page[0] in args.page if args.page else page[0].startswith('admin-') == (args.group == 'backend'))
+                 and (not args.device or device in args.device) and (device == 'desktop' or not page[0].startswith('admin-'))]
         for page in {task[0] for task in tasks}:
             for shop in shops.values():
-                chrome.load(*shop.visit(*page[2:]), 'desktop')
+                chrome.load(*shop.visit(*page[2:4]), 'desktop')
         file = pathlib.Path(args.out)
         first = max((json.loads(line)['run'] + 1 for line in file.read_text().splitlines()), default=0) if file.exists() else 0
         with open(args.out, 'a') as out:
             for number in range(first, first + args.runs):
                 random.shuffle(tasks)
-                for (page, _, kind, path), device in tasks:
+                for (page, _, kind, path, *ready), device in tasks:
                     order = list(shops)
                     random.shuffle(order)
                     for name in order:
-                        found = chrome.load(*shops[name].visit(kind, path), device)
+                        found = chrome.load(*shops[name].visit(kind, path), device, *ready)
                         for _ in range(3):
                             if found['fcp']:
                                 break
@@ -230,11 +268,15 @@ def run(args, passwords):
                             chrome.close()
                             chrome = Chrome(args.chrome)
                             chrome.load(*shops[name].visit(kind, path), device)
-                            found = chrome.load(*shops[name].visit(kind, path), device)
+                            found = chrome.load(*shops[name].visit(kind, path), device, *ready)
                         if args.screenshots and number == first:
                             pathlib.Path(args.screenshots).mkdir(parents=True, exist_ok=True)
                             chrome.screenshot(f'{args.screenshots}/{page}-{device}-{name}.jpg')
-                        out.write(json.dumps({'shop': name, 'name': shops[name].shop['name'], 'page': page, 'device': device, 'run': number, 'chrome': chrome.version, **found}) + '\n')
+                        visits = [(device, found)]
+                        if args.cached and device == 'desktop':
+                            visits.append((CACHED, chrome.load(*shops[name].visit(kind, path), device, *(ready or [None]), True)))
+                        for label, values in visits:
+                            out.write(json.dumps({'shop': name, 'name': shops[name].shop['name'], 'page': page, 'device': label, 'run': number, 'chrome': chrome.version, **values}) + '\n')
                         out.flush()
                 print(f'Run {number - first + 1} of {args.runs}', flush=True)
     finally:
@@ -247,12 +289,16 @@ def report(args):
     values = {}
     for load in loads:
         for metric, _, _ in METRICS:
+            if load.get(metric) is None:
+                continue
             shops = values.setdefault((metric, load['device'], load['page']), {}).setdefault(load['name'], {})
             shops.setdefault(load['shop'], {})[load['run']] = load[metric]
     for metric, title, digits in METRICS:
+        if not any(key[0] == metric for key in values):
+            continue
         show = lambda value: f'{value:.{digits}f}'.replace('.', ',')
         print(f'\n**{title}: A = {args.a}, B = {args.b}**\n\n| Seite | Gerät | A | B | Rauschen | Ergebnis B | Läufe |\n|---|---|---|---|---|---|---|')
-        for device in DEVICES:
+        for device in (*DEVICES, CACHED):
             distance = {}
             for page, *_ in PAGES:
                 medians = [[statistics.median(runs.values()) for runs in shops.values()] for shops in values.get((metric, device, page), {}).values() if len(shops) > 1]
@@ -281,6 +327,8 @@ def main():
     runs.add_argument('--out', required=True)
     runs.add_argument('--runs', type=int, default=9)
     runs.add_argument('--page', action='append')
+    runs.add_argument('--group', choices=('storefront', 'backend'), default='storefront')
+    runs.add_argument('--cached', action='store_true', help='also a second visit each, with the files of the first in the browser (desktop)')
     runs.add_argument('--device', action='append', choices=DEVICES)
     runs.add_argument('--cookie', action='append', default=[], help='name=value for every visit, e.g. cookieDeclined=1: without the cookie bar')
     runs.add_argument('--screenshots', help='folder for pictures of the first run')

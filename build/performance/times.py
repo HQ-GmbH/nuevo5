@@ -66,14 +66,17 @@ class Processes:
 
 
 class TimedSession(measure.Session):
-    def timed(self, path):
+    def timed(self, path, method=None, payload=None):
         """Without redirects; the connection is new for every call."""
         headers = {'Host': self.base.netloc, 'User-Agent': 'nuevo5-measure', 'Accept-Encoding': 'gzip', 'Accept': '*/*', **self.extra}
         if self.cookies:
             headers['Cookie'] = '; '.join(f'{name}={value}' for name, value in self.cookies.items())
+        data = None if payload is None else json.dumps(payload).encode()
+        if data is not None:
+            headers['Content-Type'] = 'application/json'
         connection = http.client.HTTPConnection(self.base.netloc, timeout=300)
         started = time.perf_counter()
-        connection.request('GET', self.base.path + path, headers=headers)
+        connection.request(method or 'GET', self.base.path + path, data, headers)
         response = connection.getresponse()
         first = time.perf_counter() - started
         size = len(response.read())
@@ -85,22 +88,29 @@ class Shop(measure.Measurement):
     def __init__(self, path, passwords, pages):
         self.shop = json.loads(pathlib.Path(path).read_text())
         self.customer_password, self.backend_password, self.api_key = (passwords + ['', '', ''])[:3]
-        self.sessions, self.processes = {}, Processes(self.shop)
-        self.pages = {page['id']: page['session'] for page in pages if page['group'] in self.shop['groups']}
-        self.paths = {page['id']: re.sub(r'\{(\w+)\}', lambda match: urllib.parse.quote(str(self.shop['values'][match[1]])), page['path'])
+        self.sessions, self.processes, self.calls = {}, Processes(self.shop), 0
+        self.pages = {page['id']: page for page in pages if page['group'] in self.shop['groups']}
+        self.paths = {page['id']: re.sub(r'\{(\w+)\}', lambda match: urllib.parse.quote(str(self.shop['values'][match[1]])), page['path']).replace('[', '%5B').replace(']', '%5D')
                       for page in pages if page['id'] in self.pages}
 
     def session(self, kind):
+        if kind == 'login':
+            return TimedSession(self.shop['url'])
         if kind not in self.sessions:
             session = TimedSession(self.shop['url'])
             getattr(self, 'open_' + kind)(session)
             self.sessions[kind] = session
         return self.sessions[kind]
 
+    def request(self, page):
+        """The call alone, e.g. to fill the caches."""
+        definition = self.pages[page]
+        return self.session(definition['session']).timed(self.paths[page], definition.get('method'), self.payload(definition))
+
     def call(self, page):
-        session = self.session(self.pages[page])
+        self.session(self.pages[page]['session'])
         before = self.processes.settled()
-        status, first, size = session.timed(self.paths[page])
+        status, first, size = self.request(page)
         after = self.processes.settled()
         same = before['php'].keys() == after['php'].keys()
         return {'status': status, 'size': size, 'first_byte': first * 1000,
@@ -152,7 +162,7 @@ def run(args, passwords):
                     break
                 for shop in shops.values():
                     if page['id'] in shop.pages and done.get(page['id'], 0) < args.rounds:
-                        shop.session(shop.pages[page['id']]).timed(shop.paths[page['id']])
+                        shop.request(page['id'])
         blocks, loads = 0, []
         with open(args.out, 'a') as out:
             while time.monotonic() < ends:
