@@ -95,6 +95,8 @@ class Shop(measure.Measurement):
 
     def session(self, kind):
         if kind == 'login':
+            # Every sign-in is one of a new visitor and ends the other session of the user
+            self.sessions.pop('admin', None)
             return TimedSession(self.shop['url'])
         if kind not in self.sessions:
             session = TimedSession(self.shop['url'])

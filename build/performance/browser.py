@@ -35,7 +35,8 @@ import measure
 import times
 
 PAGES = (
-    # id, title, session, path; pages of the new backend also: selector of what the user waits for
+    # id, title, session, path; pages of the new backend also: selector of what the user waits for, and a step of the user
+    # after that (what to do, when it is done)
     ('home', 'Startseite', 'guest', '/'),
     ('category', 'Kategorie', 'guest', '/cat/index/sCategory/{category}'),
     ('product', 'Artikel', 'guest', '/detail/index/sArticle/{variant_product}'),
@@ -45,7 +46,13 @@ PAGES = (
     ('admin-login', 'Backend: Anmeldung', 'guest', '/admin/login', 'input[type=password]'),
     ('admin-home', 'Backend: Startseite', 'admin', '/admin/', '#main .tiles section'),
     ('admin-products', 'Backend: Artikel, Liste', 'admin', '/admin/articles', '#main tbody a'),
+    ('admin-products-search', 'Backend: Artikel, Suche in der Liste', 'admin', '/admin/articles', '#main tbody a', (
+        'type(document.querySelector("#main input[type=search]"), "{search}")',
+        '[...document.querySelectorAll("#main tbody a")].some(link => link.textContent.includes("{search}"))')),
     ('admin-product', 'Backend: Artikel, Detail', 'admin', '/admin/articles/{variant_product}', '#main input'),
+    ('admin-product-save', 'Backend: Artikel, Speichern', 'admin', '/admin/articles/{variant_product}', '#main input', (
+        'type(labelled("Keywords"), "Messung " + Date.now()); await frame(); start = performance.now(); button(/^(Speichern|Save)$/).click()',
+        '[...document.querySelectorAll("#main .v-alert")].some(message => /gespeichert|saved/i.test(message.textContent))')),
     ('admin-orders', 'Backend: Bestellungen, Liste', 'admin', '/admin/orders', '#main tbody a'),
     ('admin-order', 'Backend: Bestellung, Detail', 'admin', '/admin/orders/{order}', '#main table tbody td'),
     ('admin-customers', 'Backend: Kunden, Liste', 'admin', '/admin/customers', '#main tbody a'),
@@ -59,7 +66,7 @@ DEVICES = {
 }
 # Second visit, the files of the first are in the browser
 CACHED = 'desktop, 2. Aufruf'
-METRICS = (('usable', 'Benutzbar nach ms', 0), ('lcp', 'LCP in ms', 0), ('cls', 'CLS', 3), ('tbt', 'TBT in ms', 0), ('kb', 'Übertragen in KB', 0), ('js', 'JavaScript übertragen in KB', 0), ('long', 'Lange Aufgaben', 0), ('requests', 'Anfragen', 0), ('fcp', 'FCP in ms', 0))
+METRICS = (('usable', 'Benutzbar nach ms', 0), ('step', 'Schritt des Benutzers in ms', 0), ('lcp', 'LCP in ms', 0), ('cls', 'CLS', 3), ('tbt', 'TBT in ms', 0), ('kb', 'Übertragen in KB', 0), ('js', 'JavaScript übertragen in KB', 0), ('long', 'Lange Aufgaben', 0), ('requests', 'Anfragen', 0), ('fcp', 'FCP in ms', 0))
 OBSERVER = """(() => {
   const found = window.__lab = {lcp: 0, element: '', cls: 0, shifts: [], tasks: [], fcp: 0};
   const watch = (type, use) => new PerformanceObserver(list => list.getEntries().forEach(use)).observe({type, buffered: true});
@@ -158,7 +165,7 @@ class Chrome:
             self.process.kill()
         shutil.rmtree(self.profile, ignore_errors=True)
 
-    def load(self, address, cookies, device, ready=None, cached=False, quiet=2.0, limit=90):
+    def load(self, address, cookies, device, ready=None, step=None, cached=False, quiet=2.0, limit=90):
         """One visit until the network and the main thread are quiet; $cached keeps the files of the visit before."""
         page, setting = self.page, DEVICES[device]
         width, height, scale, mobile = setting['size']
@@ -217,21 +224,53 @@ class Chrome:
             time.sleep(0.1)
         found = page.value('window.__lab')
         page('Page.removeScriptToEvaluateOnNewDocument', identifier=script)
+        duration = None
+        if step:
+            answer = page('Runtime.evaluate', expression=STEP % step, awaitPromise=True, returnByValue=True)
+            if 'exceptionDetails' in answer:
+                raise SystemExit('Step of the user failed: ' + answer['result'].get('description', ''))
+            duration = answer['result'].get('value')
         return {'status': status, 'lcp': found['lcp'], 'element': found['element'], 'cls': found['cls'], 'fcp': found['fcp'],
                 'tbt': sum(max(0, duration - 50) for start, duration in found['tasks'] if start + duration > found['fcp']),
                 'ttfb': page.value("performance.getEntriesByType('navigation')[0].responseStart"),
                 'load': page.value("performance.getEntriesByType('navigation')[0].loadEventEnd"),
-                'usable': found.get('usable'), 'js': script_size / 1024, 'long': len(found['tasks']), 'calls': calls,
+                'usable': found.get('usable'), 'step': duration, 'js': script_size / 1024, 'long': len(found['tasks']), 'calls': calls,
                 'kb': size / 1024, 'requests': count, 'complete': loaded and not open_requests, 'shifts': found['shifts'][:5], 'failed': failed[:5]}
 
     def screenshot(self, path):
         pathlib.Path(path).write_bytes(base64.b64decode(self.page('Page.captureScreenshot', format='jpeg', quality=70)['data']))
 
 
+# Time from an input of the user until the page shows the result, in the page
+STEP = '''(async () => {
+  const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  const type = (input, value) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
+    input.dispatchEvent(new Event('input', {bubbles: true}));
+  };
+  const labelled = label => [...document.querySelectorAll('#main input')].find(input => [...input.labels ?? []].some(one => one.textContent.trim() === label));
+  const button = text => [...document.querySelectorAll('#main button')].find(one => text.test(one.textContent.trim()));
+  let start = performance.now();
+  const end = start + 20000;
+  %s;
+  await frame();
+  while (!(%s) || [...document.querySelectorAll('#main [role=progressbar]:not([aria-hidden=true], [aria-valuenow])')].some(bar => bar.checkVisibility())) {
+    if (performance.now() > end) return null;
+    await new Promise(resolve => setTimeout(resolve, 5));
+  }
+  return performance.now() - start;
+})()'''
+
+
 class Shop(measure.Measurement):
     def __init__(self, path, passwords, cookies):
         self.shop, self.sessions, self.extra = json.loads(pathlib.Path(path).read_text()), {}, cookies
         self.customer_password, self.backend_password, self.api_key = (passwords + ['', '', ''])[:3]
+
+    def expectation(self, ready=None, step=None):
+        """What the user waits for on the page, and the step with the values of the shop."""
+        fill = lambda text: re.sub(r'\{(\w+)\}', lambda match: str(self.shop['values'][match[1]]), text)
+        return ready, tuple(fill(part) for part in step) if step else None
 
     def visit(self, kind, path):
         """Address and cookies; a guest comes for the first time, basket and customer are prepared without the browser."""
@@ -260,7 +299,7 @@ def run(args, passwords):
                     order = list(shops)
                     random.shuffle(order)
                     for name in order:
-                        found = chrome.load(*shops[name].visit(kind, path), device, *ready)
+                        found = chrome.load(*shops[name].visit(kind, path), device, *shops[name].expectation(*ready))
                         for _ in range(3):
                             if found['fcp']:
                                 break
@@ -268,13 +307,13 @@ def run(args, passwords):
                             chrome.close()
                             chrome = Chrome(args.chrome)
                             chrome.load(*shops[name].visit(kind, path), device)
-                            found = chrome.load(*shops[name].visit(kind, path), device, *ready)
+                            found = chrome.load(*shops[name].visit(kind, path), device, *shops[name].expectation(*ready))
                         if args.screenshots and number == first:
                             pathlib.Path(args.screenshots).mkdir(parents=True, exist_ok=True)
                             chrome.screenshot(f'{args.screenshots}/{page}-{device}-{name}.jpg')
                         visits = [(device, found)]
                         if args.cached and device == 'desktop':
-                            visits.append((CACHED, chrome.load(*shops[name].visit(kind, path), device, *(ready or [None]), True)))
+                            visits.append((CACHED, chrome.load(*shops[name].visit(kind, path), device, *shops[name].expectation(*ready), True)))
                         for label, values in visits:
                             out.write(json.dumps({'shop': name, 'name': shops[name].shop['name'], 'page': page, 'device': label, 'run': number, 'chrome': chrome.version, **values}) + '\n')
                         out.flush()

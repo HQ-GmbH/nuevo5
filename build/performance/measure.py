@@ -209,7 +209,8 @@ class Measurement:
 
     def session(self, kind):
         if kind == 'login':
-            # Every sign-in is one of a new visitor
+            # Every sign-in is one of a new visitor and ends the other session of the user
+            self.sessions.pop('admin', None)
             return Session(self.shop['url'])
         if kind not in self.sessions:
             session = Session(self.shop['url'])

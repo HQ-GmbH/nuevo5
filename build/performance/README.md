@@ -68,7 +68,7 @@ build/performance/times.py report werte.jsonl "Shopware 5.7.20" "nuevo5"
 - **Fremde Last:** Je Runde wird erfasst, wie viele Kerne andere Prozesse belegen. Über `--foreign` (1,5) zählt die Runde nicht und wird wiederholt; ist es schon am Anfang zu unruhig, bricht das Skript ab.
 - **CPU-Zeit** enthält auch Arbeit nach der Antwort und den Aufbau des Aufrufs, auf Mikrosekunden genau.
 - **Ergebnis:** Median und 95. Perzentil. „schneller“ oder „langsamer“ steht nur da, wenn der Unterschied größer ist als das Rauschen (Abstand der Kopien auf dieser Seite, mindestens der auf 90 % aller Seiten) und der 95-%-Bereich der Differenz die Null nicht enthält. Sonst „gleich“.
-- `admin-login` meldet bei jedem Aufruf eine neue Sitzung an.
+- `admin-login` meldet bei jedem Aufruf eine neue Sitzung an. Das beendet die vorige Sitzung desselben Benutzers; das Werkzeug meldet sich danach ungezählt neu an.
 
 ## Laborwerte im Browser: `browser.py`
 
@@ -77,7 +77,7 @@ build/performance/browser.py run a1.json a2.json b1.json b2.json --out browser.j
 build/performance/browser.py report browser.jsonl "Shopware 5.7.20" "nuevo5"
 ```
 
-- **Neues Backend:** `--group backend` (Seiten mit `admin-` am Anfang), nur Desktop, für Shops mit dem neuen Backend unter `/admin`. „Benutzbar“ heißt: Das, worauf der Benutzer wartet (zum Beispiel die erste Zeile der Liste), ist da, und keine Ladeanzeige ist mehr zu sehen. `--cached` misst zusätzlich den zweiten Aufruf, bei dem Skripte und Stile schon im Browser liegen; das ist im Alltag der häufigere Fall.
+- **Neues Backend:** `--group backend` (Seiten mit `admin-` am Anfang), nur Desktop, für Shops mit dem neuen Backend unter `/admin`. „Benutzbar“ heißt: Das, worauf der Benutzer wartet (zum Beispiel die erste Zeile der Liste), ist da, und keine Ladeanzeige ist mehr zu sehen. `--cached` misst zusätzlich den zweiten Aufruf, bei dem Skripte und Stile schon im Browser liegen; das ist im Alltag der häufigere Fall. Bei `admin-products-search` und `admin-product-save` misst die Spalte „Schritt des Benutzers“ zusätzlich die Zeit von der Eingabe des Suchbegriffs (mit der Tipp-Pause der Liste) bis zum Ergebnis und vom Klick auf „Speichern“ bis zur Meldung; `admin-product-save` ändert dabei die Suchbegriffe des Artikels.
 
 - Startet ein eigenes Chrome ohne Fenster mit leerem Profil (`--chrome` für den Pfad). Der Shop kann über einen SSH-Tunnel erreicht werden; der Port muss auf beiden Seiten gleich sein.
 - **Drosselung** für alle Shops gleich: mobil 1,5 MBit/s, 562 ms je Anfrage, CPU 4-fach langsamer; Desktop 10 MBit/s, 40 ms. Jeder Aufruf mit leerem Browser-Cache, außer den zweiten mit `--cached`. Hört Chrome auf zu zeichnen, weil der Bildschirm des Rechners an- oder ausgeht, startet das Werkzeug Chrome neu und wiederholt den Aufruf.
