@@ -28,6 +28,7 @@ final class MigrationJobException extends RuntimeException
     public const TOO_MANY_JOBS = 'too_many_jobs';
     public const CONSENT_MISSING = 'consent_missing';
     public const INVALID_ARCHIVE = 'archive_invalid';
+    public const NOT_WRITABLE = 'not_writable';
     public const NOT_APPLIED = 'not_applied';
     public const PLUGIN_EXISTS = 'plugin_exists';
     public const ALREADY_INSTALLED = 'already_installed';

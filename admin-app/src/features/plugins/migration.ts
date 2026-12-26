@@ -69,7 +69,7 @@ export function licenceText(licenses: Record<string, string> | readonly never[] 
 }
 
 const CODES: readonly string[] = [
-  'already_installed', 'consent_missing', 'install_failed', 'namespace_required', 'not_applied', 'not_installable', 'not_installed', 'plugin_exists', 'size', 'too_many_jobs',
+  'already_installed', 'consent_missing', 'install_failed', 'namespace_required', 'not_applied', 'not_installable', 'not_installed', 'not_writable', 'plugin_exists', 'size', 'too_many_jobs',
 ];
 
 /** Text key with values for a refusal of the server; null: another problem */

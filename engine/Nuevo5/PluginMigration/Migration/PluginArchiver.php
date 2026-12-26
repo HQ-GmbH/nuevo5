@@ -75,8 +75,8 @@ final class PluginArchiver
                 $zip->addFile($file->getPathname(), $base . '/' . $relative);
             }
         }
-        if (!$zip->close()) {
-            throw new RuntimeException('Die ZIP-Datei konnte nicht geschrieben werden: ' . $zipFile);
+        if (!@$zip->close()) {
+            throw new WriteException($zipFile);
         }
     }
 }

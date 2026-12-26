@@ -67,6 +67,7 @@ Stand: 26.12.2026 · Diese Anleitung beschreibt, wie Du ein Plugin für Shopware
 |---|---|
 | Die ZIP-Datei lässt sich nicht lesen. | Datei beim Hersteller noch einmal herunterladen. |
 | Die Datei ist größer, als der Server erlaubt. | `upload_max_filesize` und `post_max_size` in PHP erhöhen oder den Befehl auf der Kommandozeile nehmen. |
+| Der Shop konnte nicht alle Dateien schreiben. | Freien Speicherplatz und Schreibrechte des Arbeitsordners prüfen, dann noch einmal versuchen. Eine halb geschriebene Kopie behält das Tool nicht. |
 | Verschlüsselte Datei (im Bericht) | Beim Hersteller nach einer Fassung für nuevo5 fragen; das Tool ändert verschlüsselten Code nicht. |
 | Zustimmung des Herstellers fehlt | Lizenz klären, siehe Abschnitt 2. Den Bericht siehst Du erst nach der Bestätigung. |
 | Du hast zu viele Uploads. | Ältere Uploads in der Liste löschen (höchstens 10). |

@@ -215,6 +215,50 @@ class MigrationJobsTest extends TestCase
         static::assertCount(1, $this->jobs->list(8), 'the limit counts per user');
     }
 
+    /**
+     * A copy that could not be written completely (full disk, missing rights) is neither offered nor kept.
+     */
+    public function testHalfWrittenCopyIsNotOffered(): void
+    {
+        $job = $this->jobs->apply($this->jobs->create($this->zipFixture('N5FixtureClean'), 7));
+        $directory = $this->directory . '/jobs/' . $job->id;
+        $source = (glob($directory . '/source/*', \GLOB_ONLYDIR) ?: [$directory . '/source'])[0];
+        $source = is_file($source . '/plugin.xml') ? $source : $directory . '/source';
+        file_put_contents($source . '/notes.txt', 'text');
+        chmod($source . '/notes.txt', 0);
+        if (is_readable($source . '/notes.txt')) {
+            static::markTestSkipped('needs a user without access to all files');
+        }
+
+        try {
+            $this->jobs->apply($job);
+            static::fail('file that cannot be copied was left out');
+        } catch (MigrationJobException $exception) {
+            static::assertSame(MigrationJobException::NOT_WRITABLE, $exception->reason);
+        }
+        static::assertDirectoryDoesNotExist($directory . '/adapted');
+        $again = $this->jobs->find($job->id, 7);
+        static::assertNotNull($again);
+        static::assertNull($again->appliedAt);
+
+        chmod($source . '/notes.txt', 0600);
+        static::assertNotNull($this->jobs->apply($again)->appliedAt, 'works again once the reason is gone');
+    }
+
+    public function testDirectoryThatIsNotWritableIsNamed(): void
+    {
+        mkdir($this->directory . '/closed', 0500);
+        if (is_writable($this->directory . '/closed')) {
+            static::markTestSkipped('needs a user without access to all files');
+        }
+        try {
+            (new MigrationJobs($this->directory . '/closed/jobs'))->create($this->zipFixture('N5FixtureClean'), 7);
+            static::fail('directory that is not writable accepted');
+        } catch (MigrationJobException $exception) {
+            static::assertSame(MigrationJobException::NOT_WRITABLE, $exception->reason);
+        }
+    }
+
     private function zipFixture(string $name, string $prefix = ''): string
     {
         $source = FixturePlugin::materialize($name);
