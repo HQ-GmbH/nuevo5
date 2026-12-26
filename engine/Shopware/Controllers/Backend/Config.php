@@ -2028,8 +2028,14 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
 
             // Simple data validation
             if (!$this->validateData($elementData, $valueData['value'])) {
+                $current = $currentValues[$shop->getId()] ?? null;
+                if ($current !== null && !$isSecret && self::isSameValue($valueData['value'], $current->getValue())) {
+                    // From before the limits of the field: the form sends all of its values, the others stay editable
+                    $values[$shop->getId()] = $this->createValue($element, $shop, null)->takeOver($current);
+                    continue;
+                }
                 // An empty field of a shop without own value only means that it goes on using the inherited one
-                if (\array_key_exists($shop->getId(), $currentValues) || ($valueData['value'] !== null && $valueData['value'] !== '')) {
+                if ($current !== null || ($valueData['value'] !== null && $valueData['value'] !== '')) {
                     return self::INVALID;
                 }
                 continue;
@@ -2076,7 +2082,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             } else {
                 $isShown = false;
                 foreach ($current === null ? $inherited : [$current->getValue()] as $shown) {
-                    $isShown = $isShown || $value === $shown || (\is_scalar($value) && \is_scalar($shown) && (string) $value === (string) $shown);
+                    $isShown = $isShown || self::isSameValue($value, $shown);
                 }
             }
             if (!$isShown) {
@@ -2085,6 +2091,18 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
         }
 
         return false;
+    }
+
+    /**
+     * Whether the form sent back what it got: it does not keep the type of a number or of an empty value.
+     */
+    private static function isSameValue(mixed $sent, mixed $stored): bool
+    {
+        if (\is_array($sent) && \is_array($stored)) {
+            return array_keys($sent) === array_keys($stored) && !\in_array(false, array_map(self::isSameValue(...), $sent, $stored), true);
+        }
+
+        return $sent === $stored || ((\is_scalar($sent) || $sent === null) && (\is_scalar($stored) || $stored === null) && (string) $sent === (string) $stored);
     }
 
     /**

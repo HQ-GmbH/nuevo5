@@ -211,6 +211,24 @@ class ConfigSecretsTest extends ControllerTestCase
         static::assertSame(['n5-changed', 'n5-new', 7], [$this->stored()['open-1'], $this->stored()['typed-1'], $this->stored()['marked-1']]);
     }
 
+    /**
+     * Stored before a new version of the plugin set a limit: the form sends the old value as a text.
+     */
+    public function testAnOldValueOutsideTheLimitsDoesNotBlockTheForm(): void
+    {
+        $this->connection->update('s_core_config_elements', ['type' => 'number', 'options' => serialize(['minValue' => 5]), 'position' => 9], ['id' => $this->elements['marked']]);
+        $this->connection->update('s_core_config_values', ['value' => serialize(3)], ['element_id' => $this->elements['marked'], 'shop_id' => 1]);
+        $this->getContainer()->get('cache')->clean();
+        $elements = $this->form();
+        $elements['open']['values'] = [['shopId' => 1, 'value' => 'n5-changed']];
+        $elements['marked']['values'] = [['shopId' => 1, 'value' => '3']];
+        $this->save($elements);
+        static::assertSame(['n5-changed', 3], [$this->stored()['open-1'], $this->stored()['marked-1']]);
+        $elements['marked']['values'] = [['shopId' => 1, 'value' => '2']];
+        $this->save($elements, false);
+        static::assertSame(3, $this->stored()['marked-1']);
+    }
+
     public function testAPluginThatStopsTheFormKeepsItAsItWas(): void
     {
         $before = $this->stored();
