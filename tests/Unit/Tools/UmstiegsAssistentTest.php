@@ -152,6 +152,81 @@ class UmstiegsAssistentTest extends TestCase
         (new PackedFile($file))->read(1);
     }
 
+    public function testDamagedBackupLeavesTheShopAlone(): void
+    {
+        $assistant = $this->prepared();
+        static::assertNotNull($assistant->state);
+        $file = $assistant->state->directory . '/dateien.tar.gz';
+        $content = (string) file_get_contents($file);
+        file_put_contents($file, substr_replace($content, "\0\0\0\0", 40, 4));
+        $assistant->state->data['step'] = 2;
+        $assistant->state->data['progress'] = ['plugins' => 3];
+        $assistant->state->data['notes'] = ['a note'];
+        $assistant->state->save();
+
+        $assistant->startBack();
+        try {
+            $assistant->run(\INF);
+            static::fail('A damaged backup must be refused');
+        } catch (Problem $e) {
+            static::assertStringContainsString('nichts geändert', $e->getMessage());
+        }
+
+        static::assertStringEqualsFile($this->root . '/shopware.php', '<?php // new');
+        $state = State::find($this->root);
+        static::assertNotNull($state);
+        static::assertSame(['updating', 2, ['plugins' => 3], ['a note']], [$state->data['phase'], $state->data['step'], $state->data['progress'], $state->data['notes']]);
+        file_put_contents($file, $content);
+        $assistant->startBack();
+        static::assertSame('back', State::find($this->root)?->data['phase'], 'Possible again with a complete copy');
+    }
+
+    public function testNoNewCheckBeforeTheOldShopIsOpen(): void
+    {
+        $assistant = $this->prepared();
+        static::assertNotNull($assistant->state);
+        $assistant->state->data['phase'] = 'restored';
+
+        $this->expectException(Problem::class);
+        $this->expectExceptionMessage('zurueck');
+        $assistant->check();
+    }
+
+    public function testChangeStartsWithTheClosedShopNotWithTheCheck(): void
+    {
+        $assistant = $this->assistant([]);
+        static::assertNotNull($assistant->state);
+        $assistant->state->data['space'] = ['free' => 2, 'needed' => 1];
+        $assistant->state->data['started'] = gmdate('Y-m-d\TH:i:s\Z', time() - 7200);
+        $assistant->state->save();
+        $assistant->start([], false);
+        static::assertEqualsWithDelta(time(), strtotime($assistant->state->data['started']), 60);
+
+        $assistant->state->data['phase'] = 'checked';
+        $assistant->state->data['started'] = gmdate('Y-m-d\TH:i:s\Z', time() - 100000);
+        $assistant->state->save();
+        $this->expectException(Problem::class);
+        $this->expectExceptionMessage('älter als einen Tag');
+        $assistant->start([], false);
+    }
+
+    public function testCancelWaitsForAStepThatIsStillAtWork(): void
+    {
+        $assistant = $this->assistant([]);
+        static::assertNotNull($assistant->state);
+        $directory = $assistant->state->directory;
+        // The step of an interrupted page: it holds the lock and saves its state at the end
+        $code = '$l = fopen($argv[1] . "/sperre", "cb"); flock($l, LOCK_EX); echo "x"; usleep(700000);'
+            . '$s = json_decode(file_get_contents($argv[1] . "/stand.json"), true); $s["phase"] = "forward"; file_put_contents($argv[1] . "/stand.json", json_encode($s));';
+        $step = proc_open([\PHP_BINARY, '-r', $code, $directory], [1 => ['pipe', 'w']], $pipes);
+        static::assertIsResource($step);
+        fread($pipes[1], 1);
+
+        $assistant->cancel();
+        proc_close($step);
+        static::assertSame('cancelled', State::find($this->root)?->data['phase']);
+    }
+
     public function testAClosedShopIsOnlyOpenedWithItsOwnFiles(): void
     {
         $this->write('shopware.php', '<?php // old', 0640);
@@ -160,6 +235,7 @@ class UmstiegsAssistentTest extends TestCase
         $this->call($assistant, 'close');
         $this->call($assistant, 'close');
         static::assertTrue($assistant->state !== null);
+        $assistant->state->save();
         $assistant->cancel();
         static::assertStringEqualsFile($this->root . '/shopware.php', '<?php // old');
         static::assertSame('640', sprintf('%o', (int) fileperms($this->root . '/shopware.php') & 0777));
@@ -312,6 +388,27 @@ class UmstiegsAssistentTest extends TestCase
         $assistant->state->data['package'] = ['file' => 'nuevo5-1.0.0.zip', 'version' => '1.0.0'];
         $assistant->state->save();
         file_put_contents($assistant->state->directory . '/paket.txt', implode("\n", $package) . "\n");
+
+        return $assistant;
+    }
+
+    /**
+     * An assistant with a complete backup, after the change.
+     */
+    private function prepared(): Assistant
+    {
+        $this->write('shopware.php', '<?php // old', 0644);
+        $this->write('bin/console', '#!/usr/bin/env php', 0755);
+        $assistant = $this->assistant([]);
+        static::assertNotNull($assistant->state);
+        $this->repeat($assistant, 'files');
+        $database = new PackedFile($assistant->state->directory . '/datenbank.sql.gz');
+        $database->truncate(0);
+        $database->append('SELECT 1;', 1);
+        $assistant->state->data['backup'] = ['complete' => true, 'databasePieces' => 1, 'tables' => []] + $assistant->state->data['backup'];
+        $assistant->state->data['phase'] = 'updating';
+        $assistant->state->save();
+        $this->write('shopware.php', '<?php // new', 0644);
 
         return $assistant;
     }

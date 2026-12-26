@@ -606,6 +606,7 @@ final class Database
         $statement = $this->pdo->query($sql);
         $keyIndex = $isContinued ? array_search(self::name($keys[0]), $columns, true) : null;
         $head = 'INSERT INTO ' . self::name($table) . ' (' . implode(', ', $columns) . ') VALUES ';
+        $packet = (int) $this->value('SELECT @@max_allowed_packet');
         $dump = '';
         $values = [];
         $size = 0;
@@ -624,6 +625,9 @@ final class Database
                 $position['last'] = $row[$keyIndex];
             }
             $line = '(' . implode(',', $row) . ')';
+            if ($packet > 0 && \strlen($head) + \strlen($line) > $packet - 1024) {
+                throw new Problem(sprintf('Ein Eintrag in der Tabelle „%s“ ist mit %s größer, als die Datenbank beim Zurückspielen annimmt (max_allowed_packet: %s). Bitte deinen Hoster, den Wert zu erhöhen, und mache dann weiter.', $table, Files::size((float) \strlen($line)), Files::size((float) $packet)));
+            }
             if ($values !== [] && $size + \strlen($line) > 524288) {
                 $dump .= $head . implode(',', $values) . ";\n";
                 $values = [];
@@ -859,8 +863,8 @@ final class Assistant
         'unpack' => 'Paket entpacken',
     ];
     public const BACK = [
-        'backStart' => 'Shop schließen (Wartungsseite)',
         'backVerify' => 'Sicherung prüfen',
+        'backStart' => 'Shop schließen (Wartungsseite)',
         'backFiles' => 'Dateien zurückspielen',
         'backNewFiles' => 'Neue Dateien entfernen',
         'backDatabase' => 'Datenbank zurückspielen',
@@ -940,6 +944,10 @@ final class Assistant
         if (!is_file($this->root . '/shopware.php')) {
             throw new Problem('Hier ist kein Shop. Lege die Datei des Assistenten in das Verzeichnis, in dem shopware.php und config.php liegen.');
         }
+        if ($this->state !== null && $this->state->data['phase'] === 'restored') {
+            // Only this state knows the original entry points
+            throw new Problem('Der alte Stand ist zurück, der Shop aber noch geschlossen. Öffne ihn zuerst: im Browser mit „Shop öffnen“, auf der Konsole mit dem Befehl „zurueck“.');
+        }
         if (is_file($this->root . '/engine/Nuevo5/Components/Update/Nuevo5Version.php') && !$this->isPrepared()) {
             throw new Problem('In diesem Shop läuft schon nuevo5. Neue Versionen spielst du im Backend ein, nicht mit diesem Assistenten.');
         }
@@ -1012,10 +1020,28 @@ final class Assistant
      */
     public function start(array $disable, bool $withMedia): void
     {
+        $this->exclusive(function () use ($disable, $withMedia): void {
+            $this->begin($disable, $withMedia);
+        });
+    }
+
+    /**
+     * @param list<string> $disable
+     */
+    private function begin(array $disable, bool $withMedia): void
+    {
         $state = $this->state();
         if ($state->data['phase'] !== 'checked') {
             throw new Problem('Der Umstieg hat schon begonnen.');
         }
+        if ((int) strtotime($state->data['started']) < time() - 86400) {
+            throw new Problem('Die Prüfung ist älter als einen Tag. Prüfe den Shop noch einmal: Plugins und Speicherplatz können sich geändert haben.');
+        }
+        if ($this->obstacles() !== []) {
+            throw new Problem('Der Umstieg geht noch nicht. Prüfe den Shop noch einmal und behebe, was dort steht.');
+        }
+        // From now on the shop is closed: the report counts the orders after this time
+        $state->data['started'] = gmdate('Y-m-d\TH:i:s\Z');
         $names = array_column($state->data['plugins'], 'name');
         $state->data['disable'] = array_values(array_intersect($names, $disable));
         $state->data['withMedia'] = $withMedia;
@@ -1027,13 +1053,22 @@ final class Assistant
 
     public function startBack(): void
     {
+        $this->exclusive(function (): void {
+            $this->beginBack();
+        });
+    }
+
+    private function beginBack(): void
+    {
         $state = $this->state();
         if (!$this->hasBackup()) {
-            throw new Problem('Es gibt noch keine vollständige Sicherung, also auch nichts zurückzuspielen. Der Assistent öffnet den Shop einfach wieder: „Abbrechen“.');
+            throw new Problem('Es gibt noch keine vollständige Sicherung, also auch nichts zurückzuspielen. Der Assistent öffnet den Shop einfach wieder: im Browser mit „Abbrechen“, auf der Konsole mit dem Befehl „abbrechen“.');
         }
+        if ($state->data['phase'] === 'back') {
+            return;
+        }
+        $state->data['before'] = array_intersect_key($state->data, ['phase' => 1, 'step' => 1, 'progress' => 1]);
         $state->data['phase'] = 'back';
-        // What the way forward noted no longer applies to the restored shop
-        $state->data['notes'] = [];
         $state->data['step'] = 0;
         $state->data['progress'] = [];
         $state->save();
@@ -1058,14 +1093,22 @@ final class Assistant
      */
     public function cancel(): void
     {
+        $this->exclusive(function (): void {
+            $this->giveUp();
+        });
+    }
+
+    private function giveUp(): void
+    {
         $state = $this->state();
         if ($this->hasBackup() && $state->data['phase'] !== 'checked') {
             throw new Problem('Es wurde schon mehr geändert als die Wartungsseite. Nimm den Rückweg.');
         }
-        $this->open();
+        // First of all room on the disk: if it is full, the shop could not be opened either
         foreach ([self::FILES, self::FILES . '.index', self::DATABASE, self::DATABASE . '.index', self::LIST] as $file) {
             Files::remove($state->directory . '/' . $file);
         }
+        $this->open();
         $state->data['phase'] = 'cancelled';
         $state->data['finished'] = gmdate('Y-m-d\TH:i:s\Z');
         $state->save();
@@ -1116,6 +1159,30 @@ final class Assistant
     }
 
     /**
+     * Waits until a step that is still at work has saved its state: it would overwrite the new one.
+     *
+     * @param callable(): void $change
+     */
+    private function exclusive(callable $change): void
+    {
+        $lock = @fopen($this->state()->directory . '/sperre', 'cb');
+        $end = microtime(true) + 60;
+        while ($lock === false || !flock($lock, \LOCK_EX | \LOCK_NB)) {
+            if ($lock === false || microtime(true) > $end) {
+                throw new Problem('Der Assistent arbeitet gerade noch. Warte eine Minute und versuche es noch einmal.');
+            }
+            usleep(200000);
+        }
+        try {
+            $this->state = State::find($this->root);
+            $change();
+        } finally {
+            flock($lock, \LOCK_UN);
+            fclose($lock);
+        }
+    }
+
+    /**
      * @return array<string, string>
      */
     public function steps(): array
@@ -1133,10 +1200,10 @@ final class Assistant
     public function missingForUpdate(): array
     {
         $missing = [];
-        if (version_compare(\PHP_VERSION, TARGET_PHP, '<')) {
-            $missing[] = sprintf('PHP %s oder neuer (hier läuft %s)', substr(TARGET_PHP, 0, 3), \PHP_VERSION);
-        }
         $this->loadCheck();
+        if (!\in_array(\PHP_MAJOR_VERSION . '.' . \PHP_MINOR_VERSION, \Nuevo5\UmstiegsCheck\TARGET_PHP_VERSIONS, true)) {
+            $missing[] = sprintf('PHP 8.3, 8.4 oder 8.5 (hier läuft %s)', \PHP_VERSION);
+        }
         foreach (\Nuevo5\UmstiegsCheck\Checker::requiredExtensions() as $extension) {
             if (!\extension_loaded($extension)) {
                 $missing[] = 'die Erweiterung „' . $extension . '“';
@@ -1163,6 +1230,8 @@ final class Assistant
             'version' => $state->data['package']['version'],
             'returnPath' => $state->data['shop'] . '/' . REPORT_PATH,
             'accessHash' => hash('sha256', $code),
+            // After the way back, the updater must not go on where it was in an earlier run
+            'run' => $state->data['started'],
         ]));
         $state->data['phase'] = 'updating';
         $state->save();
@@ -1298,6 +1367,12 @@ final class Assistant
             $state->save();
         }
         $this->emptyCache();
+        $loaded = array_filter(array_merge($names, $state->data['disabled']), function (string $name): bool {
+            return $this->configLoads($name);
+        });
+        if ($loaded !== []) {
+            throw new Problem(sprintf('Die Plugins sind abgeschaltet, aber config.php lädt noch eine Datei von „%s“. Damit startet der Shop nicht. Entferne den Eintrag (require und die Klasse des Plugins) aus config.php.', implode('“, „', array_unique($loaded))));
+        }
 
         return $names;
     }
@@ -1721,7 +1796,7 @@ PHP;
                 }
                 $this->disablePaymentMethods($name);
             }
-            if (preg_match('#/' . preg_quote($name, '#') . '/#', (string) @file_get_contents($this->root . '/config.php')) === 1) {
+            if ($this->configLoads($name)) {
                 throw new Problem(sprintf('config.php lädt noch eine Datei des abgeschalteten Plugins „%s“. Damit startet nuevo5 nicht. Entferne den Eintrag (require und die Klasse des Plugins) aus config.php und mache dann weiter, oder nimm den Rückweg.', $name));
             }
             ++$progress['done'];
@@ -1729,6 +1804,14 @@ PHP;
         $this->emptyCache();
 
         return true;
+    }
+
+    /**
+     * Whether config.php names the directory of a plugin, comments aside.
+     */
+    private function configLoads(string $plugin): bool
+    {
+        return preg_match('#/' . preg_quote($plugin, '#') . '/#', (string) @php_strip_whitespace($this->root . '/config.php')) === 1;
     }
 
     /**
@@ -1844,6 +1927,8 @@ PHP;
 
     private function backStart(): bool
     {
+        // What the way forward noted no longer applies to the restored shop
+        $this->state()->data['notes'] = [];
         foreach (self::ENTRIES as $entry) {
             Files::write($this->root . '/' . $entry, $this->closedEntry($entry), $entry === 'bin/console' ? 0755 : 0644);
         }
@@ -1854,8 +1939,16 @@ PHP;
 
     private function backVerify(float $deadline): bool
     {
-        // Before anything is replaced: a damaged backup must not make things worse
-        return $this->readBackup($deadline);
+        // Before the shop is closed or anything replaced: a damaged backup must not make things worse
+        try {
+            return $this->readBackup($deadline);
+        } catch (Problem $e) {
+            $state = $this->state();
+            unset($state->data['progress']);
+            $state->data = $state->data['before'] + $state->data;
+            $state->save();
+            throw new Problem($e->getMessage() . ' Der Rückweg wurde nicht begonnen, am Shop ist nichts geändert. Hast du eine heruntergeladene Kopie der Sicherung, lade ihren Ordner wieder nach files/backup hoch und versuche es noch einmal.');
+        }
     }
 
     private function backFiles(float $deadline): bool
@@ -2062,7 +2155,7 @@ PHP;
             if (is_file($path) || is_link($path)) {
                 yield $name;
             } elseif ($withMedia || ($name !== 'media' && $name !== 'files')) {
-                if (\count(scandir($path) ?: []) === 2) {
+                if (!is_readable($path) || \count(scandir($path) ?: []) === 2) {
                     yield $name . '/';
                 }
                 yield from $this->walk($name);
@@ -2078,12 +2171,12 @@ PHP;
     }
 
     /**
-     * @return iterable<string> paths relative to the shop; links are named, not followed; empty directories end with "/"
+     * @return iterable<string> paths relative to the shop; links are named, not followed; empty and unreadable directories end with "/"
      */
     private function walk(string $directory): iterable
     {
         $base = \strlen($this->root) + 1;
-        if (!is_dir($this->root . '/' . $directory) || is_link($this->root . '/' . $directory)) {
+        if (!is_dir($this->root . '/' . $directory) || is_link($this->root . '/' . $directory) || !is_readable($this->root . '/' . $directory)) {
             return;
         }
         $filter = new RecursiveCallbackFilterIterator(
@@ -2098,7 +2191,7 @@ PHP;
             $path = str_replace('\\', '/', substr($file->getPathname(), $base));
             if ($file->isLink() || $file->isFile()) {
                 yield $path;
-            } elseif ($file->isDir() && \count(@scandir($file->getPathname()) ?: ['', '', '']) === 2) {
+            } elseif ($file->isDir() && (!$file->isReadable() || \count(@scandir($file->getPathname()) ?: ['', '', '']) === 2)) {
                 yield $path . '/';
             }
         }
@@ -2179,9 +2272,18 @@ final class Pages
         } catch (Problem $e) {
             $this->problem($e->getMessage());
         } catch (Throwable $e) {
-            $message = preg_match('/PDO/', \get_class($e)) ? 'Die Datenbank meldet einen Fehler (' . $e->getCode() . ').' : $e->getMessage();
-            $this->problem(sprintf('Unerwarteter Fehler: %s (%s, Zeile %d)', $message, basename($e->getFile()), $e->getLine()));
+            $this->problem(self::unexpected($e));
         }
+    }
+
+    /**
+     * Text of an error nobody has thought of, without access data.
+     */
+    public static function unexpected(Throwable $e): string
+    {
+        $message = $e instanceof \PDOException ? 'Die Datenbank meldet einen Fehler (' . $e->getCode() . ').' : $e->getMessage();
+
+        return sprintf('Unerwarteter Fehler: %s (%s, Zeile %d)', $message, basename($e->getFile()), $e->getLine());
     }
 
     public static function readCode(string $file): string
@@ -2191,7 +2293,8 @@ final class Pages
             return $match[1];
         }
         $code = bin2hex(random_bytes(20));
-        Files::write($file, "<?php exit; ?>\nCode für den Umstiegs-Assistenten (letzte Zeile):\n" . $code . "\n", 0600);
+        // Readable for the FTP user, who is often another one than that of PHP; web servers run the file and show nothing
+        Files::write($file, "<?php exit; ?>\nCode für den Umstiegs-Assistenten (letzte Zeile):\n" . $code . "\n");
 
         return $code;
     }
@@ -2477,10 +2580,12 @@ final class Pages
     private function restoredPage(): void
     {
         $php = $this->assistant->state()->data['php'];
-        $isSame = $php === null || strncmp($php, \PHP_VERSION, 3) === 0;
+        // Checked on the console, whose version need not be the one of the shop
+        $isUnknown = $php === null;
+        $isSame = $isUnknown ? version_compare(\PHP_VERSION, TARGET_PHP, '<') : strncmp($php, \PHP_VERSION, 3) === 0;
         $this->page('Der alte Stand ist zurück', '<p class="good">Dateien und Datenbank sind wieder auf dem Stand der Sicherung. Auch die Plugins sind wieder ein- oder ausgeschaltet wie vorher.</p>' . $this->notes()
-            . ($isSame ? '<p>PHP ' . \PHP_VERSION . ' ist wieder die Version von vorher.</p>' . $this->form('reopen', 'Shop öffnen')
-                : '<h2>Jetzt PHP zurückstellen</h2><p>Vorher lief der Shop mit PHP ' . self::e((string) $php) . ', jetzt mit ' . \PHP_VERSION . '. Shopware 5.7 läuft damit nicht. Stelle in der Verwaltung deines Hosters wieder die alte Version ein.</p><p><a class="button" href="' . self::e(basename(__FILE__)) . '">Noch einmal prüfen</a></p>'));
+            . ($isSame ? '<p>PHP ' . \PHP_VERSION . ($isUnknown ? ' passt zu Shopware 5.7.' : ' ist wieder die Version von vorher.') . '</p>' . $this->form('reopen', 'Shop öffnen')
+                : '<h2>Jetzt PHP zurückstellen</h2><p>' . ($isUnknown ? 'Hier läuft PHP ' . \PHP_VERSION : 'Vorher lief der Shop mit PHP ' . self::e((string) $php) . ', jetzt mit ' . \PHP_VERSION) . '. Shopware 5.7 läuft offiziell nur bis PHP 8.2. Stelle in der Verwaltung deines Hosters wieder die alte Version ein.</p><p><a class="button" href="' . self::e(basename(__FILE__)) . '">Noch einmal prüfen</a></p>'));
     }
 
     private function returnedPage(): void
@@ -2652,6 +2757,10 @@ final class Console
             return 2;
         } catch (Problem $e) {
             fwrite(\STDERR, "\n" . $e->getMessage() . "\n");
+
+            return 1;
+        } catch (Throwable $e) {
+            fwrite(\STDERR, "\n" . Pages::unexpected($e) . "\n");
 
             return 1;
         }
