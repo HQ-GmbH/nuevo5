@@ -97,6 +97,11 @@ class UpdateSettings
         ) > 0;
     }
 
+    public function isFinished(string $sha256): bool
+    {
+        return $this->connection->fetchOne('SELECT 1 FROM ' . self::HISTORY . ' WHERE sha256 = ? AND finished_at IS NOT NULL LIMIT 1', [$sha256]) !== false;
+    }
+
     public function forget(int $id): void
     {
         $this->connection->delete(self::HISTORY, ['id' => $id]);

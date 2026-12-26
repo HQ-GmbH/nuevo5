@@ -10,7 +10,7 @@ Modulname `software-updates`, Klassen in `Nuevo5\Components\Update`. Endpunkte: 
 4. Voraussetzungen prüfen, Sicherung bestätigen.
 5. Entpacken nach `files/update/`, in Schritten mit Fortsetzung. Am Shop ändert sich noch nichts.
 6. Start (Passwort nötig): Der Updater bekommt seine neuen Dateien, `files/update/update.json` entsteht, und der Shop zeigt die Wartungsseite. Der Browser wechselt zum Updater.
-7. Läuft der Shop danach mit der neuen Version, gilt das Update als fertig und das Paket wird gelöscht.
+7. Nach Erfolg löscht der Updater `files/update/` und das Paket in `var/updates/`, sobald der Shop wieder offen ist (`UpdateLeftovers`). Läuft der Shop mit der neuen Version, gilt das Update als fertig; blieb etwas liegen, löscht es der nächste Aufruf der Seite „Updates“.
 
 ## Klassen
 
@@ -75,6 +75,8 @@ Zusätzlich gilt der Code aus der Datei `access-code.php` (`AccessCodeFile`): be
 Reihenfolge im Browser und auf der Konsole: Dateien ersetzen (nur bei Updates aus dem Backend), `.htaccess`, Migrationen, Textbausteine, alte Dateien entfernen und Caches leeren, Themes abgleichen, Kennwörter verschlüsseln ([Gespeicherte Kennwörter](../handbuch/gespeicherte-kennwoerter.md)). Die Kennwörter kommen zuletzt, weil sie die neuen Tabellen und Klassen brauchen. Misslingt dieser Schritt, bleibt alles lesbar, wie es war, und die Systemprüfung nennt den Grund.
 
 Ersetzte Dateien legt der Updater bis zum Ende des Updates in `files/backup/auto_update` ab. Setzt man ihn nach einer Unterbrechung fort, bekommt der erste Teil den Namen `auto_update_…`; am Ende werden alle Teile gelöscht.
+
+Nach einem Abbruch bleiben Paket, Migrationen und noch nicht ersetzte Dateien liegen, damit das Update weitergehen kann. Bei Updates von Hand löscht der Updater `update-assets/` nicht, das bleibt Aufgabe des Betreibers.
 
 Bricht der Updater ab, bleibt der Shop auf der Wartungsseite, bis er beendet ist. Wurde noch nichts ersetzt, bringt das Löschen von `files/update/update.json` den Shop zurück.
 

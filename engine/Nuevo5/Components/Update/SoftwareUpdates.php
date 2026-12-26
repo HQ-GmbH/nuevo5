@@ -128,12 +128,21 @@ class SoftwareUpdates
     }
 
     /**
-     * After an update: notes that it is finished and deletes the package.
+     * After an update: notes that it is finished and deletes the package, also if that has failed or was broken off before.
      */
     public function settle(DateTimeImmutable $now): void
     {
-        if ($this->installed !== null && !$this->package->isRunning() && $this->settings->finished($this->installed, $now)) {
+        if ($this->installed === null || $this->package->isRunning()) {
+            return;
+        }
+        if ($this->settings->finished($this->installed, $now)) {
             $this->settings->update(['manifest' => null, 'search_result' => null, 'searched_at' => null]);
+            $this->package->remove();
+
+            return;
+        }
+        $checksum = $this->package->unpackedChecksum();
+        if ($checksum !== null && $this->settings->isFinished($checksum)) {
             $this->package->remove();
         }
     }

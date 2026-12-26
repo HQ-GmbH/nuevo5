@@ -222,6 +222,16 @@ class UpdatePackage
     }
 
     /**
+     * Check sum of the package whose files are still in files/update, null if there are none.
+     */
+    public function unpackedChecksum(): ?string
+    {
+        $state = json_decode((string) @file_get_contents($this->workDirectory . '/' . self::PROGRESS), true);
+
+        return \is_array($state) && \is_string($state['sha256'] ?? null) ? $state['sha256'] : null;
+    }
+
+    /**
      * Deletes the package and what was unpacked, never while the updater is at work.
      *
      * @throws UpdateException

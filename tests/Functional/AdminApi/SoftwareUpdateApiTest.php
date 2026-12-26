@@ -37,6 +37,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 use Shopware\Tests\Unit\Components\Update\UpdateWorld;
+use Symfony\Component\Filesystem\Filesystem;
 
 /**
  * Updates from the backend (docs/backend/software-updates.md). The shop that is updated, its keys and the server exist
@@ -168,6 +169,15 @@ class SoftwareUpdateApiTest extends TestCase
         static::assertNull($state['update']);
         static::assertSame([], glob($this->world->root . '/var/updates/*.zip'));
         static::assertSame(0, $this->task('1.2.0')->count);
+
+        // Deleting was broken off: the rest goes with the next visit, files of an update that is not finished stay
+        $state = ['done' => 1, 'total' => 1, 'complete' => true];
+        foreach ([str_repeat('0', 64) => true, $manifest->sha256 => false] as $checksum => $stays) {
+            (new Filesystem())->dumpFile($this->world->root . '/files/update/update-assets/migrations/1.php', '');
+            (new Filesystem())->dumpFile($this->world->root . '/var/updates/unpacked.json', (string) json_encode(['sha256' => (string) $checksum] + $state));
+            $this->call($this->handler('1.2.0'), 200, 'GET', '');
+            static::assertSame($stays, is_dir($this->world->root . '/files/update/update-assets'));
+        }
     }
 
     public function testProblemsStopTheUpdateAndWarningsMustBeAccepted(): void
