@@ -30,9 +30,14 @@ use Symfony\Component\Filesystem\Filesystem;
  *
  * Symfony considers a file or a class fresh as long as none of its files is newer than the cache. The list of these files
  * is enough for that and stays in the OPcache. Only if a file is newer or missing, Symfony decides as before.
+ *
+ * Most of the files are PHP classes. PHP itself looks for changes in them only every two seconds (opcache.revalidate_freq),
+ * so between two requests within this time they are not checked again. All other files are checked in every request.
  */
 class ContainerCache extends ConfigCache
 {
+    private const SECONDS_BETWEEN_CLASS_CHECKS = 2;
+
     public function isFresh(): bool
     {
         return $this->allFilesAreOlder() || parent::isFresh();
@@ -66,10 +71,30 @@ class ContainerCache extends ConfigCache
     private function allFilesAreOlder(): bool
     {
         $time = @filemtime($this->getPath());
-        $files = $time === false || !is_file($this->listFile()) ? null : @include $this->listFile();
-        if (!\is_array($files) || $files === []) {
+        $list = $time === false || !is_file($this->listFile()) ? null : @include $this->listFile();
+        if (!isset($list['files'], $list['classes']) || !self::areOlder($list['files'], $time)) {
             return false;
         }
+
+        $checked = \function_exists('apcu_enabled') && apcu_enabled() ? 'nuevo5-container-' . $time . '-' . $this->getPath() : null;
+        if ($checked !== null && apcu_exists($checked)) {
+            return true;
+        }
+        if (!self::areOlder($list['classes'], $time)) {
+            return false;
+        }
+        if ($checked !== null) {
+            apcu_store($checked, true, self::SECONDS_BETWEEN_CLASS_CHECKS);
+        }
+
+        return true;
+    }
+
+    /**
+     * @param list<string> $files
+     */
+    private static function areOlder(array $files, int $time): bool
+    {
         foreach ($files as $file) {
             $changed = @filemtime($file);
             if ($changed === false || $changed > $time) {
@@ -83,22 +108,25 @@ class ContainerCache extends ConfigCache
     /**
      * @param array<ResourceInterface> $resources
      *
-     * @return list<string>|null null: there are resources that need more than the age of files
+     * @return array{files: list<string>, classes: list<string>}|null null: there are resources that need more than the age of files
      */
     private static function files(array $resources): ?array
     {
-        $files = [];
+        $files = $classes = [];
         foreach ($resources as $resource) {
             if ($resource instanceof FileResource) {
                 $files[$resource->getResource()] = true;
             } elseif ($resource instanceof ReflectionClassResource) {
-                $files += array_fill_keys(array_keys($resource->__serialize()['files']), true);
+                $classes += array_fill_keys(array_keys($resource->__serialize()['files']), true);
             } else {
                 return null;
             }
         }
 
-        return array_map('strval', array_keys($files));
+        return [
+            'files' => array_map('strval', array_keys($files)),
+            'classes' => array_map('strval', array_keys(array_diff_key($classes, $files))),
+        ];
     }
 
     private function listFile(): string

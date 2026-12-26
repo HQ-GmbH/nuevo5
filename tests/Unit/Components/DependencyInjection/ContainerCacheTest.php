@@ -56,8 +56,10 @@ class ContainerCacheTest extends TestCase
         file_put_contents($this->directory . '/Container.php.meta', 'broken');
 
         static::assertTrue($this->cache->isFresh());
-        static::assertContains(__FILE__, include $this->directory . '/Container.php.files.php');
-        static::assertContains((new ReflectionClass(TestCase::class))->getFileName(), include $this->directory . '/Container.php.files.php', 'parent class');
+        $list = include $this->directory . '/Container.php.files.php';
+        static::assertSame([$this->source], $list['files']);
+        static::assertContains(__FILE__, $list['classes']);
+        static::assertContains((new ReflectionClass(TestCase::class))->getFileName(), $list['classes'], 'parent class');
     }
 
     public function testNewerFileIsDecidedBySymfony(): void
@@ -67,6 +69,34 @@ class ContainerCacheTest extends TestCase
         clearstatcache();
 
         static::assertFalse($this->cache->isFresh());
+    }
+
+    public function testMissingClassFileIsNotFresh(): void
+    {
+        $this->write();
+        $class = $this->directory . '/Removed.php';
+        file_put_contents($this->directory . '/Container.php.files.php', '<?php return ' . var_export(['files' => [$this->source], 'classes' => [$class]], true) . ';');
+        file_put_contents($this->directory . '/Container.php.meta', serialize([new FileResource($this->source), new FileResource(__FILE__)]));
+        touch($this->directory . '/Container.php', filemtime(__FILE__) - 100);
+        touch($this->source, filemtime(__FILE__) - 200);
+        clearstatcache();
+
+        static::assertFalse($this->cache->isFresh());
+    }
+
+    public function testClassFilesAreCheckedEveryTwoSeconds(): void
+    {
+        if (!\function_exists('apcu_enabled') || !apcu_enabled()) {
+            static::markTestSkipped('Without APCu every request checks all files');
+        }
+        $this->write();
+        touch($this->directory . '/Container.php', filemtime(__FILE__) + 100);
+        clearstatcache();
+        static::assertTrue($this->cache->isFresh());
+        $key = 'nuevo5-container-' . filemtime($this->directory . '/Container.php') . '-' . $this->directory . '/Container.php';
+        static::assertTrue(apcu_exists($key));
+        static::assertSame(2, apcu_key_info($key)['ttl'] ?? null);
+        apcu_delete($key);
     }
 
     public function testNewerClassFileWithTheSameSignatureStaysFresh(): void
