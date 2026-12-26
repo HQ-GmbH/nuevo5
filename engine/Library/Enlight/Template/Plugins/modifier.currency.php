@@ -56,5 +56,5 @@ function smarty_modifier_currency($value, $config = null, $position = null)
     $formattedValue = $currency->toCurrency($formattedValue, $config);
 
     // Named entities where HTML has one, numbers for all other characters
-    return mb_encode_numericentity(htmlentities($formattedValue, ENT_COMPAT, 'UTF-8', false), [0x80, 0x10FFFF, 0, 0x1FFFFF], 'UTF-8');
+    return mb_encode_numericentity(htmlentities($formattedValue, ENT_COMPAT | ENT_SUBSTITUTE, 'UTF-8', false), [0x80, 0x10FFFF, 0, 0x1FFFFF], 'UTF-8');
 }
