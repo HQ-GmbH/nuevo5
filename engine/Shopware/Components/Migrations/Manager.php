@@ -33,6 +33,7 @@ namespace Shopware\Components\Migrations;
 use DirectoryIterator;
 use Exception;
 use PDO;
+use PDOException;
 use RecursiveRegexIterator;
 use RegexIterator;
 use RuntimeException;
@@ -47,6 +48,11 @@ use RuntimeException;
  */
 class Manager
 {
+    /**
+     * nuevo5: errors of the database for a table, column or index that exists already
+     */
+    private const EXISTS_ALREADY = [1050, 1060, 1061];
+
     /**
      * @var PDO
      */
@@ -213,13 +219,20 @@ class Manager
      */
     public function apply(AbstractMigration $migration, $modus = AbstractMigration::MODUS_INSTALL)
     {
+        $isResumed = $this->isInterrupted($migration);
         $this->insertMigration($migration);
 
         try {
             $migration->up($modus);
 
             foreach ($migration->getSql() as $sql) {
-                $this->connection->exec($sql);
+                try {
+                    $this->connection->exec($sql);
+                } catch (PDOException $e) {
+                    if (!$isResumed || !$this->isAlreadyDone($sql, $e)) {
+                        throw $e;
+                    }
+                }
             }
         } catch (Exception $e) {
             $this->markMigrationAsFailed($migration, $e);
@@ -315,5 +328,27 @@ class Manager
         if ($migrationClass->getVersion() !== $version) {
             throw new Exception(sprintf('Version mismatch. Version in filename: %s, Version in Class: %s', $result['1'], $migrationClass->getVersion()));
         }
+    }
+
+    /**
+     * nuevo5: Whether an earlier attempt ended in the middle, for example because PHP was stopped. If it failed because
+     * something existed already, that did not come from the migration itself.
+     */
+    private function isInterrupted(AbstractMigration $migration): bool
+    {
+        $stmt = $this->connection->prepare('SELECT error_msg FROM s_schema_version WHERE version = :version AND complete_date IS NULL');
+        $stmt->execute(['version' => $migration->getVersion()]);
+        $message = $stmt->fetchColumn();
+
+        return $message !== false && preg_match('/\b(?:' . implode('|', self::EXISTS_ALREADY) . ')\b/', (string) $message) !== 1;
+    }
+
+    /**
+     * nuevo5: The database applies one statement that changes a table completely or not at all, but cannot take it back
+     * with the rest of the migration. With several statements in one text, the others could be missing.
+     */
+    private function isAlreadyDone(string $sql, PDOException $e): bool
+    {
+        return \in_array((int) ($e->errorInfo[1] ?? 0), self::EXISTS_ALREADY, true) && !str_contains(rtrim($sql, "; \n\r\t"), ';');
     }
 }

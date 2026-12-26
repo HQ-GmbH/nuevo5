@@ -19,6 +19,8 @@
 ## CHANGELOG: Behoben
 - **Updater: zweites Update im selben Browser** (2026-12-26; neu `recovery/update/src/UpdateRun.php`, `recovery/update/src/app.php`): Wer nach „Aufräumen“ zum alten Stand zurückging und im selben Browser neu begann, landete sofort wieder bei „Aufräumen“. Neue Dateien und Migrationen wurden übersprungen. Der Updater erkennt jetzt einen neuen Lauf.
   *Updater: a second run in the same browser no longer skips the new files and the migrations.*
+- **Migrationen: Fortsetzen nach hartem Abbruch** (2026-12-26; `engine/Shopware/Components/Migrations/Manager.php`): Endete PHP mitten in einer Migration, scheiterte „Updater fortsetzen“ an einer Spalte, die schon angelegt war. Beim Fortsetzen gilt eine einzelne Anweisung als erledigt, wenn Tabelle, Spalte oder Index schon da sind.
+  *Migrations: an interrupted migration goes on if the table, column or index was already created.*
 
 ## FEATURELISTE: Umstieg von Shopware 5
 | Umstiegs-Assistent `nuevo5-umstieg.php` im Browser und auf der Konsole: Prüfung, geprüfte Sicherung von Dateien und Datenbank, unpassende Plugins abschalten, Umstieg, Fortsetzen nach Abbruch, Rückweg zum alten Stand | fertig (Vorabversion) | Betreiber | 2026-12-26 | [Anleitung](docs/handbuch/umstieg-von-shopware-5.md) |
