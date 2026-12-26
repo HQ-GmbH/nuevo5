@@ -115,8 +115,13 @@ final class CheckRules
         if (!isset(self::SUPPORTED[$type]) || array_diff(array_keys($matcher), ['type', ...self::SUPPORTED[$type]]) !== []) {
             return null;
         }
-        if ($type === 'return_type' && !isset($matcher['parents'])) {
-            return null;
+        if ($type === 'return_type') {
+            // Whether the tool can add the type takes a closer look than the check has. It reports the method once, by
+            // the rule for the methods the tool adapts, not by a second one that says "blocked".
+            if (!isset($matcher['parents']) || ($matcher['safe'] ?? true) === false) {
+                return null;
+            }
+            unset($matcher['safe']);
         }
         foreach (['parents', 'receiver'] as $key) {
             foreach ((array) ($matcher[$key] ?? []) as $parent) {

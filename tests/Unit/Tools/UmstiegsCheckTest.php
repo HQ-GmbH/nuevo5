@@ -474,6 +474,8 @@ XML;
         yield 'removed function' => ['php', "<?php mysql_query('x');", ['php-removed-functions']];
         yield 'method of the same name' => ['php', '<?php $a->mysql_query(1); class B { function mysql_query() {} }', []];
         yield 'broken file' => ['php', '<?php class { function ( use {{', []];
+        yield 'command without return type' => ['php', '<?php class A extends \Symfony\Component\Console\Command\Command { protected function execute($input, $output) { return $this->b(); } }', ['symfony-command-execute-return-type']];
+        yield 'command with return type' => ['php', '<?php class A extends \Symfony\Component\Console\Command\Command { protected function execute($input, $output): int { return 0; } }', []];
         yield 'not XML' => ['xml', '<container><services>', []];
         yield 'template comment' => ['tpl', '{* {php}echo 1;{/php} *}', []];
     }
