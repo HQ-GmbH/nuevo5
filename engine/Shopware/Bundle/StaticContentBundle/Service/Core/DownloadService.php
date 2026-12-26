@@ -149,13 +149,6 @@ class DownloadService implements DownloadServiceInterface
             fwrite($downstream, $read);
             flush();
         }
-
-        // nuevo5: a small file is still in the output buffer; the headers then go out with the response, once
-        if (!headers_sent()) {
-            foreach (array_diff(array_keys($response->headers->all()), ['set-cookie']) as $name) {
-                header_remove($name);
-            }
-        }
     }
 
     private function canServedLocal(FilesystemOperator $filesystem, int $downloadStrategy): bool
