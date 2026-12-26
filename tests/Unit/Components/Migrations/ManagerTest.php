@@ -35,8 +35,8 @@ class ManagerTest extends TestCase
     public function testOnlyAnInterruptedMigrationGoesOn(string|false|null $earlier, int $error, string $sql, bool $goesOn): void
     {
         $executed = [];
-        $connection = $this->createStub(PDO::class);
-        $statement = $this->createStub(PDOStatement::class);
+        $connection = static::createStub(PDO::class);
+        $statement = static::createStub(PDOStatement::class);
         $statement->method('fetchColumn')->willReturn($earlier);
         $connection->method('prepare')->willReturn($statement);
         $connection->method('exec')->willReturnCallback(static function (string $text) use (&$executed, $error): int {
@@ -49,7 +49,7 @@ class ManagerTest extends TestCase
 
             return 0;
         });
-        $migration = $this->createStub(AbstractMigration::class);
+        $migration = static::createStub(AbstractMigration::class);
         $migration->method('getSql')->willReturn([$sql, 'second']);
 
         try {

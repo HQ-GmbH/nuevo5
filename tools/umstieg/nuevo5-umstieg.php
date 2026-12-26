@@ -41,6 +41,7 @@ namespace Nuevo5\Umstieg;
 
 use FilesystemIterator;
 use PDO;
+use PDOException;
 use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -1025,53 +1026,11 @@ final class Assistant
         });
     }
 
-    /**
-     * @param list<string> $disable
-     */
-    private function begin(array $disable, bool $withMedia): void
-    {
-        $state = $this->state();
-        if ($state->data['phase'] !== 'checked') {
-            throw new Problem('Der Umstieg hat schon begonnen.');
-        }
-        if ((int) strtotime($state->data['started']) < time() - 86400) {
-            throw new Problem('Die Prüfung ist älter als einen Tag. Prüfe den Shop noch einmal: Plugins und Speicherplatz können sich geändert haben.');
-        }
-        if ($this->obstacles() !== []) {
-            throw new Problem('Der Umstieg geht noch nicht. Prüfe den Shop noch einmal und behebe, was dort steht.');
-        }
-        // From now on the shop is closed: the report counts the orders after this time
-        $state->data['started'] = gmdate('Y-m-d\TH:i:s\Z');
-        $names = array_column($state->data['plugins'], 'name');
-        $state->data['disable'] = array_values(array_intersect($names, $disable));
-        $state->data['withMedia'] = $withMedia;
-        $state->data['phase'] = 'forward';
-        $state->data['step'] = 0;
-        $state->data['progress'] = [];
-        $state->save();
-    }
-
     public function startBack(): void
     {
         $this->exclusive(function (): void {
             $this->beginBack();
         });
-    }
-
-    private function beginBack(): void
-    {
-        $state = $this->state();
-        if (!$this->hasBackup()) {
-            throw new Problem('Es gibt noch keine vollständige Sicherung, also auch nichts zurückzuspielen. Der Assistent öffnet den Shop einfach wieder: im Browser mit „Abbrechen“, auf der Konsole mit dem Befehl „abbrechen“.');
-        }
-        if ($state->data['phase'] === 'back') {
-            return;
-        }
-        $state->data['before'] = array_intersect_key($state->data, ['phase' => 1, 'step' => 1, 'progress' => 1]);
-        $state->data['phase'] = 'back';
-        $state->data['step'] = 0;
-        $state->data['progress'] = [];
-        $state->save();
     }
 
     /**
@@ -1096,22 +1055,6 @@ final class Assistant
         $this->exclusive(function (): void {
             $this->giveUp();
         });
-    }
-
-    private function giveUp(): void
-    {
-        $state = $this->state();
-        if ($this->hasBackup() && $state->data['phase'] !== 'checked') {
-            throw new Problem('Es wurde schon mehr geändert als die Wartungsseite. Nimm den Rückweg.');
-        }
-        // First of all room on the disk: if it is full, the shop could not be opened either
-        foreach ([self::FILES, self::FILES . '.index', self::DATABASE, self::DATABASE . '.index', self::LIST] as $file) {
-            Files::remove($state->directory . '/' . $file);
-        }
-        $this->open();
-        $state->data['phase'] = 'cancelled';
-        $state->data['finished'] = gmdate('Y-m-d\TH:i:s\Z');
-        $state->save();
     }
 
     /**
@@ -1156,30 +1099,6 @@ final class Assistant
         }
 
         return isset($names[$state->data['step']]);
-    }
-
-    /**
-     * Waits until a step that is still at work has saved its state: it would overwrite the new one.
-     *
-     * @param callable(): void $change
-     */
-    private function exclusive(callable $change): void
-    {
-        $lock = @fopen($this->state()->directory . '/sperre', 'cb');
-        $end = microtime(true) + 60;
-        while ($lock === false || !flock($lock, \LOCK_EX | \LOCK_NB)) {
-            if ($lock === false || microtime(true) > $end) {
-                throw new Problem('Der Assistent arbeitet gerade noch. Warte eine Minute und versuche es noch einmal.');
-            }
-            usleep(200000);
-        }
-        try {
-            $this->state = State::find($this->root);
-            $change();
-        } finally {
-            flock($lock, \LOCK_UN);
-            fclose($lock);
-        }
     }
 
     /**
@@ -1375,6 +1294,88 @@ final class Assistant
         }
 
         return $names;
+    }
+
+    /**
+     * @param list<string> $disable
+     */
+    private function begin(array $disable, bool $withMedia): void
+    {
+        $state = $this->state();
+        if ($state->data['phase'] !== 'checked') {
+            throw new Problem('Der Umstieg hat schon begonnen.');
+        }
+        if ((int) strtotime($state->data['started']) < time() - 86400) {
+            throw new Problem('Die Prüfung ist älter als einen Tag. Prüfe den Shop noch einmal: Plugins und Speicherplatz können sich geändert haben.');
+        }
+        if ($this->obstacles() !== []) {
+            throw new Problem('Der Umstieg geht noch nicht. Prüfe den Shop noch einmal und behebe, was dort steht.');
+        }
+        // From now on the shop is closed: the report counts the orders after this time
+        $state->data['started'] = gmdate('Y-m-d\TH:i:s\Z');
+        $names = array_column($state->data['plugins'], 'name');
+        $state->data['disable'] = array_values(array_intersect($names, $disable));
+        $state->data['withMedia'] = $withMedia;
+        $state->data['phase'] = 'forward';
+        $state->data['step'] = 0;
+        $state->data['progress'] = [];
+        $state->save();
+    }
+
+    private function beginBack(): void
+    {
+        $state = $this->state();
+        if (!$this->hasBackup()) {
+            throw new Problem('Es gibt noch keine vollständige Sicherung, also auch nichts zurückzuspielen. Der Assistent öffnet den Shop einfach wieder: im Browser mit „Abbrechen“, auf der Konsole mit dem Befehl „abbrechen“.');
+        }
+        if ($state->data['phase'] === 'back') {
+            return;
+        }
+        $state->data['before'] = array_intersect_key($state->data, ['phase' => 1, 'step' => 1, 'progress' => 1]);
+        $state->data['phase'] = 'back';
+        $state->data['step'] = 0;
+        $state->data['progress'] = [];
+        $state->save();
+    }
+
+    private function giveUp(): void
+    {
+        $state = $this->state();
+        if ($this->hasBackup() && $state->data['phase'] !== 'checked') {
+            throw new Problem('Es wurde schon mehr geändert als die Wartungsseite. Nimm den Rückweg.');
+        }
+        // First of all room on the disk: if it is full, the shop could not be opened either
+        foreach ([self::FILES, self::FILES . '.index', self::DATABASE, self::DATABASE . '.index', self::LIST] as $file) {
+            Files::remove($state->directory . '/' . $file);
+        }
+        $this->open();
+        $state->data['phase'] = 'cancelled';
+        $state->data['finished'] = gmdate('Y-m-d\TH:i:s\Z');
+        $state->save();
+    }
+
+    /**
+     * Waits until a step that is still at work has saved its state: it would overwrite the new one.
+     *
+     * @param callable(): void $change
+     */
+    private function exclusive(callable $change): void
+    {
+        $lock = @fopen($this->state()->directory . '/sperre', 'cb');
+        $end = microtime(true) + 60;
+        while ($lock === false || !flock($lock, \LOCK_EX | \LOCK_NB)) {
+            if ($lock === false || microtime(true) > $end) {
+                throw new Problem('Der Assistent arbeitet gerade noch. Warte eine Minute und versuche es noch einmal.');
+            }
+            usleep(200000);
+        }
+        try {
+            $this->state = State::find($this->root);
+            $change();
+        } finally {
+            flock($lock, \LOCK_UN);
+            fclose($lock);
+        }
     }
 
     // ---- check
@@ -2281,7 +2282,7 @@ final class Pages
      */
     public static function unexpected(Throwable $e): string
     {
-        $message = $e instanceof \PDOException ? 'Die Datenbank meldet einen Fehler (' . $e->getCode() . ').' : $e->getMessage();
+        $message = $e instanceof PDOException ? 'Die Datenbank meldet einen Fehler (' . $e->getCode() . ').' : $e->getMessage();
 
         return sprintf('Unerwarteter Fehler: %s (%s, Zeile %d)', $message, basename($e->getFile()), $e->getLine());
     }
