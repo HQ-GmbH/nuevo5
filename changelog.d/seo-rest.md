@@ -29,7 +29,7 @@
 - Kategorien mit eigener Überschrift behalten diese als H1. Zeigt eine solche Kategorie eine Einkaufswelt, ist ihre Überschrift nicht zu sehen; dann gilt der Name.
 
 ### Suchmaschinen: Adressen und Angaben
-- Jahr des Urheberrechts in den strukturierten Daten: ist der Textbaustein `IndexMetaCopyrightYear` (`frontend/index/header`) leer, gilt das laufende Jahr. Ein eigener Wert bleibt.
+- Jahr des Urheberrechts in den strukturierten Daten: Der Textbaustein `IndexMetaCopyrightYear` (`frontend/index/header`) gibt das laufende Jahr aus. Ein eigener Wert bleibt.
 - „Seite nicht gefunden“ hat immer `noindex`, auch wenn dort die Startseite oder eine Landingpage erscheint. Die Einstellung für den HTTP-Status gilt weiter.
 - Links zur ersten Seite haben kein `?p=1`. Bei Kategorien mit Einkaufswelt bleibt es: Ohne den Parameter erscheint dort die Einkaufswelt, mit ihm die Artikelliste.
 

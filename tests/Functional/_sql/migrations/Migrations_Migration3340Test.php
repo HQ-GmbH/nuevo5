@@ -70,7 +70,7 @@ class Migrations_Migration3340Test extends TestCase
             ('frontend/index/header', 1, 3, 'IndexMetaCopyrightYear', '2020', 0)");
         $this->migrate(3341, AbstractMigration::MODUS_UPDATE);
 
-        static::assertSame(['', '2014', '2020'], $this->column('SELECT `value` ' . self::YEAR));
+        static::assertSame(['{$smarty.now|date_format:\'%Y\'}', '2014', '2020'], $this->column('SELECT `value` ' . self::YEAR));
     }
 
     /**

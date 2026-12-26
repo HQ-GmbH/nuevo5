@@ -18,18 +18,21 @@ declare(strict_types=1);
 use Shopware\Components\Migrations\AbstractMigration;
 
 /**
- * The snippet with the copyright year of the structured data was delivered with "2014". Empty means: the current year.
+ * The snippet with the copyright year of the structured data was delivered with "2014". Now it is the current year.
  * A year entered in the backend stays.
  */
 class Migrations_Migration3341 extends AbstractMigration
 {
+    public const VALUE = '{$smarty.now|date_format:\'%Y\'}';
+
     public function up($modus)
     {
-        $this->addSql(
+        $this->addSql(sprintf(
             <<<'SQL'
-UPDATE `s_core_snippets` SET `value` = ''
+UPDATE `s_core_snippets` SET `value` = %s
 WHERE `namespace` = 'frontend/index/header' AND `name` = 'IndexMetaCopyrightYear' AND `value` = '2014' AND (`dirty` = 0 OR `dirty` IS NULL)
-SQL
-        );
+SQL,
+            $this->connection->quote(self::VALUE)
+        ));
     }
 }

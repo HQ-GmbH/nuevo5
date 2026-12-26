@@ -37,9 +37,7 @@
 
     {block name='frontend_index_header_meta_tags_schema_webpage'}
         <meta itemprop="copyrightHolder" content="{{config name="sShopname"}|escapeHtml}" />
-        {* The current year, unless the shop has entered another one in the snippet *}
-        {s name='IndexMetaCopyrightYear' assign="snippetIndexMetaCopyrightYear"}{/s}
-        <meta itemprop="copyrightYear" content="{$snippetIndexMetaCopyrightYear|default:($smarty.now|date_format:'%Y')}" />
+        <meta itemprop="copyrightYear" content="{s name='IndexMetaCopyrightYear'}{/s}" />
         <meta itemprop="isFamilyFriendly" content="{if {config name="metaIsFamilyFriendly"}}True{else}False{/if}" />
         <meta itemprop="image" content="{link file=$theme.desktopLogo}" />
     {/block}
