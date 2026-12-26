@@ -276,7 +276,7 @@ onMounted(async () => {
           <th>{{ t('migration.plugin') }}</th>
           <th>{{ t('migration.result') }}</th>
           <th>{{ t('migration.uploadedAt') }}</th>
-          <th><span class="d-sr-only">{{ t('migration.actions') }}</span></th>
+          <th class="position-relative"><span class="d-sr-only">{{ t('migration.actions') }}</span></th>
         </tr>
       </thead>
       <tbody>
@@ -410,7 +410,8 @@ onMounted(async () => {
 
 <style scoped>
 .file {
-  min-width: 280px;
+  flex: 1 1 280px;
+  min-width: 0;
   max-width: 480px;
 }
 .current {
@@ -423,6 +424,26 @@ onMounted(async () => {
 @media (min-width: 960px) {
   .location {
     white-space: nowrap;
+  }
+}
+/* On a phone every finding is a block of its own: three columns would leave no room for the text */
+@media (max-width: 759px) {
+  .findings thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .findings tr,
+  .findings td {
+    display: block;
+    height: auto !important;
+  }
+  .findings td {
+    border-bottom: 0 !important;
+    padding-block: 4px !important;
+    overflow-wrap: anywhere;
+  }
+  .findings tr + tr {
+    border-top: 1px solid rgb(var(--v-border-color));
   }
 }
 .diff {

@@ -726,7 +726,7 @@ $rules = [
         'severity' => 'error',
         'outcome' => 'blocked',
         'anchor' => 'plugin-migrationstool-regeln-2',
-        'hint' => 'Die `services.xml` nennt eine Klasse einer Bibliothek, die weder das Plugin noch nuevo5 mitbringt. Mit diesem Dienst startet der Shop nicht, das Aktivieren wird abgelehnt. Bibliothek im Ordner `vendor` des Plugins mitliefern oder den Dienst entfernen.',
+        'hint' => 'Die `services.xml` nennt eine Klasse einer Bibliothek, die weder das Plugin noch nuevo5 mitbringt. Sobald der Shop den Dienst braucht, bricht er ab. Ist das schon beim Start der Fall, lehnt der Shop das Aktivieren ab. Bibliothek im Ordner `vendor` des Plugins mitliefern oder den Dienst entfernen.',
         'match' => [
             [
                 'type' => 'xml',

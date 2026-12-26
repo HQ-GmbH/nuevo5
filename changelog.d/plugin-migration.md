@@ -7,14 +7,14 @@
   *Plugin migration: the report names REST API controllers without a permission check, changing actions without a CSRF token, access data shown in plain text in `config.xml` and settings that are stored unencrypted.*
 
 ## CHANGELOG: Geändert
-- **Seite „Plugin anpassen“** (2026-12-26; `admin-app/src/features/plugins/PluginMigrationView.vue`, `engine/Nuevo5/AdminApi/Controller/PluginMigrationController.php`): Rückfragen vor Installieren und Löschen im Dialog, mit Hinweis auf blockierte Funde; Name des Plugins im Titel; Schaltflächen über dem Bericht; Meldung auf Deutsch, wenn die Datei zu groß ist; bis zu 300 Sekunden für große Plugins.
-  *Page "Plugin anpassen": questions in a dialog, with a note about blocked findings; name of the plugin in the title; buttons above the report; own text if the file is too large; up to 300 seconds for large plugins.*
+- **Seite „Plugin anpassen“** (2026-12-26; `admin-app/src/features/plugins/PluginMigrationView.vue`, `engine/Nuevo5/AdminApi/Controller/PluginMigrationController.php`): Rückfragen vor Installieren und Löschen im Dialog, mit Hinweis auf blockierte Funde; Name des Plugins im Titel; Schaltflächen über dem Bericht; Meldung auf Deutsch, wenn die Datei zu groß ist; bis zu 300 Sekunden für große Plugins; auf dem Handy steht jeder Fund als eigener Block.
+  *Page "Plugin anpassen": questions in a dialog, with a note about blocked findings; name of the plugin in the title; buttons above the report; own text if the file is too large; up to 300 seconds for large plugins; on a phone every finding is a block of its own.*
 
 ## CHANGELOG: Behoben
 - **Seite „Plugin anpassen“: Lizenz** (2026-12-26; `admin-app/src/features/plugins/migration.ts`): Die Seite zeigte immer „keine Angabe“. Sie nennt jetzt die Lizenz mit ihrer Quelle.
   *Page "Plugin anpassen": the licence was always shown as "not stated"; it is now shown with its source.*
-- **Plugin anpassen: voller Speicher** (2026-12-26; `engine/Nuevo5/PluginMigration/Migration/FileWriter.php`, `Archive/SafeZipExtractor.php`): War beim Entpacken oder Umbauen kein Speicherplatz mehr frei, entstanden ohne Meldung gekürzte Dateien. Der Shop bricht jetzt ab, nennt den Grund und behält keine halbe Kopie. Das Entpacken gilt auch für Plugins, Themes und Updates.
-  *Plugin migration: when the disk was full while unpacking or adapting, shortened files were left without a message. The shop now stops, names the reason and keeps no partial copy. Unpacking is shared with plugins, themes and updates.*
+- **Plugin anpassen: voller Speicher** (2026-12-26; `engine/Nuevo5/PluginMigration/Migration/FileWriter.php`, `Archive/SafeZipExtractor.php`): War beim Entpacken oder Umbauen kein Speicherplatz mehr frei, entstanden ohne Meldung gekürzte Dateien. Der Shop bricht jetzt ab, nennt den Grund und behält keine halbe Kopie. Dasselbe Entpacken nutzen die Uploads von Plugins, Themes und Einkaufswelten.
+  *Plugin migration: when the disk was full while unpacking or adapting, shortened files were left without a message. The shop now stops, names the reason and keeps no partial copy. The uploads of plugins, themes and shopping worlds use the same unpacking.*
 
 ## FEATURELISTE: Backend
 <!-- ersetzt: Plugin-Migrationstool im neuen Backend -->
