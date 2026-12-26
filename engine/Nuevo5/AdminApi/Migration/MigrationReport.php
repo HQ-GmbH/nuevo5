@@ -53,7 +53,7 @@ class MigrationReport
 
         return [
             'migration' => $started !== false ? ['version' => MigrationState::text($data['package']['version'] ?? null), 'startedAt' => date(\DATE_ATOM, $started)] : null,
-            'findings' => [...$this->orderFindings(), ...$this->leftovers()],
+            'findings' => [...$this->orderFindings(), ...$this->activePlugins(), ...$this->leftovers()],
             'orders' => $orders,
             'figures' => $before !== [] ? $this->figures->compare($before) : [],
             'plugins' => $data !== [] ? $this->switchedOff(MigrationState::disabledPlugins($data)) : $this->inactive(),
@@ -88,8 +88,34 @@ class MigrationReport
         if ($lost !== []) {
             $findings[] = ['code' => 'payment_without_plugin', 'severity' => 'problem', 'names' => $lost];
         }
+        // Some payment plugins do not link their payment methods, so only the operator can tell whether they still work
+        $unclear = array_map('strval', $this->connection->fetchFirstColumn(
+            "SELECT description FROM s_core_paymentmeans
+              WHERE active = 1 AND COALESCE(pluginID, 0) = 0 AND name NOT IN ('debit', 'cash', 'invoice', 'prepayment', 'sepa')
+                AND EXISTS (SELECT 1 FROM s_core_plugins WHERE active = 0 AND installation_date IS NOT NULL
+                    AND (namespace IN ('ShopwarePlugins', 'ProjectPlugins') OR source IN ('Community', 'Local')))
+              ORDER BY position, id"
+        ));
+        if ($unclear !== []) {
+            $findings[] = ['code' => 'payment_unclear', 'severity' => 'hint', 'names' => $unclear];
+        }
 
         return $findings;
+    }
+
+    /**
+     * Plugins of the old shop that are still active: the first suspects if a shop shows errors.
+     *
+     * @return list<Finding>
+     */
+    private function activePlugins(): array
+    {
+        $names = array_map('strval', $this->connection->fetchFirstColumn(
+            "SELECT label FROM s_core_plugins WHERE active = 1 AND installation_date IS NOT NULL
+                AND (namespace IN ('ShopwarePlugins', 'ProjectPlugins') OR source IN ('Community', 'Local')) ORDER BY label"
+        ));
+
+        return $names !== [] ? [['code' => 'active_plugins', 'severity' => 'hint', 'names' => $names]] : [];
     }
 
     /**

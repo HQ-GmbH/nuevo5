@@ -312,6 +312,21 @@ XML;
         static::assertCount(4, $report->grouped()['A']);
     }
 
+    public function testConfigNamesThePluginItLoads(): void
+    {
+        $directory = sys_get_temp_dir() . '/' . uniqid('umstieg-config-', true);
+        mkdir($directory);
+        file_put_contents($directory . '/config.php', "<?php require_once __DIR__ . '/custom/plugins/OldCache/Store.php';");
+        try {
+            static::assertTrue(Util::configLoads($directory, 'OldCache'));
+            static::assertFalse(Util::configLoads($directory, 'Old'));
+            static::assertFalse(Util::configLoads($directory . '/missing', 'OldCache'));
+        } finally {
+            unlink($directory . '/config.php');
+            rmdir($directory);
+        }
+    }
+
     public function testUtilities(): void
     {
         static::assertSame('5.7.20', Util::normalizeVersion('v5.7.20'));

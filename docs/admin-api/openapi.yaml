@@ -28411,7 +28411,7 @@ components:
             type: object
             required: [code, severity, names]
             properties:
-              code: {type: string, enum: [no_article, no_shipping, no_payment, payment_without_plugin, leftover_assistant, leftover_package, leftover_backup]}
+              code: {type: string, enum: [no_article, no_shipping, no_payment, payment_without_plugin, payment_unclear, active_plugins, leftover_assistant, leftover_package, leftover_backup]}
               severity: {type: string, enum: [problem, hint]}
               names: {type: array, items: {type: string}, description: Payment methods or files; the names of backups are shortened}
         orders: {type: integer, description: Orders since the change}

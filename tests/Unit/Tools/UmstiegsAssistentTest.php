@@ -167,6 +167,34 @@ class UmstiegsAssistentTest extends TestCase
         static::assertFalse($assistant->isPrepared());
     }
 
+    /**
+     * A cache plugin does that: config.php loads its class, which needs an interface of Symfony.
+     */
+    public function testConfigMayLoadAClassOfAPlugin(): void
+    {
+        $name = 'N5Test' . bin2hex(random_bytes(6));
+        $this->write('config.php', "<?php require_once __DIR__ . '/Store.php'; return ['db' => ['dbname' => 'x']];", 0600);
+        $this->write('Store.php', '<?php class ' . $name . 'Store implements ' . $name . '\\Listed, ' . $name . '\\Sub\\Found {}', 0600);
+        $this->write('vendor/a.php', '<?php namespace ' . $name . '; interface Listed {}', 0600);
+        $this->write('vendor/b/Sub/Found.php', '<?php namespace ' . $name . '\\Sub; interface Found {}', 0600);
+        $this->write('vendor/composer/autoload_classmap.php', '<?php return ' . var_export([$name . '\\Listed' => $this->root . '/vendor/a.php'], true) . ';', 0600);
+        $this->write('vendor/composer/autoload_psr4.php', '<?php return ' . var_export([$name . '\\' => [$this->root . '/vendor/b']], true) . ';', 0600);
+        $functions = \count(spl_autoload_functions());
+        static::assertSame(['db' => ['dbname' => 'x']], (new Assistant($this->root))->config());
+        static::assertCount($functions, spl_autoload_functions());
+
+        $this->write('config.php', '<?php throw new RuntimeException("broken");', 0600);
+        $this->expectException(Problem::class);
+        $this->expectExceptionMessage('config.php enthält einen Fehler (broken)');
+        (new Assistant($this->root))->config();
+    }
+
+    public function testTimesAreReadable(): void
+    {
+        static::assertMatchesRegularExpression('/^\d{2}\.\d{2}\.2026, \d{2}:33 Uhr \(.+\)$/', State::localTime('2026-12-26T09:33:17Z'));
+        static::assertSame('?', State::localTime('?'));
+    }
+
     public function testCompletePackageIsAccepted(): void
     {
         $file = $this->package([]);

@@ -21,7 +21,7 @@ describe('texts', () => {
   // The test run without the PHP part of the repository has nothing to compare with
   it.skipIf(!existsSync('../engine/Nuevo5/AdminApi/Migration/MigrationReport.php'))('has a text for everything the server finds', () => {
     const report = read('Migration/MigrationReport.php');
-    const codes = [...report.matchAll(/'((?:no|payment)_[a-z_]+)' =>|'code' => '([a-z_]+)'/g)].map((match) => match[1] ?? match[2]).filter((code) => code !== 'leftover_');
+    const codes = [...report.matchAll(/'((?:no|payment)_[a-z_]+)' =>|'code' => '([a-z]+_[a-z_]*[a-z])'/g)].map((match) => match[1] ?? match[2]).filter((code) => code !== 'leftover_');
     const leftovers = [...read('Migration/MigrationState.php').matchAll(/'([a-z]+)' => \[(?:'nuevo5|self)/g)].map((match) => `leftover_${match[1]}`);
     const figures = [...read('Migration/KeyFigures.php').matchAll(/'([a-z_]+)' => 'SELECT/g)].map((match) => match[1]);
     const reasons = [...read('Maintenance/PageRequests.php').matchAll(/'(shop_[a-z]+)'/g)].map((match) => match[1] ?? '');

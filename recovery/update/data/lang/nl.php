@@ -79,10 +79,12 @@ return [
 
     'cleanup_header' => 'Opruimen',
     'cleanup_disclaimer' => 'De volgende bestanden behoren tot een oudere versie en zijn na deze update niet langer nodig. Klik op "Verder" om de bestanden automatisch te verwijderen en de update te voltooien.<br /><strong>Afhankelijk van het aantal bestanden kan dit enige tijd duren.</strong>',
+    'cleanup_list' => 'Lijst bekijken (%d items)',
     'cleanup_error' => 'De volgende bestanden kunnen niet verwijderd worden. U kunt deze manueel verwijderen, of zorg ervoor dat uw webserver genoeg rechten bezit om deze bestanden te verwijderen. Klik op de knop "Verder" om de update voort te zetten.',
 
     'done_title' => 'Actualisatie uitgevoerd ',
     'done_info' => 'De actualisatie werd succesvol afgesloten.',
+    'done_closed' => 'De shop is nog gesloten. Klik op "Naar het Shop-Backend (Administratie)" of "Naar het Shop-Frontend" om hem weer te openen.',
     'done_delete' => 'Uw shop bevindt zich nog in de onderhoudsmodus.<br/>Verwijder nu de map <strong>update-assets</strong> uit de map van de shop, bijvoorbeeld via FTP. Daarna is de shop weer open.',
     'done_frontend' => 'Naar het Shop-Frontend',
     'done_backend' => 'Naar het Shop-Backend (Administratie)',

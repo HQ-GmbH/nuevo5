@@ -120,6 +120,46 @@ final class Files
     }
 
     /**
+     * Contents of config.php. Some plugins let config.php load a class that needs classes of the shop: they are looked up
+     * in the lists of Composer, without starting the autoloader of the shop, which stops on another PHP version.
+     *
+     * @return mixed
+     */
+    public static function config(string $root)
+    {
+        $lists = [];
+        $load = static function (string $class) use ($root, &$lists): void {
+            foreach (['classmap', 'psr4'] as $name) {
+                $file = $root . '/vendor/composer/autoload_' . $name . '.php';
+                $lists[$name] = $lists[$name] ?? (is_file($file) ? (array) include $file : []);
+            }
+            $files = [$lists['classmap'][$class] ?? ''];
+            foreach ($lists['psr4'] as $prefix => $directories) {
+                if (strncmp($class, (string) $prefix, \strlen((string) $prefix)) === 0) {
+                    foreach ((array) $directories as $directory) {
+                        $files[] = $directory . '/' . str_replace('\\', '/', substr($class, \strlen((string) $prefix))) . '.php';
+                    }
+                }
+            }
+            foreach ($files as $file) {
+                if ($file !== '' && is_file($file)) {
+                    include_once $file;
+
+                    return;
+                }
+            }
+        };
+        spl_autoload_register($load);
+        ob_start();
+        try {
+            return include $root . '/config.php';
+        } finally {
+            ob_end_clean();
+            spl_autoload_unregister($load);
+        }
+    }
+
+    /**
      * Relative path without tricks, or null.
      */
     public static function safeName(string $name): ?string
@@ -347,6 +387,16 @@ final class State
         if (!\in_array($text, $this->data['notes'], true)) {
             $this->data['notes'][] = $text;
         }
+    }
+
+    /**
+     * Stored time for people: in the time zone of the server, which is named because it can differ.
+     */
+    public static function localTime(string $stored): string
+    {
+        $time = strtotime($stored);
+
+        return $time === false ? $stored : date('d.m.Y, H:i', $time) . ' Uhr (' . date('T', $time) . ')';
     }
 }
 
@@ -849,15 +899,11 @@ final class Assistant
      */
     public function config(): array
     {
-        $file = $this->root . '/config.php';
-        $config = is_file($file) ? (static function (string $file) {
-            ob_start();
-            try {
-                return include $file;
-            } finally {
-                ob_end_clean();
-            }
-        })($file) : null;
+        try {
+            $config = is_file($this->root . '/config.php') ? Files::config($this->root) : null;
+        } catch (Throwable $e) {
+            throw new Problem(sprintf('config.php enthält einen Fehler (%s). Hat ein Plugin die Datei geändert? Prüfe sie oder schalte das Plugin im Backend ab.', $e->getMessage()));
+        }
         if (!\is_array($config)) {
             throw new Problem('config.php fehlt oder ist nicht lesbar. Die Datei des Assistenten muss im selben Verzeichnis liegen wie shopware.php und config.php des Shops.');
         }
@@ -972,6 +1018,8 @@ final class Assistant
             throw new Problem('Es gibt noch keine vollständige Sicherung, also auch nichts zurückzuspielen. Der Assistent öffnet den Shop einfach wieder: „Abbrechen“.');
         }
         $state->data['phase'] = 'back';
+        // What the way forward noted no longer applies to the restored shop
+        $state->data['notes'] = [];
         $state->data['step'] = 0;
         $state->data['progress'] = [];
         $state->save();
@@ -1615,12 +1663,62 @@ PHP;
                     $state->note(sprintf('Das Plugin „%s“ wurde nur in der Datenbank abgeschaltet, sein eigener Ablauf dafür lief nicht. Prüfe nach dem Umstieg Zahlungsarten und Cronjobs, die es angelegt hat.', $name));
                 }
             }
+            if (preg_match('#/' . preg_quote($name, '#') . '/#', (string) @file_get_contents($this->root . '/config.php')) === 1) {
+                throw new Problem(sprintf('config.php lädt noch eine Datei des abgeschalteten Plugins „%s“. Damit startet nuevo5 nicht. Entferne den Eintrag (require und die Klasse des Plugins) aus config.php und mache dann weiter, oder nimm den Rückweg.', $name));
+            }
             ++$progress['done'];
         }
-        Files::remove($this->root . '/var/cache', \INF);
-        Files::makeDirectory($this->root . '/var/cache');
+        $this->emptyCache();
 
         return true;
+    }
+
+    /**
+     * Plugins of others that are active now. After the change, one of them can stop the whole shop.
+     *
+     * @return array<string, string> label by name
+     */
+    public function activePlugins(): array
+    {
+        $plugins = [];
+        foreach ($this->database()->rows("SELECT name, label FROM s_core_plugins WHERE active = 1 AND installation_date IS NOT NULL AND (namespace IN ('ShopwarePlugins', 'ProjectPlugins') OR source IN ('Community', 'Local')) ORDER BY label") as $row) {
+            $plugins[$row['name']] = $row['label'] !== '' ? $row['label'] : $row['name'];
+        }
+
+        return $plugins;
+    }
+
+    /**
+     * First aid if the shop shows errors after the change. Only in the database: the code of the plugin does not run.
+     *
+     * @return list<string> names of the plugins
+     */
+    public function disableActivePlugins(): array
+    {
+        $state = $this->state();
+        if (!$this->isUpdated()) {
+            throw new Problem('Das geht erst nach dem Umstieg.');
+        }
+        $names = array_map('strval', array_keys($this->activePlugins()));
+        foreach ($names as $name) {
+            $this->database()->change('UPDATE s_core_plugins SET active = 0 WHERE name = ?', [$name]);
+            if (!\in_array($name, $state->data['disabled'], true)) {
+                $state->data['disabled'][] = $name;
+            }
+        }
+        if ($names !== []) {
+            $state->note('Nach dem Umstieg auf einmal abgeschaltet: ' . implode(', ', $names) . '. Schalte sie einzeln wieder ein und rufe nach jedem Plugin den Shop auf.');
+            $state->save();
+        }
+        $this->emptyCache();
+
+        return $names;
+    }
+
+    private function emptyCache(): void
+    {
+        Files::remove($this->root . '/var/cache');
+        Files::makeDirectory($this->root . '/var/cache');
     }
 
     private function disableWithShop(string $name): bool
@@ -2167,6 +2265,11 @@ final class Pages
                 $this->updaterPage(true);
 
                 return;
+            case 'plugins':
+                $names = $assistant->disableActivePlugins();
+                $this->page('Plugins abgeschaltet', '<p class="good">Abgeschaltet: ' . self::e($names !== [] ? implode(', ', $names) : 'keine') . '.</p><p>Rufe jetzt den Shop auf. Schalte die Plugins danach im neuen Backend einzeln wieder ein.</p><p><a class="button" href="./">Zum Shop</a></p><p><a href="' . self::e(basename(__FILE__)) . '">Zurück zur Übersicht</a></p>');
+
+                return;
             case 'cleanup':
                 $assistant->cleanUp(isset($_POST['backup']));
                 $this->page('Aufgeräumt', '<p>Der Assistent und das Paket sind gelöscht' . (isset($_POST['backup']) ? ', die Sicherung auch' : '; die Sicherung liegt noch in files/backup') . '.</p><p><a href="./">Zum Shop</a></p>');
@@ -2248,7 +2351,7 @@ final class Pages
         if ($active === []) {
             $fields .= '<p>Es sind keine eigenen Plugins aktiv.</p>';
         } else {
-            $fields .= '<p>Angehakte Plugins schaltet der Assistent ab. Sie bleiben installiert, ihre Daten auch. Was nicht zu nuevo5 passt, ist schon angehakt: Es kann sonst den ganzen Shop lahmlegen. Im Zweifel lieber abschalten und nach dem Umstieg einzeln wieder einschalten.</p>'
+            $fields .= '<p>Angehakte Plugins schaltet der Assistent ab. Sie bleiben installiert, ihre Daten auch. Was nicht zu nuevo5 passt, ist schon angehakt: Es kann sonst den ganzen Shop lahmlegen. „geht“ heißt nur: Die Prüfung hat nichts gefunden, was dagegen spricht. Im Zweifel lieber abschalten und nach dem Umstieg einzeln wieder einschalten.</p>'
                 . '<table><caption>Aktive Plugins</caption><thead><tr><th>Abschalten</th><th>Plugin</th><th>Ergebnis</th><th>Lizenz</th></tr></thead><tbody>';
             foreach ($active as $plugin) {
                 $id = 'p-' . $plugin['name'];
@@ -2309,6 +2412,9 @@ final class Pages
         if ($missing !== []) {
             $html .= '<h2>Jetzt PHP umstellen</h2><p>nuevo5 läuft mit PHP 8.3, 8.4 oder 8.5. Stelle in der Verwaltung deines Hosters für diese Domain eine dieser Versionen ein. Wenn du die Wahl hast: 8.3 oder 8.4, dafür gibt es die meisten Plugins.</p>'
                 . '<p>Es fehlt noch: ' . self::e(implode(', ', $missing)) . '.</p><p>Die Umstellung kann einige Minuten dauern. Danach:</p><p><a class="button" href="' . self::e(basename(__FILE__)) . '">Noch einmal prüfen</a></p>';
+        } elseif (!$isHandedOver && $this->assistant->state()->data['phase'] === 'updating') {
+            $html .= '<h2>Der Updater ist noch nicht fertig</h2><p>Hast du ihn unterbrochen, öffne ihn wieder: Er macht dort weiter, wo er aufgehört hat. Bist du bei „Update abgeschlossen“ angekommen, klicke dort auf „Zum Backend“. Erst damit öffnet der Shop wieder.</p>'
+                . $this->form('update', 'Updater fortsetzen');
         } elseif (!$isHandedOver) {
             $html .= '<h2>Jetzt umstellen</h2><p>PHP ' . \PHP_VERSION . ' passt. Als Nächstes tauscht der Updater von nuevo5 die Dateien aus und ändert die Datenbank. Am Ende öffnet er den Shop und bringt dich ins neue Backend zum Bericht. Dort meldest du dich mit deinem gewohnten Benutzer an.</p>'
                 . $this->form('update', 'Updater vorbereiten');
@@ -2325,16 +2431,25 @@ final class Pages
         $this->page('nuevo5 läuft', '<p class="good">Der Umstieg auf ' . self::e($data['package']['version']) . ' ist fertig, der Shop ist wieder offen.</p>'
             . '<p><a class="button" href="' . self::e($data['shop'] . '/' . REPORT_PATH) . '">Bericht im neuen Backend öffnen</a></p>'
             . '<h2>Vorher und nachher</h2>' . $this->comparison() . $this->notes()
+            . $this->firstAid()
             . '<h2>Danach aufräumen</h2><p>Wenn alles läuft, lösche Assistent und Paket. Die Sicherung enthält Kundendaten: Lade sie herunter oder lösche sie, sobald du sicher nicht mehr zurück willst. Ohne sie geht der Rückweg nicht mehr.</p>'
             . $this->form('cleanup', 'Assistent und Paket löschen', '<p><input type="checkbox" name="backup" id="backup"> <label for="backup">auch die Sicherung endgültig löschen</label></p>', 'quiet')
             . $this->ways());
+    }
+
+    private function firstAid(): string
+    {
+        $plugins = $this->assistant->activePlugins();
+
+        return $plugins === [] ? '' : '<h2>Der Shop oder das Backend zeigt einen Fehler?</h2><p>Meist ist ein Plugin schuld, das noch eingeschaltet ist: ' . self::e(implode(', ', $plugins)) . '. Schalte alle auf einmal ab; danach kannst du sie im Backend einzeln wieder einschalten und siehst, welches den Fehler macht.</p>'
+            . $this->form('plugins', 'Alle Plugins abschalten', '', 'quiet');
     }
 
     private function restoredPage(): void
     {
         $php = $this->assistant->state()->data['php'];
         $isSame = $php === null || strncmp($php, \PHP_VERSION, 3) === 0;
-        $this->page('Der alte Stand ist zurück', '<p class="good">Dateien und Datenbank sind wieder auf dem Stand der Sicherung.</p>' . $this->notes()
+        $this->page('Der alte Stand ist zurück', '<p class="good">Dateien und Datenbank sind wieder auf dem Stand der Sicherung. Auch die Plugins sind wieder ein- oder ausgeschaltet wie vorher.</p>' . $this->notes()
             . ($isSame ? '<p>PHP ' . \PHP_VERSION . ' ist wieder die Version von vorher.</p>' . $this->form('reopen', 'Shop öffnen')
                 : '<h2>Jetzt PHP zurückstellen</h2><p>Vorher lief der Shop mit PHP ' . self::e((string) $php) . ', jetzt mit ' . \PHP_VERSION . '. Shopware 5.7 läuft damit nicht. Stelle in der Verwaltung deines Hosters wieder die alte Version ein.</p><p><a class="button" href="' . self::e(basename(__FILE__)) . '">Noch einmal prüfen</a></p>'));
     }
@@ -2348,7 +2463,7 @@ final class Pages
 
     private function confirmBack(): void
     {
-        $this->page('Zurück zum alten Stand', '<p>Der Assistent spielt Dateien und Datenbank aus der Sicherung vom ' . self::e($this->assistant->state()->data['started']) . ' (UTC) zurück.</p>'
+        $this->page('Zurück zum alten Stand', '<p>Der Assistent spielt Dateien und Datenbank aus der Sicherung vom ' . self::e(State::localTime($this->assistant->state()->data['started'])) . ' zurück.</p>'
             . '<p class="warn">Alles, was seitdem im Shop passiert ist, geht verloren: Bestellungen, Kunden, Änderungen im Backend. Schreibe dir neue Bestellungen vorher auf.</p>'
             . $this->form('back', 'Ja, alten Stand zurückspielen', '<input type="hidden" name="sure" value="1">') . '<p><a href="' . self::e(basename(__FILE__)) . '">Nein, zurück zur Übersicht</a></p>');
     }
@@ -2480,6 +2595,11 @@ final class Console
                     $this->line('Der Shop ist wieder offen, sonst wurde nichts geändert.');
 
                     return 0;
+                case 'plugins-aus':
+                    $names = $this->assistant->disableActivePlugins();
+                    $this->line('Abgeschaltet: ' . ($names !== [] ? implode(', ', $names) : 'keine Plugins'));
+
+                    return 0;
                 case 'vergleich':
                     return $this->compare();
                 case 'aufraeumen':
@@ -2515,6 +2635,7 @@ final class Console
             . "  php nuevo5-umstieg.php umstieg      sichern und auf nuevo5 umstellen; nach einem Abbruch weitermachen\n"
             . "  php nuevo5-umstieg.php zurueck      den Stand der Sicherung zurückspielen\n"
             . "  php nuevo5-umstieg.php abbrechen    Shop wieder öffnen, solange die Sicherung nicht fertig ist\n"
+            . "  php nuevo5-umstieg.php plugins-aus  nach dem Umstieg alle Plugins abschalten, wenn der Shop Fehler zeigt\n"
             . "  php nuevo5-umstieg.php vergleich    Zahlen vorher und nachher\n"
             . "  php nuevo5-umstieg.php aufraeumen   Assistent und Paket löschen (--mit-sicherung: auch die Sicherung)\n\n"
             . "Angaben für „umstieg“:\n"
@@ -2627,7 +2748,7 @@ final class Console
             return 0;
         }
         if ($state->data['phase'] !== 'back' && $state->data['phase'] !== 'restored') {
-            if ($this->assistant->hasBackup() && !$this->confirm('Alles seit der Sicherung vom ' . $state->data['started'] . ' (UTC) geht verloren, auch neue Bestellungen. Alten Stand zurückspielen?', $options)) {
+            if ($this->assistant->hasBackup() && !$this->confirm('Alles seit der Sicherung vom ' . State::localTime($state->data['started']) . ' geht verloren, auch neue Bestellungen. Alten Stand zurückspielen?', $options)) {
                 return 1;
             }
             $this->assistant->startBack();

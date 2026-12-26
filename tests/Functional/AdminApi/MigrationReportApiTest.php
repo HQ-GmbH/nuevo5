@@ -127,7 +127,7 @@ class MigrationReportApiTest extends TestCase
     {
         $this->connection->executeStatement('UPDATE s_premium_dispatch SET active = 0');
         $this->connection->executeStatement('UPDATE s_core_paymentmeans SET active = 0');
-        $codes = array_column($this->report()['findings'], 'code');
+        $codes = array_column(array_filter($this->report()['findings'], static fn (array $finding): bool => $finding['severity'] === 'problem'), 'code');
         static::assertSame(['no_shipping', 'no_payment'], $codes);
 
         // The plugin of the payment method no longer exists
@@ -135,6 +135,14 @@ class MigrationReportApiTest extends TestCase
         $findings = array_column($this->report()['findings'], 'names', 'code');
         static::assertSame(['Old payment'], $findings['payment_without_plugin']);
         static::assertArrayNotHasKey('no_payment', $findings);
+        static::assertArrayNotHasKey('payment_unclear', $findings);
+
+        // A plugin that does not link its payment methods
+        $this->connection->executeStatement("UPDATE s_core_paymentmeans SET pluginID = NULL WHERE name = 'n5_test'");
+        $this->connection->insert('s_core_plugins', ['namespace' => 'ShopwarePlugins', 'name' => 'N5OldPayment', 'label' => 'Old payment plugin', 'source' => '', 'active' => 0, 'added' => '2020-01-01', 'installation_date' => '2020-01-01', 'version' => '1.0.0', 'capability_update' => 1, 'capability_install' => 1, 'capability_enable' => 1, 'capability_secure_uninstall' => 1]);
+        $findings = array_column($this->report()['findings'], 'names', 'code');
+        static::assertSame(['Old payment'], $findings['payment_unclear']);
+        static::assertArrayNotHasKey('payment_without_plugin', $findings);
     }
 
     public function testShopsAreOpenedAndReasonsNamed(): void

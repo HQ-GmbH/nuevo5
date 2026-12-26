@@ -7,7 +7,7 @@ Modul `migration-report` der [Admin-API](./README.md). Anmeldung, Rechte und Feh
 Angemeldet, Recht `config` / `read`. Ändert nichts.
 
 - `migration`: Version und Beginn des Umstiegs; `null` ohne Umstiegs-Assistenten oder nach dem Löschen der Sicherung. Dann sind `figures`, `coreFiles` und `notes` leer.
-- `findings[]`: `code`, `severity` (`problem` oder `hint`), `names`. `no_article`, `no_shipping`, `no_payment`, `payment_without_plugin` verhindern Bestellungen, `leftover_assistant`, `leftover_package`, `leftover_backup` sind liegengebliebene Dateien.
+- `findings[]`: `code`, `severity` (`problem` oder `hint`), `names`. `no_article`, `no_shipping`, `no_payment`, `payment_without_plugin` verhindern Bestellungen, `payment_unclear` nennt aktive Zahlungsarten ohne Plugin-Zuordnung, solange ein Plugin abgeschaltet ist, `active_plugins` nennt eingeschaltete Plugins, `leftover_assistant`, `leftover_package`, `leftover_backup` sind liegengebliebene Dateien.
 - `orders`: Bestellungen seit dem Umstieg.
 - `figures[]`: Kennzahl vor dem Umstieg und jetzt, `result` ist `same`, `more` (von nuevo5 ergänzt), `different` oder `unknown`.
 - `plugins[]`: beim Umstieg abgeschaltete Plugins mit Ergebnis der Prüfung, Lizenz, Gründen und heutigem Zustand; ohne Assistenten die installierten, nicht aktiven Plugins.

@@ -27,7 +27,7 @@ const error = ref<string | null>(null);
 const shopError = ref<string | null>(null);
 const message = ref<string | null>(null);
 
-const ORDER = ['no_article', 'no_shipping', 'no_payment', 'payment_without_plugin'];
+const ORDER = ['no_article', 'no_shipping', 'no_payment', 'payment_without_plugin', 'payment_unclear'];
 const orderFindings = computed(() => (report.value?.findings ?? []).filter(({ code }) => ORDER.includes(code)));
 const openFindings = computed(() => (report.value?.findings ?? []).filter(({ code }) => !ORDER.includes(code)));
 const allSame = computed(() => (report.value?.figures ?? []).every(({ result }) => result === 'same' || result === 'more'));
@@ -44,7 +44,7 @@ function pageOf({ code }: MigrationFinding): { key: string; to: RouteLocationRaw
     return { key: 'shipping', to: { name: 'shipping-methods' } };
   }
 
-  return (code === 'no_payment' || code === 'payment_without_plugin') && session.can('payment', 'read') ? { key: 'payment', to: { name: 'payment-methods' } } : null;
+  return ['no_payment', 'payment_without_plugin', 'payment_unclear'].includes(code) && session.can('payment', 'read') ? { key: 'payment', to: { name: 'payment-methods' } } : null;
 }
 
 function text(prefix: string, code: string): string {

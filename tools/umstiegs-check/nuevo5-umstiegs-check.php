@@ -241,6 +241,54 @@ final class Report
 
 final class Util
 {
+    /**
+     * Whether config.php names the directory of a plugin.
+     */
+    public static function configLoads(string $root, string $plugin): bool
+    {
+        return preg_match('#/' . preg_quote($plugin, '#') . '/#', (string) @file_get_contents($root . '/config.php')) === 1;
+    }
+
+    /**
+     * Contents of config.php. Some plugins let config.php load a class that needs classes of the shop: they are looked up
+     * in the lists of Composer, without starting the autoloader of the shop, which stops on another PHP version.
+     *
+     * @return mixed
+     */
+    public static function config(string $root)
+    {
+        $lists = [];
+        $load = static function (string $class) use ($root, &$lists): void {
+            foreach (['classmap', 'psr4'] as $name) {
+                $file = $root . '/vendor/composer/autoload_' . $name . '.php';
+                $lists[$name] = $lists[$name] ?? (is_file($file) ? (array) include $file : []);
+            }
+            $files = [$lists['classmap'][$class] ?? ''];
+            foreach ($lists['psr4'] as $prefix => $directories) {
+                if (strncmp($class, (string) $prefix, \strlen((string) $prefix)) === 0) {
+                    foreach ((array) $directories as $directory) {
+                        $files[] = $directory . '/' . str_replace('\\', '/', substr($class, \strlen((string) $prefix))) . '.php';
+                    }
+                }
+            }
+            foreach ($files as $file) {
+                if ($file !== '' && is_file($file)) {
+                    include_once $file;
+
+                    return;
+                }
+            }
+        };
+        spl_autoload_register($load);
+        ob_start();
+        try {
+            return include $root . '/config.php';
+        } finally {
+            ob_end_clean();
+            spl_autoload_unregister($load);
+        }
+    }
+
     public static function startsWith(string $haystack, string $needle): bool
     {
         return $needle === '' || strncmp($haystack, $needle, \strlen($needle)) === 0;
@@ -1900,16 +1948,8 @@ final class Checker
      */
     private function readConfig(): ?array
     {
-        $file = $this->root . '/config.php';
         try {
-            $config = (static function (string $file) {
-                ob_start();
-                try {
-                    return include $file;
-                } finally {
-                    ob_end_clean();
-                }
-            })($file);
+            $config = Util::config($this->root);
         } catch (Throwable $e) {
             $this->report->add('Datenbank', STATUS_ERROR, 'config.php', 'config.php konnte nicht gelesen werden (' . \get_class($e) . ').', 'Die Datei muss ein PHP-Array mit dem Schlüssel "db" zurückgeben.');
 
@@ -2322,6 +2362,11 @@ final class Checker
         if ($scan['coreServices'] !== []) {
             $findings[] = 'Ersetzt Dienste des Kerns ohne „decorates“ (z. B. ' . $scan['coreServices'][0] . ').';
         }
+        $inConfig = $isActive && Util::configLoads($this->root, $name);
+        if ($inConfig) {
+            $findings[] = 'config.php lädt eine Datei dieses Plugins. Passt sie nicht zu nuevo5, startet nichts mehr, auch nicht das Backend.';
+            $advice[] = 'Vor dem Umstieg deaktivieren und danach in config.php nachsehen, ob der Eintrag verschwunden ist.';
+        }
         if ($scan['truncated']) {
             $findings[] = 'Sehr viele Dateien; nur die ersten ' . $scan['limit'] . ' wurden geprüft.';
         }
@@ -2346,7 +2391,7 @@ final class Checker
                 : 'Vor dem Umstieg deaktivieren, nach dem Umstieg im neuen Backend mit „Plugin anpassen“ anpassen und dann wieder aktivieren.';
         }
         $license = $this->pluginLicense($name, $path, $meta);
-        $disable = $outcome !== OUTCOME_WORKS || $scan['coreNamespace'] !== [] || $scan['coreServices'] !== [] || ($meta !== null && \in_array(BASE_VERSION, $meta['blacklist'], true));
+        $disable = $outcome !== OUTCOME_WORKS || $inConfig || $scan['coreNamespace'] !== [] || $scan['coreServices'] !== [] || ($meta !== null && \in_array(BASE_VERSION, $meta['blacklist'], true));
         $this->addPluginResult($plugin, $outcome, $license, $disable, array_merge($findings, $details));
         array_unshift($findings, sprintf('Ergebnis: %s. Lizenz: %s.', $outcome, $license));
         if (\count($findings) === 1) {
