@@ -204,8 +204,10 @@ final class ExtensionCheck
             return;
         }
         $names = [];
+        $file = $this->directory . '/' . self::SETTINGS;
+        $content = is_file($file) ? (string) file_get_contents($file) : '';
         $xml = new DOMDocument();
-        if (is_file($this->directory . '/' . self::SETTINGS) && @$xml->loadXML((string) file_get_contents($this->directory . '/' . self::SETTINGS), \LIBXML_NONET)) {
+        if ($content !== '' && @$xml->loadXML($content, \LIBXML_NONET)) {
             foreach ((new DOMXPath($xml))->query('/config/elements/element/name') ?: [] as $name) {
                 $names[] = (string) $name->nodeValue;
             }
