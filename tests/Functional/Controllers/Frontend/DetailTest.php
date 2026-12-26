@@ -31,6 +31,7 @@ namespace Shopware\Tests\Functional\Controllers\Frontend;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
+use Enlight_Controller_Exception;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
@@ -191,5 +192,12 @@ class DetailTest extends ControllerTestCase
         $this->dispatch('/detail/productQuickView?ordernumber=' . $orderNumberExport);
         $product = $this->View()->getAssign('sArticle');
         static::assertSame($orderNumber, $product['ordernumber']);
+    }
+
+    public function testProductQuickViewWithoutNumberIsNotFound(): void
+    {
+        $this->expectException(Enlight_Controller_Exception::class);
+        $this->expectExceptionCode(404);
+        $this->dispatch('/detail/productQuickView');
     }
 }

@@ -59,6 +59,30 @@ class DeferredFilesTest extends TestCase
         }
     }
 
+    /**
+     * The package for Elasticsearch still has implicitly nullable parameters, PHP 8.4 and later report them.
+     */
+    public function testTheSearchPackageIsLoadedWithoutReports(): void
+    {
+        $result = $this->runScript(<<<'PHP'
+            <?php
+            $result = [];
+            error_reporting(E_ALL);
+            set_error_handler(static function (int $level, string $message) use (&$result): bool {
+                if (error_reporting() & $level) {
+                    $result[] = $message;
+                }
+
+                return true;
+            });
+            require 'autoload.php';
+            class_exists(ONGR\ElasticsearchDSL\Aggregation\Bucketing\FilterAggregation::class);
+            $result[] = class_exists(ONGR\ElasticsearchDSL\Query\Compound\FunctionScoreQuery::class);
+            $result[] = error_reporting() === E_ALL;
+            PHP);
+        static::assertSame([true, true], $result);
+    }
+
     public function testLoadsTheFilesWithTheFirstOtherClass(): void
     {
         $result = $this->runScript(self::START . <<<'PHP'

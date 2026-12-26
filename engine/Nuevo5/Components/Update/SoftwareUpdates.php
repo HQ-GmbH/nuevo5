@@ -20,6 +20,7 @@ namespace Nuevo5\Components\Update;
 use DateTimeImmutable;
 use DateTimeZone;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Filesystem\Exception\IOException;
 
 /**
  * Updates of nuevo5 from the backend (docs/backend/software-updates.md): what is possible, the search and the
@@ -128,13 +129,34 @@ class SoftwareUpdates
     }
 
     /**
-     * After an update: notes that it is finished and deletes the package.
+     * After an update: notes that it is finished and deletes the package, also if that has failed or was broken off before.
      */
     public function settle(DateTimeImmutable $now): void
     {
-        if ($this->installed !== null && !$this->package->isRunning() && $this->settings->finished($this->installed, $now)) {
+        if ($this->installed === null || $this->package->isRunning()) {
+            return;
+        }
+        if ($this->settings->finished($this->installed, $now)) {
             $this->settings->update(['manifest' => null, 'search_result' => null, 'searched_at' => null]);
+            $this->removePackage();
+
+            return;
+        }
+        $checksum = $this->package->unpackedChecksum();
+        if ($checksum !== null && $this->settings->isFinished($this->installed, $checksum)) {
+            $this->removePackage();
+        }
+    }
+
+    /**
+     * The page for updates and the search must work even if the files belong to another user of the server.
+     */
+    private function removePackage(): void
+    {
+        try {
             $this->package->remove();
+        } catch (IOException $exception) {
+            $this->logger?->warning('The files of the finished update could not be deleted: ' . $exception->getMessage());
         }
     }
 

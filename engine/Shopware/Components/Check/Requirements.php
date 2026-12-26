@@ -274,7 +274,8 @@ class Requirements
         ]];
 
         try {
-            if (fileinode('/') > 2) {
+            // nuevo5: open_basedir may forbid the root directory, then its number is unknown
+            if (@fileinode('/') > 2) {
                 $validateRootOption = $this->compare('opcache.validate_root', \ini_get('opcache.validate_root'), '1');
                 $opcacheRequirements[] = [
                     'name' => 'opcache.validate_root',

@@ -135,6 +135,7 @@ class UpdateCommand extends Command
             // Same as the last page of the updater in the browser
             (new AccessCodeFile(\dirname(UPDATE_META_FILE)))->delete();
             if (@unlink(UPDATE_META_FILE)) {
+                $this->container->get('update.leftovers')->delete();
                 $ioService->writeln('Your shop is open again.');
             } else {
                 $ioService->writeln('Your shop is currently in maintenance mode.');

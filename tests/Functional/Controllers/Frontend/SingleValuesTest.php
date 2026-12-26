@@ -69,6 +69,7 @@ class SingleValuesTest extends Enlight_Components_Test_Controller_TestCase
         yield 'number of products' => ['widgets/listing/listingCount', [], $filters + ['sCategory' => '14']];
         yield 'basket' => ['checkout/addArticle', ['sAdd' => $list, 'sQuantity' => $list, 'sTargetAction' => $list]];
         yield 'accessories' => ['checkout/addArticle', ['sAdd' => 'SW10178', 'sAddAccessories' => 'SW10178;SW10179', 'sAddAccessoriesQuantity' => '1;2']];
+        yield 'captcha' => ['widgets/captcha/getCaptchaByName', [], ['captchaName' => $list]];
         yield 'voucher' => ['checkout/addVoucher', ['sVoucher' => $list]];
         yield 'page' => ['', [], ['sViewport' => $list, 'sAction' => $list, 'module' => $list, 'sLanguage' => $list, 'themeHash' => $list]];
     }

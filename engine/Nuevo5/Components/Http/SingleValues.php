@@ -51,6 +51,7 @@ final class SingleValues implements SubscriberInterface
         'account/login' => ['email', 'password', 'passwordMD5'],
         'blog/index' => ['sFilterDate', 'sFilterAuthor', 'sFilterTags'],
         'blog/rating' => ['name', 'eMail', 'headline', 'comment', 'points', 'sConfirmation'],
+        'captcha/getcaptchabyname' => ['captchaName'],
         'checkout' => ['sAdd', 'sQuantity', 'sVoucher', 'sComment'],
         'checkout/saveshippingpayment' => ['payment', 'sPayment', 'sDispatch'],
         'detail/index' => ['number'],
@@ -61,7 +62,7 @@ final class SingleValues implements SubscriberInterface
         'index/menu' => ['group'],
         'index/refreshstatistic' => ['partner', 'referer', 'requestPage', 'requestController'],
         'listing' => self::FILTERS,
-        'listing/productnavigation' => ['ordernumber'],
+        'listing/productnavigation' => ['ordernumber', 'categoryId'],
         'newsletter/index' => ['newsletter', 'salutation', 'firstname', 'lastname', 'street', 'zipcode', 'city'],
         'search' => self::FILTERS,
     ];

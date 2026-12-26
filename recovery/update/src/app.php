@@ -219,11 +219,14 @@ $app->map('/done', function () use ($app, $container) {
     }
 })->via('GET', 'POST')->name('done');
 
-$app->get('/redirect/:target', function ($target) use ($app) {
+$app->get('/redirect/:target', function ($target) use ($app, $container) {
     $updateConfig = json_decode((string) file_get_contents(UPDATE_META_FILE), true);
     $returnPath = AccessGuard::returnPath(\is_array($updateConfig) ? $updateConfig : []);
     (new AccessCodeFile(\dirname(UPDATE_META_FILE)))->delete();
     unlink(UPDATE_META_FILE);
+    if (!empty($_SESSION['CLEANUP_DONE'])) {
+        $container->get('update.leftovers')->delete();
+    }
 
     $url = str_replace('/index.php', '', $app->request()->getRootUri());
     $url = str_replace('/recovery/update', '/', $url);

@@ -31,6 +31,7 @@ namespace Shopware\Tests\Functional\Controllers\Widgets;
 
 use Enlight_Controller_Request_RequestTestCase;
 use Enlight_Controller_Response_ResponseTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\Helper;
@@ -122,6 +123,32 @@ class ListingTest extends TestCase
         static::assertIsArray($navigation);
         static::assertArrayHasKey('currentListing', $navigation);
         static::assertArrayHasKey('nextProduct', $navigation);
+    }
+
+    /**
+     * @param array<string, string> $parameters
+     */
+    #[DataProvider('incompleteNavigations')]
+    public function testProductNavigationNeedsProductAndCategory(array $parameters, string $error): void
+    {
+        $controller = $this->getController();
+        $controller->Request()->setParams($parameters);
+        $controller->productNavigationAction();
+
+        static::assertSame(404, $controller->Response()->getHttpResponseCode());
+        $body = $controller->Response()->getBody();
+        static::assertIsString($body);
+        static::assertSame(['error' => $error], json_decode($body, true));
+    }
+
+    /**
+     * @return iterable<array{array<string, string>, string}>
+     */
+    public static function incompleteNavigations(): iterable
+    {
+        yield [['categoryId' => '14'], 'Argument ordernumber missing'];
+        yield [['ordernumber' => 'SW10008'], 'Argument categoryId missing'];
+        yield [['ordernumber' => 'SW10008', 'categoryId' => 'x'], 'Argument categoryId missing'];
     }
 
     private function getController(): ListingController

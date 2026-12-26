@@ -44,6 +44,13 @@ class Enlight_Controller_Response_ResponseHttp extends Response implements Enlig
     protected $_exceptions = [];
 
     /**
+     * Names of the headers that an earlier call of sendHeaders() has given to PHP
+     *
+     * @var list<string>
+     */
+    private array $preparedHeaders = [];
+
+    /**
      * Magic __toString functionality
      *
      * Proxies to {@link sendResponse()} and returns response value as string
@@ -54,6 +61,23 @@ class Enlight_Controller_Response_ResponseHttp extends Response implements Enlig
     public function __toString()
     {
         return $this->getContent();
+    }
+
+    /**
+     * nuevo5: a controller may send the headers itself, for example for a download. As long as its output is still in the
+     * buffer of PHP, the headers of the finished response were added to them, and the browser got them twice. Only here the
+     * first ones are taken back: a controller that ends the request itself needs them.
+     */
+    public function sendHeaders(?int $statusCode = null): static
+    {
+        if (!headers_sent() && ($statusCode === null || $statusCode >= 200)) {
+            foreach ($this->preparedHeaders as $name) {
+                header_remove($name);
+            }
+            $this->preparedHeaders = array_map('\strval', array_keys($this->headers->allPreserveCaseWithoutCookies()));
+        }
+
+        return parent::sendHeaders($statusCode);
     }
 
     /**
