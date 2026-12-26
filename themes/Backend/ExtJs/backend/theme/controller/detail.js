@@ -80,7 +80,8 @@ Ext.define('Shopware.apps.Theme.controller.Detail', {
 
         formPanel.getForm().getFields().each(function(field) {
             if (!field.value) {
-                return false;
+                // The other sets count nevertheless
+                return true;
             }
             var item = field.store.getById(field.value);
 
@@ -296,8 +297,20 @@ Ext.define('Shopware.apps.Theme.controller.Detail', {
         );
 
         theme.save({
-            callback: function(record) {
+            callback: function(record, operation) {
                 var rawData = record.getProxy().getReader().rawData || {};
+
+                if (!operation.wasSuccessful()) {
+                    if (window instanceof Ext.window.Window) {
+                        window.setLoading(false);
+                    }
+                    Shopware.Notification.createGrowlMessage(
+                        '{s name="application"}Theme manager{/s}',
+                        Shopware.helper.Result.getMessage(operation, '{s name="save_error"}The theme configuration could not be saved.{/s}'),
+                        'Theme manager'
+                    );
+                    return;
+                }
 
                 Shopware.Notification.createGrowlMessage(
                     '{s name="application"}Theme manager{/s}',

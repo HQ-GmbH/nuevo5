@@ -150,7 +150,7 @@ class PluginInstaller extends Shopware_Controllers_Backend_ExtJs
 
         try {
             $result = $this->pluginManager->uninstallPlugin($plugin);
-            $this->View()->assign(['result' => $result]);
+            $this->View()->assign(['success' => true, 'result' => $result]);
         } catch (Exception $e) {
             $this->View()->assign(['success' => false, 'message' => $e->getMessage()]);
         }
