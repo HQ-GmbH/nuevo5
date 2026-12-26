@@ -118,6 +118,9 @@ class ConfigFormTest extends TestCase
         $select = ['type' => 'select', 'options' => ['store' => [['100', 'Small'], ['200', 'Large']]]];
         yield 'option as number' => [$select, 200, '200'];
         yield 'option as text' => [$select, '200', '200'];
+        foreach ([[1.5, ['1.00', '1.50'], '1.50'], [true, ['true', 'false'], 'true'], [false, ['true', 'false'], 'false']] as [$default, $options, $api]) {
+            yield 'option ' . $api . ' of a config.xml' => [['type' => 'select', 'options' => ['store' => array_map(static fn (string $option): array => [$option, $option], $options)]], $default, $api];
+        }
         yield 'option that is a number' => [['type' => 'select', 'options' => ['store' => [[0, 'No'], [1, 'Yes']]]], '1', 1];
         yield 'options as numbers' => [['options' => ['multiSelect' => true] + $select['options']] + $select, [200, '100'], ['200', '100']];
         yield 'no options' => [['options' => ['multiSelect' => true] + $select['options']] + $select, '', []];

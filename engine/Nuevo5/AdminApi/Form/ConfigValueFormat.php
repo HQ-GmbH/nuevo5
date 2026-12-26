@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Form;
 
 use DateTimeImmutable;
+use Symfony\Component\Config\Util\XmlUtils;
 
 /**
  * Converts the values of configuration forms between the format of the Admin API and the format the Ext JS backend
@@ -174,16 +175,22 @@ final class ConfigValueFormat
     }
 
     /**
-     * The value of the option that means the same: "Warning" is stored for the option "WARNING", 200 for "200".
+     * The value of the option that means the same: 200 is stored for the option "200", "Warning" for "WARNING". The
+     * default of a config.xml is what XmlConfigReader makes of its text: 1.5 for "1.50", true for "true".
      *
      * @param array<string, mixed> $field
      */
     private static function option(array $field, string|int|float|bool $stored): string|int|float|bool
     {
-        $values = array_column(\is_array($field['options'] ?? null) ? $field['options'] : [], 'value');
-        foreach ([static fn (mixed $value): string => (string) $value, static fn (mixed $value): string => mb_strtolower((string) $value)] as $normalize) {
+        $values = array_filter(array_column(\is_array($field['options'] ?? null) ? $field['options'] : [], 'value'), \is_scalar(...));
+        $text = (string) $stored;
+        foreach ([
+            static fn (string|int|float|bool $value): bool => (string) $value === $text,
+            static fn (string|int|float|bool $value): bool => mb_strtolower((string) $value) === mb_strtolower($text),
+            static fn (string|int|float|bool $value): bool => !\is_string($stored) && \is_string($value) && XmlUtils::phpize($value) === $stored,
+        ] as $isSame) {
             foreach ($values as $value) {
-                if (\is_scalar($value) && $normalize($value) === $normalize($stored)) {
+                if ($isSame($value)) {
                     return $value;
                 }
             }
