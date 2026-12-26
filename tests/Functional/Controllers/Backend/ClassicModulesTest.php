@@ -74,11 +74,12 @@ class ClassicModulesTest extends Enlight_Components_Test_Controller_TestCase
 
     public function testAnEmptySettingOfAShopKeepsUsingTheInheritedValue(): void
     {
-        $this->connection->insert('s_core_config_elements', ['form_id' => 1, 'name' => 'n5Number', 'value' => 'i:30;', 'label' => 'n5', 'type' => 'number', 'required' => 0, 'position' => 0, 'scope' => 1, 'options' => serialize(['minValue' => 6])]);
+        $form = (int) $this->connection->fetchOne('SELECT form_id FROM s_core_config_elements WHERE form_id > 0 ORDER BY id LIMIT 1');
+        $this->connection->insert('s_core_config_elements', ['form_id' => $form, 'name' => 'n5Number', 'value' => 'i:30;', 'label' => 'n5', 'type' => 'number', 'required' => 0, 'position' => 0, 'scope' => 1, 'options' => serialize(['minValue' => 6])]);
         $id = (int) $this->connection->lastInsertId();
         $this->connection->insert('s_core_shops', ['main_id' => 1, 'name' => 'n5', 'position' => 0, 'secure' => 0, 'category_id' => 3, 'locale_id' => 1, 'currency_id' => 1, 'customer_group_id' => 1, 'customer_scope' => 0, '`default`' => 0, 'active' => 1]);
         $shop = (int) $this->connection->lastInsertId();
-        $save = fn ($value) => ['id' => 1, 'elements' => [['id' => $id, 'name' => 'n5Number', 'type' => 'number', 'value' => 30, 'values' => [['shopId' => $shop, 'value' => $value]]]]];
+        $save = fn ($value) => ['id' => $form, 'elements' => [['id' => $id, 'name' => 'n5Number', 'type' => 'number', 'value' => 30, 'values' => [['shopId' => $shop, 'value' => $value]]]]];
         $stored = fn () => $this->connection->fetchOne('SELECT value FROM s_core_config_values WHERE element_id = ? AND shop_id = ?', [$id, $shop]);
 
         $this->assertAccepted('Config/saveForm', $save(''));
