@@ -14,6 +14,7 @@
  * not an official product of shopware AG.
  */
 declare(strict_types=1);
+
 namespace Shopware\Tests\Unit\Components\Plugin;
 
 use Enlight_Event_EventArgs;

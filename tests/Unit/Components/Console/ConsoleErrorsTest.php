@@ -14,6 +14,7 @@
  * not an official product of shopware AG.
  */
 declare(strict_types=1);
+
 namespace Shopware\Tests\Unit\Components\Console;
 
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -123,7 +124,7 @@ class ConsoleErrorsTest extends TestCase
             PHP);
         $process = new Process([
             (string) (new PhpExecutableFinder())->find(), $this->directory . '/console.php',
-            \dirname(__DIR__, 4) . '/autoload.php', $this->directory, $this->directory . '/' . $file,
+            __DIR__ . '/../../../../autoload.php', $this->directory, $this->directory . '/' . $file,
         ]);
         $process->run();
 
