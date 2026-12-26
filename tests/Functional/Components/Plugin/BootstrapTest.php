@@ -58,6 +58,7 @@ class BootstrapTest extends TestCase
         try {
             $new = self::plugin(['source' => 'Community', 'path' => '/n5/']);
             $older = self::plugin(['source' => 'Community', 'version' => '1.9.0']);
+            $unversioned = self::plugin(['source' => 'Community', 'version' => '']);
             $same = self::plugin(['source' => 'Community', 'version' => '2.0.0']);
         } finally {
             restore_error_handler();
@@ -66,6 +67,7 @@ class BootstrapTest extends TestCase
         static::assertSame([], $messages);
         static::assertSame(['2.0.0', null], [$new->Info()->get('version'), $new->Info()->get('updateVersion')]);
         static::assertSame(['1.9.0', '2.0.0'], [$older->Info()->get('version'), $older->Info()->get('updateVersion')]);
+        static::assertSame('2.0.0', $unversioned->Info()->get('updateVersion'), 'known, but without a version so far');
         static::assertNull($same->Info()->get('updateVersion'));
     }
 
