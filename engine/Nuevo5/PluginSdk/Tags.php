@@ -39,6 +39,7 @@ final class Tags
     public const LIST_COLUMN = 'nuevo5.plugin_sdk.list_column';
     public const CHANGE_LISTENER = 'nuevo5.plugin_sdk.change_listener';
     public const SYSTEM_CHECK = 'nuevo5.plugin_sdk.system_check';
+    public const SECRET_STORE = 'nuevo5.plugin_sdk.secret_store';
 
     public const ALL = [
         self::CONTROLLER,
@@ -56,5 +57,6 @@ final class Tags
         self::LIST_COLUMN,
         self::CHANGE_LISTENER,
         self::SYSTEM_CHECK,
+        self::SECRET_STORE,
     ];
 }

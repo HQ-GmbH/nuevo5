@@ -27,8 +27,9 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * Changes the key of the stored passwords and keys and encrypts them again. The old key stays in the file until
- * --forget-old, because backups need it.
+ * Changes the key of the stored passwords and keys and encrypts them again, also those in the tables of plugins. The old
+ * key stays in the file until --forget-old, because backups need it. That option stops as long as anything in the
+ * database needs an old key.
  */
 class SecretsChangeKeyCommand extends ShopwareCommand
 {
@@ -38,7 +39,7 @@ class SecretsChangeKeyCommand extends ShopwareCommand
             ->setName('nuevo5:secrets:change-key')
             ->setDescription('Changes the key of stored passwords and keys and encrypts them again.')
             ->addOption('prepare', null, InputOption::VALUE_NONE, 'Only add the new key to the file. Copy the file to every web server, then run the command again without this option.')
-            ->addOption('forget-old', null, InputOption::VALUE_NONE, 'Only remove old keys. Backups encrypted with them can no longer be read.');
+            ->addOption('forget-old', null, InputOption::VALUE_NONE, 'Only remove old keys, if nothing in the database needs them any more. Backups encrypted with them can no longer be read.');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -60,7 +61,12 @@ class SecretsChangeKeyCommand extends ShopwareCommand
                 $output->writeln('Old keys removed. Copy the key file to every web server.');
             } else {
                 $output->writeln(\sprintf('Key changed, encrypted again: %d', $conversion->changeKey()));
+                $isComplete = PluginSecretOutput::write($output, $conversion->encryptPlugins(), true);
+                PluginSecretOutput::writeAbsent($output, $conversion->absentPlugins());
                 $output->writeln('Back up the key file and copy it to every web server. Old keys stay in it until --forget-old.');
+                if (!$isComplete) {
+                    return self::FAILURE;
+                }
             }
         } catch (SecretKeyException $exception) {
             $output->writeln('<error>' . OutputFormatter::escape($exception->getMessage()) . '</error>');

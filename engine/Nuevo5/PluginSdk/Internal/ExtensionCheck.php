@@ -146,6 +146,15 @@ final class ExtensionCheck
         if ($manifest === null && ($services->tagged !== [] || $services->fatal !== [])) {
             $this->add('warning', \sprintf('The plugin uses the SDK, but does not name its version. Add %s/%s.', ExtensionManifest::DIRECTORY, ExtensionManifest::FILE));
         }
+        if ($manifest !== null && $manifest->storesSecrets !== $services->stores) {
+            $this->add('warning', \sprintf(
+                $services->stores
+                    ? 'A service has the tag %1$s, but %2$s does not say "storesSecrets": true. The commands nuevo5:secrets:* do not notice then that the plugin is switched off.'
+                    : 'No service has the tag %1$s, but %2$s says "storesSecrets": true. The commands nuevo5:secrets:* cannot convert the values and keep old keys.',
+                Tags::SECRET_STORE,
+                ExtensionManifest::FILE
+            ));
+        }
     }
 
     /**

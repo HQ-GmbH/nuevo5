@@ -21,7 +21,7 @@ namespace Nuevo5\Components\Config\Secret;
 use Closure;
 use Doctrine\DBAL\Connection;
 use Nuevo5\Components\Config\SecretSetting;
-use Nuevo5\PluginSdk\Extension\ExtensionRegistry;
+use Nuevo5\PluginSdk\Secret\SecretCipher;
 use Psr\Log\LoggerInterface;
 use SensitiveParameter;
 use Throwable;
@@ -37,7 +37,7 @@ use Zend_Cache_Core;
  * In s_core_config_values the envelope is a serialized string like any other text. Its content is the serialized value.
  * An envelope that cannot be opened counts as an empty value and is logged once.
  */
-final class SettingSecrets
+final class SettingSecrets implements SecretCipher
 {
     public const CONTEXT_SETTING = 'setting.';
 
@@ -56,14 +56,14 @@ final class SettingSecrets
     private int $failures = 0;
 
     /**
-     * @param Closure(): ExtensionRegistry $extensions
-     * @param Closure(): LoggerInterface   $logger
+     * @param Closure(): PluginManifests $manifests
+     * @param Closure(): LoggerInterface $logger
      */
     public function __construct(
         private readonly SecretKeys $keys,
         private readonly Connection $connection,
         private readonly Zend_Cache_Core $cache,
-        private readonly Closure $extensions,
+        private readonly Closure $manifests,
         private readonly Closure $logger,
     ) {
     }
@@ -291,7 +291,7 @@ final class SettingSecrets
         if ($plugin === '') {
             return false;
         }
-        $manifest = ($this->extensions)()->manifest($plugin);
+        $manifest = ($this->manifests)()->of($plugin);
 
         return $manifest !== null && $manifest->problem === null && $manifest->encryptSettings;
     }

@@ -28,7 +28,8 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * Encrypts the passwords and keys in the database. Makes the key file if there is no key yet.
+ * Encrypts the passwords and keys in the database, also those in the tables of plugins. Makes the key file if there is no
+ * key yet.
  */
 class SecretsEncryptCommand extends ShopwareCommand
 {
@@ -58,7 +59,7 @@ class SecretsEncryptCommand extends ShopwareCommand
 
                     return self::FAILURE;
                 }
-                if ($conversion->status()->missing !== [] && !$input->getOption('new-key')) {
+                if (!$input->getOption('new-key') && ($conversion->status()->missing !== [] || $conversion->encryptedElsewhere() !== [])) {
                     $output->writeln('<error>Some values are encrypted with a key that is missing. Restore the key file, or use --new-key and enter these values again (nuevo5:secrets:status).</error>');
 
                     return self::FAILURE;
@@ -68,6 +69,7 @@ class SecretsEncryptCommand extends ShopwareCommand
                 $output->writeln('<comment>Back it up apart from the database, and copy it to every web server of this shop.</comment>');
             }
             $output->writeln(\sprintf('Encrypted: %d', $conversion->encrypt()));
+            $results = $conversion->encryptPlugins();
             if ($input->getOption('discard-lost')) {
                 $output->writeln(\sprintf('Given up: %d', $conversion->discardLost()));
                 $left = \count($conversion->status()->unreadable);
@@ -75,12 +77,18 @@ class SecretsEncryptCommand extends ShopwareCommand
                     $output->writeln(\sprintf('Webhooks that need a new secret from the backend: %d (nuevo5:secrets:status)', $left));
                 }
             }
+            $isComplete = PluginSecretOutput::write($output, $results, true);
+            if ($input->getOption('discard-lost')) {
+                $output->writeln('Given up in the tables of plugins:');
+                $isComplete = PluginSecretOutput::write($output, $conversion->discardLostOfPlugins(), true);
+            }
+            PluginSecretOutput::writeAbsent($output, $conversion->absentPlugins());
         } catch (SecretKeyException $exception) {
             $output->writeln('<error>' . OutputFormatter::escape($exception->getMessage()) . '</error>');
 
             return self::FAILURE;
         }
 
-        return self::SUCCESS;
+        return $isComplete ? self::SUCCESS : self::FAILURE;
     }
 }
