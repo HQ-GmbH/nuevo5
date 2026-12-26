@@ -22507,12 +22507,6 @@ parameters:
 			path: engine/Shopware/Components/Plugin/Namespace.php
 
 		-
-			rawMessage: 'Parameter #1 $datetime of class DateTime constructor expects string, string|null given.'
-			identifier: argument.type
-			count: 2
-			path: engine/Shopware/Components/Plugin/Namespace.php
-
-		-
 			rawMessage: 'Parameter #1 $plugin of method Shopware_Components_Plugin_Namespace::getPluginId() expects string, string|null given.'
 			identifier: argument.type
 			count: 1

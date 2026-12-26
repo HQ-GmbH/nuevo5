@@ -29,6 +29,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\Components\Acl\AclRemover;
 use Nuevo5\Components\Plugin\EmotionComponents;
+use Nuevo5\Components\Plugin\NamespaceRows;
 use Shopware\Components\Plugin\Configuration\ReaderInterface as ConfigurationReader;
 use Shopware\Components\Snippet\DatabaseHandler;
 use Shopware\Kernel;
@@ -72,15 +73,19 @@ class Shopware_Components_Plugin_Namespace extends Enlight_Plugin_Namespace_Conf
 
     private ConfigurationReader $configReader;
 
+    private ?NamespaceRows $rows;
+
     /**
      * @param string              $name
      * @param Enlight_Config|null $storage
      * @param string[]            $pluginDirectories
+     * @param NamespaceRows|null  $rows              nuevo5: read together with those of the other namespaces
      */
-    public function __construct($name, $storage, array $pluginDirectories, ConfigurationReader $configReader)
+    public function __construct($name, $storage, array $pluginDirectories, ConfigurationReader $configReader, ?NamespaceRows $rows = null)
     {
         $this->pluginDirectories = $pluginDirectories;
         $this->configReader = $configReader;
+        $this->rows = $rows;
 
         parent::__construct($name, $storage);
     }
@@ -564,7 +569,7 @@ class Shopware_Components_Plugin_Namespace extends Enlight_Plugin_Namespace_Conf
         ';
 
         $connection = $this->Application()->Container()->get(Connection::class);
-        $rows = $connection->fetchAllAssociative($sql, [
+        $rows = $this->rows?->takePlugins($connection, $this->name, self::DEPRECATED_PLUGINS) ?? $connection->fetchAllAssociative($sql, [
             'namespace' => $this->name,
             'names' => self::DEPRECATED_PLUGINS,
         ], [
@@ -650,7 +655,7 @@ class Shopware_Components_Plugin_Namespace extends Enlight_Plugin_Namespace_Conf
         ';
 
         $connection = $this->Application()->Container()->get(Connection::class);
-        $listeners = $connection->fetchAllAssociative($sql, [
+        $listeners = $this->rows?->takeListeners($connection, $namespace, self::DEPRECATED_PLUGINS) ?? $connection->fetchAllAssociative($sql, [
             'namespace' => $this->name,
             'names' => self::DEPRECATED_PLUGINS,
         ], [
