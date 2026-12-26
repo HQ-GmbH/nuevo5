@@ -30,6 +30,7 @@ use Nuevo5\AdminApi\MailTemplate\MailPreviewEngine;
 use Nuevo5\AdminApi\MailTemplate\MailPreviewSettings;
 use Nuevo5\Components\Mail\BlockedMailCommandException;
 use Nuevo5\Components\Model\FieldNames;
+use Shopware\Bundle\AttributeBundle\Service\DataPersister;
 use Shopware\Bundle\MailBundle\AutoCompleteResolver;
 use Shopware\Bundle\MailBundle\Service\Filter\AdministrativeMailFilter;
 use Shopware\Components\Model\ModelManager;
@@ -202,6 +203,9 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
         }
 
         $params = $this->getMailParams();
+        if ($mail->isDocumentMail()) {
+            unset($params['name']);
+        }
         $params['dirty'] = 1;
 
         $mail->fromArray($params);
@@ -283,10 +287,19 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
         }
 
         $clonedMail = clone $mail;
-        $clonedMail->setName('Copy of ' . $mail->getName());
+        $name = 'Copy of ' . $mail->getName();
+        for ($number = 2; $this->getRepository()->findOneBy(['name' => $name]) !== null; ++$number) {
+            $name = 'Copy of ' . $mail->getName() . ' (' . $number . ')';
+        }
+        $clonedMail->setName($name);
+        foreach ($mail->getAttachments() as $attachment) {
+            $clonedMail->getAttachments()->add(new Attachment($clonedMail, $attachment->getMedia(), $attachment->getShop()));
+        }
 
         $this->get('models')->persist($clonedMail);
         $this->get('models')->flush();
+
+        $this->get(DataPersister::class)->cloneAttribute('s_core_config_mails_attributes', $mail->getId(), $clonedMail->getId());
 
         $this->View()->assign(['success' => true]);
     }
@@ -740,6 +753,9 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
             $type = 'paymentState';
         } elseif ($mail->isSystemMail()) {
             $type = 'systemMail';
+        } elseif ($mail->isDocumentMail()) {
+            // Its name leads to the document type and must not be changed
+            $type = 'documentMail';
         } else {
             $type = 'userMail';
         }

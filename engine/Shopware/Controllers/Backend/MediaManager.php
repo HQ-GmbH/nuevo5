@@ -44,6 +44,7 @@ use Shopware\Models\Media\Media;
 use Shopware\Models\Media\Repository;
 use Shopware\Models\Media\Settings;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 
 class Shopware_Controllers_Backend_MediaManager extends Shopware_Controllers_Backend_ExtJs implements CSRFWhitelistAware
 {
@@ -149,7 +150,11 @@ class Shopware_Controllers_Backend_MediaManager extends Shopware_Controllers_Bac
         $response = $this->Response();
         $response->headers->set('cache-control', 'public', true);
         $response->headers->set('content-description', 'File Transfer');
-        $response->headers->set('content-disposition', 'attachment; filename=' . $tmpFileName);
+        $response->headers->set('content-disposition', HeaderUtils::makeDisposition(
+            HeaderUtils::DISPOSITION_ATTACHMENT,
+            str_replace(['/', '\\'], '-', $tmpFileName),
+            $this->removeSpecialCharacters((string) $media['name']) . '.' . $media['extension']
+        ));
         $response->headers->set('content-transfer-encoding', 'binary');
         $response->headers->set('content-length', (string) $mediaService->getSize($file));
         echo $mediaService->read($file);
@@ -562,10 +567,13 @@ class Shopware_Controllers_Backend_MediaManager extends Shopware_Controllers_Bac
         $medias = $this->getMediaForAlbumId($albumId, $offset, $limit);
 
         $settings = $this->getAlbumSettings($albumId);
-        $thumbnailSizes = $settings->getThumbnailSize();
+        $thumbnailSizes = $settings?->getThumbnailSize();
 
         if (empty($thumbnailSizes) || empty($thumbnailSizes[0])) {
-            $this->View()->assign(['success' => false]);
+            $this->View()->assign([
+                'success' => false,
+                'message' => $this->get('snippets')->getNamespace('backend/media_manager/view/main')->get('thumbnail/no_sizes', 'The album has no thumbnail sizes.'),
+            ]);
 
             return;
         }
@@ -798,7 +806,7 @@ class Shopware_Controllers_Backend_MediaManager extends Shopware_Controllers_Bac
         $foundChildren = [];
 
         foreach ($albums as $album) {
-            if (stripos($album['text'], $search) === 0) {
+            if (stripos($album['text'], $search) !== false) {
                 $found[] = $album;
             }
             $children = $album['data'];
@@ -916,11 +924,22 @@ class Shopware_Controllers_Backend_MediaManager extends Shopware_Controllers_Bac
             return;
         }
 
+        if (\count($album->getChildren()) > 0) {
+            // They would no longer be reachable in the tree
+            $this->View()->assign([
+                'success' => false,
+                'message' => $this->get('snippets')->getNamespace('backend/media_manager/view/main')->get('album/has_children', 'Delete or move the albums below it first.'),
+            ]);
+
+            return;
+        }
+
         // Try to delete the album
         try {
-            // Save the album id temporary
             $this->get('models')->remove($album);
-            $this->get('models')->remove($settings);
+            if ($settings !== null) {
+                $this->get('models')->remove($settings);
+            }
             $this->get('models')->flush();
 
             $this->View()->assign(['success' => true]);
@@ -978,6 +997,11 @@ class Shopware_Controllers_Backend_MediaManager extends Shopware_Controllers_Bac
 
         // Check if a new album id is passed and is valid
         if (isset($params['newAlbumID']) && !empty($params['newAlbumID'])) {
+            // The sizes of the album it leaves, the new album may have others
+            $oldSettings = $media->getAlbum() instanceof Album ? $media->getAlbum()->getSettings() : null;
+            if ($oldSettings !== null) {
+                $media->removeAlbumThumbnails($oldSettings->getThumbnailSize(), $media->getFileName());
+            }
             $album = $this->get(ModelManager::class)->getRepository(Album::class)->find($params['newAlbumID']);
 
             if ($album instanceof Album) {
@@ -1016,7 +1040,7 @@ class Shopware_Controllers_Backend_MediaManager extends Shopware_Controllers_Bac
 
         $album = $albumRepository->find($media->getAlbumId());
 
-        if ($album instanceof Album) {
+        if ($album instanceof Album && $album->getSettings() !== null) {
             $media->removeAlbumThumbnails($album->getSettings()->getThumbnailSize(), $media->getFileName());
             $media->createAlbumThumbnails($album);
         }
@@ -1077,6 +1101,7 @@ class Shopware_Controllers_Backend_MediaManager extends Shopware_Controllers_Bac
             'position' => $album->getPosition(),
             'garbageCollectable' => $album->getGarbageCollectable(),
             'mediaCount' => $totalResult,
+            'ownMediaCount' => $totalResult,
             'parentId' => $parentId,
         ];
 

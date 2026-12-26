@@ -99,7 +99,7 @@ class Repository implements RepositoryInterface
         }
 
         if ($criteria->loadTranslations) {
-            $items = $this->translateItems($query->executeQuery()->fetchAllAssociative());
+            $items = $this->translateItems($items);
         }
 
         if ($criteria->loadAssociations) {

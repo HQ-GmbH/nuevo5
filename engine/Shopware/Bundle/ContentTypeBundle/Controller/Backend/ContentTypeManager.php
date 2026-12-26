@@ -142,6 +142,15 @@ class ContentTypeManager extends Shopware_Controllers_Backend_ExtJs
             return;
         }
 
+        if ($this->getModelManager()->getConnection()->fetchOne('SELECT 1 FROM s_content_types WHERE internalName = ?', [$type->getInternalName()]) !== false) {
+            $this->View()->assign([
+                'success' => false,
+                'message' => $this->snippetManager->getNamespace('backend/content_type_manager/main')->get('error/typeAlreadyExists', 'There already is a content type with this name.'),
+            ]);
+
+            return;
+        }
+
         $this->getModelManager()->getConnection()->insert('s_content_types', [
             'internalName' => $type->getInternalName(),
             'name' => $type->getName(),
@@ -151,6 +160,7 @@ class ContentTypeManager extends Shopware_Controllers_Backend_ExtJs
 
         $this->typeProvider->addType($type->getInternalName(), $type);
         $this->clearCacheAndSync();
+        $this->createUrls($type);
 
         $this->View()->assign([
             'success' => true,

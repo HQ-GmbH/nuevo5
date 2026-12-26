@@ -54,6 +54,9 @@ class ContentTypeCleanupService implements ContentTypeCleanupServiceInterface
 
         // Remove given seo urls
         $this->removeSeoUrls($contentTypeName);
+
+        // Remove the translations of its entries
+        $this->connection->delete('s_core_translations', ['objecttype' => 's_custom_' . strtolower($contentTypeName)]);
     }
 
     private function removeSeoUrls(string $contentTypeName): void
