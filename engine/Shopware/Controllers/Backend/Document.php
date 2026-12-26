@@ -92,16 +92,43 @@ class Shopware_Controllers_Backend_Document extends Enlight_Controller_Action im
             'SELECT DISTINCT id FROM s_core_documents WHERE id != ?',
             [$id]
         );
-        foreach ($getDocumentTypes as $targetID) {
-            Shopware()->Db()->query(
-                'DELETE FROM s_core_documents_box WHERE documentID = ?',
-                [$targetID['id']]
-            );
-            $sqlDuplicate = 'INSERT IGNORE INTO s_core_documents_box
-                SELECT NULL AS id, ? AS documentID , name, style, value
-                FROM s_core_documents_box WHERE `documentID` = ?;
-            ';
-            Shopware()->Db()->query($sqlDuplicate, [$targetID['id'], $id]);
+        $this->get('dbal_connection')->transactional(function ($connection) use ($getDocumentTypes, $id): void {
+            foreach ($getDocumentTypes as $targetID) {
+                $connection->executeStatement(
+                    'DELETE FROM s_core_documents_box WHERE documentID = ?',
+                    [$targetID['id']]
+                );
+                $sqlDuplicate = 'INSERT IGNORE INTO s_core_documents_box
+                    SELECT NULL AS id, ? AS documentID , name, style, value
+                    FROM s_core_documents_box WHERE `documentID` = ?
+                ';
+                $connection->executeStatement($sqlDuplicate, [$targetID['id'], $id]);
+            }
+            $this->duplicateElementTranslations($id, array_map(intval(...), array_column($getDocumentTypes, 'id')));
+        });
+
+        $this->Response()->setHeader('content-type', 'application/json', true);
+        $this->Response()->setContent((string) json_encode(['success' => true]));
+    }
+
+    /**
+     * The translations of the elements belong to the texts that have been replaced. Other translations, e.g. of the name,
+     * stay as they are.
+     *
+     * @param list<int> $targets
+     */
+    private function duplicateElementTranslations(int $source, array $targets): void
+    {
+        $isElement = static fn (string $field): bool => preg_match('/_(Value|Style)$/D', $field) === 1;
+        $translation = $this->get('translation');
+        $languages = $this->get('dbal_connection')->fetchFirstColumn("SELECT objectlanguage FROM s_core_translations WHERE objecttype = 'documents' AND objectkey = 1");
+        foreach ($languages as $language) {
+            $data = $translation->read($language, 'documents');
+            $elements = array_filter((array) ($data[$source] ?? []), $isElement, \ARRAY_FILTER_USE_KEY);
+            foreach ($targets as $target) {
+                $data[$target] = $elements + array_filter((array) ($data[$target] ?? []), static fn (string $field): bool => !$isElement($field), \ARRAY_FILTER_USE_KEY);
+            }
+            $translation->write($language, 'documents', 1, array_filter($data));
         }
     }
 

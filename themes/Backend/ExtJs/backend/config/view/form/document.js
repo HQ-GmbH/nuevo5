@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -233,6 +236,14 @@ Ext.define('Shopware.apps.Config.view.form.Document', {
                                 url: '{url controller="Document" action="duplicateProperties"}',
                                 params: {
                                     id: id
+                                },
+                                callback: function (options, success, response) {
+                                    success = success && Shopware.helper.Result.isSuccessful(response);
+                                    Shopware.Notification.createGrowlMessage(
+                                        '{s name="document/detail/applyconfig_label"}Use the element-config for all forms{/s}',
+                                        success ? '{s name="document/detail/applyconfig_success"}The properties and their translations have been taken over for all document types.{/s}'
+                                            : '{s name="document/detail/applyconfig_error"}The properties could not be taken over. The other document types are unchanged.{/s}'
+                                    );
                                 },
                                 scope: this
                             });

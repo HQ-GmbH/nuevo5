@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -55,7 +58,12 @@ Ext.define('Shopware.apps.Config.view.tax.Rule', {
             header: '{s name="tax/rules/name_header"}Name{/s}',
             dataIndex: 'name',
             flex: 1.5,
-            field: 'textfield'
+            field: 'textfield',
+            // A switched off rule has no effect in the shop
+            renderer: function (value, metadata, record) {
+                value = Ext.String.htmlEncode(value);
+                return record.get('active') ? value : value + ' <i>{s name="tax/rules/inactive"}(inactive){/s}</i>';
+            }
         }, {
             header: '{s name="tax/rules/area_header"}Area{/s}',
             dataIndex: 'areaId',

@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -62,8 +65,8 @@ Ext.define('Shopware.apps.Config.view.form.PageGroup', {
             flex: 1
         }, {
             xtype: 'booleancolumn',
-            name: 'active',
-            fieldLabel: '{s name="page_group/table/active_text"}Active{/s}'
+            dataIndex: 'active',
+            text: '{s name="page_group/table/active_text"}Active{/s}'
         }, me.getActionColumn()];
     },
 

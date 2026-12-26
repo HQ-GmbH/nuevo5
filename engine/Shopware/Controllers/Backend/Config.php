@@ -28,12 +28,15 @@
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DBALException;
+use Doctrine\DBAL\Exception\DriverException;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query\Expr\Join;
 use Nuevo5\AdminApi\Controller\CountryAreaController;
 use Nuevo5\AdminApi\Controller\CountryController;
 use Nuevo5\AdminApi\Controller\CurrencyController;
 use Nuevo5\AdminApi\Controller\LocaleController;
+use Nuevo5\AdminApi\Controller\PageGroupController;
 use Nuevo5\AdminApi\Controller\PriceGroupController;
 use Nuevo5\AdminApi\Controller\UnitController;
 use Nuevo5\AdminApi\CustomerGroup\CustomerGroupKeyUsage;
@@ -49,6 +52,7 @@ use Nuevo5\Components\Config\SecretSetting;
 use Nuevo5\Components\Document\DocumentTypes;
 use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\ResultLimit;
+use Shopware\Components\CacheManager;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Components\Model\ModelRepository;
@@ -124,6 +128,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
         'countryArea' => CountryAreaController::class,
         'currency' => CurrencyController::class,
         'locale' => LocaleController::class,
+        'pageGroup' => PageGroupController::class,
         'priceGroup' => PriceGroupController::class,
         'unit' => UnitController::class,
     ];
@@ -411,8 +416,20 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             }
         }
 
+        $refused = [];
         foreach ($elements as $elementData) {
-            $this->saveElement($elementData, $defaultShop);
+            if (!$this->saveElement($elementData, $defaultShop)) {
+                $element = $this->get('models')->find(ConfigElement::class, (int) $elementData['id']);
+                $refused[] = $element?->getLabel() ?: $element?->getName();
+            }
+        }
+        $this->get(CacheManager::class)->clearConfigCache();
+
+        if ($refused !== []) {
+            $this->assignProblem('invalid_values');
+            $this->View()->assign('message', sprintf((string) $this->View()->getAssign('message'), implode(', ', $refused)));
+
+            return;
         }
 
         $this->View()->assign(['success' => true]);
@@ -736,6 +753,15 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
 
             return;
         }
+        $problem = $this->findProblem($model, $data);
+        if ($problem !== null) {
+            $this->assignProblem($problem);
+
+            return;
+        }
+        if ($model instanceof Locale) {
+            $data = $this->withoutTranslatedNames($model, $data);
+        }
 
         switch ($name) {
             case 'tax':
@@ -751,18 +777,8 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                     if (!$model instanceof CustomerGroup) {
                         throw new RuntimeException(sprintf('Model object is not an instance of expected class "%s"', CustomerGroup::class));
                     }
-                    $model->getDiscounts()->clear();
-                    $manager->flush();
-                    $discounts = [];
-                    foreach ($data['discounts'] as $discountData) {
-                        $discount = new Discount();
-                        $discount->setDiscount($discountData['discount']);
-                        $discount->setValue($discountData['value']);
-                        $discount->setGroup($model);
-                        $discounts[] = $discount;
-                    }
-
-                    $data['discounts'] = $discounts;
+                    $this->replaceDiscounts($model, (array) $data['discounts']);
+                    unset($data['discounts']);
                 }
                 if (empty($data['mode'])) {
                     $data['discount'] = 0;
@@ -954,6 +970,16 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             $manager->persist($model);
             $manager->flush();
         } catch (Exception $ex) {
+            if ($name !== 'document' && $ex instanceof UniqueConstraintViolationException) {
+                $this->assignProblem('taken');
+
+                return;
+            }
+            if ($ex instanceof DriverException && $ex->getCode() === 1406) {
+                $this->assignProblem('too_long');
+
+                return;
+            }
             switch ($name) {
                 case 'country':
                     if ($ex instanceof DBALException && stripos($ex->getMessage(), 'violation: 1451') !== false) {
@@ -1774,6 +1800,12 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
         unset($data['rules']);
 
         $model->fromArray($data);
+        if (mb_strlen((string) $model->getName()) > 30) {
+            // The database would cut the name off
+            $this->assignProblem('too_long');
+
+            return;
+        }
 
         $this->getModelManager()->persist($model);
         $this->getModelManager()->flush();
@@ -1860,8 +1892,10 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
 
     /**
      * @param array<string, mixed> $elementData
+     *
+     * @return bool false if a value was not valid and the stored one stays
      */
-    private function saveElement(array $elementData, Shop $defaultShop): void
+    private function saveElement(array $elementData, Shop $defaultShop): bool
     {
         $shopRepository = $this->getRepository('shop');
 
@@ -1875,7 +1909,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             && Shopware()->Plugins()->Backend()->Auth()->shouldAuth()
             && !$this->_isAllowed('sql_rule', 'shipping')
         ) {
-            return;
+            return true;
         }
 
         // The stored element decides how a value is checked, not the request.
@@ -1900,6 +1934,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             $elementData['value'] = $element->getValue();
         }
 
+        $isValid = true;
         $values = [];
         foreach ((array) ($elementData['values'] ?? []) as $valueData) {
             $shop = $shopRepository->find((int) ($valueData['shopId'] ?? 0));
@@ -1942,6 +1977,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             // Simple data validation
             if (!$this->validateData($elementData, $valueData['value'])) {
                 // An invalid value does not remove the current one.
+                $isValid = false;
                 if (!\array_key_exists($shop->getId(), $currentValues)) {
                     continue;
                 }
@@ -1988,6 +2024,124 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             'subject' => $this,
             'element' => $element,
         ]);
+
+        return $isValid;
+    }
+
+    /**
+     * What the shop could not work with, only for values that change: records from before stay editable.
+     *
+     * @param array<array-key, mixed> $data
+     *
+     * @return string|null code of the message
+     */
+    private function findProblem(ModelEntity $model, array $data): ?string
+    {
+        if ($model instanceof Country) {
+            foreach (['iso' => [2, $model->getIso()], 'iso3' => [3, $model->getIso3()]] as $field => [$length, $stored]) {
+                $code = (string) ($data[$field] ?? '');
+                if ($code === '' || $code === (string) $stored) {
+                    continue;
+                }
+                if (preg_match('/^[A-Z]{' . $length . '}$/D', $code) !== 1) {
+                    return 'country_code';
+                }
+                if ($this->isCodeTaken(Country::class, $field, $code, (int) $model->getId())) {
+                    return 'taken';
+                }
+            }
+            $force = !empty($data['forceStateInRegistration'] ?? $model->getForceStateInRegistration());
+            $display = !empty($data['displayStateInRegistration'] ?? $model->getDisplayStateInRegistration());
+            if ($force && !$display && (!$model->getForceStateInRegistration() || $model->getDisplayStateInRegistration())) {
+                // Customers would have to choose a state without being shown any
+                return 'state_hidden';
+            }
+        }
+        if ($model instanceof Currency && isset($data['currency']) && $data['currency'] !== $model->getCurrency()) {
+            if (preg_match('/^[A-Z]{3}$/D', (string) $data['currency']) !== 1) {
+                return 'currency_code';
+            }
+            if ($this->isCodeTaken(Currency::class, 'currency', (string) $data['currency'], (int) $model->getId())) {
+                return 'taken';
+            }
+        }
+        if ($model instanceof CustomerGroup && \is_array($data['discounts'] ?? null)) {
+            $starts = array_map(static fn (mixed $row): string => (string) (float) ($row['value'] ?? 0), $data['discounts']);
+            if (\count($starts) !== \count(array_unique($starts))) {
+                return 'discount_taken';
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param class-string<ModelEntity> $class
+     */
+    private function isCodeTaken(string $class, string $field, string $code, int $id): bool
+    {
+        foreach ($this->get('models')->getRepository($class)->findBy([$field => $code]) as $existing) {
+            if ((int) $existing->getId() !== $id) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The discounts are changed in place: without an own step for deleting nothing is lost if saving fails.
+     *
+     * @param array<array-key, mixed> $rows
+     */
+    private function replaceDiscounts(CustomerGroup $group, array $rows): void
+    {
+        $existing = [];
+        foreach ($group->getDiscounts() as $discount) {
+            $existing[(string) (float) $discount->getValue()] = $discount;
+        }
+        foreach ($rows as $row) {
+            $start = (string) (float) $row['value'];
+            $discount = $existing[$start] ?? null;
+            unset($existing[$start]);
+            if ($discount === null) {
+                $discount = new Discount();
+                $discount->setGroup($group);
+                $discount->setValue((float) $row['value']);
+                $group->getDiscounts()->add($discount);
+            }
+            $discount->setDiscount((float) $row['discount']);
+        }
+        foreach ($existing as $discount) {
+            $group->getDiscounts()->removeElement($discount);
+        }
+    }
+
+    /**
+     * The list shows language and territory translated. An unchanged translation must not replace the stored name, which
+     * the other languages of the backend translate as well.
+     *
+     * @param array<array-key, mixed> $data
+     *
+     * @return array<array-key, mixed>
+     */
+    private function withoutTranslatedNames(Locale $locale, array $data): array
+    {
+        if (!$locale->getId()) {
+            return $data;
+        }
+        $shown = $this->getSnippetsForLocales([[
+            'locale' => (string) $locale->getLocale(),
+            'language' => (string) $locale->getLanguage(),
+            'territory' => (string) $locale->getTerritory(),
+        ]])[0];
+        foreach (['language', 'territory'] as $field) {
+            if (isset($data[$field]) && $data[$field] === $shown[$field]) {
+                unset($data[$field]);
+            }
+        }
+
+        return $data;
     }
 
     private function createValue(ConfigElement $element, Shop $shop, mixed $value): Value
