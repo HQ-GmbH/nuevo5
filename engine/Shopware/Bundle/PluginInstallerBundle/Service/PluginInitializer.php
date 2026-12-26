@@ -27,8 +27,8 @@
 
 namespace Shopware\Bundle\PluginInstallerBundle\Service;
 
-use Composer\Autoload\ClassLoader;
 use DirectoryIterator;
+use Nuevo5\Components\Autoload\PluginClassLoader;
 use PDO;
 use RuntimeException;
 use Shopware\Components\Plugin;
@@ -74,7 +74,7 @@ class PluginInitializer
         $shopwarePlugins = [];
         $pluginsAvailable = [];
 
-        $classLoader = new ClassLoader();
+        $classLoader = new PluginClassLoader();
         $classLoader->register(true);
 
         $activePlugins = $this->readActivePlugins();
