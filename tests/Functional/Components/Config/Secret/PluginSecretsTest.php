@@ -21,7 +21,7 @@ namespace Shopware\Tests\Functional\Components\Config\Secret;
 use Closure;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\Connection;
-use Enlight_Event_EventArgs;
+use Enlight_Event_Handler_Default;
 use InvalidArgumentException;
 use Nuevo5\Commands\SecretsChangeKeyCommand;
 use Nuevo5\Commands\SecretsDecryptCommand;
@@ -42,6 +42,7 @@ use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware\Tests\Unit\AdminApi\PluginWorld;
+use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
@@ -179,13 +180,14 @@ class PluginSecretsTest extends TestCase
             static::assertSame(['AcmeN5Legacy'], $plugins->absent());
             $legacy = new TableStore($connection, 'AcmeN5Legacy');
             $legacy->add('four', self::TOKEN);
-            $container->get('events')->addListener(PluginSecrets::EVENT, static function (Enlight_Event_EventArgs $arguments) use (&$legacy): ?ArrayCollection {
-                return $legacy === null ? null : new ArrayCollection([$legacy]);
-            });
+            $listener = new Enlight_Event_Handler_Default(PluginSecrets::EVENT, static fn (): ArrayCollection => new ArrayCollection([$legacy]));
+            $container->get('events')->registerListener($listener);
             static::assertSame([], $plugins->absent());
             static::assertSame(['AcmeN5Legacy', self::PLUGIN], array_column($plugins->status(), 'plugin'));
         } finally {
-            $legacy = null;
+            if (isset($listener)) {
+                $container->get('events')->removeListener($listener);
+            }
             $files->remove();
         }
     }
@@ -214,7 +216,9 @@ class PluginSecretsTest extends TestCase
         $plain = $this->store->contents();
         $original = $container->get(SecretConversion::class);
         $run = function (string $class, array $options = []): CommandTester {
-            $tester = new CommandTester($this->getContainer()->get($class));
+            $command = $this->getContainer()->get($class);
+            static::assertInstanceOf(Command::class, $command);
+            $tester = new CommandTester($command);
             $tester->execute($options);
 
             return $tester;
