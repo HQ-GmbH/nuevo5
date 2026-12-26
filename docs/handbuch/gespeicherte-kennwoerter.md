@@ -55,7 +55,7 @@ Verschlüsselt ein Plugin Werte in eigenen Tabellen, wandeln die Befehle sie nac
 | `decrypt` hört auf, bevor es etwas ändert | Ein betroffenes Plugin ist ausgeschaltet oder defekt. Einschalten und noch einmal. `--skip-plugins` macht trotzdem weiter; die Werte dieser Plugins bleiben verschlüsselt |
 | `decrypt` nennt am Ende Spalten mit verschlüsselten Werten | Noch nicht zu einer älteren Version zurückkehren, sie kann diese Werte nicht lesen |
 
-`--forget-old` und `decrypt` suchen dafür in allen Tabellen der Datenbank, `encrypt` nur, wenn es einen neuen Schlüssel anlegen müsste. Bei großen Datenbanken dauert das. Installer, Updater und Systemprüfung kümmern sich nur um die Werte des Shops: Rufe nach der Installation eines solchen Plugins `nuevo5:secrets:status` auf.
+`--forget-old` und `decrypt` suchen dafür in allen Tabellen der Datenbank, `encrypt` nur, wenn es einen neuen Schlüssel anlegen müsste. Bei großen Datenbanken dauert das: Eine Tabelle mit 1 GB Text brauchte im Test rund eine halbe Minute. Installer, Updater und Systemprüfung kümmern sich nur um die Werte des Shops: Rufe nach der Installation eines solchen Plugins `nuevo5:secrets:status` auf.
 
 Spielst du Updates nur mit `sw:migrations:migrate` ein, rufe `nuevo5:secrets:encrypt` einmal selbst auf.
 
