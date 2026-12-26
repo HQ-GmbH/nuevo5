@@ -48,6 +48,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use TypeError;
 
 class AppCacheTest extends TestCase
 {
@@ -195,7 +196,7 @@ class AppCacheTest extends TestCase
     public function testAFailingBlockStaysEmpty(): void
     {
         $blockHeaders = ['Cache-Control' => 'public, s-maxage=100'];
-        $answers = [static fn (): Response => throw new RuntimeException('n5'), static fn (): Response => new Response('block', 200, $blockHeaders)];
+        $answers = [static fn (): Response => throw new RuntimeException('n5'), static fn (): Response => throw new TypeError('n5'), static fn (): Response => new Response('block', 200, $blockHeaders)];
         $cache = $this->createCache(static function (Request $request) use (&$answers, $blockHeaders): Response {
             if (str_contains($request->getRequestUri(), 'block')) {
                 return (array_shift($answers) ?? throw new LogicException('The block was not stored'))();
@@ -204,8 +205,17 @@ class AppCacheTest extends TestCase
             return new Response('page <esi:include src="/block" onerror="continue" />', 200, $blockHeaders + ['Surrogate-Control' => 'content="ESI/1.0"']);
         });
 
-        static::assertSame('page ', $cache->handle($this->createPageRequest())->getContent());
+        static::assertSame('page ', $cache->handle($this->createPageRequest())->getContent(), 'exception');
+        static::assertSame('page ', $cache->handle($this->createPageRequest())->getContent(), 'error of PHP');
         static::assertSame('page block', $cache->handle($this->createPageRequest())->getContent());
+    }
+
+    public function testAnErrorOfThePageItselfIsNotHidden(): void
+    {
+        $cache = $this->createCache(static fn (): Response => throw new TypeError('n5'));
+
+        $this->expectException(TypeError::class);
+        $cache->handle($this->createPageRequest());
     }
 
     /**
