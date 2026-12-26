@@ -1695,6 +1695,14 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Wichtig: Die Schlüsseldatei getrennt von der Datenbank sichern und bei einem Umzug mitnehmen.
 - Anleitung: [`gespeicherte-kennwoerter.md`](./gespeicherte-kennwoerter.md).
 
+### Umstiegs-Assistent
+
+- Was: führt von Shopware 5.7.20 zu nuevo5 und auf Wunsch zurück. `nuevo5-umstieg.php` und `nuevo5-<Version>.zip` in das Hauptverzeichnis des Shops legen, im Browser öffnen oder `php nuevo5-umstieg.php hilfe`. Anleitung: [`umstieg-von-shopware-5.md`](./umstieg-von-shopware-5.md).
+- Zugang im Browser nur mit dem Code aus `nuevo5-umstieg-code.php`, die der Assistent anlegt.
+- Sicherung: `files/backup/nuevo5-umstieg-…`, übliche Formate (`tar.gz`, `sql.gz`). Sie enthält Kundendaten. `media/` und `files/` nur auf Wunsch, der Umstieg ändert sie nicht.
+- Zeigt der Shop nach dem Umstieg nur Fehler: im Assistenten „Alle Plugins abschalten“, Konsole `php nuevo5-umstieg.php plugins-aus`.
+- Danach: Prüfbericht im neuen Backend unter `/admin/migration-report`, dann Assistent und Paket löschen.
+
 ---
 
 ## 2. Plugin-Anbieter
@@ -3623,3 +3631,9 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 ### psr/http-message 2: Änderungen für Plugins
 
 - Seit 26.12.2026 ergänzt das Plugin-Migrationstool die Rückgabetypen eigener PSR-7-Klassen (`psr7-return-types`). Der Satz „Noch kein automatischer Umbau“ oben gilt nicht mehr.
+
+### Umstiegs-Assistent und Paket
+
+- Der Assistent läuft mit PHP 7.4 bis 8.5, ohne Code des Shops, in kurzen Stücken; der Stand steht in `stand.json` bei der Sicherung. Den liest auch der Prüfbericht (`Nuevo5\AdminApi\Migration`).
+- Die Kennzahlen stehen im Assistenten (`Figures`) und in `KeyFigures`; `UmstiegsAssistentTest` vergleicht beide und die Regeln für den Inhalt des Pakets.
+- `build/umstiegs-check/generate.php` schreibt Regeln, Dienste und Prüfsummen an das Ende des Umstiegs-Checks; `build/update/package.sh` baut das Paket ([Anleitung](../../build/update/README.md)).
