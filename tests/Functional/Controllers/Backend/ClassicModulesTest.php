@@ -98,7 +98,7 @@ class ClassicModulesTest extends Enlight_Components_Test_Controller_TestCase
     public function testASiteNeedsNameAndGroup(): void
     {
         $texts = array_fill_keys(['tpl1variable', 'tpl1path', 'tpl2variable', 'tpl2path', 'tpl3variable', 'tpl3path', 'html', 'link', 'target', 'pageTitle', 'metaKeywords', 'metaDescription'], '');
-        $answer = $this->assertAccepted('Site/saveSite', ['description' => 'n5 page', 'grouping' => 'left,bottom', 'position' => 1, 'active' => 1] + $texts);
+        $answer = $this->assertAccepted('Site/saveSite', ['description' => 'n5 page', 'grouping' => 'left,bottom', 'position' => 1, 'active' => 1, 'parentId' => 0] + $texts);
         $row = $this->connection->fetchAssociative("SELECT id, `grouping` FROM s_cms_static WHERE description = 'n5 page'");
         static::assertIsArray($row, (string) json_encode($answer));
         static::assertSame('left|bottom', $row['grouping']);
