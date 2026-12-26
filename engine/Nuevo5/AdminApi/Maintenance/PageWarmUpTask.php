@@ -126,7 +126,7 @@ class PageWarmUpTask implements MaintenanceTask
         }
         $languageShopId = $this->connection->fetchOne('SELECT 1 FROM s_core_shops WHERE id = ? AND main_id IS NOT NULL', [$stage->shopId]) !== false ? $stage->shopId : null;
         if ($stage->name === self::CHECK) {
-            $this->requests->check(self::homePage($shop), $this->hosts(), $languageShopId);
+            $this->requests->check(MaintenanceShops::homePage($shop), $this->shops->hosts(), $languageShopId);
 
             return MaintenanceStep::complete();
         }
@@ -137,7 +137,7 @@ class PageWarmUpTask implements MaintenanceTask
             $this->providers->getProvider($stage->name)->getUrls(Context::createFromShop($shop, $this->config), $limit, $position),
             static fn (mixed $url): bool => \is_string($url) && $url !== ''
         ));
-        $failed = $this->requests->warmUp($urls, $this->hosts(), $languageShopId, $concurrency);
+        $failed = $this->requests->warmUp($urls, $this->shops->hosts(), $languageShopId, $concurrency);
         $next = $position + $limit;
 
         return new MaintenanceStep($next, min($limit, max(0, $stage->total - $position)), $next >= $stage->total, $failed);
@@ -164,32 +164,5 @@ class PageWarmUpTask implements MaintenanceTask
         $counts = $this->events->filter('Shopware_Controllers_Performance_filterCounts', $counts);
 
         return array_map(static fn (mixed $count): int => max(0, (int) $count), array_intersect_key(\is_array($counts) ? $counts : [], array_flip($kinds)));
-    }
-
-    private static function homePage(Shop $shop): string
-    {
-        $path = trim((string) $shop->getBaseUrl() !== '' ? (string) $shop->getBaseUrl() : (string) $shop->getBasePath(), '/');
-
-        return ($shop->getSecure() ? 'https' : 'http') . '://' . $shop->getHost() . '/' . ($path !== '' ? $path . '/' : '');
-    }
-
-    /**
-     * Hosts and further hosts of all shops, without port.
-     *
-     * @return list<string>
-     */
-    private function hosts(): array
-    {
-        $hosts = [];
-        foreach ($this->connection->fetchAllAssociative('SELECT host, hosts FROM s_core_shops') as $row) {
-            foreach ([(string) $row['host'], ...explode("\n", (string) $row['hosts'])] as $host) {
-                $host = strtolower((string) preg_replace('/:\d+$/', '', trim($host)));
-                if ($host !== '') {
-                    $hosts[$host] = true;
-                }
-            }
-        }
-
-        return array_map('strval', array_keys($hosts));
     }
 }

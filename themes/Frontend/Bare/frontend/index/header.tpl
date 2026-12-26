@@ -21,14 +21,15 @@
     {block name='frontend_index_header_meta_tags_opengraph'}
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="{{config name="sShopname"}|escapeHtml}" />
-        <meta property="og:title" content="{{config name="sShopname"}|escapeHtml}" />
+        <meta property="og:title" content="{block name='frontend_index_header_meta_title_og'}{{config name="sShopname"}|escapeHtml}{/block}" />
+        {block name='frontend_index_header_meta_url_og'}{/block}
         {s name="IndexMetaDescriptionStandard" assign="snippetIndexMetaDescriptionStandard"}{/s}
         <meta property="og:description" content="{block name='frontend_index_header_meta_description_og'}{$snippetIndexMetaDescriptionStandard|truncate:$SeoDescriptionMaxLength:'…'}{/block}" />
         <meta property="og:image" content="{link file=$theme.desktopLogo fullPath}" />
 
         <meta name="twitter:card" content="website" />
         <meta name="twitter:site" content="{{config name="sShopname"}|escapeHtml}" />
-        <meta name="twitter:title" content="{{config name="sShopname"}|escapeHtml}" />
+        <meta name="twitter:title" content="{block name='frontend_index_header_meta_title_twitter'}{{config name="sShopname"}|escapeHtml}{/block}" />
         {s name="IndexMetaDescriptionStandard" assign="snippetIndexMetaDescriptionStandard"}{/s}
         <meta name="twitter:description" content="{block name='frontend_index_header_meta_description_twitter'}{$snippetIndexMetaDescriptionStandard|truncate:$SeoDescriptionMaxLength:'…'}{/block}" />
         <meta name="twitter:image" content="{link file=$theme.desktopLogo fullPath}" />

@@ -20,6 +20,12 @@ It contains the viewport specific styles inside media queries.
     .unitize-margin(0, 0, 20, 0);
 }
 
+    // The image states its width and height: a theme that only limits the height must not distort it
+.banner--img {
+    object-fit: contain;
+    object-position: 0 0;
+}
+
     // Listing teaser text
 .category--teaser {
     .unitize-margin(0, 0, 20, 0);

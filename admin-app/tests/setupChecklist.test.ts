@@ -44,7 +44,7 @@ describe('setup checklist', () => {
   it('leaves out pages without a right', () => {
     const can = (resource: string): boolean => resource === 'config';
     expect(names(item('mail', { findings: [found('example_address'), found('example_form')] }), can)).toEqual(['masterData']);
-    expect(morePages(can).map(({ page }) => page)).toEqual(['documents', 'locales']);
+    expect(morePages(can).map(({ page }) => page)).toEqual(['documents', 'locales', 'migration']);
   });
 
   it('counts what is not needed as finished', () => {

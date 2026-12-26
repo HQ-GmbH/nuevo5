@@ -21,6 +21,7 @@ namespace Nuevo5\AdminApi\Controller;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Form\ChangeGuard;
 use Nuevo5\AdminApi\Form\ConfigFieldMapper;
+use Nuevo5\AdminApi\Form\ConfigValueFormat;
 use Nuevo5\AdminApi\Form\FieldCondition;
 use Nuevo5\AdminApi\Form\FieldValidator;
 use Nuevo5\AdminApi\Form\RecordFieldChecker;
@@ -245,7 +246,7 @@ final class SettingsController
             if (isset($denied[$name])) {
                 $field['readOnly'] = $field['forbidden'] = true;
             }
-            $fields[] = SettingsFieldFactory::keepStoredOption($field);
+            $fields[] = ConfigValueFormat::keepStoredOption($field);
         }
         $locked = [];
         foreach ($description['locked'] as $field) {

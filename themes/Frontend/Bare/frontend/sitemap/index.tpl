@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-26; see CHANGELOG.md and the Git history for details. *}
 {extends file="frontend/index/index.tpl"}
 
 {* Breadcrumb *}
@@ -5,6 +7,11 @@
     {s name="SitemapTitle" assign="snippetSitemapTitle"}{/s}
     {$sBreadcrumb = [['name' => $snippetSitemapTitle, 'link' => {url controller=sitemap}]]}
     {$smarty.block.parent}
+{/block}
+
+{* Canonical URL *}
+{block name="frontend_index_header_canonical"}
+    <link rel="canonical" href="{url controller=sitemap}" />
 {/block}
 
 {block name="frontend_index_content"}

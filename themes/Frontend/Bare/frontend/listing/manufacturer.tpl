@@ -10,7 +10,7 @@
         {$description = $manufacturer->getDescription()|strip_tags|html_entity_decode|strip|trim|truncate:240}
     {/if}
 
-    <meta property="og:type" content="product" />
+    <meta property="og:type" content="website" />
     <meta property="og:site_name" content="{{config name="sShopname"}|escapeHtml}" />
     <meta property="og:title" content="{$manufacturer->getName()|escapeHtml}" />
     <meta property="og:description" content="{$description|escapeHtml}" />

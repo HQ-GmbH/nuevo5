@@ -20,11 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 use Enlight_Controller_Request_Request as Request;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\Model\ModelManager;
+use Shopware\Components\Routing\Context;
+use Shopware\Components\Routing\RouterInterface;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Customer\Group as CustomerGroup;
 use Shopware\Models\Shop\Shop;
@@ -126,6 +131,7 @@ class Shopware_Plugins_Core_Router_Bootstrap extends Shopware_Components_Plugin_
             $removePath = $request->getBasePath() . '/shopware.php';
             $newPath = str_replace($removePath, $request->getBasePath(), $request->getRequestUri());
             $newPath = preg_replace('/\/{2,}/', '/', $newPath);
+            $newPath = $this->getCurrentAddress($request, (string) $newPath) ?? $newPath;
         }
 
         if (isset($newPath)) {
@@ -419,6 +425,37 @@ class Shopware_Plugins_Core_Router_Bootstrap extends Shopware_Components_Plugin_
                 && $request->getPost('__redirect') !== null
             )
         ;
+    }
+
+    /**
+     * Current address of an old one ("/shopware.php/old-address"), so that the browser is not redirected twice.
+     * The conditions are those of the plugin RouterRewrite, which redirects old addresses without "/shopware.php".
+     */
+    private function getCurrentAddress(Request $request, string $uri): ?string
+    {
+        if ($request->isPost() || $request->isXmlHttpRequest() || $request->has('callback')) {
+            return null;
+        }
+
+        [$path, $queryString] = array_pad(explode('?', $uri, 2), 2, '');
+        $path = $this->removePartOfUrl($path, (string) $request->getBaseUrl());
+        // Not the query of the request: at this point it also contains the parameters of the router
+        parse_str($queryString, $query);
+        $query = array_filter($query, '\is_string', ARRAY_FILTER_USE_KEY);
+
+        $router = $this->get(RouterInterface::class);
+        /** @var Context $context */
+        $context = clone $router->getContext();
+        $context->setParams($query);
+        $params = $router->match($path, $context);
+        if (!\is_array($params) || empty($params['rewriteAlias']) || ($params['module'] ?? 'frontend') !== 'frontend') {
+            return null;
+        }
+
+        $address = $router->assemble($params);
+
+        // Not a SEO address
+        return preg_match('#/\d+$#', $address) === 1 ? null : $address;
     }
 
     private function createPathInfo(Request $request, Shop $shop): string

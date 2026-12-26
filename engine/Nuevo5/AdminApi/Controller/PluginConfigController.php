@@ -142,12 +142,13 @@ final class PluginConfigController
                 $write[$name] = null;
                 continue;
             }
+            $stored = ConfigValueFormat::toApi($field['type'], $effective[$name] ?? null, $field);
+            $field = $fields[$name] = ConfigValueFormat::keepStoredOption(['value' => $stored] + $field);
             $result = FieldValidator::validate($field, $value, $requiredApplies);
             if (isset($result['error'])) {
                 $errors[] = ['field' => $name, 'code' => $result['error']];
                 continue;
             }
-            $stored = ConfigValueFormat::toApi($field['type'], $effective[$name] ?? null, $field);
             $error = $this->recordChecker->check($field, $result['value'], $stored, $context);
             if ($error !== null) {
                 $errors[] = ['field' => $name, 'code' => $error];
@@ -164,7 +165,12 @@ final class PluginConfigController
             $stored = $this->store->values($plugin['formId'], $shopId, $this->mainShopId($shopId));
             foreach ($write as $name => $value) {
                 $inherited = \array_key_exists('fallback', $stored[$name] ?? []) ? $stored[$name]['fallback'] : $defaults[$name] ?? null;
-                $write[$name] = $value === $inherited ? null : $value;
+                // Compared as the client sees it: true equals an inherited 1
+                $field = $fields[$name] ?? null;
+                $isInherited = $field !== null && $field['type'] !== ConfigFieldMapper::TYPE_PASSWORD
+                    ? ConfigValueFormat::toApi($field['type'], $value, $field) === ConfigValueFormat::toApi($field['type'], $inherited, $field)
+                    : $value === $inherited;
+                $write[$name] = $isInherited ? null : $value;
             }
             $this->store->save($plugin['formId'], $plugin['formName'], $shopId, $write, $plugin['name'], false);
         }
@@ -207,7 +213,7 @@ final class PluginConfigController
             if (!$this->credentials->mayChange($context, $plugin['name'], $element['name'], $element['type'], $element['options'])) {
                 $field['readOnly'] = $field['forbidden'] = true;
             }
-            $fields[] = $field;
+            $fields[] = ConfigValueFormat::keepStoredOption($field);
         }
 
         return [

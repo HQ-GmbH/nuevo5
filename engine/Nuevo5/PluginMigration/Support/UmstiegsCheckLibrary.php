@@ -70,7 +70,7 @@ final class UmstiegsCheckLibrary
     }
 
     /**
-     * @return array{version: ?string, label: ?string, author: ?string, minVersion: ?string, maxVersion: ?string, blacklist: list<string>}|null
+     * @return array{version: ?string, label: ?string, author: ?string, minVersion: ?string, maxVersion: ?string, blacklist: list<string>, license: ?string}|null
      */
     public static function parsePluginXml(string $xml): ?array
     {
@@ -80,7 +80,7 @@ final class UmstiegsCheckLibrary
     }
 
     /**
-     * @return array{version: ?string, label: ?string, author: ?string, minVersion: ?string, maxVersion: ?string, blacklist: list<string>}|null
+     * @return array{version: ?string, label: ?string, author: ?string, minVersion: ?string, maxVersion: ?string, blacklist: list<string>, license: ?string}|null
      */
     public static function parsePluginJson(string $json): ?array
     {

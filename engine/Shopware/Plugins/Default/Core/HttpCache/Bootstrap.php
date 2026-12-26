@@ -406,7 +406,11 @@ class Shopware_Plugins_Core_HttpCache_Bootstrap extends Shopware_Components_Plug
 
         $url = sprintf('%s/?%s', $request->getBaseUrl(), http_build_query($params, '', '&'));
 
-        return '<esi:include src="' . $url . '" />';
+        // nuevo5: a block that fails stays empty, as with Varnish. Without this the cache of the shop answers with an
+        // empty page and the status 500; developers who let the shop throw errors still see them.
+        $onError = $this->get('front')->throwExceptions() ? '' : ' onerror="continue"';
+
+        return '<esi:include src="' . $url . '"' . $onError . ' />';
     }
 
     /**

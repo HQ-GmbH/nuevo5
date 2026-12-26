@@ -85,4 +85,31 @@ class MaintenanceShops
             $this->container->get('snippets')->resetShop();
         }
     }
+
+    public static function homePage(Shop $shop): string
+    {
+        $path = trim((string) $shop->getBaseUrl() !== '' ? (string) $shop->getBaseUrl() : (string) $shop->getBasePath(), '/');
+
+        return ($shop->getSecure() ? 'https' : 'http') . '://' . $shop->getHost() . '/' . ($path !== '' ? $path . '/' : '');
+    }
+
+    /**
+     * Hosts and further hosts of all shops, without port.
+     *
+     * @return list<string>
+     */
+    public function hosts(): array
+    {
+        $hosts = [];
+        foreach ($this->connection->fetchAllAssociative('SELECT host, hosts FROM s_core_shops') as $row) {
+            foreach ([(string) $row['host'], ...explode("\n", (string) $row['hosts'])] as $host) {
+                $host = strtolower((string) preg_replace('/:\d+$/', '', trim($host)));
+                if ($host !== '') {
+                    $hosts[$host] = true;
+                }
+            }
+        }
+
+        return array_map('strval', array_keys($hosts));
+    }
 }

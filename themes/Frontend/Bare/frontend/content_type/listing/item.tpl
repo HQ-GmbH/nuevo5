@@ -47,12 +47,12 @@
                                class="blog--picture-main"
                                title="{$sItem[$sTitleKey]|escape}">
                                 {if !empty($image.thumbnails)}
-                                    <img srcset="{$image.thumbnails[0].sourceSet}" {imageSize image=$image thumbnail=0}
+                                    <img srcset="{$image.thumbnails[0].sourceSet}" {imageSize image=$image thumbnail=0}{if $imageLoading} loading="{$imageLoading}"{/if}
                                          src="{$image.thumbnails[0].source}"
                                          alt="{$sItem[$sTitleKey]|escape}"
                                          title="{$sItem[$sTitleKey]|escape|truncate:160}" />
                                 {else}
-                                    <img src="{$image.source}"
+                                    <img src="{$image.source}"{if $imageLoading} loading="{$imageLoading}"{/if}
                                          alt="{$sItem[$sTitleKey]|escape}"
                                          title="{$sItem[$sTitleKey]|escape|truncate:160}" />
                                 {/if}

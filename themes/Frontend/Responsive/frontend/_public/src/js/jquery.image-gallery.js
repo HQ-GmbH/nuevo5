@@ -168,7 +168,7 @@
              * @property _$imageContainerClone
              * @type {jQuery}
              */
-            me._$imageContainerClone = me._$imageContainer.clone();
+            me._$imageContainerClone = me.cloneContainer(me._$imageContainer);
 
             /**
              * Clone of the given thumbnail container.
@@ -178,7 +178,7 @@
              * @property _$thumbContainerClone
              * @type {jQuery}
              */
-            me._$thumbContainerClone = me._$thumbContainer.clone();
+            me._$thumbContainerClone = me.cloneContainer(me._$thumbContainer);
 
             /**
              * Buttons that zooms the current image out by the factor of 1.
@@ -220,6 +220,23 @@
             me.createOpenButton();
 
             me.registerEvents();
+        },
+
+        /**
+         * Clones a container into a document that is not displayed. Browsers load the images of a clone in the page itself at
+         * once, also those with loading="lazy". Here they load when the gallery is opened and the clone moves into the page.
+         *
+         * @private
+         * @method cloneContainer
+         * @param {jQuery} $container
+         * @returns {jQuery}
+         */
+        cloneContainer: function ($container) {
+            var inert = document.implementation.createHTMLDocument('');
+
+            return $container.map(function (i, el) {
+                return inert.importNode(el, true);
+            });
         },
 
         /**

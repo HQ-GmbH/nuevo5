@@ -227,6 +227,9 @@ class Shopware_Controllers_Frontend_Listing extends Enlight_Controller_Action
         if (!\is_array($categoryProducts)) {
             $categoryProducts = ['facets' => []];
         }
+        if (($categoryProducts['sPage'] ?? 1) > 1 && empty($categoryProducts['sArticles'])) {
+            throw new Enlight_Controller_Exception('Listing page is empty', Enlight_Controller_Exception::Controller_Dispatcher_Controller_Not_Found);
+        }
 
         $manufacturer = $this->manufacturerService->get(
             $manufacturerId,
@@ -379,7 +382,7 @@ class Shopware_Controllers_Frontend_Listing extends Enlight_Controller_Action
      * Result can be merged with "sCategoryContent" to override relevant seo category data with
      * manufacturer data.
      *
-     * @return array{metaDescription: string, metaKeywords: string, canonicalParams: array{sViewport: string, sAction: string, sSupplier: int}, metaTitle: string, title: string, productBoxLayout: string}
+     * @return array{metaDescription: string, metaKeywords: string, canonicalParams: array{sViewport: string, sAction: string, sSupplier: int}, firstPageParams: array{sViewport: string, sAction: string, sSupplier: int}, metaTitle: string, title: string, productBoxLayout: string}
      */
     private function getSeoDataOfManufacturer(Manufacturer $manufacturer): array
     {
@@ -395,6 +398,7 @@ class Shopware_Controllers_Frontend_Listing extends Enlight_Controller_Action
         ];
 
         $content['canonicalParams'] = $canonicalParams;
+        $content['firstPageParams'] = $canonicalParams;
         $content['metaTitle'] = $manufacturer->getMetaTitle();
         $content['title'] = $manufacturer->getName();
         $content['productBoxLayout'] = $this->config->get('manufacturerProductBoxLayout');

@@ -25,6 +25,7 @@
 
                 {$emotionRows = []}
                 {$emotionRows['base'] = 0}
+                {$hasMainImage = false}
             {/block}
 
             {block name="widgets/emotion/index/emotion"}
@@ -56,6 +57,17 @@
                                     {$itemLeft = $cellWidth * ($element.startCol - 1)}
                                     {$itemStyle = "padding-left: {$cellSpacing / 16}rem; padding-bottom: {$cellSpacing / 16}rem;"}
 
+                                    {* Pictures of elements that start far below the first view on every device load when they come near.
+                                       The mode "resize" scales the whole grid down, on a phone to less than a third. *}
+                                    {$imageLoading = ''}
+                                    {$lazyOffset = 900}
+                                    {if $emotionGridMode === 'resize'}
+                                        {$lazyOffset = 3300}
+                                    {/if}
+                                    {if $itemTop >= $lazyOffset}
+                                        {$imageLoading = 'lazy'}
+                                    {/if}
+
                                     {$itemCls = "{$itemCls} col-{$itemCols}"}
                                     {$itemCls = "{$itemCls} row-{$itemRows}"}
                                     {$itemCls = "{$itemCls} start-col-{$element.startCol}"}
@@ -74,6 +86,10 @@
                                         {$itemCls = "{$itemCls} {$viewportColCls}"}
                                         {$itemCls = "{$itemCls} {$viewportRowCls}"}
 
+                                        {if $viewport.visible && ($viewport.startRow - 1) * ($cellHeight + $cellSpacing) < $lazyOffset}
+                                            {$imageLoading = ''}
+                                        {/if}
+
                                         {if !$viewport.visible}
                                             {$itemCls = "{$itemCls} is--hidden-{$viewport.alias}"}
                                         {/if}
@@ -86,6 +102,13 @@
                                             {$emotionRows[$viewport.alias] = $viewport.endRow}
                                         {/if}
                                     {/foreach}
+
+                                    {* The first banner at the top is usually the largest picture in view *}
+                                    {$imagePriority = ''}
+                                    {if !$hasMainImage && $element.startRow == 1 && ($template == 'component_banner' || $template == 'component_banner_slider')}
+                                        {$imagePriority = 'high'}
+                                        {$hasMainImage = true}
+                                    {/if}
 
                                     {if $element.cssClass}
                                         {$itemCls = "{$itemCls} {$element.cssClass}"}

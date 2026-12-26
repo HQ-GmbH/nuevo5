@@ -253,7 +253,15 @@ class Kernel extends SymfonyKernel
 
             $response->setStatusCode(SymfonyResponse::HTTP_OK);
             $enlightRequest->setDispatched();
-            $dispatcher->dispatch($enlightRequest, $response);
+            try {
+                $dispatcher->dispatch($enlightRequest, $response);
+            } catch (Exception $exception) {
+                // nuevo5: a block of a page (ESI). The page appears without it, and the error handler of the front controller
+                // does not take part here.
+                $this->getContainer()->get('corelogger')->error((string) $exception);
+
+                throw $exception;
+            }
         }
 
         $response->prepare($request);

@@ -78,7 +78,8 @@
                                                 {/if}
 
                                                 <img src="{$baseSource}"
-                                                     class="banner-slider--image"
+                                                     class="banner-slider--image"{if $banner.fileInfo.width > 1 && $banner.fileInfo.height > 1} width="{$banner.fileInfo.width}" height="{$banner.fileInfo.height}"{/if}
+                                                     {if !$banner@first || !empty($imageLoading)}loading="lazy"{elseif !empty($imagePriority)}fetchpriority="{$imagePriority}"{/if}
                                                      {if $srcSet}sizes="{$itemSize}" srcset="{$srcSet}"{/if}
                                                      alt="{$altText|escape}" />
                                             {/block}

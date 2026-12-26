@@ -35,6 +35,7 @@ use Shopware\Bundle\StoreFrontBundle\Struct\Media;
 use Shopware\Components\Captcha\CaptchaValidator;
 use Shopware\Components\Compatibility\LegacyStructConverter;
 use Shopware\Components\Model\ModelRepository;
+use Shopware\Components\QueryAliasMapper;
 use Shopware\Components\Random;
 use Shopware\Components\Validator\EmailValidator;
 use Shopware\Models\Blog\Blog;
@@ -201,6 +202,10 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
 
         // Returns the blog article data
         $blogArticles = iterator_to_array($paginator);
+
+        if ($page > 1 && $blogArticles === []) {
+            throw new Enlight_Controller_Exception('Listing page is empty', 404);
+        }
 
         $blogArticles = $this->translateBlogArticles($blogArticles);
 
@@ -642,6 +647,14 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
         $userParams['sViewport'] = 'blog';
         $userParams['sCategory'] = $categoryId;
 
+        $router = $this->Front()->ensureRouter();
+        // Page 1 is the address without a page. With a filter it keeps the parameter: that page is not for search engines.
+        // The parameter must be missing, the router turns null into an address that ends with "?".
+        $isFiltered = array_filter($filters) !== [];
+        $pageLink = static fn (int $number): string => $router->assemble(
+            $number > 1 || $isFiltered ? $userParams + ['sPage' => $number] : $userParams
+        );
+
         if ($numberPages > 1) {
             for ($i = 1; $i <= $numberPages; ++$i) {
                 if ($i === $page) {
@@ -649,22 +662,19 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
                 } else {
                     $pages['numbers'][$i]['markup'] = false;
                 }
-                $userParams['sPage'] = $i;
 
                 $pages['numbers'][$i]['value'] = $i;
-                $pages['numbers'][$i]['link'] = $this->Front()->ensureRouter()->assemble($userParams);
+                $pages['numbers'][$i]['link'] = $pageLink($i);
             }
             // Previous page
             if ($page !== 1) {
-                $userParams['sPage'] = $page - 1;
-                $pages['previous'] = $this->Front()->ensureRouter()->assemble($userParams);
+                $pages['previous'] = $pageLink($page - 1);
             } else {
                 $pages['previous'] = null;
             }
             // Next page
             if ($page !== $numberPages) {
-                $userParams['sPage'] = $page + 1;
-                $pages['next'] = $this->Front()->ensureRouter()->assemble($userParams);
+                $pages['next'] = $pageLink($page + 1);
             } else {
                 $pages['next'] = null;
             }
@@ -691,9 +701,19 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
             );
         }
         if ($addRemoveProperty) {
+            // Without another filter this is the address of the blog itself
+            $otherFilters = array_filter(array_diff_key(
+                $this->Request()->getParams(),
+                [$requestParameterName => true]
+            ), static fn ($name): bool => \in_array($name, ['sFilterDate', 'sFilterAuthor', 'sFilterTags'], true), ARRAY_FILTER_USE_KEY);
+            $parameters = ['sPage' => 1, $requestParameterName => ''];
+            if (array_filter($otherFilters) === []) {
+                // The request also contains the current page under its short name ("p")
+                $parameters = ['sPage' => null, (string) $this->get(QueryAliasMapper::class)->getShortAlias('sPage') => null] + $parameters;
+            }
             $filterData[] = [
                 'removeProperty' => 1,
-                'link' => $this->blogBaseUrl . Shopware()->Modules()->Core()->sBuildLink(['sPage' => 1, $requestParameterName => '']),
+                'link' => $this->blogBaseUrl . Shopware()->Modules()->Core()->sBuildLink($parameters),
             ];
         }
 

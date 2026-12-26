@@ -81,7 +81,7 @@
     {if {config name="seoIndexPaginationLinks"}}
         {* Previous rel tag *}
         {if $sPage > 1}
-            <link rel="prev" href="{url controller=$Controller action=index p=$sPage-1}">
+            <link rel="prev" href="{if $sPage == 2}{url controller=$Controller action=index}{else}{url controller=$Controller action=index p=$sPage-1}{/if}">
         {/if}
 
         {* Next rel tag *}

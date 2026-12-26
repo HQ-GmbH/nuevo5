@@ -4,6 +4,13 @@
 {namespace name="frontend/listing/listing_actions"}
 
 {block name='frontend_listing_actions_paging_inner'}
+    {* Page 1 is the address of the category itself, unless that one shows a shopping world. The attribute tells the filter to
+       treat the link like the others; a copy of the script in an own theme that does not know it follows the plain link. *}
+    {if !empty($sCategoryContent.firstPageParams) && empty($sCategoryContent.firstPageParams.sPage)}
+        {$firstPageAttributes = "href=\"{$baseUrl}\" data-first-page-link=\"true\""}
+    {else}
+        {$firstPageAttributes = "href=\"{$baseUrl}?{$shortParameters.sPage}=1\" data-action-link=\"true\""}
+    {/if}
     <div class="listing--paging panel--paging">
 
         {* Pagination label *}
@@ -13,7 +20,7 @@
         {block name="frontend_listing_actions_paging_first"}
             {if $sPage > 1}
                 {s name="ListingLinkFirst" assign="snippetListingLinkFirst"}{/s}
-                <a href="{$baseUrl}?{$shortParameters.sPage}=1" title="{$snippetListingLinkFirst|escape}" aria-label="{$snippetListingLinkFirst|escape}" class="paging--link paging--prev" data-action-link="true">
+                <a {$firstPageAttributes} title="{$snippetListingLinkFirst|escape}" aria-label="{$snippetListingLinkFirst|escape}" class="paging--link paging--prev">
                     <i class="icon--arrow-left"></i>
                     <i class="icon--arrow-left"></i>
                 </a>
@@ -24,7 +31,7 @@
         {block name='frontend_listing_actions_paging_previous'}
             {if $sPage > 1}
                 {s name="ListingLinkPrevious" assign="snippetListingLinkPrevious"}{/s}
-                <a href="{$baseUrl}?{$shortParameters.sPage}={$sPage-1}" title="{$snippetListingLinkPrevious|escape}" aria-label="{$snippetListingLinkPrevious|escape}" class="paging--link paging--prev" data-action-link="true">
+                <a {if $sPage == 2}{$firstPageAttributes}{else}href="{$baseUrl}?{$shortParameters.sPage}={$sPage-1}" data-action-link="true"{/if} title="{$snippetListingLinkPrevious|escape}" aria-label="{$snippetListingLinkPrevious|escape}" class="paging--link paging--prev">
                     <i class="icon--arrow-left"></i>
                 </a>
             {/if}

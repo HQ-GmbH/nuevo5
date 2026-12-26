@@ -27,7 +27,10 @@
 
 namespace Shopware\Components\HttpCache;
 
+use Error;
 use Exception;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Shopware\Bundle\CookieBundle\CookieCollection;
 use Shopware\Bundle\CookieBundle\CookieGroupCollection;
 use Shopware\Bundle\CookieBundle\Services\CookieRemoveHandler;
@@ -84,6 +87,8 @@ class AppCache extends HttpCache
     private bool $bypassed = false;
 
     private bool $forwarded = false;
+
+    private bool $isBlock = false;
 
     private float $forwardedAt = 0.0;
 
@@ -142,6 +147,7 @@ class AppCache extends HttpCache
             $this->bypassed = false;
             $this->mainRequest = $request;
         }
+        $this->isBlock = !$isPage;
         $response = parent::handle($request, $type, $catch);
         if ($isPage && $request->isMethodCacheable()) {
             $response->headers->set(self::STATE_HEADER, $this->getCacheState());
@@ -320,7 +326,24 @@ class AppCache extends HttpCache
         $container = $kernel->getContainer();
         $container->set('httpcache', $this);
 
-        return parent::forward($request, $raw, $entry);
+        $outputLevel = ob_get_level();
+        try {
+            return parent::forward($request, $raw, $entry);
+        } catch (Error $error) {
+            if (!$this->isBlock) {
+                throw $error;
+            }
+            // nuevo5: a block is only left out of its page for an exception, not for an error of PHP such as a TypeError
+            while (ob_get_level() > $outputLevel) {
+                ob_end_clean();
+            }
+            $logger = $container->get('corelogger');
+            if ($logger instanceof LoggerInterface) {
+                $logger->error((string) $error);
+            }
+
+            throw new RuntimeException($error->getMessage(), 0, $error);
+        }
     }
 
     /**

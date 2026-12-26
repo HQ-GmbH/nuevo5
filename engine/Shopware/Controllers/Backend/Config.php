@@ -2068,11 +2068,16 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
     private function isCredentialChange(ConfigElement $element, array $elementData, bool $isSecret, array $currentValues, Shop $defaultShop): bool
     {
         $isEmpty = static fn (mixed $value): bool => \in_array($value, [null, '', false, []], true);
+        $isHidden = SecretSetting::isHidden($elementData['options']);
         // Where a shop has no value of its own, the two forms show that of the main shop or the default
         $inherited = [$element->getValue(), isset($currentValues[$defaultShop->getId()]) ? $currentValues[$defaultShop->getId()]->getValue() : null];
         foreach ((array) ($elementData['values'] ?? []) as $valueData) {
             $value = $valueData['value'] ?? null;
             $current = $currentValues[(int) ($valueData['shopId'] ?? 0)] ?? null;
+            // The form does not know the value of a hidden setting and sends it back empty; that changes nothing
+            if ($isHidden && \in_array($value, [null, '', false], true)) {
+                continue;
+            }
             // A stored secret nobody can decrypt is shown as an empty field
             if ($isEmpty($value) && ($current === null || $isEmpty($current->getValue()))) {
                 continue;

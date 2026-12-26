@@ -25,7 +25,7 @@ use Nuevo5\Components\Config\SecretSetting;
  *
  * Elements that only the Ext JS backend can show (own Ext JS code, stores defined in Ext JS, trees, buttons, media
  * selection) are reported as unsupported; the new backend links to the compatibility mode for them and never runs
- * code from a form. Date, time and interval values are converted with ConfigValueFormat.
+ * code from a form. Stored values are converted with ConfigValueFormat.
  */
 final class ConfigFieldMapper
 {
@@ -211,7 +211,7 @@ final class ConfigFieldMapper
             $field['multiple'] = !empty($options['multiSelect']);
         }
         if ($type !== self::TYPE_PASSWORD) {
-            $field['default'] = ConfigValueFormat::toApi($type, $element['value'], $field);
+            $field['default'] = ConfigValueFormat::toApi($field['type'], $element['value'], $field);
         }
 
         return ['field' => $field];

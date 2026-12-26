@@ -1,4 +1,27 @@
-# Update-Paket signieren
+# Paket bauen und unterschreiben
+
+## Paket bauen
+
+`package.sh` baut aus dem ausgecheckten Commit das Paket für Umstieg und Updates, dazu den Umstiegs-Assistenten und die Prüfsummen. Es braucht einen vollständigen Klon ohne eigene Änderungen, PHP 8.3 (`PHP_BIN`), Composer, Node.js und `zip`. Im Klon ändert es nichts.
+
+```bash
+bash build/update/package.sh 1.0.0 /pfad/zum/vendor-des-vorgaengers /pfad/zur/ausgabe
+```
+
+Der Vorgänger des ersten Releases ist Shopware 5.7.20: `composer install --no-dev` im ersten Commit dieses Repositorys. Aus dem Vergleich entsteht die Liste der Dateien, die der Updater entfernt. Ohne Netz geht der Bau mit gefüllten Zwischenspeichern: `COMPOSER_DISABLE_NETWORK=1 npm_config_offline=true`.
+
+Heraus kommen, für dieselbe Download-Seite:
+
+| Datei | Wofür |
+|---|---|
+| `nuevo5-<Version>.zip` | Paket für Umstieg und Update |
+| `nuevo5-umstieg.php` | Umstiegs-Assistent, [Anleitung](../../docs/handbuch/umstieg-von-shopware-5.md) |
+| `nuevo5-umstiegs-check.php` | Prüfung allein, für die Konsole |
+| `nuevo5-<Version>.sha256` | Prüfsummen; der Assistent zeigt die des Pakets zum Vergleich an |
+
+Vorher müssen die Daten im Umstiegs-Check stimmen. Hat sich an den Regeln des Werkzeugs „Plugin anpassen“ etwas geändert, schreibt `php build/umstiegs-check/generate.php` sie neu; `UmstiegsCheckTest` meldet das. Die Prüfsummen von Shopware 5.7.20 ändern sich nicht.
+
+## Unterschreiben
 
 Shops spielen Updates aus dem Backend nur ein, wenn die Beschreibung des Pakets mit einem Schlüssel von HQ GmbH unterschrieben ist (Ed25519). `update.php` erzeugt den Schlüssel, unterschreibt und prüft. Es läuft ohne Netz und ohne Composer und braucht PHP ab 8.3 mit `sodium` und `zip`.
 

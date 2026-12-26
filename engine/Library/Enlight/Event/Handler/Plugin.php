@@ -20,6 +20,8 @@
 // Modified by the nuevo5 project (HQ GmbH and contributors)
 // since 2026-12-12; see CHANGELOG.md and the Git history for details.
 
+use Nuevo5\Components\Plugin\PluginNotLoadableError;
+
 /**
  * Event handler for Enlight plugins.
  *
@@ -144,10 +146,15 @@ class Enlight_Event_Handler_Plugin extends Enlight_Event_Handler
      * Executes the listener on the plugin with the given Enlight_Event_EventArgs.
      *
      * @throws Enlight_Exception
+     * @throws PluginNotLoadableError
      */
     public function execute(Enlight_Event_EventArgs $args)
     {
         $plugin = $this->Plugin();
+        if ($plugin === null) {
+            // nuevo5: names the plugin; PHP only said that method_exists() got null
+            throw new PluginNotLoadableError((string) ($this->plugin instanceof Enlight_Plugin_Bootstrap ? $this->plugin->getName() : $this->plugin));
+        }
         if (!method_exists($plugin, $this->listener)) {
             $name = $this->plugin instanceof Enlight_Plugin_Bootstrap ? $this->plugin->getName() : $this->plugin;
             // E_USER_WARNING instead of E_USER_ERROR (deprecated for trigger_error() since PHP 8.4). Shopware's error

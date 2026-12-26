@@ -79,10 +79,12 @@ return [
 
     'cleanup_header' => 'Aufräumen',
     'cleanup_disclaimer' => 'Diese Dateien und Verzeichnisse gehören zur bisherigen Version oder sind Zwischenspeicher. Nach dem Update werden sie nicht mehr gebraucht. Mit „Weiter“ löschst du sie und schließt das Update ab.<br /><strong>Bei vielen Dateien kann das einige Zeit dauern.</strong>',
+    'cleanup_list' => 'Liste ansehen (%d Einträge)',
     'cleanup_error' => 'Diese Dateien konnten nicht gelöscht werden. Lösche sie von Hand oder gib dem Webserver die nötigen Rechte. Mit „Weiter“ setzt du das Update fort.',
 
     'done_title' => 'Update abgeschlossen',
     'done_info' => 'Das Update ist abgeschlossen.',
+    'done_closed' => 'Dein Shop ist noch geschlossen. Mit einem Klick auf „Zum Backend“ oder „Zum Shop“ öffnest du ihn wieder.',
     'done_delete' => 'Dein Shop ist noch im Wartungsmodus.<br/>Lösche jetzt das Verzeichnis <strong>update-assets</strong> im Verzeichnis des Shops, zum Beispiel per FTP. Danach ist der Shop wieder offen.',
     'done_frontend' => 'Zum Shop',
     'done_backend' => 'Zum Backend',

@@ -240,6 +240,43 @@ class PluginConfigApiTest extends TestCase
         static::assertSame(['secret' => 's3cr3t', 'privateKey' => "line 1\nline 2", 'timeout' => 30], $this->stored());
     }
 
+    /**
+     * Forms of old plugins store yes/no as 1 and "0" and numbers as text; config.xml has 200 for the option "200".
+     */
+    public function testAnUnchangedAnswerCanBeSentBack(): void
+    {
+        $formId = (int) $this->connection->fetchOne('SELECT id FROM s_core_config_forms WHERE name = ?', [self::PLUGIN]);
+        $this->insertElement($formId, 'on', 'boolean', 'On', 'i:1;', false, 1, []);
+        $this->insertElement($formId, 'off', 'checkbox', 'Off', 's:1:"0";', false, 1, []);
+        $this->insertElement($formId, 'empty', 'boolean', 'Empty', 's:0:"";', false, 1, []);
+        $own = $this->insertElement($formId, 'own', 'boolean', 'Own', 'i:0;', false, 1, []);
+        $this->insertElement($formId, 'count', 'number', 'Count', 's:1:"5";', false, 1, []);
+        $this->insertElement($formId, 'number', 'text', 'Number', 'i:12345;', false, 1, []);
+        $this->insertElement($formId, 'size', 'select', 'Size', 'i:200;', false, 1, ['store' => [['100', 'Small'], ['200', 'Large']]]);
+        $this->insertElement($formId, 'gone', 'select', 'Gone', 's:3:"old";', false, 1, ['store' => [['new', 'New']]]);
+        $this->connection->insert('s_core_config_values', ['element_id' => $own, 'shop_id' => 1, 'value' => 's:1:"1";']);
+        $expected = ['on' => true, 'off' => false, 'empty' => false, 'own' => true, 'count' => 5, 'number' => '12345', 'size' => '200', 'gone' => 'old'];
+
+        $writing = ['HTTP_X_CSRF_TOKEN' => $this->login()];
+        $cookies = $this->sessionCookie();
+        $path = '/v1/plugins/' . self::PLUGIN . '/config';
+        $fields = array_column($this->decode($this->request('GET', $path, $cookies))['fields'], null, 'name');
+        $values = array_intersect_key(array_column($fields, 'value', 'name'), $expected);
+        static::assertSame($expected, $values);
+        static::assertSame('Large', array_column($fields['size']['options'], 'label', 'value')[$fields['size']['value']]);
+
+        $response = $this->request('PUT', $path, $cookies, $writing, ['values' => $values]);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $fields = array_column($this->decode($response)['fields'], null, 'name');
+        static::assertSame($expected, array_intersect_key(array_column($fields, 'value', 'name'), $expected));
+        static::assertSame(['own' => true], $this->stored(), 'what equals the default is not stored as a value of the shop');
+
+        $response = $this->request('PUT', $path, $cookies, $writing, ['values' => ['on' => false, 'gone' => 'unknown']]);
+        static::assertSame([['field' => 'gone', 'code' => 'option']], $this->decode($response)['errors'] ?? null);
+        $this->request('PUT', $path, $cookies, $writing, ['values' => ['on' => false]]);
+        static::assertSame(['on' => false, 'own' => true], $this->stored());
+    }
+
     public function testHiddenSettingsAreNotShown(): void
     {
         $writing = ['HTTP_X_CSRF_TOKEN' => $this->login()];

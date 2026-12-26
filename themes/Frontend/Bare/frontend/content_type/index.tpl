@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-26; see CHANGELOG.md and the Git history for details. *}
 {extends file='frontend/index/index.tpl'}
 
 {block name='frontend_index_header'}
@@ -14,7 +16,7 @@
 
     <div class="blog--content block-group">
         {foreach from=$sItems item=sItem}
-            {include file="frontend/content_type/listing/item.tpl"}
+            {include file="frontend/content_type/listing/item.tpl" imageLoading="{if $sItem@index > 1}lazy{/if}"}
         {/foreach}
 
         {if $sTotal > 10}

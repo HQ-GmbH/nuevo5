@@ -1631,7 +1631,8 @@
             }
 
             $.each([index, index + 1, index - 1], function (i, position) {
-                $(me._$images[(position + count) % count]).filter('[loading="lazy"]').attr('loading', 'eager');
+                // In a banner slider the "images" are the elements around them
+                $(me._$images[(position + count) % count]).find('img').addBack('img').filter('[loading="lazy"]').attr('loading', 'eager');
             });
 
             // The zoom factor needs the size of the image

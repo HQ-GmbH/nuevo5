@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-26; see CHANGELOG.md and the Git history for details. *}
 {* Paging which will be included in the "listing/listing_actions.tpl" *}
 {namespace name="frontend/listing/listing_actions"}
 
@@ -11,7 +13,7 @@
         {block name="frontend_listing_actions_paging_first"}
             {if $sPage > 1}
                 {s name="ListingLinkFirst" assign="snippetListingLinkFirst"}{/s}
-                <a href="{url controller=$Controller action=index p=1}" title="{$snippetListingLinkFirst|escape}" class="paging--link paging--prev" data-action-link="true">
+                <a href="{url controller=$Controller action=index}" title="{$snippetListingLinkFirst|escape}" class="paging--link paging--prev" data-action-link="true">
                     <i class="icon--arrow-left"></i>
                     <i class="icon--arrow-left"></i>
                 </a>
@@ -22,7 +24,7 @@
         {block name='frontend_listing_actions_paging_previous'}
             {if $sPage > 1}
                 {s name="ListingLinkPrevious" assign="snippetListingLinkPrevious"}{/s}
-                <a href="{url controller=$Controller action=index p=$sPage-1}" title="{$snippetListingLinkPrevious|escape}" class="paging--link paging--prev" data-action-link="true">
+                <a href="{if $sPage == 2}{url controller=$Controller action=index}{else}{url controller=$Controller action=index p=$sPage-1}{/if}" title="{$snippetListingLinkPrevious|escape}" class="paging--link paging--prev" data-action-link="true">
                     <i class="icon--arrow-left"></i>
                 </a>
             {/if}

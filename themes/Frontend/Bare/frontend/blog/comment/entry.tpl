@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-26; see CHANGELOG.md and the Git history for details. *}
 {namespace name="frontend/blog/comments"}
 
 {if $sArticle.comments}
@@ -7,7 +9,7 @@
         <ul class="comments--list list--unstyled">
 
             {foreach $sArticle.comments as $vote}
-                <li class="list--entry" itemscope itemtype="https://schema.org/UserComments">
+                <li class="list--entry" itemprop="comment" itemscope itemtype="https://schema.org/Comment">
 
                     {* Comment meta data *}
                     {block name='frontend_blog_comments_comment_meta'}
@@ -36,7 +38,7 @@
                                     {block name='frontend_blog_comments_comment_author_name'}
                                         {* Legacy block with typo. *}
                                         {block name='frontned_blog_comments_comment_author_name'}
-                                                <span itemprop="creator" class="author--name">{$vote.name|escapeHtml}</span>
+                                                <span itemprop="author" itemscope itemtype="https://schema.org/Person" class="author--name"><span itemprop="name">{$vote.name|escapeHtml}</span></span>
                                         {/block}
                                     {/block}
 
@@ -54,7 +56,7 @@
                                     {/block}
 
                                     {block name='frontend_blog_comments_comment_date_creationdate'}
-                                        <meta itemprop="commentTime" content="{$vote.creationDate->format(DateTime::ATOM)|escapeHtml}">
+                                        <meta itemprop="dateCreated" content="{$vote.creationDate->format(DateTime::ATOM)|escapeHtml}">
                                         <span class="date--creation">
                                             {$vote.creationDate|date:date_long}
                                         </span>
@@ -71,12 +73,12 @@
                         <div class="entry--content">
                             {* Comments headline *}
                             {block name='frontend_blog_comments_comment_headline'}
-                                <h3 class="content--headline">{$vote.headline|escapeHtml}</h3>
+                                <h3 class="content--headline" itemprop="headline">{$vote.headline|escapeHtml}</h3>
                             {/block}
 
                             {* Comment *}
                             {block name='frontend_blog_comments_comment_text'}
-                                <p class="content--comment" itemprop="commentText">
+                                <p class="content--comment" itemprop="text">
                                     {$vote.comment|escapeHtml|nl2br}
                                 </p>
                             {/block}
