@@ -449,7 +449,7 @@ Ext.define('Shopware.apps.Attributes.view.Detail', {
                 '<tpl if="entity!==label">',
                 '{literal}{label} - {entity}{/literal}',
                 '<tpl else>',
-                '<{literal}{label}{/literal}',
+                '{literal}{label}{/literal}',
                 '</tpl>',
                 '</tpl>'
             ),

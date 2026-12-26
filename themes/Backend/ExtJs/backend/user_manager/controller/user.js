@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/user_manager/view/main"}
@@ -156,7 +159,18 @@ Ext.define('Shopware.apps.UserManager.controller.User', {
             formPnl.up('window').setLoading(true);
 
             record.save({
-                callback: function (record) {
+                callback: function (record, operation) {
+                    if (!operation.wasSuccessful()) {
+                        // The window stays open with the input
+                        formPnl.up('window').setLoading(false);
+                        Shopware.Notification.createGrowlMessage(
+                            '{s name="user/Error"}Error{/s}',
+                            Ext.String.htmlEncode(Shopware.helper.Result.getMessage(operation, '{s name="user/saveError"}The user could not be saved.{/s}')),
+                            '{s name="user/userManager"}User Manager{/s}'
+                        );
+                        return;
+                    }
+
                     me.getAttributeForm().saveAttribute(record.get('id'));
 
                     formPnl.up('window').setLoading(false);
@@ -206,6 +220,7 @@ Ext.define('Shopware.apps.UserManager.controller.User', {
                 success: function (response) {
                     var result = Ext.JSON.decode(response.responseText);
 
+                    formPnl.up('window').setLoading(false);
                     if (!result.success) {
                         Shopware.Notification.createGrowlMessage(me.snippets.unlock.errorTitle, me.snippets.unlock.errorText, me.snippets.growlMessage);
                         return;
@@ -217,7 +232,6 @@ Ext.define('Shopware.apps.UserManager.controller.User', {
                     Shopware.Notification.createGrowlMessage(me.snippets.unlock.successTitle, me.snippets.unlock.successText, me.snippets.growlMessage);
                     displayField.setValue('');
                     button.setDisabled(true);
-                    formPnl.up('window').setLoading(false);
                 }
             });
         });
@@ -255,8 +269,8 @@ Ext.define('Shopware.apps.UserManager.controller.User', {
                         userStore.load();
                         Shopware.Notification.createGrowlMessage('{s name="user/Success"}Successful{/s}', '{s name="user/deletedSuccessfully"}User has been deleted{/s}', '{s name="user/userManager"}User Manager{/s}');
                     },
-                    failure: function () {
-                        Shopware.Notification.createGrowlMessage('{s name="user/Error"}Error{/s}', '{s name="user/deletedError"}An error has occurred while deleting the user{/s}', '{s name="user/userManager"}User Manager{/s}');
+                    failure: function (user, operation) {
+                        Shopware.Notification.createGrowlMessage('{s name="user/Error"}Error{/s}', Ext.String.htmlEncode(Shopware.helper.Result.getMessage(operation, '{s name="user/deletedError"}An error has occurred while deleting the user{/s}')), '{s name="user/userManager"}User Manager{/s}');
                     }
                 });
             });
@@ -277,8 +291,16 @@ Ext.define('Shopware.apps.UserManager.controller.User', {
                 if (response !== 'yes') return false;
 
                 Shopware.app.Application.fireEvent('Shopware.ValidatePassword', function() {
-                    me.deleteMultipleRecords(records, function () {
+                    Shopware.helper.Result.destroyAll(records, function (failed, message) {
                         userStore.load();
+                        if (failed.length) {
+                            Shopware.Notification.createGrowlMessage(
+                                '{s name="user/Error"}Error{/s}',
+                                Ext.String.htmlEncode(message || '{s name="user/deletedError"}An error has occurred while deleting the user{/s}'),
+                                '{s name="user/userManager"}User Manager{/s}'
+                            );
+                            return;
+                        }
                         Shopware.Notification.createGrowlMessage('{s name="user/Success"}Successful{/s}', '{s name="user/multipleDeletedSuccessfully"}Users has been deleted{/s}', '{s name="user/userManager"}User Manager{/s}');
                     });
                 });

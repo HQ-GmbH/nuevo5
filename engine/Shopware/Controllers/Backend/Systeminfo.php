@@ -45,7 +45,7 @@ class Shopware_Controllers_Backend_Systeminfo extends Shopware_Controllers_Backe
         $this->addAclPermission('getPathList', 'read', "You're not allowed to open the module.");
         $this->addAclPermission('getFileList', 'read', "You're not allowed to open the module.");
         $this->addAclPermission('getVersionList', 'read', "You're not allowed to open the module.");
-        $this->addAclPermission('getEnconder', 'read', "You're not allowed to open the module.");
+        $this->addAclPermission('getEncoder', 'read', "You're not allowed to open the module.");
         $this->addAclPermission('getOptimizers', 'read', "You're not allowed to open the module.");
         $this->addAclPermission('info', 'read', "You're not allowed to open the module.");
         $this->addAclPermissions('read', ['getTimezone', 'getIncompleteOrders']);

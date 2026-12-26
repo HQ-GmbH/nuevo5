@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/user_manager/view/main"}
@@ -358,9 +361,9 @@ Ext.define('Shopware.apps.UserManager.controller.Rules', {
                             rawData = record.getProxy().getReader().rawData;
 
                         if (operation.success === true) {
-                            Shopware.Notification.createGrowlMessage(me.snippets.privilegeDelete.successTitle, me.snippets.privilegeDelete.successMessage, me.snippets.growlMessage);
+                            Shopware.Notification.createGrowlMessage(me.snippets.successTitle, me.snippets.privilegeDelete.successMessage, me.snippets.growlMessage);
                         } else {
-                            Shopware.Notification.createGrowlMessage(me.snippets.privilegeDelete.errorTitle, me.snippets.privilegeDelete.errorMessage + ' ' + rawData.message, me.snippets.growlMessage);
+                            Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.errorMessage + ' ' + rawData.message, me.snippets.growlMessage);
                         }
                         store.load();
                     }

@@ -64,8 +64,12 @@ Ext.define('Shopware.apps.UserManager.controller.Roles', {
             'button[action=addRole]': {
                 click: me.onAddRole
             },
+            'button[action=deleteRole]': {
+                click: me.onDeleteRoles
+            },
             'usermanager-roles-list': {
-                deleteRole: me.onDeleteRole
+                deleteRole: me.onDeleteRole,
+                selectionchange: me.onSelectionChange
             }
         });
     },
@@ -100,6 +104,63 @@ Ext.define('Shopware.apps.UserManager.controller.Roles', {
             });
         });
     },
+    /**
+     * The button of the toolbar deletes all selected roles except the one every shop needs.
+     */
+    onSelectionChange: function(selectionModel, records) {
+        var button = this.getRolesGrid().down('button[action=deleteRole]');
+
+        if (button) {
+            button.setDisabled(this.getDeletableRoles(records).length === 0);
+        }
+    },
+
+    /**
+     * @param records
+     * @return Array
+     */
+    getDeletableRoles: function(records) {
+        return Ext.Array.filter(records, function(record) {
+            return !record.phantom && record.get('name') !== 'local_admins';
+        });
+    },
+
+    /**
+     * Deletes the selected roles after the confirmation.
+     */
+    onDeleteRoles: function() {
+        var me = this,
+            roleStore = me.getStore('Roles'),
+            records = me.getDeletableRoles(me.getRolesGrid().getSelectionModel().getSelection()),
+            names = Ext.Array.map(records, function(record) {
+                return Ext.String.htmlEncode(record.get('name'));
+            });
+
+        if (!records.length) {
+            return;
+        }
+
+        Ext.MessageBox.confirm(
+            '{s name="roles_list/titleDeleteRole"}Delete role{/s}',
+            Ext.String.format('{s name="roles_list/messageDeleteRole"}Are you sure you want to delete the role [0]?{/s}', names.join(', ')),
+            function(response) {
+                if (response !== 'yes') {
+                    return;
+                }
+                Shopware.app.Application.fireEvent('Shopware.ValidatePassword', function() {
+                    Shopware.helper.Result.destroyAll(records, function(failed, message) {
+                        roleStore.load();
+                        if (failed.length) {
+                            Shopware.Notification.createGrowlMessage('{s name="user/Error"}Error{/s}', Ext.String.htmlEncode(message || '{s name="roles_list/deletedError"}An error has occured while deleting role{/s}'), '{s name="user/userManager"}User Manager{/s}');
+                        } else {
+                            Shopware.Notification.createGrowlMessage('{s name="user/Success"}Successful{/s}', '{s name="roles_list/deletedSuccesfully"}Role has been deleted{/s}', '{s name="user/userManager"}User Manager{/s}');
+                        }
+                    });
+                });
+            }
+        );
+    },
+
     /**
      * Add a new role to role management grid
      */

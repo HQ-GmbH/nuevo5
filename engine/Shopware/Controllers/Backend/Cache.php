@@ -100,7 +100,11 @@ class Shopware_Controllers_Backend_Cache extends Shopware_Controllers_Backend_Ex
      */
     public function clearCacheAction()
     {
-        $cache = $this->Request()->getPost('cache', []);
+        $selected = $this->Request()->getPost('cache', []);
+        $cache = (\is_array($selected) ? $selected : []) + array_fill_keys(['config', 'template', 'backend', 'search', 'proxy'], '');
+        // These caches lie outside the cache that is cleaned here
+        $separate = array_fill_keys([CacheManager::CACHE_TAG_HTTP, CacheManager::CACHE_TAG_THEME, CacheManager::CACHE_TAG_TEMPLATE], true);
+        $onlySeparate = array_diff_key(array_filter($cache, static fn (mixed $value): bool => $value === 'on'), $separate) === [] && \in_array('on', $cache, true);
 
         $cacheInstance = $this->container->get('cache');
 
@@ -127,7 +131,7 @@ class Shopware_Controllers_Backend_Cache extends Shopware_Controllers_Backend_Ex
             }
             if (!empty($tags)) {
                 $cacheInstance->clean(Zend_Cache::CLEANING_MODE_MATCHING_ANY_TAG, $tags);
-            } else {
+            } elseif (!$onlySeparate) {
                 $cacheInstance->clean();
             }
         }

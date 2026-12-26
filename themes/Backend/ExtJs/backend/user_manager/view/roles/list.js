@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/user_manager/view/main"}
@@ -209,15 +212,24 @@ Ext.define('Shopware.apps.UserManager.view.roles.List', {
         Shopware.app.Application.fireEvent('Shopware.ValidatePassword', function() {
             editor.grid.setLoading(true);
             store.sync({
-                callback: function () {
+                callback: function (batch) {
                     editor.grid.setLoading(false);
+                    if (batch && batch.hasException) {
+                        Shopware.Notification.createGrowlMessage(
+                            '{s name="user/Error"}Error{/s}',
+                            Ext.String.htmlEncode(Shopware.helper.Result.getMessage(batch.exceptions[0], '{s name="roles_list/saveError"}The role could not be saved.{/s}')),
+                            '{s name="user/userManager"}{/s}'
+                        );
+                        store.load();
+                        return;
+                    }
+                    Shopware.Notification.createGrowlMessage(
+                        '{s name="user/Success"}{/s}',
+                        '{s name="roles_list/updatedSuccesfully"}{/s}',
+                        '{s name="user/userManager"}{/s}'
+                    );
                 }
             });
-            Shopware.Notification.createGrowlMessage(
-                '{s name="user/Success"}{/s}',
-                '{s name="roles_list/updatedSuccesfully"}{/s}',
-                '{s name="user/userManager"}{/s}'
-            );
         }, function() {
             event.record.reject();
         });
