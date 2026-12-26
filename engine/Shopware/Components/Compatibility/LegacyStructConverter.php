@@ -239,7 +239,7 @@ class LegacyStructConverter
         $blogBaseUrl = $this->config->get('baseFile') . '?sViewport=blog&sCategory=';
         $baseUrl = $this->config->get('baseFile') . '?sViewport=cat&sCategory=';
         $detailUrl = ($category->isBlog() ? $blogBaseUrl : $baseUrl) . $category->getId();
-        $canonicalParams = $this->getCategoryCanonicalParams($category);
+        [$canonicalParams, $firstPageParams] = $this->getCategoryCanonicalParams($category);
 
         if ($media && !\array_key_exists('path', $media)) {
             $media['path'] = $media['source'];
@@ -279,6 +279,7 @@ class LegacyStructConverter
             'cmstext' => $category->getCmsText(),
             'sSelf' => $detailUrl,
             'canonicalParams' => $canonicalParams,
+            'firstPageParams' => $firstPageParams,
             'hide_sortings' => $category->hideSortings(),
             'rssFeed' => $detailUrl . '&sRss=1',
             'atomFeed' => $detailUrl . '&sAtom=1',
@@ -1315,7 +1316,9 @@ class LegacyStructConverter
     }
 
     /**
-     * @return array{sViewport: 'blog'|'cat', sCategory: int, sPage?: int}
+     * Parameters of the canonical address and of the links to page 1
+     *
+     * @return array{array{sViewport: 'blog'|'cat', sCategory: int, sPage?: int}, array{sViewport: 'blog'|'cat', sCategory: int, sPage?: int}}
      */
     private function getCategoryCanonicalParams(Category $category): array
     {
@@ -1330,6 +1333,8 @@ class LegacyStructConverter
             'sCategory' => $category->getId(),
         ];
 
+        $firstPageParams = $canonicalParams;
+
         /*
          * Only include page parameter in canonical if...
          * a) we are on a page > 1
@@ -1339,6 +1344,11 @@ class LegacyStructConverter
             $canonicalParams['sPage'] = $page;
         }
 
-        return $canonicalParams;
+        // For the same reason the links to page 1 only need the page parameter if the category has a ShoppingWorld
+        if ($emotion && !$category->isBlog()) {
+            $firstPageParams['sPage'] = 1;
+        }
+
+        return [$canonicalParams, $firstPageParams];
     }
 }

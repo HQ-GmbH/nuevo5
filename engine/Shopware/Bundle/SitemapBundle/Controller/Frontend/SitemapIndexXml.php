@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SitemapBundle\Controller;
@@ -61,7 +64,7 @@ class SitemapIndexXml extends Enlight_Controller_Action
     public function preDispatch(): void
     {
         if ($this->Request()->getPathInfo() !== '/sitemap_index.xml') {
-            $this->redirect(['controller' => 'sitemap_index.xml']);
+            $this->redirect(['controller' => 'sitemap_index.xml'], ['code' => 301]);
 
             return;
         }

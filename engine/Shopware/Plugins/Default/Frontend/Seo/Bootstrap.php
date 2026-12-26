@@ -138,8 +138,17 @@ class Shopware_Plugins_Frontend_Seo_Bootstrap extends Shopware_Components_Plugin
             }
         }
 
+        // The page for addresses that do not exist: the error controller has set "error_handler", also if it shows the home page
+        // or a landing page instead. The page about a missing article comes without it. The status alone does not tell, shops can change it.
+        $isPageNotFound = \is_object($request->getParam('error_handler'))
+            || $response->getStatusCode() === 404
+            || ($controller === 'detail' && ActionRules::normalizeName($request->getActionName()) === 'error');
+
         $previewScope = $this->get(ArticlePreviewScope::class);
-        if ($previewScope instanceof ArticlePreviewScope && $previewScope->articleId() !== null) {
+        if ($isPageNotFound) {
+            $metaRobots = 'noindex,follow';
+            $view->assign('SeoPageNotFound', true);
+        } elseif ($previewScope instanceof ArticlePreviewScope && $previewScope->articleId() !== null) {
             // nuevo5 (C3c10): the one-time preview of an inactive article from the backend is not indexed. A value
             // another plugin assigned before is kept; plugins and themes after this one can still change it.
             if (empty($view->getAssign('SeoMetaRobots'))) {
@@ -171,7 +180,7 @@ class Shopware_Plugins_Frontend_Seo_Bootstrap extends Shopware_Components_Plugin
             $view->assign('SeoMetaDescription', $metaDescription);
         }
 
-        if (!$request->getParam('error_handler') && $this->get(Shopware_Components_Config::class)->get('hrefLangEnabled')) {
+        if (!$isPageNotFound && !$request->getParam('error_handler') && $this->get(Shopware_Components_Config::class)->get('hrefLangEnabled')) {
             $context = $this->get(ContextServiceInterface::class)->getShopContext();
 
             // nuevo5: the page cache stores one page for all addresses that only differ in these parameters

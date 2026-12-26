@@ -95,7 +95,7 @@
             /**
              * The selector for additional listing action links.
              */
-            actionLinkSelector: '*[data-action-link="true"]',
+            actionLinkSelector: '*[data-action-link="true"], *[data-first-page-link="true"]',
 
             /**
              * The selector for the container where the active filters are shown.
@@ -581,7 +581,8 @@
 
             var me = this,
                 $link = $(event.currentTarget),
-                linkParams = $link.attr('href').split('?')[1],
+                // nuevo5: the link to page 1 has no parameters
+                linkParams = $link.attr('href').split('?')[1] || 'p=1',
                 linkParamsArray = linkParams.split('&'),
                 paramValue;
 

@@ -61,7 +61,7 @@
         {* Previous rel tag *}
         {if $sPage > 1}
             {$sCategoryContent.canonicalParams.sPage = $sPage - 1}
-            <link rel="prev" href="{url params = $sCategoryContent.canonicalParams}">
+            <link rel="prev" href="{if $sPage == 2 && !empty($sCategoryContent.firstPageParams)}{url params = $sCategoryContent.firstPageParams}{else}{url params = $sCategoryContent.canonicalParams}{/if}">
         {/if}
 
         {* Next rel tag *}

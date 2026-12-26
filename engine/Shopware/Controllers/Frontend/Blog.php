@@ -202,6 +202,10 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
         // Returns the blog article data
         $blogArticles = iterator_to_array($paginator);
 
+        if ($page > 1 && $blogArticles === []) {
+            throw new Enlight_Controller_Exception('Listing page is empty', 404);
+        }
+
         $blogArticles = $this->translateBlogArticles($blogArticles);
 
         $mediaIds = array_map(function ($blogArticle) {
@@ -642,6 +646,9 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
         $userParams['sViewport'] = 'blog';
         $userParams['sCategory'] = $categoryId;
 
+        // Page 1 is the address without a page. With a filter it keeps the parameter: that page is not for search engines
+        $firstPage = array_filter($filters) === [] ? null : 1;
+
         if ($numberPages > 1) {
             for ($i = 1; $i <= $numberPages; ++$i) {
                 if ($i === $page) {
@@ -649,14 +656,14 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
                 } else {
                     $pages['numbers'][$i]['markup'] = false;
                 }
-                $userParams['sPage'] = $i;
+                $userParams['sPage'] = $i === 1 ? $firstPage : $i;
 
                 $pages['numbers'][$i]['value'] = $i;
                 $pages['numbers'][$i]['link'] = $this->Front()->ensureRouter()->assemble($userParams);
             }
             // Previous page
             if ($page !== 1) {
-                $userParams['sPage'] = $page - 1;
+                $userParams['sPage'] = $page === 2 ? $firstPage : $page - 1;
                 $pages['previous'] = $this->Front()->ensureRouter()->assemble($userParams);
             } else {
                 $pages['previous'] = null;
@@ -691,9 +698,17 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
             );
         }
         if ($addRemoveProperty) {
+            // Without another filter this is the address of the blog itself
+            $otherFilters = array_filter(array_diff_key(
+                $this->Request()->getParams(),
+                [$requestParameterName => true]
+            ), static fn ($name): bool => \in_array($name, ['sFilterDate', 'sFilterAuthor', 'sFilterTags'], true), ARRAY_FILTER_USE_KEY);
             $filterData[] = [
                 'removeProperty' => 1,
-                'link' => $this->blogBaseUrl . Shopware()->Modules()->Core()->sBuildLink(['sPage' => 1, $requestParameterName => '']),
+                'link' => $this->blogBaseUrl . Shopware()->Modules()->Core()->sBuildLink([
+                    'sPage' => array_filter($otherFilters) === [] ? null : 1,
+                    $requestParameterName => '',
+                ]),
             ];
         }
 
