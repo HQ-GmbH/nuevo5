@@ -60,18 +60,19 @@ class Shopware_Controllers_Widgets_Listing extends Enlight_Controller_Action
     {
         $this->Front()->Plugins()->ViewRenderer()->setNoRender();
 
+        $orderNumber = $this->Request()->get('ordernumber');
+        $categoryId = (int) $this->Request()->get('categoryId');
+        if (!$orderNumber || !$categoryId) {
+            // nuevo5: a call without them is no error of the shop
+            $this->Response()->headers->set('content-type', 'application/json', true);
+            $this->Response()->headers->set('cache-control', 'no-store', true);
+            $this->Response()->setStatusCode(404);
+            $this->Response()->setContent((string) json_encode(['error' => sprintf('Argument %s missing', $orderNumber ? 'categoryId' : 'ordernumber')], JSON_PRETTY_PRINT));
+
+            return;
+        }
+
         try {
-            $orderNumber = $this->Request()->get('ordernumber');
-
-            if (!$orderNumber) {
-                throw new InvalidArgumentException('Argument ordernumber missing');
-            }
-
-            $categoryId = (int) $this->Request()->get('categoryId');
-            if (!$categoryId) {
-                throw new InvalidArgumentException('Argument categoryId missing');
-            }
-
             if (!$this->Request()->has('sSort')) {
                 $default = $this->container->get(Shopware_Components_Config::class)->get('defaultListingSorting');
                 $this->Request()->setParam('sSort', $default);

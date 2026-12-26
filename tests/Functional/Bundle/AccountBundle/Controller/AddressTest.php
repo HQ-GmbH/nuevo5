@@ -28,6 +28,8 @@
 namespace Shopware\Tests\Functional\Bundle\AccountBundle\Controller;
 
 use Enlight_Components_Test_Controller_TestCase;
+use Enlight_Controller_Exception;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Bundle\AccountBundle\Service\RegisterServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
@@ -282,6 +284,49 @@ class AddressTest extends Enlight_Components_Test_Controller_TestCase
         static::assertEquals('Musterstr. 55', trim($panelBody->filter('.address--street')->text()));
         static::assertEquals('Nordrhein-Westfalen', trim($panelBody->filter('.address--statename')->text()));
         static::assertEquals('Deutschland', trim($panelBody->filter('.address--countryname')->text()));
+    }
+
+    /**
+     * @param array<string, string> $data
+     */
+    #[DataProvider('unknownAddresses')]
+    public function testAnUnknownAddressIsNotFound(string $method, string $url, array $data = []): void
+    {
+        $this->ensureLogin();
+        $this->expectException(Enlight_Controller_Exception::class);
+        $this->expectExceptionCode(404);
+
+        $this->doRequest($method, $url, $data);
+    }
+
+    /**
+     * @return iterable<string, array{0: string, 1: string, 2?: array<string, string>}>
+     */
+    public static function unknownAddresses(): iterable
+    {
+        yield 'edit' => ['GET', '/address/edit'];
+        yield 'delete' => ['GET', '/address/delete'];
+        yield 'delete twice' => ['POST', '/address/delete', ['id' => '99999999']];
+        yield 'editor' => ['GET', '/address/ajaxEditor?id=99999999'];
+        yield 'save' => ['POST', '/address/ajaxSave', ['saveAction' => 'update']];
+        yield 'extra data' => ['POST', '/address/handleExtra'];
+        yield 'default shipping address' => ['POST', '/address/setDefaultShippingAddress'];
+        yield 'default billing address' => ['POST', '/address/setDefaultBillingAddress', ['addressId' => '99999999']];
+    }
+
+    public function testDefaultAddressesAreOnlySetByPost(): void
+    {
+        $this->ensureLogin();
+        foreach (['setDefaultShippingAddress', 'setDefaultBillingAddress'] as $action) {
+            static::assertEquals(3, $this->doRequest('GET', '/address/' . $action)->filter('.address--item-content')->count());
+        }
+    }
+
+    public function testTheEditorNeedsNoExtraData(): void
+    {
+        $this->ensureLogin();
+        static::assertGreaterThan(0, $this->doRequest('GET', '/address/ajaxEditor')->filter('input[name="address[street]"]')->count());
+        static::assertFalse($this->View()->getAssign('isShipping'));
     }
 
     private function doRequest(string $method, string $url, array $data = []): Crawler

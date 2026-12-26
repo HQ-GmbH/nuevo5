@@ -188,7 +188,7 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
         $orderNumber = (string) $this->Request()->get('ordernumber');
 
         if (empty($orderNumber)) {
-            throw new InvalidArgumentException('Argument ordernumber missing');
+            throw new Enlight_Controller_Exception('Argument ordernumber missing', 404);
         }
 
         $productService = $this->get('shopware_storefront.list_product_service');

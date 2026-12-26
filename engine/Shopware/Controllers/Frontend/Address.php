@@ -25,6 +25,7 @@
  * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\ORM\NoResultException;
 use Shopware\Bundle\AccountBundle\Form\Account\AddressFormType;
 use Shopware\Bundle\AccountBundle\Service\AddressServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Gateway\CountryGatewayInterface;
@@ -163,9 +164,7 @@ class Shopware_Controllers_Frontend_Address extends Enlight_Controller_Action
      */
     public function editAction()
     {
-        $userId = $this->get('session')->get('sUserId');
-        $addressId = $this->Request()->getParam('id');
-        $address = $this->addressRepository->getOneByUser($addressId, $userId);
+        $address = $this->getCustomerAddress($this->Request()->getParam('id'));
 
         $form = $this->createForm(AddressFormType::class, $address);
         $form->handleRequest($this->Request());
@@ -207,10 +206,7 @@ class Shopware_Controllers_Frontend_Address extends Enlight_Controller_Action
      */
     public function deleteAction()
     {
-        $userId = $this->get('session')->get('sUserId');
-        $addressId = $this->Request()->getParam('id');
-
-        $address = $this->addressRepository->getOneByUser($addressId, $userId);
+        $address = $this->getCustomerAddress($this->Request()->getParam('id'));
 
         if ($this->Request()->isPost()) {
             $this->addressService->delete($address);
@@ -233,16 +229,13 @@ class Shopware_Controllers_Frontend_Address extends Enlight_Controller_Action
      */
     public function setDefaultShippingAddressAction()
     {
-        $userId = $this->get('session')->get('sUserId');
-        $addressId = $this->Request()->getParam('addressId');
-
-        $address = $this->addressRepository->getOneByUser($addressId, $userId);
-
         if (!$this->Request()->isPost()) {
             $this->redirect(['action' => 'index']);
 
             return;
         }
+
+        $address = $this->getCustomerAddress($this->Request()->getParam('addressId'));
 
         $additional = $address->getAdditional();
         $additional['setDefaultShippingAddress'] = 1;
@@ -260,16 +253,13 @@ class Shopware_Controllers_Frontend_Address extends Enlight_Controller_Action
      */
     public function setDefaultBillingAddressAction()
     {
-        $userId = $this->get('session')->get('sUserId');
-        $addressId = $this->Request()->getParam('addressId');
-
-        $address = $this->addressRepository->getOneByUser($addressId, $userId);
-
         if (!$this->Request()->isPost()) {
             $this->redirect(['action' => 'index']);
 
             return;
         }
+
+        $address = $this->getCustomerAddress($this->Request()->getParam('addressId'));
 
         $this->addressService->setDefaultBillingAddress($address);
 
@@ -281,7 +271,7 @@ class Shopware_Controllers_Frontend_Address extends Enlight_Controller_Action
      */
     public function ajaxSelectionAction()
     {
-        $extraData = $this->Request()->getParam('extraData', []);
+        $extraData = $this->getExtraData();
         $addresses = $this->getModelManager()
             ->getRepository(Address::class)
             ->getListArray($this->get('session')->get('sUserId'));
@@ -313,11 +303,10 @@ class Shopware_Controllers_Frontend_Address extends Enlight_Controller_Action
      */
     public function ajaxEditorAction()
     {
-        $userId = $this->get('session')->get('sUserId');
         $addressId = $this->Request()->getParam('id');
 
         if ($addressId) {
-            $address = $this->addressRepository->getOneByUser($addressId, $userId);
+            $address = $this->getCustomerAddress($addressId);
         } else {
             $address = new Address();
         }
@@ -340,10 +329,10 @@ class Shopware_Controllers_Frontend_Address extends Enlight_Controller_Action
 
         $userId = $this->get('session')->get('sUserId');
         $addressId = $this->Request()->getPost('id');
-        $extraData = $this->Request()->getParam('extraData', []);
+        $extraData = $this->getExtraData();
 
         if ($this->Request()->getParam('saveAction') === 'update') {
-            $address = $this->addressRepository->getOneByUser($addressId, $userId);
+            $address = $this->getCustomerAddress($addressId);
         } else {
             $address = new Address();
         }
@@ -385,13 +374,31 @@ class Shopware_Controllers_Frontend_Address extends Enlight_Controller_Action
     {
         $this->Front()->Plugins()->ViewRenderer()->setNoRender();
 
-        $address = $this->addressRepository->getOneByUser(
-            $this->Request()->getPost('id'),
-            $this->get('session')->get('sUserId')
-        );
+        $address = $this->getCustomerAddress($this->Request()->getPost('id'));
 
-        $data = $this->Request()->getParam('extraData', []);
-        $this->handleExtraData($data, $address);
+        $this->handleExtraData($this->getExtraData(), $address);
+    }
+
+    /**
+     * nuevo5: without a number, or with the one of an address that is gone or belongs to someone else, the page is not found
+     *
+     * @throws Enlight_Controller_Exception
+     */
+    private function getCustomerAddress(mixed $addressId): Address
+    {
+        try {
+            return $this->addressRepository->getOneByUser(\is_scalar($addressId) ? (int) $addressId : 0, $this->get('session')->get('sUserId'));
+        } catch (NoResultException $exception) {
+            throw new Enlight_Controller_Exception('Address not found', 404, $exception);
+        }
+    }
+
+    /**
+     * @return array<array-key, string>
+     */
+    private function getExtraData(): array
+    {
+        return array_map('\strval', array_filter((array) $this->Request()->getParam('extraData', []), '\is_scalar'));
     }
 
     /**
@@ -443,7 +450,7 @@ class Shopware_Controllers_Frontend_Address extends Enlight_Controller_Action
         $viewData['formData'] = $formData;
         $viewData['sTarget'] = $this->Request()->getParam('sTarget');
         $viewData['sTargetAction'] = $this->Request()->getParam('sTargetAction');
-        $viewData['extraData'] = array_filter((array) $this->Request()->getParam('extraData', []), 'is_scalar');
+        $viewData['extraData'] = $this->getExtraData();
 
         return $viewData;
     }
@@ -523,10 +530,10 @@ class Shopware_Controllers_Frontend_Address extends Enlight_Controller_Action
      */
     private function isShippingRequest()
     {
-        $extraData = $this->Request()->getParam('extraData', []);
-        $keys = array_filter(explode(',', $extraData['sessionKey']));
+        $extraData = $this->getExtraData();
+        $keys = array_filter(explode(',', $extraData['sessionKey'] ?? ''));
 
-        return $extraData['setDefaultShippingAddress'] === '1'
+        return ($extraData['setDefaultShippingAddress'] ?? '') === '1'
             || \in_array('checkoutShippingAddressId', $keys, true);
     }
 
