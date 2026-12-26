@@ -28,6 +28,7 @@
 use Enlight_Controller_Request_Request as Request;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\Model\ModelManager;
+use Shopware\Components\Routing\Context;
 use Shopware\Components\Routing\RouterInterface;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Customer\Group as CustomerGroup;
@@ -441,6 +442,7 @@ class Shopware_Plugins_Core_Router_Bootstrap extends Shopware_Components_Plugin_
         parse_str($queryString, $query);
 
         $router = $this->get(RouterInterface::class);
+        /** @var Context $context */
         $context = clone $router->getContext();
         $context->setParams($query);
         $params = $router->match($path, $context);

@@ -67,7 +67,7 @@
                         <source sizes="{$itemSize}" srcset="{$srcSet}">
 
                         {* Fallback *}
-                        <img src="{$baseSource}" {if $retinaBaseSource}srcset="{$retinaBaseSource} 2x"{/if} class="banner--image-src" alt="{$altText|escape}"{if !empty($imageLoading)} loading="{$imageLoading}"{/if}{if !empty($imagePriority)} fetchpriority="{$imagePriority}"{/if} />
+                        <img src="{$baseSource}" {if $retinaBaseSource}srcset="{$retinaBaseSource} 2x"{/if} class="banner--image-src"{if $dataFileInfoWidth > 1 && $dataFileInfoHeight > 1} width="{$dataFileInfoWidth}" height="{$dataFileInfoHeight}"{/if} alt="{$altText|escape}"{if !empty($imageLoading)} loading="{$imageLoading}"{/if}{if !empty($imagePriority)} fetchpriority="{$imagePriority}"{/if} />
                     </picture>
                 {/block}
 

@@ -76,7 +76,7 @@ class BootstrapTest extends TestCase
         try {
             foreach ($addresses as $address => $target) {
                 $request = new Enlight_Controller_Request_RequestTestCase();
-                $request->setHttpHost($this->getContainer()->get('shop')->getHost());
+                $request->setHttpHost((string) $this->getContainer()->get('shop')->getHost());
                 $request->setRequestUri($address);
                 $request->setPathInfo((string) parse_url($address, PHP_URL_PATH));
                 $response = new Enlight_Controller_Response_ResponseTestCase();

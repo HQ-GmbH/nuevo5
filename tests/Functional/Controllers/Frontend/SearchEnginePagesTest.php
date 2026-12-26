@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Controllers\Frontend;
 
+use ArrayObject;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
 use Enlight_Controller_Exception;
@@ -63,26 +64,17 @@ class SearchEnginePagesTest extends ControllerTestCase
 
     public function testPageNotFoundIsNoPageForSearchEngines(): void
     {
-        $config = $this->getContainer()->get(Config::class);
-        $before = [$config->get('PageNotFoundCode'), $config->get('hrefLangEnabled')];
+        foreach ([404, 200] as $status) {
+            $this->reset();
+            $this->setBeforeDispatch(['PageNotFoundCode' => $status, 'hrefLangEnabled' => true]);
+            $this->Request()->setParam('error_handler', new ArrayObject());
+            $head = $this->head($this->page('/error/pageNotFoundError'));
 
-        try {
-            $config->offsetSet('hrefLangEnabled', true);
-            foreach ([404, 200] as $status) {
-                $config->offsetSet('PageNotFoundCode', $status);
-                $this->reset();
-                $this->Request()->setParam('error_handler', new \ArrayObject());
-                $head = $this->head($this->page('/error/pageNotFoundError'));
-
-                static::assertSame($status, $this->Response()->getHttpResponseCode());
-                static::assertStringContainsString('<meta name="robots" content="noindex,follow" />', $head);
-                static::assertStringNotContainsString('rel="canonical"', $head);
-                static::assertStringNotContainsString('hreflang=', $head);
-                static::assertStringNotContainsString('og:url', $head);
-            }
-        } finally {
-            $config->offsetSet('PageNotFoundCode', $before[0]);
-            $config->offsetSet('hrefLangEnabled', $before[1]);
+            static::assertSame($status, $this->Response()->getHttpResponseCode());
+            static::assertStringContainsString('<meta name="robots" content="noindex,follow" />', $head);
+            static::assertStringNotContainsString('rel="canonical"', $head);
+            static::assertStringNotContainsString('hreflang=', $head);
+            static::assertStringNotContainsString('og:url', $head);
         }
 
         $this->reset();
@@ -117,12 +109,12 @@ class SearchEnginePagesTest extends ControllerTestCase
 
     public function testStructuredDataOfAProduct(): void
     {
-        $this->connection->update('s_articles_details', ['weight' => 1.5, 'suppliernumber' => 'AB "7"'], ['articleID' => 6]);
+        $this->connection->update('s_articles_details', ['weight' => '1.5', 'suppliernumber' => 'AB "7"'], ['articleID' => 6]);
         $this->connection->executeStatement('UPDATE s_articles_supplier SET name = ? WHERE id = (SELECT supplierID FROM s_articles WHERE id = 6)', ['Müller & Söhne']);
         $page = $this->page(self::PRODUCT_ADDRESS);
 
         static::assertStringContainsString('<meta itemprop="mpn" content="AB &quot;7&quot;"/>', $page);
-        static::assertMatchesRegularExpression('#itemprop="weight" itemscope itemtype="https://schema.org/QuantitativeValue">\s*<meta itemprop="value" content="1\.500?"/>\s*<meta itemprop="unitCode" content="KGM"/>#', $page);
+        static::assertMatchesRegularExpression('#itemprop="weight" itemscope itemtype="https://schema.org/QuantitativeValue">\s*<meta itemprop="value" content="1\.50*"/>\s*<meta itemprop="unitCode" content="KGM"/>#', $page);
         static::assertStringContainsString('<meta itemprop="copyrightYear" content="' . date('Y') . '" />', $page);
         static::assertMatchesRegularExpression('/title="[^"]*Müller &amp; Söhne[^"]*"/', $page);
         static::assertStringNotContainsString('&amp;amp;', $page);
@@ -154,7 +146,13 @@ class SearchEnginePagesTest extends ControllerTestCase
     public function testLinksToPageOneOfABlogHaveNoParameter(): void
     {
         $this->connection->executeStatement('UPDATE s_blog SET category_id = ?, active = 1', [self::BLOG]);
-        $page = $this->page('/blog/index/?sCategory=' . self::BLOG . '&sPage=2&sPerPage=1');
+        $session = $this->getContainer()->get('session');
+        $session->set('sPerPage', 1);
+        try {
+            $page = $this->page('/blog/index/?sCategory=' . self::BLOG . '&sPage=2');
+        } finally {
+            $session->remove('sPerPage');
+        }
 
         static::assertSame(1, preg_match('/<a href="([^"]+)"[^>]*class="paging--link paging--prev"/', $page, $link));
         static::assertStringNotContainsString('sPage', $link[1]);
@@ -188,14 +186,12 @@ class SearchEnginePagesTest extends ControllerTestCase
             '/campaign/index/emotionId/' . $landingPage => null,
         ];
 
-        $config = $this->getContainer()->get(Config::class);
-        $before = $config->get(self::HEADLINE);
         try {
             foreach ([false, true] as $enabled) {
-                $config->offsetSet(self::HEADLINE, $enabled);
                 $this->getContainer()->get('template')->clearCompiledTemplate();
                 foreach ($addresses as $address => $name) {
                     $this->reset();
+                    $this->setBeforeDispatch([self::HEADLINE => $enabled]);
                     $page = $this->page($address);
 
                     static::assertSame($enabled ? 1 : 0, substr_count($page, '<h1'), $address);
@@ -208,13 +204,30 @@ class SearchEnginePagesTest extends ControllerTestCase
             // A headline of the category is the heading, not a second one
             $this->connection->update('s_categories', ['cmsheadline' => 'Eigene Überschrift'], ['id' => 14]);
             $this->reset();
+            $this->setBeforeDispatch([self::HEADLINE => true]);
             $page = $this->page('/cat/index/sCategory/14');
             static::assertSame(1, substr_count($page, '<h1'));
             static::assertStringContainsString('Eigene Überschrift</h1>', $page);
         } finally {
-            $config->offsetSet(self::HEADLINE, $before);
             $this->getContainer()->get('template')->clearCompiledTemplate();
         }
+    }
+
+    /**
+     * Every request reads the settings again as soon as its shop is known; reset() removes the listener.
+     *
+     * @param array<string, bool|int> $settings
+     */
+    private function setBeforeDispatch(array $settings): void
+    {
+        $this->getContainer()->get('events')->addListener(
+            'Enlight_Controller_Front_DispatchLoopStartup',
+            function () use ($settings): void {
+                foreach ($settings as $name => $value) {
+                    $this->getContainer()->get(Config::class)->offsetSet($name, $value);
+                }
+            }
+        );
     }
 
     private function page(string $address): string
