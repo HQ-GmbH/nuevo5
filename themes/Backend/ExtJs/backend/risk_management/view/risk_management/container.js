@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/risk_management/main"}
@@ -62,6 +65,21 @@ Ext.define('Shopware.apps.RiskManagement.view.risk_management.Container', {
         me.items = me.createItems();
 
         me.callParent(arguments);
+    },
+
+    /**
+     * Selects the shop of a rule. A deleted shop is shown with its id, so that the rule can still be changed.
+     * @param field
+     * @param shopId
+     */
+    selectShop: function(field, shopId){
+        var shop = this.subShopStore.findRecord('id', shopId, 0, false, false, true);
+
+        if (shop) {
+            field.select(shop);
+        } else {
+            field.setValue(shopId);
+        }
     },
 
     /**
@@ -127,7 +145,7 @@ Ext.define('Shopware.apps.RiskManagement.view.risk_management.Container', {
             });
             // Use 'select' in order to be able to extract the shop-id later
             if (me.values && me.values.value1) {
-                field1.select( me.subShopStore.findRecord('id', me.values.value1));
+                me.selectShop(field1, me.values.value1);
             } else {
                 field1.setValue('');
             }
@@ -173,7 +191,7 @@ Ext.define('Shopware.apps.RiskManagement.view.risk_management.Container', {
             });
             // Use 'select' in order to be able to extract the shop-id later
             if (me.values && me.values.value2) {
-                field2.select( me.subShopStore.findRecord('id', me.values.value2));
+                me.selectShop(field2, me.values.value2);
             } else {
                 field2.setValue('');
             }

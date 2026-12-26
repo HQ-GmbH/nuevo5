@@ -88,7 +88,7 @@ class Shopware_Controllers_Backend_RiskManagement extends Shopware_Controllers_B
         try {
             $params = $this->Request()->getParams();
 
-            $ruleModel = $this->get('models')->find(RuleSet::class, $params['id']);
+            $ruleModel = $this->findRule($params['id'] ?? null);
 
             $this->get('models')->remove($ruleModel);
             $this->get('models')->flush();
@@ -115,10 +115,10 @@ class Shopware_Controllers_Backend_RiskManagement extends Shopware_Controllers_B
             unset($params['_dc']);
 
             // 2-dimensional array
-            if ($params[0]) {
+            if (!empty($params[0])) {
                 $data = [];
                 foreach ($params as $values) {
-                    $ruleModel = $this->get('models')->find(RuleSet::class, $values['id']);
+                    $ruleModel = $this->findRule($values['id'] ?? null);
 
                     $ruleModel->fromArray($this->checkRuleNames($values));
 
@@ -128,7 +128,7 @@ class Shopware_Controllers_Backend_RiskManagement extends Shopware_Controllers_B
                 }
                 $this->View()->assign(['success' => true, 'data' => $data]);
             } else {
-                $ruleModel = $this->get('models')->find(RuleSet::class, $params['id']);
+                $ruleModel = $this->findRule($params['id'] ?? null);
 
                 $ruleModel->fromArray($this->checkRuleNames($params));
 
@@ -163,6 +163,16 @@ class Shopware_Controllers_Backend_RiskManagement extends Shopware_Controllers_B
         } catch (Exception $e) {
             $this->View()->assign(['success' => false, 'errorMsg' => $e->getMessage()]);
         }
+    }
+
+    private function findRule(mixed $id): RuleSet
+    {
+        $rule = $id ? $this->get('models')->find(RuleSet::class, $id) : null;
+        if (!$rule instanceof RuleSet) {
+            throw new InvalidArgumentException($this->get('snippets')->getNamespace('backend/risk_management/main')->get('rule_missing', 'The rule does not exist any more.'));
+        }
+
+        return $rule;
     }
 
     /**
