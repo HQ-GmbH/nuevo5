@@ -57,9 +57,14 @@
                                     {$itemLeft = $cellWidth * ($element.startCol - 1)}
                                     {$itemStyle = "padding-left: {$cellSpacing / 16}rem; padding-bottom: {$cellSpacing / 16}rem;"}
 
-                                    {* Pictures of elements that start far below the first view on every device load when they come near *}
+                                    {* Pictures of elements that start far below the first view on every device load when they come near.
+                                       The mode "resize" scales the whole grid down, on a phone to less than a third. *}
                                     {$imageLoading = ''}
-                                    {if $itemTop >= 900}
+                                    {$lazyOffset = 900}
+                                    {if $emotionGridMode === 'resize'}
+                                        {$lazyOffset = 3300}
+                                    {/if}
+                                    {if $itemTop >= $lazyOffset}
                                         {$imageLoading = 'lazy'}
                                     {/if}
 
@@ -81,7 +86,7 @@
                                         {$itemCls = "{$itemCls} {$viewportColCls}"}
                                         {$itemCls = "{$itemCls} {$viewportRowCls}"}
 
-                                        {if $viewport.visible && ($viewport.startRow - 1) * ($cellHeight + $cellSpacing) < 900}
+                                        {if $viewport.visible && ($viewport.startRow - 1) * ($cellHeight + $cellSpacing) < $lazyOffset}
                                             {$imageLoading = ''}
                                         {/if}
 

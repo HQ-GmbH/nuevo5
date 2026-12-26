@@ -43,6 +43,6 @@
 
 ### Bilder in Themes
 - `{imageSize}` steht jetzt auch am Kategoriebanner. Gibt ein Theme dem Banner eine feste Höhe oder `max-height`, braucht es dazu `width: auto` oder `object-fit: cover`.
-- Einkaufswelten setzen je Element `$imageLoading` (`lazy`, wenn es auf allen Geräten mindestens 900 Pixel unter dem Anfang beginnt) und `$imagePriority` (`high` für das erste Banner in der ersten Zeile).
+- Einkaufswelten setzen je Element `$imageLoading` (`lazy`, wenn es auf allen Geräten mindestens 900 Pixel unter dem Anfang beginnt; im Modus `resize`, der das Raster auf dem Handy verkleinert, 3300) und `$imagePriority` (`high` für das erste Banner in der ersten Zeile).
 - Slider mit eigener Kopie von `jquery.image-slider.js`: Die weiteren Bilder eines Banner-Sliders haben `loading="lazy"` und brauchen eine Höhe, sonst lädt der Browser sie nicht. Dafür stehen `width` und `height` am Bild; das Theme-CSS darf die Höhe nicht auf 0 setzen.
 - Die Bildergalerie kopiert ihre Bilder in ein Dokument, das nicht angezeigt wird: Eine Kopie mit `.clone()` lädt der Browser auch mit `loading="lazy"` sofort.
