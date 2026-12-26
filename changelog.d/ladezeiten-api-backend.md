@@ -8,7 +8,7 @@
 
 ## HANDBUCH: Plugin-Anbieter
 ### Barrierefreiheit: Änderungen für Themes und Plugins
-- Seit 26.12.2026 stehen die Standardtexte der Skripte in `src/js/jquery.accessibility-texts.js`. Im HTML gibt `frontend/index/index.tpl` nur Texte aus, die davon abweichen (Modifier `accessibility_texts`). `window.a11ySnippets` ist vollständig, sobald die Skripte des Themes geladen sind (`document.asyncReady`); `$.a11y.snippet()` und `$.a11y.format()` sind unverändert.
+- Seit 26.12.2026 stehen die Standardtexte der Skripte in `src/js/jquery.accessibility-texts.js`. Im HTML gibt `frontend/index/index.tpl` nur Texte aus, die davon abweichen (Modifier `accessibility_texts`). `window.a11ySnippets` ist vollständig, sobald die Skripte des Themes geladen sind (`document.asyncReady`); `$.a11y.snippet()` und `$.a11y.format()` sind unverändert. Gibt ein Theme `a11ySnippets` selbst aus oder überschreibt es den Block `frontend_index_header_javascript_inline` ohne diese Texte, ergänzt das Skript nichts; es bleibt wie bisher.
 
 ## HANDBUCH: Entwicklung und Betrieb
 ### Service-Container: Prüfung auf Änderungen

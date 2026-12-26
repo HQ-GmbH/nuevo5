@@ -15,10 +15,18 @@
 
 /**
  * Standard texts for screen readers. The page overwrites those the shop has changed or translated (frontend/index/index.tpl).
+ * A page asks for them with "_standard"; a theme that prints its own window.a11ySnippets keeps exactly those.
  * Every text here must be the same as in Nuevo5\Components\Template\AccessibilityTexts and in the German snippets.
  */
 ;(function ($, window) {
     'use strict';
+
+    var texts = window.a11ySnippets;
+
+    if (!texts || !texts._standard) {
+        return;
+    }
+    delete texts._standard;
 
     window.a11ySnippets = $.extend({
         'fieldRequired': 'Bitte füllen Sie dieses Feld aus.',
@@ -59,5 +67,5 @@
         'compareRemoved': '%s wurde aus dem Vergleich entfernt.',
         'compareEmpty': 'Der Vergleich ist leer.',
         'menuToggle': 'Untermenü von %s'
-    }, window.a11ySnippets);
+    }, texts);
 })(jQuery, window);

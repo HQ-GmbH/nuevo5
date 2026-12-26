@@ -26,18 +26,19 @@ class AccessibilityTextsTest extends TestCase
     public function testOnlyChangedTextsAreLeft(): void
     {
         $texts = AccessibilityTexts::STANDARD;
-        static::assertSame('{}', AccessibilityTexts::changed((string) json_encode($texts)));
+        static::assertSame('{"_standard":true}', AccessibilityTexts::changed((string) json_encode($texts)));
 
         $texts['zoomIn'] = 'Größer </script>';
         $texts['zoomOut'] = '';
         $texts['ownText'] = 'from a theme';
         $changed = AccessibilityTexts::changed((string) json_encode($texts));
-        static::assertSame(['zoomIn' => 'Größer </script>', 'zoomOut' => '', 'ownText' => 'from a theme'], json_decode($changed, true));
+        static::assertSame(['zoomIn' => 'Größer </script>', 'zoomOut' => '', 'ownText' => 'from a theme', '_standard' => true], json_decode($changed, true));
         static::assertStringNotContainsString('</script>', $changed);
     }
 
     public function testOtherContentStaysAsItIs(): void
     {
+        static::assertSame('{"zoomIn":"Larger"}', AccessibilityTexts::changed('{"zoomIn":"Larger"}'), 'nothing left out, no marker');
         static::assertSame("{ zoomIn: 'JavaScript of a theme' }", AccessibilityTexts::changed("{ zoomIn: 'JavaScript of a theme' }"));
     }
 

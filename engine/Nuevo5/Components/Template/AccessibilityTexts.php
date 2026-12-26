@@ -25,6 +25,12 @@ namespace Nuevo5\Components\Template;
 final class AccessibilityTexts
 {
     /**
+     * Tells the script to add the standard texts. A theme that prints its own texts does not have it and gets nothing added:
+     * the standard texts are German, the page may be in another language.
+     */
+    public const MARKER = '_standard';
+
+    /**
      * The same texts as in jquery.accessibility-texts.js and in the German snippets
      */
     public const STANDARD = [
@@ -71,7 +77,7 @@ final class AccessibilityTexts
     /**
      * @param string $texts all texts as JSON object
      *
-     * @return string JSON object without the standard texts; anything else stays as it is
+     * @return string JSON object without the standard texts, but with the marker; anything else stays as it is
      */
     public static function changed(string $texts): string
     {
@@ -80,10 +86,15 @@ final class AccessibilityTexts
             return $texts;
         }
 
-        return json_encode((object) array_filter(
+        $changed = array_filter(
             $all,
             static fn (mixed $text, int|string $key): bool => $text !== (self::STANDARD[$key] ?? null),
             ARRAY_FILTER_USE_BOTH
-        ), JSON_THROW_ON_ERROR);
+        );
+        if (\count($changed) !== \count($all)) {
+            $changed[self::MARKER] = true;
+        }
+
+        return json_encode((object) $changed, JSON_THROW_ON_ERROR);
     }
 }
