@@ -104,7 +104,8 @@ abstract class Shopware_Components_Plugin_Bootstrap extends Enlight_Plugin_Boots
         $currentVersion = $currentPluginInfo->get('version');
         $updateVersion = $updatePluginInfo->get('version');
 
-        if (empty($updateVersion)) {
+        // nuevo5: a plugin the shop sees for the first time has no known version yet, so there is nothing to update
+        if (empty($updateVersion) || empty($currentVersion)) {
             return false;
         }
 
