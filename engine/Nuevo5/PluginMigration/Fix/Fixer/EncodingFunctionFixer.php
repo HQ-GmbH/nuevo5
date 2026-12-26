@@ -38,7 +38,7 @@ final class EncodingFunctionFixer implements Fixer
     {
         return new class($lines, self::ENCODINGS) extends LineVisitor {
             /**
-             * @param array<int, string|true>                      $lines
+             * @param array<int, string|true>                    $lines
              * @param array<string, array{0: string, 1: string}> $encodings
              */
             public function __construct(array $lines, private readonly array $encodings)

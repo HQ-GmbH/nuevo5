@@ -30,9 +30,8 @@ use PhpParser\NodeVisitor;
  */
 final class DbalExceptionNewFixer implements Fixer
 {
-    private const OLD = ['Doctrine\DBAL\DBALException', 'Doctrine\DBAL\Exception'];
-
     public const REPLACEMENT = 'Doctrine\DBAL\Exception\InvalidArgumentException';
+    private const OLD = ['Doctrine\DBAL\DBALException', 'Doctrine\DBAL\Exception'];
 
     public function createVisitor(array $lines, FixContext $context): NodeVisitor
     {

@@ -32,7 +32,7 @@ final class XmlAnalyzer
 {
     /**
      * @param list<array{rule: string, matcher: array<string, mixed>}> $matchers
-     * @param (Closure(string): bool)|null $classExists null: "missingClass" matchers find nothing
+     * @param (Closure(string): bool)|null                             $classExists null: "missingClass" matchers find nothing
      */
     public function __construct(private readonly array $matchers, private readonly ?Closure $classExists = null)
     {

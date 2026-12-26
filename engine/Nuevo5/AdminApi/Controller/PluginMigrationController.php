@@ -48,6 +48,11 @@ use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 final class PluginMigrationController
 {
     /**
+     * Checking thousands of files, and activating a plugin that builds the theme, can take longer than a usual request.
+     */
+    private const SECONDS = 300;
+
+    /**
      * @param array{enabled?: bool}               $config
      * @param (Closure(): TestShopInstaller)|null $installer
      */
@@ -88,6 +93,7 @@ final class PluginMigrationController
         }
 
         try {
+            self::allowTime();
             $job = $this->jobs->create($file->getPathname(), $userId);
         } catch (MigrationJobException $exception) {
             throw self::problem($exception);
@@ -136,6 +142,7 @@ final class PluginMigrationController
     {
         $job = $this->job($request, $context);
         try {
+            self::allowTime();
             $patches = $this->jobs->changes($job);
         } catch (MigrationJobException $exception) {
             throw self::problem($exception);
@@ -156,6 +163,8 @@ final class PluginMigrationController
     {
         $job = $this->job($request, $context);
         try {
+            self::allowTime();
+
             return self::present($this->jobs->apply($job));
         } catch (MigrationJobException $exception) {
             throw self::problem($exception);
@@ -181,6 +190,8 @@ final class PluginMigrationController
             $namespace = $value;
         }
         try {
+            self::allowTime();
+
             return self::present($this->installer()->install($this->jobs, $job, $namespace));
         } catch (MigrationJobException $exception) {
             throw self::problem($exception);
@@ -198,6 +209,8 @@ final class PluginMigrationController
     {
         $job = $this->job($request, $context);
         try {
+            self::allowTime();
+
             return self::present($this->installer()->activate($this->jobs, $job));
         } catch (MigrationJobException $exception) {
             throw self::problem($exception);
@@ -308,6 +321,13 @@ final class PluginMigrationController
         }
 
         return $job;
+    }
+
+    private static function allowTime(): void
+    {
+        if (\function_exists('set_time_limit')) {
+            @set_time_limit(self::SECONDS);
+        }
     }
 
     private function installer(): TestShopInstaller
