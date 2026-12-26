@@ -94,6 +94,44 @@ class SearchIndexerTest extends TestCase
         static::assertContains('n5lastblock', $connection->fetchFirstColumn('SELECT keyword FROM s_search_keywords'));
     }
 
+    public function testEveryTranslatedFieldOfACategoryIsSearched(): void
+    {
+        $connection = Shopware()->Models()->getConnection();
+        $connection->executeStatement((string) file_get_contents(__DIR__ . '/fixtures/data.sql'));
+        $connection->insert('s_search_fields', ['id' => 6, 'name' => 'N5', 'relevance' => 10, 'field' => 'metakeywords', 'tableID' => 2]);
+        $categoryId = (int) $connection->fetchOne("SELECT id FROM s_categories WHERE metakeywords IS NULL OR metakeywords = '' ORDER BY id DESC LIMIT 1");
+        static::assertGreaterThan(0, $categoryId);
+        $connection->update('s_categories', ['metakeywords' => 'n5original'], ['id' => $categoryId]);
+        $connection->executeStatement("DELETE FROM s_core_translations WHERE objecttype = 'category'");
+        foreach ([
+            2 => ['description' => 'n5translatedname'],
+            3 => ['metakeywords' => 'n5translatedkeyword'],
+            4 => ['description' => 'n5bothname', 'metakeywords' => 'n5bothkeyword'],
+            5 => ['cmstext' => 'n5unrelated'],
+        ] as $shopId => $translation) {
+            $connection->insert('s_core_translations', ['objecttype' => 'category', 'objectdata' => serialize($translation), 'objectkey' => $categoryId, 'objectlanguage' => (string) $shopId]);
+        }
+
+        $warnings = [];
+        set_error_handler(static function (int $code, string $message) use (&$warnings): bool {
+            $warnings[] = $message;
+
+            return true;
+        });
+        try {
+            Shopware()->Container()->get('shopware_searchdbal.search_indexer')->build();
+        } finally {
+            restore_error_handler();
+        }
+
+        static::assertSame([], $warnings);
+        $found = $connection->fetchFirstColumn(
+            "SELECT k.keyword FROM s_search_index i INNER JOIN s_search_keywords k ON k.id = i.keywordID WHERE i.elementID = ? AND i.fieldID IN (1, 6) AND k.keyword LIKE 'n5%' ORDER BY k.keyword",
+            [$categoryId]
+        );
+        static::assertSame(['n5bothkeyword', 'n5bothname', 'n5original', 'n5translatedkeyword', 'n5translatedname'], $found);
+    }
+
     public function testSimultaneousRequestsDoNotBuildTheIndexTwice(): void
     {
         $connection = Shopware()->Models()->getConnection();

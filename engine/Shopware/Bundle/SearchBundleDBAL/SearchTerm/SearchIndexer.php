@@ -47,6 +47,11 @@ class SearchIndexer implements SearchIndexerInterface
      */
     private const LOCK = 'nuevo5_search_index';
 
+    /**
+     * Columns of s_categories whose translation has another name
+     */
+    private const CATEGORY_TRANSLATION_KEYS = ['meta_title' => 'metatitle'];
+
     private Connection $connection;
 
     private Shopware_Components_Config $config;
@@ -379,6 +384,13 @@ class SearchIndexer implements SearchIndexerInterface
        ");
     }
 
+    /**
+     * Adds a row with the translated values for every translation of a category
+     *
+     * @param list<array<string, mixed>> $keywords
+     *
+     * @return list<array<string, mixed>>
+     */
     private function mapCategoryKeywords(array $keywords): array
     {
         $ids = array_column($keywords, 'id');
@@ -401,14 +413,21 @@ class SearchIndexer implements SearchIndexerInterface
                 continue;
             }
 
-            unset($keyword['id']);
-            $keywords = array_keys($keyword);
-            $field = array_pop($keywords);
-
-            $categoryTranslations = $translations[$id];
-            foreach ($categoryTranslations as $translation) {
-                $translation = unserialize($translation, ['allowed_classes' => false]);
-                $mapping[] = ['id' => $id, $field => $translation[$field]];
+            // nuevo5: every translated column counts, only the last one of the table did. Without a translation the column is
+            // empty here, its original value is in the row above.
+            foreach ($translations[$id] as $translation) {
+                $translation = unserialize((string) $translation, ['allowed_classes' => false]);
+                if (!\is_array($translation)) {
+                    continue;
+                }
+                $row = ['id' => $id];
+                foreach (array_keys($keyword) as $column) {
+                    if ($column !== 'id') {
+                        $value = $translation[self::CATEGORY_TRANSLATION_KEYS[$column] ?? $column] ?? null;
+                        $row[$column] = \is_scalar($value) ? (string) $value : '';
+                    }
+                }
+                $mapping[] = $row;
             }
         }
 
