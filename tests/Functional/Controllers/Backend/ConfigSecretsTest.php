@@ -307,7 +307,7 @@ class ConfigSecretsTest extends ControllerTestCase
             static::assertSame($before, $this->stored(), 'left out');
 
             // The form sends a hidden setting back empty
-            $options = $this->connection->fetchOne('SELECT options FROM s_core_config_elements WHERE id = ?', [$ids['apiKey']]);
+            $options = (string) $this->connection->fetchOne('SELECT options FROM s_core_config_elements WHERE id = ?', [$ids['apiKey']]);
             $this->connection->update('s_core_config_elements', ['options' => serialize(['hidden' => true])], ['id' => $ids['apiKey']]);
             foreach (['', null, false] as $empty) {
                 $elements['apiKey']['values'] = [['shopId' => 1, 'value' => $empty]];
