@@ -257,6 +257,18 @@ class ConfigSecretsTest extends ControllerTestCase
             static::assertSame(SecretSetting::MASK, $elements['apiKey']['values'][0]['value']);
             $elements['title']['values'] = [['shopId' => 1, 'value' => 'n5-title']];
             $this->save($elements);
+            // Another shop without values: the basic settings show those of the main shop, the plugin manager the default
+            $shop = $this->languageShop();
+            $this->connection->update('s_core_config_elements', ['value' => serialize('sandbox')], ['id' => $ids['mode']]);
+            foreach (['live', 'sandbox'] as $shown) {
+                $elements['mode']['values'] = [['shopId' => 1, 'value' => 'live'], ['shopId' => $shop, 'value' => $shown]];
+                $elements['apiKey']['values'] = [['shopId' => 1, 'value' => SecretSetting::MASK], ['shopId' => $shop, 'value' => SecretSetting::MASK]];
+                $this->save($elements);
+            }
+            $elements['mode']['values'][1]['value'] = 'other';
+            $this->save($elements, false);
+            $elements['mode']['values'] = [['shopId' => 1, 'value' => 'live']];
+            static::assertCount(3, $this->stored());
             $before = $this->stored();
             static::assertSame([self::SECRET, 'live', 'n5-title'], [$before['apiKey-1'], $before['mode-1'], $before['title-1']]);
 

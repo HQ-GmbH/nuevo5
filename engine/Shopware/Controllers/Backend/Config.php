@@ -1984,7 +1984,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
         }
 
         if (!$this->mayChangeCredentials($this->pluginOf($element), (string) $element->getName(), (string) $element->getType(), $elementData['options'])) {
-            return $this->isCredentialChange($elementData, $isSecret, $currentValues, $defaultShop) ? self::FORBIDDEN : null;
+            return $this->isCredentialChange($element, $elementData, $isSecret, $currentValues, $defaultShop) ? self::FORBIDDEN : null;
         }
 
         $values = [];
@@ -2059,24 +2059,29 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
      * @param array<string, mixed> $elementData
      * @param array<int, Value>    $currentValues by shop
      */
-    private function isCredentialChange(array $elementData, bool $isSecret, array $currentValues, Shop $defaultShop): bool
+    private function isCredentialChange(ConfigElement $element, array $elementData, bool $isSecret, array $currentValues, Shop $defaultShop): bool
     {
         $isEmpty = static fn (mixed $value): bool => \in_array($value, [null, '', false, []], true);
-        $inherited = isset($currentValues[$defaultShop->getId()]) ? $currentValues[$defaultShop->getId()]->getValue() : ($elementData['value'] ?? null);
+        // Where a shop has no value of its own, the two forms show that of the main shop or the default
+        $inherited = [$element->getValue(), isset($currentValues[$defaultShop->getId()]) ? $currentValues[$defaultShop->getId()]->getValue() : null];
         foreach ((array) ($elementData['values'] ?? []) as $valueData) {
             $value = $valueData['value'] ?? null;
             $current = $currentValues[(int) ($valueData['shopId'] ?? 0)] ?? null;
             // A stored secret nobody can decrypt is shown as an empty field
-            $shown = $current === null ? $inherited : $current->getValue();
-            $isSame = $value === $shown || (\is_scalar($value) && \is_scalar($shown) && (string) $value === (string) $shown);
-            if ($isSecret ? $value === SecretSetting::MASK : $isSame) {
-                continue;
-            }
             if ($isEmpty($value) && ($current === null || $isEmpty($current->getValue()))) {
                 continue;
             }
-
-            return true;
+            if ($isSecret) {
+                $isShown = $value === SecretSetting::MASK;
+            } else {
+                $isShown = false;
+                foreach ($current === null ? $inherited : [$current->getValue()] as $shown) {
+                    $isShown = $isShown || $value === $shown || (\is_scalar($value) && \is_scalar($shown) && (string) $value === (string) $shown);
+                }
+            }
+            if (!$isShown) {
+                return true;
+            }
         }
 
         return false;
