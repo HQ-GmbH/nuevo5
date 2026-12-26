@@ -222,6 +222,8 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | CI-Sammeljob „CI-Ergebnis“ für den Branch-Schutz; Tests und Referenz-Testset auf PHP 8.3, 8.4 und 8.5 als Pflicht (8.4/8.5 seit B8, vorher Probe-Jobs), Lint 8.3 bis 8.5 Pflicht und 8.6 experimentell (Phase B, B2 und B8) | umgesetzt | Entwicklung | 2026-12-12, erweitert 2026-12-13 | [CI-Workflow](docs/handbuch/STICHPUNKTE.md#ci-workflow) |
 | Support-Regel: gepflegte Release-Linien, Dauer der Sicherheitsupdates, unterstützte PHP-Versionen (gilt ab dem ersten Release) | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-11 | [Support-Zeitraum und PHP-Versionen](docs/handbuch/STICHPUNKTE.md#support-zeitraum-und-php-versionen) |
 | Kennwörter für andere Dienste verschlüsselt gespeichert, mit Befehlen für Schlüsselwechsel und Rückweg; Plugins auf Wunsch des Herstellers | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-25 | [Gespeicherte Kennwörter](docs/handbuch/gespeicherte-kennwoerter.md) |
+| Eigenes Recht für Zugangsdaten von Plugins, in beiden Backends und der Admin-API, auch bei ausgeschaltetem Plugin | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-26 | [Sicherheit in Plugins](docs/plugins/sicherheit.md#eigenes-recht-für-zugangsdaten) |
+| Verschlüsselte Werte in eigenen Tabellen von Plugins: Schlüsselwechsel und Rückweg ohne Datenverlust | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-26 | [Geheimnisse](docs/plugins/geheimnisse.md) |
 
 Die abgeschalteten Verbindungen (Store, Update, Tracking) stehen im Bereich „Verbindungen nach außen und Datenschutz“.
 

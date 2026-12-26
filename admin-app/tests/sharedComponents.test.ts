@@ -51,6 +51,13 @@ describe('ConfigForm', () => {
     expect(await render(ConfigForm, { ...base, groups, errors: { mailer: 'option' }, modelValue: {} })).toContain('aria-expanded="true"');
   });
 
+  it('says why credentials cannot be changed', async () => {
+    const field = { ...fields[0]!, visibleWhen: undefined, readOnly: true, scope: 'global' } as ConfigField;
+    const reason = 'Deiner Rolle fehlt das Recht';
+    expect(await render(ConfigForm, { ...base, fields: [field], modelValue: {} })).not.toContain(reason);
+    expect(await render(ConfigForm, { ...base, fields: [{ ...field, forbidden: true }], modelValue: {} })).toContain(reason);
+  });
+
   it('has no groups without a description of them', async () => {
     expect(await render(ConfigForm, { ...base, modelValue: {} })).not.toContain('aria-expanded');
   });

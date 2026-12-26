@@ -20,16 +20,20 @@ namespace Shopware\Tests\Functional\Components\Config\Secret;
 
 use Closure;
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Config\Secret\PluginManifests;
+use Nuevo5\Components\Config\Secret\PluginSecrets;
 use Nuevo5\Components\Config\Secret\SecretConversion;
 use Nuevo5\Components\Config\Secret\SecretEnvelope;
 use Nuevo5\Components\Config\Secret\SecretKey;
 use Nuevo5\Components\Config\Secret\SecretKeyFile;
 use Nuevo5\Components\Config\Secret\SecretKeyRing;
 use Nuevo5\Components\Config\Secret\SecretKeys;
+use Nuevo5\Components\Config\Secret\SecretSearch;
 use Nuevo5\Components\Config\Secret\SecretStorage;
 use Nuevo5\Components\Config\Secret\SettingSecrets;
 use Nuevo5\PluginSdk\Extension\ExtensionManifest;
 use Nuevo5\PluginSdk\Extension\ExtensionRegistry;
+use Nuevo5\PluginSdk\Secret\SecretStore;
 use Psr\Log\AbstractLogger;
 use Shopware\Components\DependencyInjection\Container;
 use Stringable;
@@ -93,22 +97,29 @@ final class SecretWorld
     /**
      * A plugin with the settings "apiKey" (secret) and "mode".
      *
+     * @param array<string, mixed> $manifest further fields of extension.json
+     *
      * @return array<string, int> ids of the elements
      */
-    public function plugin(string $name, bool $encrypt): array
+    public function plugin(string $name, bool $encrypt, array $manifest = []): array
     {
         $this->connection->insert('s_core_plugins', [
-            'namespace' => 'ShopwarePlugins', 'name' => $name, 'label' => $name, 'source' => 'php unit', 'active' => 1, 'added' => date('Y-m-d H:i:s'), 'version' => '1.0.0',
+            'namespace' => 'ShopwarePlugins', 'name' => $name, 'label' => $name, 'source' => 'php unit', 'active' => 1, 'added' => date('Y-m-d H:i:s'), 'installation_date' => date('Y-m-d H:i:s'), 'version' => '1.0.0',
             'capability_update' => 0, 'capability_install' => 0, 'capability_enable' => 1, 'capability_secure_uninstall' => 1,
         ]);
         $pluginId = (int) $this->connection->lastInsertId();
         $elements = $this->form($name, $pluginId, ['apiKey' => 'password', 'mode' => 'text']);
-        $manifest = ExtensionManifest::parse((string) json_encode(['sdk' => '1.0', 'prefix' => 'acme-n5', 'encryptSettings' => $encrypt]));
+        $manifest = ExtensionManifest::parse((string) json_encode(['sdk' => '1.0', 'prefix' => 'acme-n5', 'encryptSettings' => $encrypt] + $manifest));
+        $this->manifest($name, $manifest);
+
+        return $elements;
+    }
+
+    public function manifest(string $name, ExtensionManifest $manifest): void
+    {
         Closure::bind(static function (ExtensionRegistry $registry) use ($name, $manifest): void {
             $registry->manifests[$name] = $manifest;
         }, null, ExtensionRegistry::class)($this->container->get(ExtensionRegistry::class));
-
-        return $elements;
     }
 
     /**
@@ -158,8 +169,9 @@ final class SecretWorld
 
     /**
      * @param array<string, mixed> $options nuevo5_secrets of config.php
+     * @param list<SecretStore>    $stores  services of plugins that are switched on
      */
-    public function conversion(array $options = []): SecretConversion
+    public function conversion(array $options = [], array $stores = []): SecretConversion
     {
         $keys = new SecretKeys($options, $this->keyFile());
         $logger = new class($this) extends AbstractLogger {
@@ -176,9 +188,10 @@ final class SecretWorld
             }
         };
         $cache = $this->container->get(Zend_Cache_Core::class);
-        $secrets = new SettingSecrets($keys, $this->connection, $cache, fn (): ExtensionRegistry => $this->container->get(ExtensionRegistry::class), static fn () => $logger);
+        $plugins = new PluginSecrets($stores, $this->container->get('events'), $this->container->get(PluginManifests::class), $keys, $this->connection);
+        $secrets = new SettingSecrets($keys, $this->connection, $cache, fn (): PluginManifests => $this->container->get(PluginManifests::class), static fn () => $logger);
 
-        return new SecretConversion($this->connection, $keys, new SecretStorage($this->connection, $secrets), $cache, static fn () => $logger);
+        return new SecretConversion($this->connection, $keys, new SecretStorage($this->connection, $secrets), $cache, static fn () => $logger, $plugins, new SecretSearch($this->connection));
     }
 
     public function keyFile(): SecretKeyFile

@@ -416,11 +416,15 @@ Ext.define('Shopware.form.PluginPanel', {
                     callback.apply(me, records, operation);
                 }
             },
-            failure: function (records, operation) {
+            failure: function (batch) {
                 var template = new Ext.Template(me.snippets.saveFormError),
+                    rawData = batch.proxy.reader.rawData || {},
                     message = template.applyTemplate({
                         name: form.data.label || form.data.name
                     });
+                if (rawData.message) {
+                    message += '<br />' + Ext.String.htmlEncode(rawData.message);
+                }
                 Shopware.Notification.createGrowlMessage(title, message, win.title);
             }
         });

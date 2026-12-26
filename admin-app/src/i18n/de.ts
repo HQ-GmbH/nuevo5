@@ -211,6 +211,7 @@ export default {
     inherited: 'geerbt',
     willReset: 'wird beim Speichern zurückgesetzt',
     readOnly: 'nur lesbar',
+    credentialsForbidden: 'Zugangsdaten: Deiner Rolle fehlt das Recht, sie zu ändern',
     globalOnly: 'gilt für alle Shops, nur im Hauptshop änderbar',
     reset: 'Zurücksetzen',
     keep: 'Nicht zurücksetzen',
