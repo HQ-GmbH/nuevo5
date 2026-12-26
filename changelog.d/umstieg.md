@@ -3,7 +3,7 @@
 ## CHANGELOG: Hinzugefügt
 - **Umstiegs-Check: Kerndateien, Lizenzen und Plugin-Regeln** (2026-12-26; `tools/umstiegs-check/nuevo5-umstiegs-check.php`, neu `build/umstiegs-check/generate.php`, `engine/Nuevo5/PluginMigration/Rule/CheckRules.php`): Der Check nennt geänderte, fehlende und zusätzliche Kerndateien gegenüber Shopware 5.7.20, zeigt je Plugin die Lizenz und beurteilt es mit den Regeln des Werkzeugs „Plugin anpassen“, soweit das in einer Datei ohne Netz geht.
   *Migration check: names changed core files, shows the licence of each plugin and applies the shared plugin rules offline.*
-- **Umstiegs-Assistent** (2026-12-26; neu `tools/umstieg/nuevo5-umstieg.php`, `tests/Unit/Tools/UmstiegsAssistentTest.php`): Stellt einen Shop mit Shopware 5.7 im Browser oder auf der Konsole auf nuevo5 um. Er prüft den Shop, schließt ihn, sichert Dateien und Datenbank und liest die Sicherung zur Kontrolle, schaltet unpassende Plugins samt ihren Zahlungsarten ab, entpackt das Paket und übergibt an den Updater. Nach einem Abbruch macht er weiter, er spielt auf Wunsch den alten Stand zurück, und zeigt der Shop danach Fehler, schaltet er alle übrigen Plugins auf einmal ab. Eine Datei, ohne Netzaufrufe und ohne JavaScript.
+- **Umstiegs-Assistent** (2026-12-26; neu `tools/umstieg/nuevo5-umstieg.php`, `tests/Unit/Tools/UmstiegsAssistentTest.php`): Stellt einen Shop mit Shopware 5.7 im Browser oder auf der Konsole auf nuevo5 um. Er nimmt nur Shopware 5.7.20 an, prüft den Shop, schließt ihn, sichert Dateien und Datenbank und liest die Sicherung zur Kontrolle, schaltet unpassende Plugins samt ihren Zahlungsarten ab, entpackt das Paket und übergibt an den Updater. Nach einem Abbruch macht er weiter, er spielt auf Wunsch den alten Stand zurück, nachdem er die Sicherung noch einmal geprüft hat, und zeigt der Shop danach Fehler, schaltet er alle übrigen Plugins auf einmal ab. Eine Datei, ohne Netzaufrufe und ohne JavaScript.
   *Migration assistant for the browser and the console: check, backup, change, resume after an interruption, and way back.*
 - **Prüfbericht zum Umstieg im neuen Backend** (2026-12-26; neu `engine/Nuevo5/AdminApi/Migration`, `admin-app/src/features/migration-report`, `GET /v1/migration-report`, `POST /v1/migration-report/shops/check`): Shops erreichbar, Bestellung möglich, Themes kompiliert, abgeschaltete Plugins mit Gründen, Zahlen vorher und nachher, geänderte Kerndateien und offene Punkte.
   *Migration report in the new backend: shops, orders, themes, plugins switched off, figures before and after, open points.*
@@ -15,6 +15,10 @@
   *Migration guide rewritten around the assistant.*
 - **Updater: Abschluss verständlicher** (2026-12-26; `recovery/update/templates/cleanup.php`, `recovery/update/templates/done.php`): Eine lange Liste zu löschender Dateien ist eingeklappt, und die letzte Seite sagt, dass erst „Zum Backend“ oder „Zum Shop“ den Shop wieder öffnet.
   *Updater: long file lists are collapsed, and the last page says that the shop only opens with one of its two buttons.*
+
+## CHANGELOG: Behoben
+- **Updater: zweites Update im selben Browser** (2026-12-26; neu `recovery/update/src/UpdateRun.php`, `recovery/update/src/app.php`): Wer nach „Aufräumen“ zum alten Stand zurückging und im selben Browser neu begann, landete sofort wieder bei „Aufräumen“. Neue Dateien und Migrationen wurden übersprungen. Der Updater erkennt jetzt einen neuen Lauf.
+  *Updater: a second run in the same browser no longer skips the new files and the migrations.*
 
 ## FEATURELISTE: Umstieg von Shopware 5
 | Umstiegs-Assistent `nuevo5-umstieg.php` im Browser und auf der Konsole: Prüfung, geprüfte Sicherung von Dateien und Datenbank, unpassende Plugins abschalten, Umstieg, Fortsetzen nach Abbruch, Rückweg zum alten Stand | fertig (Vorabversion) | Betreiber | 2026-12-26 | [Anleitung](docs/handbuch/umstieg-von-shopware-5.md) |

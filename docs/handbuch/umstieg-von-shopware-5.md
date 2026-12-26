@@ -89,11 +89,12 @@ Jedes aktive Plugin hat ein eigenes Ergebnis mit Gründen und Lizenz:
 
 Was nicht passt, ist zum Abschalten angehakt. Lass den Haken im Zweifel stehen: Ein unpassendes Plugin kann den ganzen Shop lahmlegen. Einschalten kannst Du später. Zahlungsarten eines abgeschalteten Plugins schaltet der Assistent mit ab, damit kein Kunde sie wählt; hast Du keine andere Zahlungsart, richte vor dem Umstieg eine ein, z. B. Vorkasse. Manche Plugins ordnen ihre Zahlungsarten nicht zu: Die nennt nach dem Umstieg der Prüfbericht, schalte sie dann sofort von Hand ab.
 
-Steht dort **„Geänderte Kerndateien“**, hat jemand Programmdateien von Shopware verändert. nuevo5 ersetzt sie, die Änderung wirkt danach nicht mehr. Der Assistent nennt jede Datei. Frage die Person, die den Shop betreut hat, wofür die Änderung war; sie gehört in ein Plugin oder ein eigenes Theme.
+Steht dort **„Eigene Änderungen an Kerndateien“**, hat jemand Programmdateien von Shopware verändert. nuevo5 ersetzt sie, die Änderung wirkt danach nicht mehr. Der Assistent nennt jede Datei. Frage die Person, die den Shop betreut hat, wofür die Änderung war; sie gehört in ein Plugin oder ein eigenes Theme.
 
 ### Was die Prüfung ansieht
 
-- **Shopware-Version:** aus `engine/Shopware/Kernel.php` und den Migrationen in der Datenbank. Abgebrochene Migrationen früherer Updates werden gemeldet.
+- **Shopware-Version:** aus `engine/Shopware/Kernel.php` und den Migrationen in der Datenbank. Alles außer 5.7.20 ist ein Fehler, ebenso ein nicht abgeschlossenes Update. Abgebrochene Migrationen früherer Updates werden gemeldet.
+- **Konfiguration:** Liegt neben `config.php` eine `config_production.php`, liest der Shop nur diese. Der Umstieg beginnt erst, wenn alles in `config.php` steht.
 - **Datenbank:** Server und Version (`FEHLER` bei MySQL vor 8.0 und MariaDB vor 10.6), Rechte des Datenbank-Benutzers (die Migrationen müssen Tabellen ändern dürfen), Größe.
 - **PHP:** Version, benötigte Erweiterungen und Einstellungen in der PHP-Version, mit der Du den Check startest. Findet der Check `php8.3`, `php8.4` oder `php8.5` im Suchpfad, fragt er deren Erweiterungen ab (nur `-v` und `-m`). **Entscheidend ist die neue PHP-Version im Webserver**: Dort müssen alle Erweiterungen installiert sein. Die Kommandozeile hat oft andere Einstellungen als der Webserver.
 - **Plugins:** Liste aller installierten Plugins mit Hersteller, Quelle und Lizenz, dazu die Regeln des Werkzeugs „Plugin anpassen“, soweit sie ohne Netz und ohne den neuen Shop auskommen. Warnungen gibt es für aktive Plugins, die
@@ -113,7 +114,7 @@ Steht dort **„Geänderte Kerndateien“**, hat jemand Programmdateien von Shop
 
 ## 6. Umstellen im Browser
 
-1. **„Umstieg starten“** anklicken. Der Shop zeigt jetzt eine Wartungsseite.
+1. **„Umstieg starten“** anklicken. Der Shop zeigt jetzt eine Wartungsseite. Ist die Prüfung älter als einen Tag, will der Assistent zuerst eine neue.
 2. **Warten.** Der Assistent sichert Dateien und Datenbank, prüft die Sicherung, schaltet Plugins ab und entpackt das Paket. Die Seite lädt sich selbst neu. Je nach Größe dauert das wenige Minuten bis eine halbe Stunde. Du darfst das Fenster schließen; öffne später dieselbe Adresse und klicke „Weitermachen“.
 3. **PHP umstellen.** Sagt der Assistent „Jetzt PHP umstellen“, wähle in der Verwaltung Deines Hosters PHP 8.3, 8.4 oder 8.5 für diese Domain. Das wirkt oft erst nach einigen Minuten. Klicke dann „Noch einmal prüfen“. Fehlt eine PHP-Erweiterung, nennt der Assistent sie; schalte sie an derselben Stelle ein oder frage Deinen Hoster.
 4. **„Updater vorbereiten“**, dann **„Updater öffnen“**. Er tauscht die Dateien aus und passt die Datenbank an, das dauert einige Minuten. Zeigt er „Aufräumen“, klicke auf „Weiter“: Damit löschst Du Dateien, die nur Shopware 5 brauchte.
@@ -223,7 +224,7 @@ Der Rückweg geht ab dem Moment, in dem die Sicherung fertig ist: während des U
 **Im Browser:**
 
 1. `https://dein-shop.de/nuevo5-umstieg.php` öffnen. Hast Du den Assistenten schon gelöscht, lade ihn noch einmal hoch.
-2. „Zurück zum alten Stand …“ anklicken und bestätigen. Der Shop zeigt wieder die Wartungsseite.
+2. „Zurück zum alten Stand …“ anklicken und bestätigen. Der Assistent liest zuerst die Sicherung ganz durch. Ist sie beschädigt, sagt er das und ändert nichts. Danach zeigt der Shop wieder die Wartungsseite.
 3. Warten, bis „Der alte Stand ist zurück“ erscheint.
 4. PHP beim Hoster auf die alte Version zurückstellen; der Assistent nennt sie. Dann „Noch einmal prüfen“ und „Shop öffnen“.
 
@@ -241,11 +242,12 @@ Ist die Sicherung noch nicht fertig, gibt es nichts zurückzuspielen: „Abbrech
 | „config.php lädt noch eine Datei des abgeschalteten Plugins …“ | Das Plugin hat sich in `config.php` eingetragen und nicht wieder ausgetragen. Kopiere die Datei zur Sicherheit, lösche die Zeile mit `require` und den Eintrag, der die Klasse des Plugins nennt, dann „Weitermachen“. |
 | „Das ging nicht“ mit Speicherplatz | Platz schaffen, dann „Weitermachen“ |
 | „… kann nicht geschrieben werden“ | Die Dateien gehören einem anderen Benutzer. Bitte Deinen Hoster, die Besitzrechte des Shop-Verzeichnisses zu korrigieren. |
+| „Die Sicherung … ist beschädigt“ | Der Rückweg hat nicht begonnen, der Shop bleibt, wie er ist. Hast Du die Sicherung heruntergeladen, lade ihren Ordner wieder nach `files/backup` hoch und versuche es noch einmal. |
 | Der Updater zeigt einen Fehler | Fehler notieren, `nuevo5-umstieg.php` öffnen und „Updater fortsetzen“: Er macht weiter, erledigte Schritte laufen nicht doppelt. Kommt der Fehler wieder, nimm den Rückweg und melde ihn. |
 | Der Shop zeigt nach dem Umstieg eine Fehlermeldung zur PHP-Version | PHP der Domain umstellen |
 | Der Shop oder das Backend zeigt nach dem Umstieg nur einen Fehler | Meist ist ein Plugin schuld, das nicht abgeschaltet wurde. `nuevo5-umstieg.php` öffnen und „Alle Plugins abschalten“ (Konsole: `plugins-aus`), danach im Backend einzeln wieder einschalten. Hilft das nicht, beim Hoster „PHP neu starten“ ([Hintergrund](./STICHPUNKTE.md#zwischenspeicher-nach-updates)) |
 | Der Shop zeigt weiter die Wartungsseite, obwohl der Updater fertig ist | `nuevo5-umstieg.php` öffnen, „Updater fortsetzen“ und am Ende „Zum Backend“ anklicken; bleibt sie, den Ordner `update-assets/` im Shop löschen |
-| „Es läuft schon nuevo5“ | Der Umstieg ist fertig. Neue Versionen spielst Du im Backend ein. |
+| „In diesem Shop läuft schon nuevo5“ | Der Umstieg ist fertig. Neue Versionen spielst Du im Backend ein. |
 
 ## 11. Neues Backend: wo alles steht
 
