@@ -1,3 +1,12 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-26; see CHANGELOG.md and the Git history for details. *}
+{* Heading for pages without one; the home page has its own *}
+{block name="frontend_listing_index_headline"}
+    {if ($hasEmotion || !$sCategoryContent.cmsheadline) && !$isHomePage}
+        {include file="frontend/_includes/page-headline.tpl" headline=$sCategoryContent.name}
+    {/if}
+{/block}
+
 {* Banner *}
 {block name="frontend_listing_index_banner"}
     {if !$hasEmotion && !$isHomePage}

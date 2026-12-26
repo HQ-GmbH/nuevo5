@@ -22,6 +22,13 @@
 {block name='frontend_index_content'}
     <div class="content content--home">
 
+        {* Heading for pages without one; the category headline is only shown without a shopping world *}
+        {block name='frontend_home_index_headline'}
+            {if $hasEmotion || !$sCategoryContent.cmsheadline}
+                {include file="frontend/_includes/page-headline.tpl" headline="{config name='sShopname'}"}
+            {/if}
+        {/block}
+
         {block name='frontend_home_index_banner'}
             {* Banner *}
             {include file='frontend/listing/banner.tpl'}
