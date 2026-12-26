@@ -39,6 +39,21 @@ if ($deferFiles) {
  */
 $loader = require __DIR__ . '/vendor/autoload.php';
 
+// nuevo5: this package still has implicitly nullable parameters. PHP reports each of them when it reads the
+// files, only these reports are left out.
+if (PHP_VERSION_ID >= 80400) {
+    spl_autoload_register(static function (string $class) use ($loader): void {
+        if (str_starts_with($class, 'ONGR\\ElasticsearchDSL\\')) {
+            $level = error_reporting(error_reporting() & ~E_DEPRECATED);
+            try {
+                $loader->loadClass($class);
+            } finally {
+                error_reporting($level);
+            }
+        }
+    }, true, true);
+}
+
 if ($deferFiles) {
     DeferredFiles::watch($loader);
 }
