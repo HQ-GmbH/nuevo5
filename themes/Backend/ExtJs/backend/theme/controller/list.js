@@ -144,6 +144,15 @@ Ext.define('Shopware.apps.Theme.controller.List', {
                 themeId: theme.get('id')
             },
             success: function (response, opts) {
+                if (!Shopware.helper.Result.isSuccessful(response)) {
+                    Shopware.Notification.createGrowlMessage(
+                        '{s name="application"}Theme manager{/s}',
+                        Ext.String.htmlEncode(Shopware.helper.Result.getMessage(response, '{s name="assign_error"}The theme could not be assigned.{/s}')),
+                        'Theme manager'
+                    );
+                    return;
+                }
+
                 var message = Ext.String.format(
                     '{s name="assign_message"}Theme [0] assigned to shop [1]{/s}',
                     theme.get('name'),

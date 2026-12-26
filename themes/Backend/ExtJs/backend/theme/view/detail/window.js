@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -132,15 +135,15 @@ Ext.define('Shopware.apps.Theme.view.detail.Window', {
     createConfigSetButton: function () {
         var me = this;
 
-        me.cancelButton = Ext.create('Ext.button.Button', {
+        me.configSetButton = Ext.create('Ext.button.Button', {
             cls: 'secondary',
-            name: 'cancel-button',
+            name: 'config-set-button',
             text: '{s name="config_sets"}Config sets{/s}',
             handler: function () {
                 me.fireEvent('load-config-sets', me, me.theme);
             }
         });
-        return me.cancelButton;
+        return me.configSetButton;
     },
 
     /**

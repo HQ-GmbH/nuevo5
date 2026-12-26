@@ -25,6 +25,9 @@
  * @subpackage Model
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -44,6 +47,8 @@ Ext.define('Shopware.apps.MediaManager.model.Album', {
             type: 'boolean'
         },
         'mediaCount',
+        // without the albums below
+        'ownMediaCount',
         'parentId',
         'createThumbnails',
         'thumbnailSize',

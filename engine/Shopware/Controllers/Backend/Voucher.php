@@ -25,6 +25,7 @@
  * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Nuevo5\AdminApi\ImportExport\TableValues;
 use Nuevo5\Components\Model\FieldNames;
@@ -79,9 +80,11 @@ class Shopware_Controllers_Backend_Voucher extends Shopware_Controllers_Backend_
             // First delete the voucher codes because this could be to huge for doctrine
             $this->deleteAllVoucherCodesById((int) $voucher['id']);
 
-            /** @var Voucher $model */
+            /** @var Voucher|null $model */
             $model = $this->getVoucherRepository()->find($voucher['id']);
-            $this->getManager()->remove($model);
+            if ($model !== null) {
+                $this->getManager()->remove($model);
+            }
         }
         $this->getManager()->flush();
         $this->View()->assign(['success' => true, 'data' => $voucherRequestData]);
@@ -191,7 +194,7 @@ class Shopware_Controllers_Backend_Voucher extends Shopware_Controllers_Backend_
         $createdVoucherCodes = 0;
 
         // verify the pattern of the code only the first time of batch processing batch
-        if (!empty($codePattern) && $deletePreviousVoucherCodes === 'true') {
+        if (!empty($codePattern)) {
             if (!$this->validateCodePattern($codePattern, $numberOfUnits)) {
                 $this->View()->assign(['success' => false, 'errorMsg' => 'CodePattern not complex enough']);
 
@@ -212,7 +215,14 @@ class Shopware_Controllers_Backend_Voucher extends Shopware_Controllers_Backend_
 
             $query = $this->getVoucherRepository()->getVoucherCodeCountQuery($voucherId);
             $result = $query->getOneOrNullResult(AbstractQuery::HYDRATE_ARRAY);
+            $countBefore = $createdVoucherCodes;
             $createdVoucherCodes = (int) $result['countCode'];
+            if ($createdVoucherCodes <= $countBefore && $createdVoucherCodes < $numberOfUnits) {
+                // Nothing new came up: the pattern has no more codes to give
+                $this->View()->assign(['success' => false, 'errorMsg' => 'CodePattern not complex enough']);
+
+                return;
+            }
         } while ($createdVoucherCodes < $numberOfUnits);
 
         $this->View()->assign(['success' => true, 'generatedVoucherCodes' => $createdVoucherCodes]);
@@ -349,7 +359,7 @@ class Shopware_Controllers_Backend_Voucher extends Shopware_Controllers_Backend_
             'shopId' => null,
             'bindToSupplier' => null,
             'customerStreamIds' => null,
-            'restrictedArticles' => null,
+            'restrictArticles' => null,
         ], $params);
 
         $voucher->fromArray($params);
@@ -375,7 +385,13 @@ class Shopware_Controllers_Backend_Voucher extends Shopware_Controllers_Backend_
             ->getValidateVoucherCodeQuery($voucherCode, $voucherID)
             ->getArrayResult();
 
-        if (empty($voucherData)) {
+        // The checkout finds the general code first, an individual code of another voucher would be lost
+        $isIndividualCode = $this->get(Connection::class)->fetchOne(
+            'SELECT 1 FROM s_emarketing_voucher_codes WHERE code = ? AND voucherID <> ? LIMIT 1',
+            [(string) $voucherCode, $voucherID]
+        ) !== false;
+
+        if (empty($voucherData) && !$isIndividualCode) {
             echo true;
         } else {
             echo false;
@@ -475,6 +491,12 @@ class Shopware_Controllers_Backend_Voucher extends Shopware_Controllers_Backend_
                 $values = [];
             }
         }
+
+        // A general code of another voucher would be found first in the checkout
+        Shopware()->Db()->query(
+            'DELETE codes FROM s_emarketing_voucher_codes AS codes INNER JOIN s_emarketing_vouchers AS vouchers ON vouchers.vouchercode = codes.code WHERE codes.voucherID = ? AND codes.cashed = 0 AND vouchers.modus = 0',
+            [$voucherId]
+        );
     }
 
     /**

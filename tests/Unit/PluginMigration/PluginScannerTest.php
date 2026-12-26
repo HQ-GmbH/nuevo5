@@ -119,10 +119,10 @@ class PluginScannerTest extends TestCase
     {
         $report = PluginScanner::createDefault()->scan($this->materialize('N5FixtureLegacy'));
 
-        $finding = $this->findingFor($report->findings, 'php-deprecated-functions', 'utf8_encode');
+        $finding = $this->findingFor($report->findings, 'php-deprecated-functions', 'strftime');
         static::assertSame('N5FixtureLegacy.php', $finding->file);
-        static::assertSame('Veraltete PHP-Funktion: utf8_encode → veraltet seit PHP 8.3', $finding->message());
-        static::assertSame("\$text = utf8_encode('x'); // expect: php-deprecated-functions", $finding->code);
+        static::assertSame('Veraltete PHP-Funktion: strftime → veraltet seit PHP 8.3', $finding->message());
+        static::assertSame("\$time = \\strftime('%Y'); // expect: php-deprecated-functions", $finding->code);
         static::assertSame('docs/handbuch/STICHPUNKTE.md#plugin-migrationstool-regeln', $finding->rule->documentation());
 
         $maxVersion = $this->findingFor($report->findings, 'plugin-max-version', 'maxVersion 5.6.9');

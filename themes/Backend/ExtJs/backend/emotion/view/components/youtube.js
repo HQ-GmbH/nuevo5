@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{block name="backend/emotion/view/components/youtube"}
@@ -47,8 +50,8 @@ Ext.define('Shopware.apps.Emotion.view.components.Youtube', {
             fieldLabel: '{s name="video_loop"}Loop video{/s}',
             helpText: '{s name="video_loop_help"}{/s}'
         },
-        loadVideoOnConfirmation: '{s name="load_video_on_confirmation"}{/s}',
-        previewImage: '{s name="preview_image"}{/s}'
+        load_video_on_confirmation: '{s name="load_video_on_confirmation"}{/s}',
+        preview_image: '{s name="preview_image"}{/s}'
     },
 
     initComponent: function() {

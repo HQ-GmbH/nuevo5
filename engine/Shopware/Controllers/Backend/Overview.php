@@ -35,54 +35,50 @@ class Shopware_Controllers_Backend_Overview extends Shopware_Controllers_Backend
         $startDate = $this->Request()->getParam('fromDate', date('Y-m-d', $timeStamp));
         $endDate = $this->Request()->getParam('toDate', date('Y-m-d'));
 
+        // The days of all three sources, a day with orders but without visitors counts as well
         $sql = '
             SELECT
-                SUM(visitors.uniquevisits) AS visits,
-                SUM(visitors.uniquevisits)/SUM(order_count.order_count) AS averageUsers,
-                SUM(visitors.pageimpressions) AS hits,
-                order_count.order_count AS countOrders,
-                customer_count.new_customer_count AS countUsers,
-                customer_count.new_customer_order_count AS countCustomers,
-                order_amount.amount AS amount,
-                visitors.datum AS `date`
-            FROM s_statistics_visitors AS visitors
-            LEFT OUTER JOIN
-            (
-                SELECT
-                    COUNT(DISTINCT id) AS order_count,
-                    DATE (ordertime) AS order_date
+                visitors.visits AS visits,
+                visitors.hits AS hits,
+                orders.order_count AS countOrders,
+                customers.new_customer_count AS countUsers,
+                customers.new_customer_order_count AS countCustomers,
+                orders.amount AS amount,
+                days.day AS `date`
+            FROM (
+                SELECT datum AS day FROM s_statistics_visitors WHERE datum >= :startDate AND datum <= :endDate
+                UNION
+                SELECT DATE(ordertime) FROM s_order WHERE status NOT IN (-1, 4) AND DATE(ordertime) >= :startDate AND DATE(ordertime) <= :endDate
+                UNION
+                SELECT DATE(firstlogin) FROM s_user WHERE DATE(firstlogin) >= :startDate AND DATE(firstlogin) <= :endDate
+            ) AS days
+            LEFT JOIN (
+                SELECT datum, SUM(uniquevisits) AS visits, SUM(pageimpressions) AS hits
+                FROM s_statistics_visitors
+                WHERE datum >= :startDate AND datum <= :endDate
+                GROUP BY datum
+            ) AS visitors
+                ON visitors.datum = days.day
+            LEFT JOIN (
+                SELECT COUNT(id) AS order_count, SUM(invoice_amount / currencyFactor) AS amount, DATE(ordertime) AS order_date
                 FROM s_order
                 WHERE status NOT IN (-1, 4)
-                GROUP BY DATE (order_date)
-            ) AS order_count
-            ON order_count.order_date = visitors.datum
-            LEFT OUTER JOIN
-            (
-                SELECT
-                    SUM(invoice_amount/currencyFactor) AS amount,
-                    DATE (ordertime) AS order_date
-                FROM s_order
-                WHERE status NOT IN (-1, 4)
-                GROUP BY DATE (order_date)
-            ) AS order_amount
-            ON order_amount.order_date = visitors.datum
-            LEFT OUTER JOIN
-            (
+                GROUP BY DATE(ordertime)
+            ) AS orders
+                ON orders.order_date = days.day
+            LEFT JOIN (
                 SELECT
                     COUNT(DISTINCT s_user.id) AS new_customer_count,
                     COUNT(DISTINCT s_order.id) AS new_customer_order_count,
-                    firstlogin AS first_login_date
+                    DATE(firstlogin) AS first_login_date
                 FROM s_user
                 LEFT JOIN s_order ON s_order.userID = s_user.id
-                    AND (DATE(s_order.ordertime) = DATE(s_user.firstlogin))
+                    AND DATE(s_order.ordertime) = DATE(s_user.firstlogin)
                     AND s_order.status NOT IN (-1, 4)
-                GROUP BY first_login_date
-            ) AS customer_count
-            ON customer_count.first_login_date = visitors.datum
-            WHERE visitors.datum <= :endDate
-                AND visitors.datum >= :startDate
-            GROUP BY TO_DAYS(visitors.datum)
-            ORDER BY visitors.datum DESC
+                GROUP BY DATE(firstlogin)
+            ) AS customers
+                ON customers.first_login_date = days.day
+            ORDER BY days.day DESC
         ';
 
         $stmt = Shopware()->Db()->query($sql, [
@@ -100,8 +96,10 @@ class Shopware_Controllers_Backend_Overview extends Shopware_Controllers_Backend
             }
             if ($order['countOrders'] != 0) {
                 $order['averageOrders'] = $order['amount'] / $order['countOrders'];
+                $order['averageUsers'] = $order['visits'] / $order['countOrders'];
             } else {
                 $order['averageOrders'] = 0;
+                $order['averageUsers'] = 0;
             }
             $order['amount'] = Rounding::round($order['amount'], 2);
             $orders[] = $order;

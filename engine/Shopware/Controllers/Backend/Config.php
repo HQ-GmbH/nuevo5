@@ -28,12 +28,15 @@
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DBALException;
+use Doctrine\DBAL\Exception\DriverException;
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query\Expr\Join;
 use Nuevo5\AdminApi\Controller\CountryAreaController;
 use Nuevo5\AdminApi\Controller\CountryController;
 use Nuevo5\AdminApi\Controller\CurrencyController;
 use Nuevo5\AdminApi\Controller\LocaleController;
+use Nuevo5\AdminApi\Controller\PageGroupController;
 use Nuevo5\AdminApi\Controller\PriceGroupController;
 use Nuevo5\AdminApi\Controller\UnitController;
 use Nuevo5\AdminApi\CustomerGroup\CustomerGroupKeyUsage;
@@ -44,11 +47,13 @@ use Nuevo5\AdminApi\NumberRange\NumberRangeWriter;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Shop\ShopDeletion;
 use Nuevo5\AdminApi\Usage\UsageCheck;
+use Nuevo5\Components\Config\CredentialRights;
 use Nuevo5\Components\Config\Secret\SettingSecrets;
 use Nuevo5\Components\Config\SecretSetting;
 use Nuevo5\Components\Document\DocumentTypes;
 use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\ResultLimit;
+use Shopware\Components\CacheManager;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Components\Model\ModelRepository;
@@ -117,6 +122,12 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
     ];
 
     /**
+     * Why values of a form are not saved, codes of the message
+     */
+    private const INVALID = 'invalid_values';
+    private const FORBIDDEN = 'credentials';
+
+    /**
      * Records the new backend deletes as well, with the controller that knows their usages and leftovers
      */
     private const DELETING_CONTROLLERS = [
@@ -124,6 +135,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
         'countryArea' => CountryAreaController::class,
         'currency' => CurrencyController::class,
         'locale' => LocaleController::class,
+        'pageGroup' => PageGroupController::class,
         'priceGroup' => PriceGroupController::class,
         'unit' => UnitController::class,
     ];
@@ -347,6 +359,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             }
         }
 
+        $plugin = $data['plugin']['name'] ?? null;
         unset($data['plugin']);
 
         $data = $this->translateValues($fallback, $data);
@@ -359,6 +372,11 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             $values = $this->translateValues($fallback, $values);
             $values = $this->translateValues($locale->getId(), $values);
             $values = $this->withoutSecrets($values);
+            $options = \is_array($values['options'] ?? null) ? $values['options'] : [];
+            if (!$this->mayChangeCredentials($plugin, (string) $values['name'], (string) $values['type'], $options)) {
+                // Unlike a disabled field, it is still sent with the form
+                $values['options'] = ['readOnly' => true] + $options;
+            }
 
             if (!\in_array($values['type'], ['select', 'combo'])) {
                 continue;
@@ -388,7 +406,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
     }
 
     /**
-     * Save values from a config form
+     * Save values from a config form. All of them are checked first: if one is refused, nothing of the form is saved.
      *
      * @return void
      */
@@ -411,9 +429,32 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             }
         }
 
+        $prepared = [];
+        $refused = [];
         foreach ($elements as $elementData) {
-            $this->saveElement($elementData, $defaultShop);
+            $change = $this->prepareElement($elementData, $defaultShop);
+            if (\is_string($change)) {
+                $element = $this->get('models')->find(ConfigElement::class, (int) $elementData['id']);
+                $refused[$change][] = $element?->getLabel() ?: $element?->getName();
+            } elseif ($change !== null) {
+                $prepared[] = $change;
+            }
         }
+        if ($refused !== []) {
+            $this->assignProblem(isset($refused[self::FORBIDDEN]) ? self::FORBIDDEN : self::INVALID);
+            $names = $refused[self::FORBIDDEN] ?? $refused[self::INVALID] ?? [];
+            $this->View()->assign('message', sprintf((string) $this->View()->getAssign('message'), implode(', ', $names)));
+
+            return;
+        }
+
+        // A plugin may still refuse a value in the event before saving: then nothing of the form stays either
+        $this->get('dbal_connection')->transactional(function () use ($prepared): void {
+            foreach ($prepared as [$element, $elementData, $values]) {
+                $this->saveElement($element, $elementData, $values);
+            }
+        });
+        $this->get(CacheManager::class)->clearConfigCache();
 
         $this->View()->assign(['success' => true]);
     }
@@ -736,6 +777,15 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
 
             return;
         }
+        $problem = $this->findProblem($model, $data);
+        if ($problem !== null) {
+            $this->assignProblem($problem);
+
+            return;
+        }
+        if ($model instanceof Locale) {
+            $data = $this->withoutTranslatedNames($model, $data);
+        }
 
         switch ($name) {
             case 'tax':
@@ -751,18 +801,8 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                     if (!$model instanceof CustomerGroup) {
                         throw new RuntimeException(sprintf('Model object is not an instance of expected class "%s"', CustomerGroup::class));
                     }
-                    $model->getDiscounts()->clear();
-                    $manager->flush();
-                    $discounts = [];
-                    foreach ($data['discounts'] as $discountData) {
-                        $discount = new Discount();
-                        $discount->setDiscount($discountData['discount']);
-                        $discount->setValue($discountData['value']);
-                        $discount->setGroup($model);
-                        $discounts[] = $discount;
-                    }
-
-                    $data['discounts'] = $discounts;
+                    $this->replaceDiscounts($model, (array) $data['discounts']);
+                    unset($data['discounts']);
                 }
                 if (empty($data['mode'])) {
                     $data['discount'] = 0;
@@ -954,6 +994,16 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             $manager->persist($model);
             $manager->flush();
         } catch (Exception $ex) {
+            if ($name !== 'document' && $ex instanceof UniqueConstraintViolationException) {
+                $this->assignProblem('taken');
+
+                return;
+            }
+            if ($ex instanceof DriverException && $ex->getCode() === 1406) {
+                $this->assignProblem('too_long');
+
+                return;
+            }
             switch ($name) {
                 case 'country':
                     if ($ex instanceof DBALException && stripos($ex->getMessage(), 'violation: 1451') !== false) {
@@ -1774,6 +1824,12 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
         unset($data['rules']);
 
         $model->fromArray($data);
+        if (mb_strlen((string) $model->getName()) > 30) {
+            // The database would cut the name off
+            $this->assignProblem('too_long');
+
+            return;
+        }
 
         $this->getModelManager()->persist($model);
         $this->getModelManager()->flush();
@@ -1859,9 +1915,37 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
     }
 
     /**
-     * @param array<string, mixed> $elementData
+     * Plugin whose form contains the setting. Some old settings have no form any more, which a model does not tell.
      */
-    private function saveElement(array $elementData, Shop $defaultShop): void
+    private function pluginOf(ConfigElement $element): ?string
+    {
+        $name = $this->get('dbal_connection')->fetchOne(
+            'SELECT p.name FROM s_core_config_elements e JOIN s_core_config_forms f ON f.id = e.form_id JOIN s_core_plugins p ON p.id = f.plugin_id WHERE e.id = ?',
+            [(int) $element->getId()]
+        );
+
+        return \is_string($name) ? $name : null;
+    }
+
+    /**
+     * Whether the user may change this setting if it belongs to the credentials of a plugin.
+     *
+     * @param array<mixed> $options
+     */
+    private function mayChangeCredentials(?string $plugin, string $element, string $type, array $options): bool
+    {
+        return !Shopware()->Plugins()->Backend()->Auth()->shouldAuth()
+            || $this->get(CredentialRights::class)->mayChange($this->createApiContext(), $plugin, $element, $type, $options);
+    }
+
+    /**
+     * Checks the values of an element without saving anything.
+     *
+     * @param array<string, mixed> $elementData
+     *
+     * @return array{0: ConfigElement, 1: array<string, mixed>, 2: array<int, Value>}|self::INVALID|self::FORBIDDEN|null data and new values by shop, null if the element is left out
+     */
+    private function prepareElement(array $elementData, Shop $defaultShop): array|string|null
     {
         $shopRepository = $this->getRepository('shop');
 
@@ -1875,7 +1959,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             && Shopware()->Plugins()->Backend()->Auth()->shouldAuth()
             && !$this->_isAllowed('sql_rule', 'shipping')
         ) {
-            return;
+            return null;
         }
 
         // The stored element decides how a value is checked, not the request.
@@ -1886,7 +1970,6 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             'options' => \is_array($element->getOptions()) ? $element->getOptions() : [],
         ]);
 
-        $modelManager = $this->get('models');
         $currentValues = [];
         foreach ($element->getValues() as $currentValue) {
             if ($currentValue->getShop() !== null) {
@@ -1898,6 +1981,10 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
         $isSecret = SecretSetting::isSecret($element->getType(), $elementData['options']);
         if ($isSecret) {
             $elementData['value'] = $element->getValue();
+        }
+
+        if (!$this->mayChangeCredentials($this->pluginOf($element), (string) $element->getName(), (string) $element->getType(), $elementData['options'])) {
+            return $this->isCredentialChange($element, $elementData, $isSecret, $currentValues, $defaultShop) ? self::FORBIDDEN : null;
         }
 
         $values = [];
@@ -1941,11 +2028,16 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
 
             // Simple data validation
             if (!$this->validateData($elementData, $valueData['value'])) {
-                // An invalid value does not remove the current one.
-                if (!\array_key_exists($shop->getId(), $currentValues)) {
+                $current = $currentValues[$shop->getId()] ?? null;
+                if ($current !== null && !$isSecret && self::isSameValue($valueData['value'], $current->getValue())) {
+                    // From before the limits of the field: the form sends all of its values, the others stay editable
+                    $values[$shop->getId()] = $this->createValue($element, $shop, null)->takeOver($current);
                     continue;
                 }
-                $values[$shop->getId()] = $this->createValue($element, $shop, null)->takeOver($currentValues[$shop->getId()]);
+                // An empty field of a shop without own value only means that it goes on using the inherited one
+                if ($current !== null || ($valueData['value'] !== null && $valueData['value'] !== '')) {
+                    return self::INVALID;
+                }
                 continue;
             }
 
@@ -1962,6 +2054,64 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                 }
             }
         }
+
+        return [$element, $elementData, $values];
+    }
+
+    /**
+     * Whether the form changes credentials the user may not change. The answer never says whether a secret is the stored
+     * one: every new one counts.
+     *
+     * @param array<string, mixed> $elementData
+     * @param array<int, Value>    $currentValues by shop
+     */
+    private function isCredentialChange(ConfigElement $element, array $elementData, bool $isSecret, array $currentValues, Shop $defaultShop): bool
+    {
+        $isEmpty = static fn (mixed $value): bool => \in_array($value, [null, '', false, []], true);
+        // Where a shop has no value of its own, the two forms show that of the main shop or the default
+        $inherited = [$element->getValue(), isset($currentValues[$defaultShop->getId()]) ? $currentValues[$defaultShop->getId()]->getValue() : null];
+        foreach ((array) ($elementData['values'] ?? []) as $valueData) {
+            $value = $valueData['value'] ?? null;
+            $current = $currentValues[(int) ($valueData['shopId'] ?? 0)] ?? null;
+            // A stored secret nobody can decrypt is shown as an empty field
+            if ($isEmpty($value) && ($current === null || $isEmpty($current->getValue()))) {
+                continue;
+            }
+            if ($isSecret) {
+                $isShown = $value === SecretSetting::MASK;
+            } else {
+                $isShown = false;
+                foreach ($current === null ? $inherited : [$current->getValue()] as $shown) {
+                    $isShown = $isShown || self::isSameValue($value, $shown);
+                }
+            }
+            if (!$isShown) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether the form sent back what it got: it does not keep the type of a number or of an empty value.
+     */
+    private static function isSameValue(mixed $sent, mixed $stored): bool
+    {
+        if (\is_array($sent) && \is_array($stored)) {
+            return array_keys($sent) === array_keys($stored) && !\in_array(false, array_map(self::isSameValue(...), $sent, $stored), true);
+        }
+
+        return $sent === $stored || ((\is_scalar($sent) || $sent === null) && (\is_scalar($stored) || $stored === null) && (string) $sent === (string) $stored);
+    }
+
+    /**
+     * @param array<string, mixed> $elementData
+     * @param array<int, Value>    $values      by shop
+     */
+    private function saveElement(ConfigElement $element, array $elementData, array $values): void
+    {
+        $modelManager = $this->get('models');
 
         $this->beforeSaveElement($elementData);
 
@@ -1988,6 +2138,122 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             'subject' => $this,
             'element' => $element,
         ]);
+    }
+
+    /**
+     * What the shop could not work with, only for values that change: records from before stay editable.
+     *
+     * @param array<array-key, mixed> $data
+     *
+     * @return string|null code of the message
+     */
+    private function findProblem(ModelEntity $model, array $data): ?string
+    {
+        if ($model instanceof Country) {
+            foreach (['iso' => [2, $model->getIso()], 'iso3' => [3, $model->getIso3()]] as $field => [$length, $stored]) {
+                $code = (string) ($data[$field] ?? '');
+                if ($code === '' || $code === (string) $stored) {
+                    continue;
+                }
+                if (preg_match('/^[A-Z]{' . $length . '}$/D', $code) !== 1) {
+                    return 'country_code';
+                }
+                if ($this->isCodeTaken(Country::class, $field, $code, (int) $model->getId())) {
+                    return 'taken';
+                }
+            }
+            $force = !empty($data['forceStateInRegistration'] ?? $model->getForceStateInRegistration());
+            $display = !empty($data['displayStateInRegistration'] ?? $model->getDisplayStateInRegistration());
+            if ($force && !$display && (!$model->getForceStateInRegistration() || $model->getDisplayStateInRegistration())) {
+                // Customers would have to choose a state without being shown any
+                return 'state_hidden';
+            }
+        }
+        if ($model instanceof Currency && isset($data['currency']) && $data['currency'] !== $model->getCurrency()) {
+            if (preg_match('/^[A-Z]{3}$/D', (string) $data['currency']) !== 1) {
+                return 'currency_code';
+            }
+            if ($this->isCodeTaken(Currency::class, 'currency', (string) $data['currency'], (int) $model->getId())) {
+                return 'taken';
+            }
+        }
+        if ($model instanceof CustomerGroup && \is_array($data['discounts'] ?? null)) {
+            $starts = array_map(static fn (mixed $row): string => (string) (float) ($row['value'] ?? 0), $data['discounts']);
+            if (\count($starts) !== \count(array_unique($starts))) {
+                return 'discount_taken';
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param class-string<ModelEntity> $class
+     */
+    private function isCodeTaken(string $class, string $field, string $code, int $id): bool
+    {
+        foreach ($this->get('models')->getRepository($class)->findBy([$field => $code]) as $existing) {
+            if ((int) $existing->getId() !== $id) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The discounts are changed in place: without an own step for deleting nothing is lost if saving fails.
+     *
+     * @param array<array-key, mixed> $rows
+     */
+    private function replaceDiscounts(CustomerGroup $group, array $rows): void
+    {
+        $existing = [];
+        foreach ($group->getDiscounts() as $discount) {
+            $existing[(string) (float) $discount->getValue()] = $discount;
+        }
+        foreach ($rows as $row) {
+            $start = (string) (float) $row['value'];
+            $discount = $existing[$start] ?? null;
+            unset($existing[$start]);
+            if ($discount === null) {
+                $discount = new Discount();
+                $discount->setGroup($group);
+                $discount->setValue((float) $row['value']);
+                $group->getDiscounts()->add($discount);
+            }
+            $discount->setDiscount((float) $row['discount']);
+        }
+        foreach ($existing as $discount) {
+            $group->getDiscounts()->removeElement($discount);
+        }
+    }
+
+    /**
+     * The list shows language and territory translated. An unchanged translation must not replace the stored name, which
+     * the other languages of the backend translate as well.
+     *
+     * @param array<array-key, mixed> $data
+     *
+     * @return array<array-key, mixed>
+     */
+    private function withoutTranslatedNames(Locale $locale, array $data): array
+    {
+        if (!$locale->getId()) {
+            return $data;
+        }
+        $shown = $this->getSnippetsForLocales([[
+            'locale' => (string) $locale->getLocale(),
+            'language' => (string) $locale->getLanguage(),
+            'territory' => (string) $locale->getTerritory(),
+        ]])[0];
+        foreach (['language', 'territory'] as $field) {
+            if (isset($data[$field]) && $data[$field] === $shown[$field]) {
+                unset($data[$field]);
+            }
+        }
+
+        return $data;
     }
 
     private function createValue(ConfigElement $element, Shop $shop, mixed $value): Value

@@ -26,6 +26,9 @@
  * @copyright  Copyright (c) shopware AG (http://www.shopware.de)
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -42,6 +45,7 @@ Ext.define('Shopware.apps.Category.controller.MultiRequest', {
      * @object
      */
     snippets: {
+        failure: '{s name="batch/failure"}The operation could not be finished. Please start it again.{/s}',
         done: {
             message: '{s name="batch/done_message"}Operation finished{/s}',
             title: '{s name="batch/done_title"}Successful{/s}'
@@ -128,8 +132,16 @@ Ext.define('Shopware.apps.Category.controller.MultiRequest', {
             params: {
                 categoryId: me.categoryId
             },
+            failure: function() {
+                me.onRequestFailed(dialog);
+            },
             success: function(response) {
-                var json = Ext.decode(response.responseText);
+                var json = Ext.decode(response.responseText, true);
+
+                if (!json || !json.success) {
+                    me.onRequestFailed(dialog);
+                    return;
+                }
 
                 currentConfig.totalCount = json.data.count;
                 currentConfig.batchSize  = json.data.batchSize;
@@ -209,16 +221,26 @@ Ext.define('Shopware.apps.Category.controller.MultiRequest', {
             method: 'POST',
             params: params,
             success: function(response) {
-                var json = Ext.decode(response.responseText);
+                if (!Shopware.helper.Result.isSuccessful(response)) {
+                    me.onRequestFailed(dialog);
+                    return;
+                }
 
                 // start recursive call here
                 me.runRequest((offset + currentConfig.batchSize), dialog, currentConfig, configs);
             },
-            failure: function(response) {
-                me.shouldCancel = true;
-                me.runRequest((offset + currentConfig.batchSize), dialog, currentConfig, configs);
+            failure: function() {
+                me.onRequestFailed(dialog);
             }
         });
+    },
+
+    /**
+     * Stops the operation, the window can be closed
+     */
+    onRequestFailed: function(dialog) {
+        Shopware.Notification.createGrowlMessage('', this.snippets.failure);
+        dialog.closeButton.enable();
     }
 });
 //{/block}

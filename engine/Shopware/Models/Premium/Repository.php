@@ -72,7 +72,7 @@ class Repository extends ModelRepository
             ->leftJoin('detail.article', 'article');
 
         if ($filterValue !== null) {
-            $builder->where('article.name LIKE ?1')
+            $builder->where('article.name LIKE ?1 OR premium.orderNumber LIKE ?1 OR premium.orderNumberExport LIKE ?1')
             ->setParameter(1, '%' . $filterValue . '%');
         }
         if (!empty($order)) {

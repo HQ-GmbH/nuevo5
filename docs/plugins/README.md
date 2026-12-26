@@ -136,6 +136,7 @@ Melde Dich unter `/admin/` an: Die Seite steht im Menü unter „Inhalte“. Nac
 | andere Systeme anbinden | [Webhooks](webhooks.md) |
 | ein Element für Einkaufswelten | [Elemente](einkaufswelt-elemente.md) |
 | eine Prüfung in der Systemprüfung | [Systemprüfung](systempruefung.md) |
+| Zugangsdaten in eigenen Tabellen verschlüsseln | [Geheimnisse](geheimnisse.md) |
 | JavaScript und Templates im Shop | [Storefront](storefront.md) |
 | Belegvorlagen und PDF für Screenreader | [PDF-Belege](pdf-belege.md) |
 | Vue-Dateien und TypeScript | [Mit Build](build.md) |

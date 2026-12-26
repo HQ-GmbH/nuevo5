@@ -25,6 +25,9 @@
  * @subpackage Settings
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 /* {namespace name="backend/category/main"} */
@@ -471,8 +474,8 @@ Ext.define('Shopware.apps.Category.view.category.tabs.Settings', {
                         { name: 'externalTarget' }
                     ],
                     data: [
-                        { externalTarget: me.snippets.defaultSettingsLinkExternalPageTargetSelf },
-                        { externalTarget: me.snippets.defaultSettingsLinkExternalPageTargetBlank }
+                        { externalTarget: '_parent' },
+                        { externalTarget: '_blank' }
                     ]
                 }),
                 translatable: true,

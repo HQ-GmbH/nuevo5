@@ -133,7 +133,9 @@ Ext.define('Shopware.apps.Banner.view.main.BannerForm', {
             supportText: '{s name="form_add/banner_support"}Banner image selection via the Media Manager. The selection is limited to one media.{/s}',
             helpText: '{s name="form_add/banner_help"}Banner image selection via the Media Manager. The selection is limited to one media.{/s}',
             multiSelect: false,
-            anchor: '100%'
+            anchor: '100%',
+            validTypes: me.getAllowedExtensions(),
+            validTypeErrorFunction: me.getExtensionErrorCallback()
         });
 
         me.attributeForm = Ext.create('Shopware.attribute.Form', {
@@ -152,6 +154,27 @@ Ext.define('Shopware.apps.Banner.view.main.BannerForm', {
         });
 
         return me.formPanel;
+    },
+
+    /**
+     * Returns the method which should be called if some select a file with a wrong extension.
+     *
+     * @return string
+     */
+    getExtensionErrorCallback: function() {
+        return 'onExtensionError';
+    },
+
+    onExtensionError: function() {
+        Shopware.Msg.createGrowlMessage('', '{s name="extension_error"}Incorrect MIME Type{/s}', '{s name="main_title"}{/s}');
+    },
+
+    /**
+     * Method to set the allowed file extension for the media manager
+     * @return []
+     */
+    getAllowedExtensions: function() {
+        return [ 'gif', 'png', 'jpeg', 'jpg', 'svg', 'webp' ]
     },
 
     /**

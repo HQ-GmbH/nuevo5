@@ -412,8 +412,28 @@
             <argument type="service" id="Nuevo5\Components\Config\Secret\SecretKeys"/>
             <argument type="service" id="Doctrine\DBAL\Connection"/>
             <argument type="service" id="Zend_Cache_Core"/>
-            <argument type="service_closure" id="Nuevo5\PluginSdk\Extension\ExtensionRegistry"/>
+            <argument type="service_closure" id="Nuevo5\Components\Config\Secret\PluginManifests"/>
             <argument type="service_closure" id="corelogger"/>
+        </service>
+        <!-- For plugins: encrypting values in tables of their own -->
+        <service id="Nuevo5\PluginSdk\Secret\SecretCipher" alias="Nuevo5\Components\Config\Secret\SettingSecrets" public="true"/>
+        <service id="Nuevo5\Components\Config\Secret\PluginManifests" class="Nuevo5\Components\Config\Secret\PluginManifests">
+            <argument type="service" id="Nuevo5\PluginSdk\Extension\ExtensionRegistry"/>
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument>%shopware.plugin_directories%</argument>
+        </service>
+        <service id="Nuevo5\Components\Config\CredentialRights" class="Nuevo5\Components\Config\CredentialRights" public="true">
+            <argument type="service" id="Nuevo5\Components\Config\Secret\PluginManifests"/>
+        </service>
+        <service id="Nuevo5\Components\Config\Secret\PluginSecrets" class="Nuevo5\Components\Config\Secret\PluginSecrets">
+            <argument type="service" id="nuevo5.plugin_sdk.services.secret_store"/>
+            <argument type="service" id="events"/>
+            <argument type="service" id="Nuevo5\Components\Config\Secret\PluginManifests"/>
+            <argument type="service" id="Nuevo5\Components\Config\Secret\SecretKeys"/>
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+        </service>
+        <service id="Nuevo5\Components\Config\Secret\SecretSearch" class="Nuevo5\Components\Config\Secret\SecretSearch">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
         </service>
         <service id="Nuevo5\Components\Config\Secret\SecretStorage" class="Nuevo5\Components\Config\Secret\SecretStorage">
             <argument type="service" id="Doctrine\DBAL\Connection"/>
@@ -425,6 +445,8 @@
             <argument type="service" id="Nuevo5\Components\Config\Secret\SecretStorage"/>
             <argument type="service" id="Zend_Cache_Core"/>
             <argument type="service_closure" id="corelogger"/>
+            <argument type="service" id="Nuevo5\Components\Config\Secret\PluginSecrets"/>
+            <argument type="service" id="Nuevo5\Components\Config\Secret\SecretSearch"/>
         </service>
         <service id="Nuevo5\Components\Config\Secret\SettingValueSubscriber" class="Nuevo5\Components\Config\Secret\SettingValueSubscriber">
             <argument type="service_closure" id="Nuevo5\Components\Config\Secret\SettingSecrets"/>

@@ -1,3 +1,7 @@
+/*
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
+ */
 // {namespace name="backend/mail_log/main"}
 // {block name="backend/mail_log/controller/main"}
 Ext.define('Shopware.apps.MailLog.controller.Main', {
@@ -67,6 +71,15 @@ Ext.define('Shopware.apps.MailLog.controller.Main', {
                 recipients: record.get('recipients')
             },
             success: function (response, opts) {
+                if (!Shopware.helper.Result.isSuccessful(response)) {
+                    window.resendButton.enable();
+                    Shopware.Notification.createGrowlMessage(
+                        '{s name="resend_mail_error_title"}{/s}',
+                        Ext.String.htmlEncode(Shopware.helper.Result.getMessage(response, '{s name="resend_mail_error_text"}{/s}'))
+                    );
+                    return;
+                }
+
                 Shopware.Notification.createGrowlMessage(
                     '{s name="resend_mail_success_title"}{/s}',
                     '{s name="resend_mail_success_text"}{/s}'

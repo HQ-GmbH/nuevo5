@@ -19,30 +19,43 @@ declare(strict_types=1);
 namespace Nuevo5\PluginMigration\Fix\Fixer;
 
 use Nuevo5\PluginMigration\Fix\FixContext;
-use Nuevo5\PluginMigration\Support\ReceiverName;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Identifier;
 use PhpParser\NodeVisitor;
 
 /**
- * getEntity() → getObject() and getEntityManager() → getObjectManager() of Doctrine event arguments. Models often have a
- * getEntity() of their own, so only calls on the receiver named by the finding are changed.
+ * Renames methods whose names other classes have as well, e.g. getEntity() or getException(): only calls on the receiver
+ * that the finding names are changed.
  */
-final class EventArgsEntityFixer implements Fixer
+final class ReceiverRenameFixer implements Fixer
 {
-    public const METHODS = ['getentity' => 'getObject', 'getentitymanager' => 'getObjectManager'];
+    /**
+     * @param array<string, string> $methods old name in lower case => new name
+     */
+    public function __construct(private readonly array $methods)
+    {
+    }
 
     public function createVisitor(array $lines, FixContext $context): NodeVisitor
     {
-        return new class($lines) extends LineVisitor {
+        return new class($lines, $this->methods) extends LineVisitor {
+            /**
+             * @param array<int, string|true> $lines
+             * @param array<string, string>   $methods
+             */
+            public function __construct(array $lines, private readonly array $methods)
+            {
+                parent::__construct($lines);
+            }
+
             public function leaveNode(Node $node): null
             {
                 if (!($node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall) || !$node->name instanceof Identifier) {
                     return null;
                 }
-                $new = EventArgsEntityFixer::METHODS[$node->name->toLowerString()] ?? null;
-                if ($new !== null && $this->onFindingLine($node) && \in_array(ReceiverName::of($node->var), $this->arguments($node), true)) {
+                $new = $this->methods[$node->name->toLowerString()] ?? null;
+                if ($new !== null && $this->isReportedReceiver($node, $node->var)) {
                     $node->name = new Identifier($new);
                     ++$this->changes;
                 }

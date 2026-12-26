@@ -30,6 +30,9 @@ use Zend_Cache_Core;
 /**
  * Encrypts all stored secrets, decrypts them again and changes the key. Everything happens in one transaction: after an
  * error the database is as before. A value that cannot be decrypted is never touched.
+ *
+ * Values in the tables of plugins have methods of their own, for the commands: they may be many, and a plugin may fail.
+ * Their order is always the same: first the key, then the shop, then the plugins, and old keys go last.
  */
 final class SecretConversion
 {
@@ -49,6 +52,8 @@ final class SecretConversion
         private readonly SecretStorage $storage,
         private readonly Zend_Cache_Core $cache,
         private readonly Closure $logger,
+        private readonly PluginSecrets $plugins,
+        private readonly SecretSearch $search,
     ) {
     }
 
@@ -66,7 +71,7 @@ final class SecretConversion
                 return self::DISABLED;
             }
             if ($this->keys->current() === null) {
-                if ($this->keys->problem() === null && $this->status()->missing !== []) {
+                if ($this->keys->problem() === null && ($this->status()->missing !== [] || $this->plugins->needMissingKey())) {
                     return self::KEY_LOST;
                 }
                 $this->createKey();
@@ -259,7 +264,7 @@ final class SecretConversion
     /**
      * Removes the keys that are not in use any more. Backups encrypted with them can no longer be read.
      *
-     * @throws SecretKeyException
+     * @throws SecretKeyException if anything in the database still needs one of them, or if that is not certain
      */
     public function forgetOldKeys(): void
     {
@@ -267,10 +272,90 @@ final class SecretConversion
             $ring = $this->changeableRing();
             $status = $this->status();
             if ($status->old > 0 || $status->unreadable !== []) {
-                throw new SecretKeyException('Some secrets are not encrypted with the current key. The old keys stay.');
+                throw new SecretKeyException('Some secrets are not encrypted with the current key. The old keys stay. Run nuevo5:secrets:encrypt, then see nuevo5:secrets:status.');
+            }
+            $absent = $this->plugins->absent();
+            if ($absent !== []) {
+                throw new SecretKeyException(\sprintf('These plugins keep encrypted values, but are switched off or do not work: %s. The old keys stay. Switch the plugins on, run nuevo5:secrets:encrypt and try again. If you do not need a plugin any more, uninstall it and delete its data.', implode(', ', $absent)));
+            }
+            foreach ($this->plugins->status() as $result) {
+                if ($result->failure !== null) {
+                    throw new SecretKeyException(\sprintf('The plugin %s could not read its encrypted values (%s). The old keys stay.', $result->plugin, $result->failure));
+                }
+                if ($result->old > 0 || $result->lost > 0) {
+                    throw new SecretKeyException(\sprintf('Some values of the plugin %s are not encrypted with the current key. The old keys stay. Run nuevo5:secrets:encrypt, then see nuevo5:secrets:status.', $result->plugin));
+                }
+            }
+            $left = $this->search->find(array_values(array_diff(array_map(strval(...), array_keys($ring->keys)), [$ring->current])));
+            if ($left !== []) {
+                throw new SecretKeyException(\sprintf('Values in these columns still need an old key: %s. The old keys stay. The plugin they belong to is switched off, uninstalled or too old. Switch it on or update it and run nuevo5:secrets:encrypt, or delete the values if nobody needs them.', implode(', ', $left)));
             }
             $this->keys->store($ring->withoutOldKeys());
         });
+    }
+
+    /**
+     * Installed plugins that keep encrypted values, but cannot take part now.
+     *
+     * @return list<string>
+     */
+    public function absentPlugins(): array
+    {
+        return $this->plugins->absent();
+    }
+
+    /**
+     * @return list<PluginSecretResult>
+     */
+    public function pluginStatus(): array
+    {
+        return $this->plugins->status();
+    }
+
+    /**
+     * Encrypts the values of the plugins with the current key.
+     *
+     * @throws SecretKeyException
+     *
+     * @return list<PluginSecretResult>
+     */
+    public function encryptPlugins(): array
+    {
+        return $this->locked($this->plugins->encrypt(...));
+    }
+
+    /**
+     * Writes the values of the plugins as plain ones again; call decrypt() first.
+     *
+     * @throws SecretKeyException
+     *
+     * @return list<PluginSecretResult>
+     */
+    public function decryptPlugins(): array
+    {
+        return $this->locked($this->plugins->decrypt(...));
+    }
+
+    /**
+     * Lets the plugins give up what cannot be decrypted; call discardLost() first, it checks the key.
+     *
+     * @throws SecretKeyException
+     *
+     * @return list<PluginSecretResult>
+     */
+    public function discardLostOfPlugins(): array
+    {
+        return $this->locked($this->plugins->discardLost(...));
+    }
+
+    /**
+     * Columns of other tables with encrypted values, whoever they belong to.
+     *
+     * @return list<string> "table.column"
+     */
+    public function encryptedElsewhere(): array
+    {
+        return $this->search->find(null);
     }
 
     private function changeableRing(): SecretKeyRing
@@ -284,13 +369,7 @@ final class SecretConversion
 
     private function plain(StoredSecret $secret): ?string
     {
-        if (!$secret->isSealed()) {
-            return $secret->content;
-        }
-        $envelope = SecretEnvelope::parse($secret->content);
-        $key = $envelope !== null && $envelope->context === $secret->context ? $this->keys->find($envelope->keyId) : null;
-
-        return $key === null ? null : $envelope?->open($key);
+        return $this->keys->open($secret->context, $secret->content);
     }
 
     /**

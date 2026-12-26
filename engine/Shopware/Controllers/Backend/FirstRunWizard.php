@@ -394,6 +394,9 @@ class Shopware_Controllers_Backend_FirstRunWizard extends Shopware_Controllers_B
 
         try {
             $locale = $this->getCurrentLocale();
+            if ($locale === null) {
+                throw new RuntimeException('The language of the account could not be determined.');
+            }
             $accountManagerService->registerAccount($shopwareId, $email, $password, $locale->getId());
         } catch (Exception $e) {
             $this->View()->assign([
@@ -475,6 +478,8 @@ class Shopware_Controllers_Backend_FirstRunWizard extends Shopware_Controllers_B
                     ->getNamespace('backend/first_run_wizard/main')
                     ->get('alreadyRegisteredDomain'),
             ]);
+
+            return;
         }
 
         $accountManagerService = $this->container->get('shopware_plugininstaller.account_manager_service');
@@ -608,21 +613,13 @@ class Shopware_Controllers_Backend_FirstRunWizard extends Shopware_Controllers_B
      */
     private function getCurrentLocale(): ?LocaleStruct
     {
-        static $locales;
+        static $locales = null;
 
-        if (\is_array($locales) && empty($locales)) {
+        if ($locales === null) {
+            $locales = [];
             $accountManagerService = $this->container->get('shopware_plugininstaller.account_manager_service');
 
-            try {
-                $serverLocales = $accountManagerService->getLocales();
-            } catch (Exception $e) {
-                $this->View()->assign([
-                    'success' => false,
-                    'message' => $e->getMessage(),
-                ]);
-
-                return null;
-            }
+            $serverLocales = $accountManagerService->getLocales();
 
             foreach ($serverLocales as $serverLocale) {
                 $locales[$serverLocale->getName()] = $serverLocale;
@@ -631,7 +628,7 @@ class Shopware_Controllers_Backend_FirstRunWizard extends Shopware_Controllers_B
 
         $localeCode = Shopware()->Container()->get('auth')->getIdentity()->locale->getLocale();
 
-        return $locales[$localeCode] ?? null;
+        return $locales[$localeCode] ?? $locales['en_GB'] ?? null;
     }
 
     /**

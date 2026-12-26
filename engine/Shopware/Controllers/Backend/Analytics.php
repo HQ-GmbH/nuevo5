@@ -273,7 +273,18 @@ class Shopware_Controllers_Backend_Analytics extends Shopware_Controllers_Backen
         $orders = array_map('reset', $orders->getData());
         $data = array_merge_recursive($orders, $visitors);
 
+        // Days without orders or without visitors need the same columns, otherwise the values move in the CSV file
+        $columns = ['orderCount' => 0, 'cancelledOrders' => 0, 'clicks' => 0, 'visits' => 0];
+        foreach ($shopIds as $shopId) {
+            $columns += array_fill_keys(['orderCount' . $shopId, 'cancelledOrders' . $shopId, 'visits' . $shopId], 0);
+        }
+
         foreach ($data as $date => &$row) {
+            foreach ($columns as $column => $empty) {
+                $value = $row[$column] ?? $empty;
+                unset($row[$column]);
+                $row[$column] = $value;
+            }
             $row['date'] = strtotime($date);
             $orders = (int) $row['orderCount'];
             $visitors = (int) $row['visits'];
@@ -318,7 +329,7 @@ class Shopware_Controllers_Backend_Analytics extends Shopware_Controllers_Backen
         $splice = array_splice(
             $values,
             (int) $this->Request()->getParam('start', 0),
-            (int) $this->Request()->getParam('limit', 25)
+            (int) $this->Request()->getParam('limit', strtolower($this->format) === 'csv' ? \count($values) : 25)
         );
 
         $this->send($splice, \count($data));
@@ -421,8 +432,8 @@ class Shopware_Controllers_Backend_Analytics extends Shopware_Controllers_Backen
             if (empty($row['partner'])) {
                 $row['partner'] = $row['trackingCode'];
             }
-            if (empty($row['PartnerID'])) {
-                $row['PartnerID'] = 0;
+            if (empty($row['partnerId'])) {
+                $row['partnerId'] = 0;
             }
         }
 
@@ -451,9 +462,10 @@ class Shopware_Controllers_Backend_Analytics extends Shopware_Controllers_Backen
      */
     public function getReferrerVisitorsAction()
     {
+        // Every address of a host counts, so all of them have to be there before the page is cut out
         $result = $this->getRepository()->getVisitedReferrer(
-            (int) $this->Request()->getParam('start', 0),
-            $this->getLimit(),
+            0,
+            null,
             $this->getFromDate(),
             $this->getToDate()
         );
@@ -478,10 +490,15 @@ class Shopware_Controllers_Backend_Analytics extends Shopware_Controllers_Backen
                 ];
             }
 
-            ++$referrer[$host]['count'];
+            $referrer[$host]['count'] += (int) $row['count'];
         }
 
-        $this->send(array_values($referrer), $result->getTotalCount());
+        usort($referrer, static fn (array $a, array $b): int => $b['count'] <=> $a['count']);
+
+        $this->send(
+            \array_slice($referrer, (int) $this->Request()->getParam('start', 0), $this->getLimit()),
+            \count($referrer)
+        );
     }
 
     /**
@@ -1106,7 +1123,7 @@ class Shopware_Controllers_Backend_Analytics extends Shopware_Controllers_Backen
             ->from('s_core_shops', 's')
             ->leftJoin('s', 's_core_currencies', 'c', 's.currency_id = c.id')
             ->orderBy('s.default', 'desc')
-            ->orderBy('s.name');
+            ->addOrderBy('s.name');
 
         return $builder;
     }

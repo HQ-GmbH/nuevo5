@@ -250,20 +250,20 @@ class Shopware_Controllers_Backend_ProductStream extends Shopware_Controllers_Ba
     public function getAttributesAction()
     {
         $service = Shopware()->Container()->get(CrudService::class);
-        $data = $service->getList('s_articles_attributes');
+        $data = array_values(array_filter(
+            $service->getList('s_articles_attributes'),
+            static fn ($struct) => $struct->displayInBackend()
+        ));
 
         $offset = (int) $this->Request()->getParam('start', 0);
         $limit = (int) $this->Request()->getParam('limit', 20);
 
         $columns = [];
-        for ($i = $offset; $i <= $offset + $limit; ++$i) {
+        for ($i = $offset; $i < $offset + $limit; ++$i) {
             if (!isset($data[$i])) {
                 break;
             }
             $struct = $data[$i];
-            if (!$struct->displayInBackend()) {
-                continue;
-            }
             $columns[] = [
                 'column' => $struct->getColumnName(),
                 'label' => $struct->getLabel() ?: $struct->getColumnName(),
@@ -287,6 +287,8 @@ class Shopware_Controllers_Backend_ProductStream extends Shopware_Controllers_Ba
         $targetStreamId = $this->Request()->getParam('targetStreamId', false);
 
         if ($sourceStreamId === $targetStreamId || !$sourceStreamId || !$targetStreamId) {
+            $this->View()->assign(['success' => false, 'message' => 'Two different streams are required']);
+
             return;
         }
 

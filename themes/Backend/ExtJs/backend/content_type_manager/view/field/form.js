@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 // {namespace name="backend/content_type_manager/main"}
@@ -124,10 +127,10 @@ Ext.define('Shopware.apps.ContentTypeManager.view.field.Form', {
                 return;
             }
 
-            reservedFieldNames.push(record.get('label'));
+            reservedFieldNames.push(record.get('label').toString().toLowerCase());
 
             if (record.get('name')) {
-                reservedFieldNames.push(record.get('name'));
+                reservedFieldNames.push(record.get('name').toString().toLowerCase());
             }
         });
 
@@ -144,6 +147,13 @@ Ext.define('Shopware.apps.ContentTypeManager.view.field.Form', {
 
     onTypeChange: function(combobox, value) {
         var me = this;
+
+        if (value && me.record.get('name') && me.record.get('type') && value !== me.record.get('type')) {
+            Shopware.Notification.createGrowlMessage(
+                '{s name="field/title"}{/s}',
+                '{s name="field/typeChangeWarning"}Existing values of this field can be lost if you save the content type with another field type.{/s}'
+            );
+        }
 
         if (this.handlerFieldset) {
             this.handlerFieldset.destroy();

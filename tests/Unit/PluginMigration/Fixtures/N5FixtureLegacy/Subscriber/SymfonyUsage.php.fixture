@@ -40,3 +40,33 @@ class FixtureTypeExtension extends \Symfony\Component\Form\AbstractTypeExtension
         return 'form';
     }
 }
+
+class FixtureComputedTypeExtension extends \Symfony\Component\Form\AbstractTypeExtension
+{
+    public function getExtendedType() // expect: symfony-form-extended-type-manual
+    {
+        return $this->type;
+    }
+}
+
+class FixtureBothTypeExtension extends \Symfony\Component\Form\AbstractTypeExtension
+{
+    public function getExtendedType()
+    {
+        return 'form';
+    }
+
+    public static function getExtendedTypes(): iterable
+    {
+        return ['form'];
+    }
+}
+
+class FixtureExceptionListener
+{
+    public function onException(\Symfony\Component\HttpKernel\Event\GetResponseForExceptionEvent $event, $other): void // expect: symfony-removed-event-classes
+    {
+        $exception = $event->getException(); // expect: symfony-exception-event-methods
+        $other->getException();
+    }
+}

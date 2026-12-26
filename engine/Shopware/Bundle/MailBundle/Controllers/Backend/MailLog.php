@@ -28,6 +28,7 @@
 namespace Shopware\Bundle\MailBundle\Controllers\Backend;
 
 use Enlight_Components_Mail;
+use Nuevo5\AdminApi\Form\MailTemplateInput;
 use Shopware\Bundle\MailBundle\Service\Filter\MailFilterInterface;
 use Shopware\Bundle\MailBundle\Service\LogEntryMailBuilder;
 use Shopware\Components\CacheManager;
@@ -144,9 +145,21 @@ class MailLog extends Shopware_Controllers_Backend_Application
             $view->assign([
                 'success' => false,
                 'data' => null,
+                'message' => $this->snippetManager->getNamespace('backend/mail_log/main')->get('resend_mail_error_text', 'The mail could not be sent.'),
             ]);
 
             return;
+        }
+
+        foreach ($recipients as $recipient) {
+            if (!MailTemplateInput::isAddress((string) ($recipient['mailAddress'] ?? ''))) {
+                $view->assign([
+                    'success' => false,
+                    'message' => $this->snippetManager->getNamespace('backend/mail_log/main')->get('resend_mail_invalid_address', 'One of the email addresses is not valid.'),
+                ]);
+
+                return;
+            }
         }
 
         /** @var Enlight_Components_Mail $mail */

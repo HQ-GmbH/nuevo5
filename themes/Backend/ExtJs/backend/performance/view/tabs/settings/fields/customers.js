@@ -52,7 +52,7 @@ Ext.define('Shopware.apps.Performance.view.tabs.settings.fields.Customers', {
     /**
      * Description of the fieldSet
      */
-    caption: '{s name="tabs/settings/categories/title"}Categories{/s}',
+    caption: '{s name="tabs/settings/customers/title"}Recommendations{/s}',
 
     /**
      * Component event method which is fired when the component

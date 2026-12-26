@@ -2122,18 +2122,18 @@ class Repository extends ModelRepository
             ->leftJoin('notification.articleDetail', 'articleDetail')
             ->leftJoin('articleDetail.article', 'article');
 
+        // Search part, the totals belong to the articles found
+        if (isset($filter[0]['property']) && $filter[0]['property'] === 'search') {
+            $builder->where('notification.articleNumber LIKE :search')
+                ->orWhere('article.name LIKE :search')
+                ->setParameter('search', '%' . trim((string) $filter[0]['value'], '%') . '%');
+        }
+
         if (!empty($summarize)) {
             return $builder;
         }
 
         $builder->groupBy('notification.articleNumber');
-
-        // Search part
-        if (isset($filter[0]['property']) && $filter[0]['property'] === 'search') {
-            $builder->where('notification.articleNumber LIKE :search')
-                ->orWhere('article.name LIKE :search')
-                ->setParameter('search', $filter[0]['value']);
-        }
 
         if ($order === null) {
             $builder->addOrderBy('registered', 'DESC');
@@ -2211,7 +2211,7 @@ class Repository extends ModelRepository
                         OR customer.lastname LIKE :search
                         OR customer.firstname LIKE :search
                     )')
-                ->setParameter('search', $filter[0]['value']);
+                ->setParameter('search', '%' . trim((string) $filter[0]['value'], '%') . '%');
         }
 
         if ($order === null) {

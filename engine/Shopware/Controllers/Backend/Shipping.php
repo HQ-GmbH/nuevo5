@@ -27,6 +27,8 @@
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\AbstractQuery;
+use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Usage\UsageCheck;
 use Nuevo5\Components\Backend\InvalidRecordException;
 use Nuevo5\Components\Backend\RecordLookup;
 use Nuevo5\Components\Model\FieldNames;
@@ -273,6 +275,8 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
             try {
                 // Iterate the dispatches and add the remove action
                 foreach ($entities as $entity) {
+                    // Orders need their shipping method; the same check as in the new backend
+                    $this->get(UsageCheck::class)->assertDeletable('shipping-method', (int) $entity->getId(), true);
                     $this->getModelManager()->remove($entity);
                     $this->deleteCostsMatrix((int) $entity->getId());
                 }
@@ -288,6 +292,9 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
                 'data' => $this->Request()->getParams(),
             ]);
         } catch (Throwable $e) {
+            if ($e instanceof ProblemException) {
+                $e = new InvalidRecordException('dispatch_in_use', 'Orders use the shipping method. Deactivate it instead.');
+            }
             $this->assignError($e, 'message');
             $this->View()->assign('data', $this->Request()->getParams());
         }
@@ -557,6 +564,9 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
             $params['bindTimeFrom'] = $this->secondsOfDay($params['bindTimeFrom']);
             $params['bindTimeTo'] = $this->secondsOfDay($params['bindTimeTo']);
 
+            $this->assertRange($params['bindWeightFrom'], $params['bindWeightTo'], $dispatchModel->getBindWeightFrom(), $dispatchModel->getBindWeightTo());
+            $this->assertRange($params['bindPriceFrom'], $params['bindPriceTo'], $dispatchModel->getBindPriceFrom(), $dispatchModel->getBindPriceTo());
+
             if (!$this->_isAllowed('sql_rule', 'shipping')) {
                 unset($params['calculationSql'], $params['bindSql']);
             }
@@ -587,6 +597,18 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
         }
 
         $this->View()->assign(['success' => true, 'data' => $params]);
+    }
+
+    /**
+     * With a start above the end the shop would never offer the shipping method. Times and weekdays may pass midnight or
+     * the end of the week.
+     */
+    private function assertRange(mixed $from, mixed $to, mixed $storedFrom, mixed $storedTo): void
+    {
+        $changed = (float) $from !== (float) $storedFrom || (float) $to !== (float) $storedTo;
+        if ($changed && is_numeric($from) && is_numeric($to) && (float) $from > (float) $to) {
+            throw new InvalidRecordException('invalid_range', 'The start of a range of weight or price must not be above its end.');
+        }
     }
 
     /**
@@ -692,7 +714,8 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
         $showSql = $this->_isAllowed('sql_rule', 'shipping');
         foreach ($shippingCosts as $i => $shippingCost) {
             if (!$showSql) {
-                // Without the privilege saving leaves both as they are
+                // Without the privilege saving leaves both as they are, a copy does not get them
+                $shippingCosts[$i]['hasHiddenSql'] = trim(($shippingCost['bindSql'] ?? '') . ($shippingCost['calculationSql'] ?? '')) !== '';
                 $shippingCosts[$i]['bindSql'] = null;
                 $shippingCosts[$i]['calculationSql'] = null;
             }

@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginMigration\Fix\Fixer;
 
+use Nuevo5\PluginMigration\Support\ReceiverName;
 use PhpParser\Node;
 use PhpParser\NodeVisitorAbstract;
 
@@ -61,6 +62,14 @@ abstract class LineVisitor extends NodeVisitorAbstract
         $argument = $this->lines[$node->getStartLine()] ?? null;
 
         return \is_string($argument) ? explode("\n", $argument) : [];
+    }
+
+    /**
+     * True if a finding on the line of the call names this receiver: other calls of a method with the same name stay.
+     */
+    protected function isReportedReceiver(Node $call, Node\Expr $receiver): bool
+    {
+        return \in_array(ReceiverName::orOther($receiver), $this->arguments($call), true);
     }
 
     /**

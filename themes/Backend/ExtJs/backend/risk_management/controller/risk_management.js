@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/risk_management/main"}
@@ -120,6 +123,7 @@ Ext.define('Shopware.apps.RiskManagement.controller.RiskManagement', {
                 });
                 comboBox.up('container').remove(nextItem);
                 comboBox.up('container').insert(indexOfNextItem, newComboBox);
+                nextItem = newComboBox;
             }
         }
 
@@ -194,7 +198,12 @@ Ext.define('Shopware.apps.RiskManagement.controller.RiskManagement', {
         });
 
         ruleStore.sync({
-            callback: function(){
+            callback: function(batch){
+                if (batch && batch.hasException) {
+                    // The input stays, so that it can be corrected
+                    me.showFailure('{s name="growlMessage_title/saveRuleError"}An error occurred{/s}', ruleStore.getProxy());
+                    return;
+                }
                 me.subApplication.paymentStore.load({
                     callback: function(data, operation){
                         var records = operation.getRecords(),
@@ -255,8 +264,41 @@ Ext.define('Shopware.apps.RiskManagement.controller.RiskManagement', {
             rowIndex = btn.rowIndex,
             model = Ext.create('Shopware.apps.RiskManagement.model.Rule');
         model.setId(rowIndex);
+        Ext.MessageBox.confirm(
+            '{s name="container/deleteButton"}Delete{/s}',
+            '{s name="delete_rule_confirm"}Do you really want to delete this rule?{/s}',
+            function(response) {
+                if (response === 'yes') {
+                    me.deleteRule(model);
+                }
+            }
+        );
+    },
+
+    /**
+     * Shows the reason why the server has refused a rule.
+     * @param title
+     * @param proxy
+     */
+    showFailure: function(title, proxy){
+        var rawData = proxy.getReader().rawData;
+
+        Shopware.Notification.createGrowlMessage(title, Ext.String.htmlEncode((rawData && rawData.errorMsg) || ''), '{s name="window_title"}{/s}');
+    },
+
+    /**
+     * Deletes the rule after the confirmation.
+     * @param model
+     */
+    deleteRule: function(model){
+        var me = this;
+
         model.destroy({
-            callback: function(){
+            callback: function(record, operation){
+                var deleted = operation.wasSuccessful();
+                if (!deleted) {
+                    me.showFailure('{s name="growlMessage_title/deleteRuleError"}An error occurred{/s}', model.getProxy());
+                }
                 me.subApplication.paymentStore.load({
                     callback: function(data, operation){
                         var records = operation.getRecords(),
@@ -264,6 +306,9 @@ Ext.define('Shopware.apps.RiskManagement.controller.RiskManagement', {
                             rawData = record.getProxy().getReader().rawData;
                         if (operation.success){
                             me.onChangePayment(me.panel, me.panel.paymentFieldSet.items.items[0].getValue());
+                            if (!deleted) {
+                                return;
+                            }
                             Shopware.Notification.createGrowlMessage('{s name="growlMessage_title/deleteRuleSuccess"}Rules successfully deleted{/s}', '{s name="growlMessage_message/deleteRuleSuccess"}The rule was successfully deleted.{/s}', '{s name="window_title"}{/s}');
                         } else {
                             Shopware.Notification.createGrowlMessage('{s name="growlMessage_title/deleteRuleError"}An error occurred{/s}', rawData.errorMsg, '{s name="window_title"}{/s}');

@@ -98,7 +98,17 @@ Ext.define('Shopware.apps.Payment.controller.Payment', {
             paymentStore = this.subApplication.paymentStore,
             tabPanel = win.down('tabpanel');
 
-        if (selection[0].data.source == 1){
+        if (!selection.length || selection[0].data.source != 1) {
+            return;
+        }
+
+        Ext.MessageBox.confirm(
+            '{s name="delete_growlMessage_subject"}Delete payment{/s}',
+            Ext.String.format('{s name="delete_confirm"}Do you really want to delete the payment method [0]?{/s}', Ext.String.htmlEncode(selection[0].get('description') || selection[0].get('name'))),
+            function(response) {
+                if (response !== 'yes') {
+                    return;
+                }
             selection[0].destroy({
                 callback: function(data, operation){
                     var records = operation.getRecords(),
@@ -117,7 +127,8 @@ Ext.define('Shopware.apps.Payment.controller.Payment', {
                     saveButton.disable(true);
                 }
             });
-        }
+            }
+        );
     },
 
     /**
@@ -181,6 +192,8 @@ Ext.define('Shopware.apps.Payment.controller.Payment', {
 
         tabPanel.setDisabled(false);
         tabPanel.setActiveTab(0);
+        // The tab still shows the countries of the payment selected before
+        win.down('payment-main-surcharge').reconfigure(Ext.clone(paymentModel.getCountriesStore));
         formPanel.loadRecord(paymentModel);
         this.getAttributeForm().loadAttribute(null);
         btnSave.enable(true);

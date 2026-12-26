@@ -26,6 +26,8 @@
  */
 
 use Doctrine\Common\Collections\ArrayCollection;
+use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Usage\UsageCheck;
 use Nuevo5\Components\Backend\InvalidRecordException;
 use Nuevo5\Components\Backend\RecordLookup;
 use Nuevo5\Components\Model\FieldNames;
@@ -122,8 +124,16 @@ class Shopware_Controllers_Backend_Payment extends Shopware_Controllers_Backend_
             if (empty($params['source'])) {
                 $params['source'] = null;
             }
+            foreach (['surcharge', 'debitPercent'] as $field) {
+                if (isset($params[$field])) {
+                    $params[$field] = str_replace(',', '.', (string) $params[$field]);
+                }
+            }
             $params['countries'] = $this->findCountries($records, $params['countries'] ?? null);
             $params['shops'] = $this->findShops($records, $params['shops'] ?? null);
+            if (isset($params['surchargeString'])) {
+                $this->assertSurchargesFit((string) $params['surchargeString']);
+            }
 
             $paymentModel = new Payment();
             $paymentModel->fromArray($params);
@@ -167,6 +177,7 @@ class Shopware_Controllers_Backend_Payment extends Shopware_Controllers_Backend_
                 $data['shops'] = $shops === [] ? [] : new ArrayCollection($shops);
             }
             $data['surchargeString'] = $this->filterSurchargeString((string) ($data['surchargeString'] ?? ''), $countries);
+            $this->assertSurchargesFit($data['surchargeString']);
 
             $payment->fromArray($data);
 
@@ -215,9 +226,15 @@ class Shopware_Controllers_Backend_Payment extends Shopware_Controllers_Backend_
 
                 return;
             }
-            $this->get('models')->remove($model);
-            $this->get('models')->flush();
+            $this->get('dbal_connection')->transactional(function () use ($model): void {
+                // Orders and customers need their payment method; the same check as in the new backend
+                $this->get(UsageCheck::class)->assertDeletable('payment-method', (int) $model->getId(), true);
+                $this->get('models')->remove($model);
+                $this->get('models')->flush();
+            });
             $this->View()->assign(['success' => true]);
+        } catch (ProblemException) {
+            $this->assignError(new InvalidRecordException('payment_in_use', 'Orders or customers use the payment method. Deactivate it instead.'));
         } catch (Throwable $e) {
             $this->assignError($e);
         }
@@ -242,6 +259,16 @@ class Shopware_Controllers_Backend_Payment extends Shopware_Controllers_Backend_
     private function findShops(RecordLookup $records, mixed $rows): array
     {
         return $records->all(Shop::class, $rows, 'unknown_shop', 'A selected shop does not exist.');
+    }
+
+    /**
+     * The column holds 255 characters; cut off, the last countries would lose their surcharge.
+     */
+    private function assertSurchargesFit(string $surcharges): void
+    {
+        if (mb_strlen($surcharges) > 255) {
+            throw new InvalidRecordException('too_many_surcharges', 'There are too many country surcharges. Remove some of them.');
+        }
     }
 
     /**

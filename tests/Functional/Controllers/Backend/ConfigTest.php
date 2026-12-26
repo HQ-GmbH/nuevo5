@@ -249,6 +249,7 @@ class ConfigTest extends ControllerTestCase
     #[DataProvider('getSaveElementData')]
     public function testSaveElement(array $elementData): void
     {
+        $prepareElementMethod = TestReflectionHelper::getMethod(Shopware_Controllers_Backend_Config::class, 'prepareElement');
         $saveElementMethod = TestReflectionHelper::getMethod(Shopware_Controllers_Backend_Config::class, 'saveElement');
         $configController = new Shopware_Controllers_Backend_Config();
         $configController->setContainer($this->getContainer());
@@ -261,7 +262,9 @@ class ConfigTest extends ControllerTestCase
             }
         );
         $shop = static::createStub(Shop::class);
-        $saveElementMethod->invokeArgs($configController, [$elementData, $shop]);
+        $prepared = $prepareElementMethod->invokeArgs($configController, [$elementData, $shop]);
+        static::assertIsArray($prepared);
+        $saveElementMethod->invokeArgs($configController, $prepared);
 
         static::assertTrue($eventCalled);
     }

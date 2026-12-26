@@ -25,6 +25,9 @@
  * @subpackage Store
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -37,7 +40,7 @@
 Ext.define('Shopware.apps.RiskManagement.store.Areas', {
     extend: 'Ext.data.Store',
     autoLoad: false,
-    pageSize: 30,
+    pageSize: 1000,
     model: 'Shopware.apps.RiskManagement.model.Areas'
 });
 //{/block}

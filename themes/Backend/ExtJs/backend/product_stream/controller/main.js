@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 //{namespace name="backend/product_stream/main"}
 //{block name="backend/product_stream/controller/main"}
@@ -70,7 +73,18 @@ Ext.define('Shopware.apps.ProductStream.controller.Main', {
         me.mainWindow = me.getView('list.Window').create({ }).show();
     },
 
+    /**
+     * Shows that an action has failed, with the reason of the server.
+     */
+    showFailure: function(text, source) {
+        Shopware.Notification.createGrowlMessage(
+            '{s name="stream_saved_title"}Product stream{/s}',
+            Ext.String.htmlEncode(Shopware.helper.Result.getMessage(source, text))
+        );
+    },
+
     onDeleteItem: function(grid, record) {
+        var me = this;
         var message = Ext.String.format('{s name="dialog_delete_stream_message"}Do you really want to delete "[0]"?{/s}', record.get('name'));
         Ext.MessageBox.confirm('{s name="dialog_delete_stream_title"}Delete Prdoduct Stream{/s}', message, function (response) {
             if (response !== 'yes') {
@@ -78,7 +92,10 @@ Ext.define('Shopware.apps.ProductStream.controller.Main', {
             }
 
             record.destroy({
-                callback: function() {
+                callback: function(stream, operation) {
+                    if (!operation.wasSuccessful()) {
+                        me.showFailure('{s name="stream_delete_error"}The product stream could not be deleted.{/s}', operation);
+                    }
                     grid.getStore().load();
                 }
             });
@@ -112,7 +129,12 @@ Ext.define('Shopware.apps.ProductStream.controller.Main', {
     saveConditionStreamRecord: function(record) {
         var me = this;
         record.save({
-            callback: function() {
+            callback: function(stream, operation) {
+                if (!operation.wasSuccessful()) {
+                    me.showFailure('{s name="stream_save_error"}The product stream could not be saved.{/s}', operation);
+                    return;
+                }
+
                 var productGrid = me.getProductStreamGrid(),
                     store = productGrid.store;
 
@@ -157,7 +179,12 @@ Ext.define('Shopware.apps.ProductStream.controller.Main', {
     saveSelectionStreamRecord: function(record) {
         var me = this;
         record.save({
-            callback: function() {
+            callback: function(stream, operation) {
+                if (!operation.wasSuccessful()) {
+                    me.showFailure('{s name="stream_save_error"}The product stream could not be saved.{/s}', operation);
+                    return;
+                }
+
                 var productGrid = me.getProductStreamGrid(),
                     listStore = productGrid.store,
                     detailGrid = me.getProductStreamDetailGrid();
@@ -253,6 +280,7 @@ Ext.define('Shopware.apps.ProductStream.controller.Main', {
     },
 
     onDuplicateItem: function(grid, record) {
+        var me = this;
         var showNotificationAndRefresh = function() {
             Shopware.Notification.createGrowlMessage(
                 '{s name="stream_saved_title"}Product stream{/s}',
@@ -283,30 +311,49 @@ Ext.define('Shopware.apps.ProductStream.controller.Main', {
 
                 duplicatedRecord = Ext.create('Shopware.apps.ProductStream.model.Stream', duplicatedRecord);
                 duplicatedRecord.save({
-                    success: function (newRecord) {
+                    callback: function (newRecord, operation) {
+                        if (!operation.wasSuccessful()) {
+                            me.showFailure('{s name="stream_save_error"}The product stream could not be saved.{/s}', operation);
+                            return;
+                        }
+
+                        // Products first, attributes second, the message only when both are there
+                        var actions = [ 'copyStreamAttributes' ],
+                            urls = {
+                                copyStreamAttributes: '{url controller=ProductStream action=copyStreamAttributes}',
+                                copySelectedProducts: '{url controller=ProductStream action=copySelectedProducts}'
+                            };
+
                         if (newRecord.get('type') == 2) {
+                            actions.unshift('copySelectedProducts');
+                        }
+
+                        var next = function () {
+                            var action = actions.shift();
+
+                            if (!action) {
+                                showNotificationAndRefresh();
+                                return;
+                            }
+
                             Ext.Ajax.request({
-                                url: '{url controller=ProductStream action=copySelectedProducts}',
+                                url: urls[action],
                                 params: {
                                     sourceStreamId: record.get('id'),
                                     targetStreamId: newRecord.get('id')
                                 },
-                                success: function() {
-                                    showNotificationAndRefresh();
+                                callback: function (options, success, response) {
+                                    if (!success || !Shopware.helper.Result.isSuccessful(response)) {
+                                        me.showFailure('{s name="stream_copy_error"}The copy of the product stream is incomplete.{/s}', response);
+                                        grid.getStore().load();
+                                        return;
+                                    }
+                                    next();
                                 }
                             });
-                        } else {
-                            showNotificationAndRefresh();
-                        }
+                        };
 
-                        Ext.Ajax.request({
-                            url: '{url controller=ProductStream action=copyStreamAttributes}',
-                            params: {
-                                sourceStreamId: record.get('id'),
-                                targetStreamId: newRecord.get('id')
-                            }
-                        });
-
+                        next();
                     }
                 });
             }, this, false, '{s name="stream_duplicate_copy"}Copy of {/s}' + record.get('name'));

@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/premium/main"}
@@ -109,18 +112,21 @@ Ext.define('Shopware.apps.Premium.controller.Premium', {
             values = form.getForm().getValues(),
             store = this.subApplication.premiumStore;
 
+        if (!form.getForm().isValid()) {
+            return;
+        }
+
         var model = Ext.create('Shopware.apps.Premium.model.Premium', values);
 
-        win.close();
+        win.setLoading(true);
         model.save({
             callback: function(data, operation){
-                var records = operation.getRecords(),
-                    record = records[0],
-                    rawData = record.getProxy().getReader().rawData;
-                if (operation.success){
+                win.setLoading(false);
+                if (operation.wasSuccessful()) {
+                    win.close();
                     Shopware.Notification.createGrowlMessage('{s name="growlMessage_title/createPremiumSuccess"}The article was successfully created{/s}', '{s name="growlMessage_message/createPremiumSuccess"}The article was successfully saved{/s}', '{s name="window_title"}{/s}');
                 } else {
-                    Shopware.Notification.createGrowlMessage('{s name="growlMessage/error"}An error has occurred{/s}', rawData.errorMsg, '{s name="window_title"}{/s}');
+                    Shopware.Notification.createGrowlMessage('{s name="growlMessage/error"}An error has occurred{/s}', Ext.String.htmlEncode(Shopware.helper.Result.getMessage(operation)), '{s name="window_title"}{/s}');
                 }
                 store.load();
             }
@@ -151,20 +157,14 @@ Ext.define('Shopware.apps.Premium.controller.Premium', {
                 return false;
             }
 
-            Ext.each(selection, function(item){
-                store.remove(item);
-            });
-            store.sync({
-                callback: function(batch, operation) {
-                    var rawData = batch.proxy.getReader().rawData;
-                    if (rawData.success) {
-                        me.subApplication.premiumStore.load();
+            Shopware.helper.Result.destroyAll(selection, function(failed, reason) {
+                me.subApplication.premiumStore.load();
+                if (failed.length === 0) {
                         Shopware.Notification.createGrowlMessage('{s name="growlMessage_title/deleteMultipleSuccess"}Articles deleted{/s}', '{s name="growlMessage_message/deleteMultipleSuccess"}The articles were successfully deleted{/s}', '{s name="window_title"}{/s}');
                     } else {
-                        Shopware.Notification.createGrowlMessage('{s name="growlMessage_title/deleteMultipleError"}An error occurred{/s}', rawData.errorMsg, '{s name="window_title"}{/s}');
+                        Shopware.Notification.createGrowlMessage('{s name="growlMessage_title/deleteMultipleError"}An error occurred{/s}', Ext.String.htmlEncode(reason), '{s name="window_title"}{/s}');
                     }
-                }
-            })
+            });
         });
     },
 
@@ -190,7 +190,10 @@ Ext.define('Shopware.apps.Premium.controller.Premium', {
             }
             var model = Ext.create('Shopware.apps.Premium.model.Premium', values);
             model.destroy({
-                callback: function(){
+                callback: function(self, operation){
+                    if (!operation.wasSuccessful()) {
+                        Shopware.Notification.createGrowlMessage('{s name="growlMessage/error"}An error has occurred{/s}', Ext.String.htmlEncode(Shopware.helper.Result.getMessage(operation)), '{s name="window_title"}{/s}');
+                    }
                     store.load();
                 }
             });

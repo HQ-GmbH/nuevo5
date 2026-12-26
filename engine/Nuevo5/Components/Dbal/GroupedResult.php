@@ -26,7 +26,7 @@ use Doctrine\DBAL\Result;
  * Doctrine DBAL 3 removed the fetch modes; Result offers fetchAllKeyValue() (former PDO::FETCH_KEY_PAIR) and
  * fetchAllAssociativeIndexed() (former PDO::FETCH_GROUP | PDO::FETCH_UNIQUE), but nothing for grouping several rows
  * under one key. Both methods return the same structure as the former PDO fetch modes: the first column of the
- * result is the key and is removed from the rows.
+ * result is the key and is removed from the rows; the key of NULL is an empty string.
  */
 final class GroupedResult
 {
@@ -37,7 +37,26 @@ final class GroupedResult
      */
     public static function fetchAllAssociativeGrouped(Result $result): array
     {
-        return self::groupRows($result->iterateAssociative());
+        $names = [];
+        for ($index = 0, $count = $result->columnCount(); $index < $count; ++$index) {
+            $names[] = $result->getColumnName($index);
+        }
+        $rest = \array_slice($names, 1, null, true);
+        if ($rest === [] || !\in_array($names[0], $rest, true)) {
+            return self::groupRows($result->iterateAssociative());
+        }
+
+        // "SELECT id, a.*": PDO kept the second column "id" in the rows
+        $data = [];
+        foreach ($result->iterateNumeric() as $row) {
+            $values = [];
+            foreach ($rest as $index => $name) {
+                $values[$name] = $row[$index];
+            }
+            $data[$row[0] ?? ''][] = $values;
+        }
+
+        return $data;
     }
 
     /**
@@ -52,7 +71,7 @@ final class GroupedResult
         $data = [];
         foreach ($rows as $row) {
             $key = array_shift($row);
-            $data[$key][] = $row;
+            $data[$key ?? ''][] = $row;
         }
 
         return $data;
@@ -68,7 +87,7 @@ final class GroupedResult
     {
         $data = [];
         foreach ($result->iterateNumeric() as $row) {
-            $data[$row[0]][] = $row[1] ?? null;
+            $data[$row[0] ?? ''][] = $row[1] ?? null;
         }
 
         return $data;

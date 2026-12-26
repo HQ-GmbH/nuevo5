@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/overview/view/main"}
@@ -112,7 +115,9 @@ Ext.define('Shopware.apps.Overview.view.main.Grid', {
             dataIndex: 'averageOrders',
             align: 'right',
             flex: 1,
-            summaryType: 'average',
+            summaryType: function(records) {
+                return me.getAverage(records, 'amount', 'countOrders');
+            },
             summaryRenderer: me.summaryRenderer,
             renderer: me.trendRenderer
         }, {
@@ -121,7 +126,9 @@ Ext.define('Shopware.apps.Overview.view.main.Grid', {
             dataIndex: 'averageUsers',
             align: 'right',
             flex: 1,
-            summaryType: 'average',
+            summaryType: function(records) {
+                return me.getAverage(records, 'visits', 'countOrders');
+            },
             summaryRenderer: me.summaryRenderer,
             renderer: me.trendRenderer
         }, {
@@ -162,6 +169,26 @@ Ext.define('Shopware.apps.Overview.view.main.Grid', {
     },
 
     /**
+     * Average over the whole period, days with many orders count more than days with few.
+     *
+     * @param { Ext.data.Model[] } records
+     * @param { String } sumField
+     * @param { String } countField
+     * @return { Number }
+     */
+    getAverage: function(records, sumField, countField) {
+        var sum = 0,
+            count = 0;
+
+        Ext.each(records, function(record) {
+            sum += Number(record.get(sumField)) || 0;
+            count += Number(record.get(countField)) || 0;
+        });
+
+        return count === 0 ? 0 : sum / count;
+    },
+
+    /**
      * Renders Trendicons
      *
      * @param [object] - value
@@ -176,10 +203,11 @@ Ext.define('Shopware.apps.Overview.view.main.Grid', {
     trendRenderer: function(value, metaData, record, rowIndex, colIndex, store, view) {
         var header = view.getHeaderCt().getHeaderAtIndex(colIndex);
         var colName = header.dataIndex;
-        var lastRecord = store.getAt(rowIndex - 1);
+        // The newest day is on top, the day before comes in the next row
+        var lastRecord = store.getAt(rowIndex + 1);
         var icon;
 
-        if (header.summaryType === 'average') {
+        if (colName === 'averageOrders' || colName === 'averageUsers') {
             value = Ext.util.Format.number(value, '0.00');
         }
 

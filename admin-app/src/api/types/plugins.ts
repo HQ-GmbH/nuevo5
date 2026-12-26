@@ -87,7 +87,8 @@ export interface MigrationPlugin {
   version: string | null;
   label: string | null;
   author: string | null;
-  licenses: string[];
+  /** Statement by source, e.g. {"plugin.xml": "MIT"}; an empty list if there is none */
+  licenses: Record<string, string> | never[];
   openSource: boolean;
   licenseFile: boolean;
   requiresConsent: boolean;

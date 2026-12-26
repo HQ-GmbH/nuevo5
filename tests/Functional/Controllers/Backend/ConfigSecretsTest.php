@@ -20,10 +20,13 @@ namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
+use Enlight_Event_EventArgs;
 use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Components\Config\Secret\SecretKey;
 use Nuevo5\Components\Config\SecretSetting;
+use Nuevo5\PluginSdk\Extension\ExtensionManifest;
 use PHPUnit\Framework\Attributes\TestWith;
+use RuntimeException;
 use Shopware\Models\Config\Element;
 use Shopware\Models\Config\Value;
 use Shopware\Tests\Functional\Components\Config\Secret\SecretWorld;
@@ -189,6 +192,154 @@ class ConfigSecretsTest extends ControllerTestCase
     }
 
     /**
+     * As in the Admin API: a form is saved as a whole or not at all.
+     */
+    public function testOneRefusedValueKeepsTheWholeFormAsItWas(): void
+    {
+        $this->connection->update('s_core_config_elements', ['type' => 'number', 'options' => serialize(['minValue' => 5]), 'position' => 9], ['id' => $this->elements['marked']]);
+        $before = $this->stored();
+        $elements = $this->form();
+        $elements['open']['values'] = [['shopId' => 1, 'value' => 'n5-changed']];
+        $elements['typed']['values'] = [['shopId' => 1, 'value' => 'n5-new']];
+        $elements['marked']['values'] = [['shopId' => 1, 'value' => 3]];
+        $this->save($elements, false);
+        static::assertSame($before, $this->stored());
+        static::assertStringContainsString('marked', (string) $this->View()->getAssign('message'));
+
+        $elements['marked']['values'] = [['shopId' => 1, 'value' => 7]];
+        $this->save($elements);
+        static::assertSame(['n5-changed', 'n5-new', 7], [$this->stored()['open-1'], $this->stored()['typed-1'], $this->stored()['marked-1']]);
+    }
+
+    /**
+     * Stored before a new version of the plugin set a limit: the form sends the old value as a text.
+     */
+    public function testAnOldValueOutsideTheLimitsDoesNotBlockTheForm(): void
+    {
+        $this->connection->update('s_core_config_elements', ['type' => 'number', 'options' => serialize(['minValue' => 5]), 'position' => 9], ['id' => $this->elements['marked']]);
+        $this->connection->update('s_core_config_values', ['value' => serialize(3)], ['element_id' => $this->elements['marked'], 'shop_id' => 1]);
+        $this->getContainer()->get('cache')->clean();
+        $elements = $this->form();
+        $elements['open']['values'] = [['shopId' => 1, 'value' => 'n5-changed']];
+        $elements['marked']['values'] = [['shopId' => 1, 'value' => '3']];
+        $this->save($elements);
+        static::assertSame(['n5-changed', 3], [$this->stored()['open-1'], $this->stored()['marked-1']]);
+        $elements['marked']['values'] = [['shopId' => 1, 'value' => '2']];
+        $this->save($elements, false);
+        static::assertSame(3, $this->stored()['marked-1']);
+    }
+
+    public function testAPluginThatStopsTheFormKeepsItAsItWas(): void
+    {
+        $before = $this->stored();
+        $elements = $this->form();
+        $elements['open']['values'] = [['shopId' => 1, 'value' => 'n5-changed']];
+        $elements['markedInXml']['values'] = [['shopId' => 1, 'value' => 'n5-new']];
+        $id = $this->elements['markedInXml'];
+        $isStopped = false;
+        // Makes a new event manager
+        $this->resetWithRights();
+        $this->getContainer()->get('events')->addListener('Shopware_Controllers_Backend_Config_Before_Save_Config_Element', static function (Enlight_Event_EventArgs $arguments) use ($id, &$isStopped): void {
+            if (!$isStopped && $arguments->get('element')->getId() === $id) {
+                $isStopped = true;
+                throw new RuntimeException('n5 refused');
+            }
+        });
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost(['id' => $this->formId, 'elements' => array_values($elements)]);
+        try {
+            $this->dispatch('backend/Config/saveForm');
+            static::assertNotTrue($this->View()->getAssign('success'));
+        } catch (RuntimeException $exception) {
+            static::assertStringContainsString('n5 refused', $exception->getMessage());
+        }
+        static::assertTrue($isStopped);
+        static::assertSame($before, $this->stored());
+    }
+
+    #[TestWith([1])]
+    #[TestWith([0])]
+    public function testCredentialsOfAPluginNeedTheRightItStates(int $active): void
+    {
+        $world = new SecretWorld($this->getContainer());
+        try {
+            $ids = $world->plugin('AcmeN5Rights', false, ['credentialRights' => [['shipping', 'sql_rule']], 'credentialSettings' => ['mode']]);
+            $this->connection->update('s_core_plugins', ['active' => $active], ['name' => 'AcmeN5Rights']);
+            $this->formId = (int) $this->connection->fetchOne('SELECT form_id FROM s_core_config_elements WHERE id = ?', [$ids['apiKey']]);
+            $this->connection->insert('s_core_config_elements', ['form_id' => $this->formId, 'name' => 'title', 'label' => 'title', 'type' => 'text', 'value' => serialize(''), 'required' => 0, 'position' => 0, 'scope' => 1, 'options' => serialize([])]);
+            $world->write($ids['apiKey'], self::SECRET);
+            $world->write($ids['mode'], 'live');
+
+            $elements = $this->form();
+            static::assertSame([true, true, null], array_map(static fn (string $name): ?bool => $elements[$name]['options']['readOnly'] ?? null, ['apiKey', 'mode', 'title']));
+            static::assertSame(SecretSetting::MASK, $elements['apiKey']['values'][0]['value']);
+            $elements['title']['values'] = [['shopId' => 1, 'value' => 'n5-title']];
+            $this->save($elements);
+            // Another shop without values: the basic settings show those of the main shop, the plugin manager the default
+            $shop = $this->languageShop();
+            $this->connection->update('s_core_config_elements', ['value' => serialize('sandbox')], ['id' => $ids['mode']]);
+            foreach (['live', 'sandbox'] as $shown) {
+                $elements['mode']['values'] = [['shopId' => 1, 'value' => 'live'], ['shopId' => $shop, 'value' => $shown]];
+                $elements['apiKey']['values'] = [['shopId' => 1, 'value' => SecretSetting::MASK], ['shopId' => $shop, 'value' => SecretSetting::MASK]];
+                $this->save($elements);
+            }
+            $elements['mode']['values'][1]['value'] = 'other';
+            $this->save($elements, false);
+            $elements['mode']['values'] = [['shopId' => 1, 'value' => 'live']];
+            static::assertCount(3, $this->stored());
+            $before = $this->stored();
+            static::assertSame([self::SECRET, 'live', 'n5-title'], [$before['apiKey-1'], $before['mode-1'], $before['title-1']]);
+
+            foreach ([['apiKey', 'n5-new'], ['apiKey', self::SECRET], ['apiKey', ''], ['mode', 'test'], ['mode', '']] as [$name, $value]) {
+                $changed = $elements;
+                $changed['title']['values'] = [['shopId' => 1, 'value' => 'n5-other']];
+                $changed[$name]['values'] = [['shopId' => 1, 'value' => $value]];
+                // What the request says about the field does not count
+                $changed[$name]['type'] = 'text';
+                $changed[$name]['name'] = 'title';
+                $this->save($changed, false);
+                static::assertStringContainsString($name, (string) $this->View()->getAssign('message'));
+                static::assertStringNotContainsString(self::SECRET, (string) $this->View()->getAssign('message'));
+                static::assertSame($before, $this->stored(), $name . ' ' . $value);
+            }
+            unset($elements['apiKey']['values'], $elements['mode']);
+            $this->save($elements);
+            static::assertSame($before, $this->stored(), 'left out');
+
+            $this->signInWithRole($this->createRole(['config' => ['read', 'update'], 'shipping' => ['sql_rule']]));
+            $elements = $this->form();
+            static::assertArrayNotHasKey('readOnly', $elements['apiKey']['options']);
+            $elements['apiKey']['values'] = [['shopId' => 1, 'value' => 'n5-new']];
+            $this->save($elements);
+            static::assertSame('n5-new', $this->stored()['apiKey-1']);
+        } finally {
+            $world->reset();
+        }
+    }
+
+    public function testAStatementThatCannotBeReadLeavesTheCredentialsToAdministrators(): void
+    {
+        $world = new SecretWorld($this->getContainer());
+        try {
+            $ids = $world->plugin('AcmeN5Rights', false);
+            $world->manifest('AcmeN5Rights', ExtensionManifest::parse('{'));
+            $this->formId = (int) $this->connection->fetchOne('SELECT form_id FROM s_core_config_elements WHERE id = ?', [$ids['apiKey']]);
+            $elements = $this->form();
+            $elements['apiKey']['values'] = [['shopId' => 1, 'value' => 'n5-new']];
+            $this->save($elements, false);
+
+            $admin = $this->createRole([]);
+            $this->connection->insert('s_core_acl_roles', ['roleID' => $admin, 'resourceID' => null, 'privilegeID' => null]);
+            $this->connection->update('s_core_auth_roles', ['admin' => 1], ['id' => $admin]);
+            $this->signInWithRole($admin);
+            $this->save($elements);
+            static::assertSame('n5-new', $this->stored()['apiKey-1']);
+        } finally {
+            $world->reset();
+        }
+    }
+
+    /**
      * @return array<string, array<string, mixed>>
      */
     private function form(): array
@@ -204,13 +355,13 @@ class ConfigSecretsTest extends ControllerTestCase
     /**
      * @param array<string, array<string, mixed>> $elements
      */
-    private function save(array $elements): void
+    private function save(array $elements, bool $isSaved = true): void
     {
         $this->resetWithRights();
         $this->Request()->setMethod('POST');
         $this->Request()->setPost(['id' => $this->formId, 'elements' => array_values($elements)]);
         $this->dispatch('backend/Config/saveForm');
-        static::assertTrue($this->View()->getAssign('success'));
+        static::assertSame($isSaved, $this->View()->getAssign('success'));
     }
 
     /**

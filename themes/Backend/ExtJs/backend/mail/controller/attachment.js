@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/mail/controller/attachment"}
@@ -149,20 +152,15 @@ Ext.define('Shopware.apps.Mail.controller.Attachment', {
                 return false;
             }
 
-            Ext.each(checkedItems, function(record, index) {
-                var isLast = (index + 1 === checkedItems.length);
-                record.destroy({
-                    callback: function() {
-                        if (isLast) {
-                            me.reloadAttachmentTree();
-                        }
-                    }
-                });
-            });
-
             btn.setDisabled(true);
-
-            Shopware.Notification.createGrowlMessage(me.snippets.deleteSuccessTitle, me.snippets.deleteSuccessMessage, me.snippets.growlMessage);
+            Shopware.helper.Result.destroyAll(checkedItems, function(failed, message) {
+                me.reloadAttachmentTree();
+                if (failed.length) {
+                    Shopware.Notification.createGrowlMessage(me.snippets.deleteErrorTitle, Ext.String.htmlEncode(message || me.snippets.deleteErrorMessage), me.snippets.growlMessage);
+                } else {
+                    Shopware.Notification.createGrowlMessage(me.snippets.deleteSuccessTitle, me.snippets.deleteSuccessMessage, me.snippets.growlMessage);
+                }
+            });
         });
     },
 

@@ -74,12 +74,14 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
         $limit = $this->Request()->getParam('limit', 10);
         $offset = $this->Request()->getParam('start', 0);
 
-        $groups = $this->getCampaignsRepository()->getListGroupsQuery($filter, $sort, $limit, $offset)->getArrayResult();
+        $query = $this->getCampaignsRepository()->getListGroupsQuery($filter, $sort, $limit, $offset);
+        $total = $this->get('models')->getQueryCount($query);
+        $groups = $query->getArrayResult();
 
         $this->View()->assign([
             'success' => true,
             'data' => $groups,
-            'total' => \count($groups),
+            'total' => $total,
         ]);
     }
 
@@ -131,21 +133,16 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
         $limit = (int) $this->Request()->getParam('limit', 10);
         $offset = (int) $this->Request()->getParam('start', 0);
 
-        if ($sort === null || $sort[1] === null) {
-            $field = 'name';
-            $direction = 'DESC';
-        } else {
-            $field = $sort[1]['property'];
-            $direction = $sort[1]['direction'];
-
-            // Whitelist for valid fields
-            if (!\in_array($field, ['name', 'number', 'internalId'], true) || !\in_array($direction, ['ASC', 'DESC'], true)) {
-                $field = 'name';
-                $direction = 'DESC';
+        // The grid sends the field of its grouping as well, the chosen column comes last
+        $field = 'name';
+        $direction = 'ASC';
+        foreach (\is_array($sort) ? $sort : [] as $entry) {
+            if (\in_array($entry['property'] ?? null, ['name', 'number', 'internalId'], true) && \in_array($entry['direction'] ?? null, ['ASC', 'DESC'], true)) {
+                $field = $entry['property'];
+                $direction = $entry['direction'];
             }
         }
 
-        // Get Newsletter-Groups, empty newsletter groups and customer groups
         $sql = 'SELECT SQL_CALC_FOUND_ROWS * FROM
         (SELECT campaignGroup.id as internalId, COUNT(groupID) as number, campaignGroup.name, NULL as groupkey, FALSE as isCustomerGroup
             FROM s_campaigns_mailaddresses as addresses
@@ -168,15 +165,13 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
             JOIN s_core_customergroups AS campaignGroup ON users.customergroup = campaignGroup.groupkey
             WHERE customer=1
             GROUP BY campaignGroup.groupkey) as t
-            ORDER BY :field :direction LIMIT :limit OFFSET :offset';
+            ORDER BY isCustomerGroup, `' . $field . '` ' . $direction . ' LIMIT :limit OFFSET :offset';
 
         /** @var Connection $db */
         $db = $this->get(Connection::class);
 
         try {
             $query = $db->prepare($sql);
-            $query->bindValue('field', $field, ParameterType::STRING);
-            $query->bindValue('direction', $direction, ParameterType::STRING);
             $query->bindValue('limit', $limit, ParameterType::INTEGER);
             $query->bindValue('offset', $offset, ParameterType::INTEGER);
             $result = $query->executeQuery();
@@ -493,7 +488,7 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
         $this->get('models')->persist($model);
         $this->get('models')->flush();
 
-        $this->View()->assign(['success' => true, 'data' => $model->toArray]);
+        $this->View()->assign(['success' => true, 'data' => ['id' => $model->getId()]]);
     }
 
     /**
@@ -711,6 +706,9 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
             } else {
                 $result[$key]['addresses'] = (int) $addresses[$value['id']]['addressCount'];
             }
+            // An address counts for its latest newsletter only, the deliveries keep every one
+            $deliveries = $this->get(NewsletterDeliveries::class)->counts((int) $value['id']);
+            $result[$key]['addresses'] = max($result[$key]['addresses'], $deliveries[NewsletterDeliveries::SENT] ?? 0);
 
             $revenue = $revenues['sCampaign' . $value['id']]['revenue'];
             if ($revenue !== null) {

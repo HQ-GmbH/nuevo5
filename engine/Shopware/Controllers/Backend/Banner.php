@@ -132,7 +132,7 @@ class Shopware_Controllers_Backend_Banner extends Shopware_Controllers_Backend_E
 
         // Restructures the data to better fit extjs model
         $nodes = $this->prepareBannerData($banners);
-        $this->View()->assign(['success' => !empty($nodes), 'data' => $nodes]);
+        $this->View()->assign(['success' => true, 'data' => $nodes ?? []]);
     }
 
     /**
@@ -254,10 +254,10 @@ class Shopware_Controllers_Backend_Banner extends Shopware_Controllers_Backend_E
             $this->get('models')->persist($bannerModel);
             $this->get('models')->flush();
             $params['id'] = $bannerModel->getId();
-            $this->View()->assign(['success' => 'true', 'data' => $params]);
+            $this->View()->assign(['success' => true, 'data' => $params]);
         } catch (Exception $e) {
             $errorMsg = $e->getMessage();
-            $this->View()->assign(['success' => 'false', 'errorMsg' => $errorMsg]);
+            $this->View()->assign(['success' => false, 'errorMsg' => $errorMsg]);
         }
     }
 
@@ -274,7 +274,9 @@ class Shopware_Controllers_Backend_Banner extends Shopware_Controllers_Backend_E
         try {
             foreach ($bannerRequestData as $banner) {
                 $model = $this->get('models')->find(Banner::class, $banner['id']);
-                $this->get('models')->remove($model);
+                if ($model !== null) {
+                    $this->get('models')->remove($model);
+                }
             }
             $this->get('models')->flush();
             $this->View()->assign(['success' => true]);

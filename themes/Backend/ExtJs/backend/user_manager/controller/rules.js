@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/user_manager/view/main"}
@@ -155,7 +158,7 @@ Ext.define('Shopware.apps.UserManager.controller.Rules', {
                     if (operation.success === true) {
                         Shopware.Notification.createGrowlMessage(me.snippets.successTitle, me.snippets.privilegeSave.successMessage, me.snippets.growlMessage);
                     } else {
-                        Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.errorMessage + ' ' + rawData.message, me.snippets.growlMessage);
+                        Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.errorMessage + ' ' + Ext.String.htmlEncode(rawData.message), me.snippets.growlMessage);
                     }
                     window.destroy();
                     store.load();
@@ -197,7 +200,7 @@ Ext.define('Shopware.apps.UserManager.controller.Rules', {
                     if (operation.success === true) {
                         Shopware.Notification.createGrowlMessage(me.snippets.successTitle, me.snippets.resourceSave.successMessage, me.snippets.growlMessage);
                     } else {
-                        Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.errorMessage + ' ' + rawData.message, me.snippets.growlMessage);
+                        Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.errorMessage + ' ' + Ext.String.htmlEncode(rawData.message), me.snippets.growlMessage);
                     }
                     window.destroy();
                     store.load();
@@ -253,7 +256,7 @@ Ext.define('Shopware.apps.UserManager.controller.Rules', {
                             if (operation.success === true) {
                                 Shopware.Notification.createGrowlMessage(me.snippets.successTitle, Ext.String.format(me.snippets.roleSave.successMessage, rawData.data.name), me.snippets.growlMessage);
                             } else {
-                                Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.errorMessage + ' ' + rawData.message, me.snippets.growlMessage);
+                                Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.errorMessage + ' ' + Ext.String.htmlEncode(rawData.message), me.snippets.growlMessage);
                             }
                             store.load();
                         }
@@ -317,7 +320,7 @@ Ext.define('Shopware.apps.UserManager.controller.Rules', {
                         if (operation.success === true) {
                             Shopware.Notification.createGrowlMessage(me.snippets.successTitle, me.snippets.resourceDelete.successMessage, me.snippets.growlMessage);
                         } else {
-                            Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.errorMessage + ' ' + rawData.message, me.snippets.growlMessage);
+                            Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.errorMessage + ' ' + Ext.String.htmlEncode(rawData.message), me.snippets.growlMessage);
                         }
                         store.load();
                     }
@@ -358,9 +361,9 @@ Ext.define('Shopware.apps.UserManager.controller.Rules', {
                             rawData = record.getProxy().getReader().rawData;
 
                         if (operation.success === true) {
-                            Shopware.Notification.createGrowlMessage(me.snippets.privilegeDelete.successTitle, me.snippets.privilegeDelete.successMessage, me.snippets.growlMessage);
+                            Shopware.Notification.createGrowlMessage(me.snippets.successTitle, me.snippets.privilegeDelete.successMessage, me.snippets.growlMessage);
                         } else {
-                            Shopware.Notification.createGrowlMessage(me.snippets.privilegeDelete.errorTitle, me.snippets.privilegeDelete.errorMessage + ' ' + rawData.message, me.snippets.growlMessage);
+                            Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.errorMessage + ' ' + Ext.String.htmlEncode(rawData.message), me.snippets.growlMessage);
                         }
                         store.load();
                     }

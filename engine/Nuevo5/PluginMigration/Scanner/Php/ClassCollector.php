@@ -44,6 +44,9 @@ final class ClassCollector extends NodeVisitorAbstract
         if (($node instanceof Class_ || $node instanceof Interface_ || $node instanceof Enum_) && $node->namespacedName instanceof Name) {
             $parents = [];
             if ($node instanceof Class_) {
+                if (ClassFacts::isEntity($node) && !ClassFacts::hasInheritanceType($node)) {
+                    $this->index->addEntity($node->namespacedName->toString());
+                }
                 if ($node->extends instanceof Name) {
                     $parents[] = $node->extends->toString();
                 }

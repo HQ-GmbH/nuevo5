@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -171,13 +174,17 @@ Ext.define('Shopware.apps.Site.controller.Main', {
                         siteId: siteId
                     },
                     success: function(response){
+                        if (!Shopware.helper.Result.isSuccessful(response)) {
+                            Shopware.Notification.createGrowlMessage('', '{s name="onDeleteSiteError"}An error has occurred while trying to delete the site: {/s}' + Ext.String.htmlEncode(Shopware.helper.Result.getMessage(response, '')), '{s name="mainWindowTitle"}{/s}');
+                            return;
+                        }
                         me.getStore('Nodes').load();
                         tree.getSelectionModel().deselectAll();
                         me.getDetailForm().getForm().reset();
                         Shopware.Notification.createGrowlMessage('', '{s name="onDeleteSiteSuccess"}The Site has been deleted successfully.{/s}', '{s name="mainWindowTitle"}{/s}');
                     },
                     failure: function(response) {
-                        var errorMsg = response.proxy.reader.jsonData.message;
+                        var errorMsg = Ext.String.htmlEncode(Shopware.helper.Result.getMessage(response, ''));
                         Shopware.Notification.createGrowlMessage('', '{s name="onDeleteSiteError"}An error has occurred while trying to delete the site: {/s}' + errorMsg, '{s name="mainWindowTitle"}{/s}');
                     }
                 });

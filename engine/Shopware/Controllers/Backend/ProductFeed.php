@@ -70,7 +70,7 @@ class Shopware_Controllers_Backend_ProductFeed extends Shopware_Controllers_Back
 
             $this->View()->assign(['success' => true, 'data' => $feeds, 'totalCount' => $totalCount]);
         } catch (Exception $e) {
-            $this->View()->assign(['success' => false, 'errorMsg' => $e->getMessage()]);
+            $this->View()->assign(['success' => false, 'message' => $e->getMessage(), 'errorMsg' => $e->getMessage()]);
         }
     }
 
@@ -208,6 +208,8 @@ class Shopware_Controllers_Backend_ProductFeed extends Shopware_Controllers_Back
         // Save data of the article filter
         $params['articles'] = $this->prepareAssociationDataForSaving('articles', Article::class, $params);
 
+        // The file in the cache carries the name the feed had until now
+        $oldFileName = empty($feedId) ? null : $productFeed->getHash() . '_' . $productFeed->getFileName();
         $productFeed = $this->setDirty($productFeed, $params);
         $params['fileName'] = basename($params['fileName']);
         $productFeed->fromArray($params);
@@ -231,9 +233,11 @@ class Shopware_Controllers_Backend_ProductFeed extends Shopware_Controllers_Back
         }
 
         $fileName = $productFeed->getHash() . '_' . $productFeed->getFileName();
-        $filePath = $cacheDir . $fileName;
-        if (file_exists($filePath)) {
-            unlink($filePath);
+        foreach (array_unique(array_filter([$oldFileName, $fileName])) as $name) {
+            $filePath = $cacheDir . basename($name);
+            if (is_file($filePath)) {
+                unlink($filePath);
+            }
         }
         $productFeed->setCacheRefreshed('2000-01-01');
 
@@ -254,13 +258,15 @@ class Shopware_Controllers_Backend_ProductFeed extends Shopware_Controllers_Back
     public function deleteFeedAction()
     {
         try {
-            /** @var ProductFeed $model */
+            /** @var ProductFeed|null $model */
             $model = $this->get('models')->getRepository(ProductFeed::class)->find($this->Request()->id);
-            $this->get('models')->remove($model);
+            if ($model !== null) {
+                $this->get('models')->remove($model);
+            }
             $this->get('models')->flush();
             $this->View()->assign(['success' => true, 'data' => $this->Request()->getParams()]);
         } catch (Exception $e) {
-            $this->View()->assign(['success' => false, 'errorMsg' => $e->getMessage()]);
+            $this->View()->assign(['success' => false, 'message' => $e->getMessage(), 'errorMsg' => $e->getMessage()]);
         }
     }
 

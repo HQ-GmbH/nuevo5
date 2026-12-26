@@ -133,18 +133,12 @@ class Shopware_Controllers_Backend_Log extends Shopware_Controllers_Backend_ExtJ
             $params = $this->Request()->getParams();
             unset($params['module'], $params['controller'], $params['action'], $params['_dc']);
 
-            if ($params[0]) {
+            if (!empty($params[0])) {
                 foreach ($params as $values) {
-                    $logModel = $this->get('models')->find(Log::class, $values['id']);
-
-                    $this->get('models')->remove($logModel);
-                    $this->get('models')->flush();
+                    $this->deleteLog((int) ($values['id'] ?? 0));
                 }
             } else {
-                $logModel = $this->get('models')->find(Log::class, $params['id']);
-
-                $this->get('models')->remove($logModel);
-                $this->get('models')->flush();
+                $this->deleteLog((int) ($params['id'] ?? 0));
             }
             $this->View()->assign(['success' => true, 'data' => $params]);
         } catch (Exception $e) {
@@ -289,6 +283,18 @@ class Shopware_Controllers_Backend_Log extends Shopware_Controllers_Backend_ExtJ
             'data' => $data,
             'count' => $count,
         ]);
+    }
+
+    /**
+     * An entry another user has deleted in the meantime is no error.
+     */
+    private function deleteLog(int $id): void
+    {
+        $log = $this->get('models')->find(Log::class, $id);
+        if ($log !== null) {
+            $this->get('models')->remove($log);
+            $this->get('models')->flush();
+        }
     }
 
     /**

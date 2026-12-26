@@ -170,6 +170,25 @@ Ext.define('Shopware.apps.NewsletterManager.controller.Admin', {
     },
 
     /**
+     * Deletes the records and tells the result after the answer of the server.
+     */
+    removeRecords: function(store, records, snippets) {
+        var me = this;
+
+        store.remove(records);
+        store.sync({
+            callback: function(batch) {
+                if (batch.hasException) {
+                    Shopware.Notification.createGrowlMessage(snippets.errorTitle, Ext.String.htmlEncode(Shopware.helper.Result.getMessage(batch.exceptions[0], snippets.errorMessage)), me.snippets.growl);
+                } else {
+                    Shopware.Notification.createGrowlMessage(snippets.successTitle, snippets.successMessage, me.snippets.growl);
+                }
+                store.load();
+            }
+        });
+    },
+
+    /**
      * Called when the user clicks the 'delete selected' button
      * @param records
      */
@@ -184,9 +203,7 @@ Ext.define('Shopware.apps.NewsletterManager.controller.Admin', {
             if ( response !== 'yes' ) {
                 return;
             }
-            store.remove(records);
-            Shopware.Notification.createGrowlMessage(me.snippets.deleteRecipient.successTitle, me.snippets.deleteRecipient.successMessage, me.snippets.growl);
-            store.save();
+            me.removeRecords(store, records, me.snippets.deleteRecipient);
         });
     },
 
@@ -301,9 +318,7 @@ Ext.define('Shopware.apps.NewsletterManager.controller.Admin', {
             if ( response !== 'yes' ) {
                 return;
             }
-            store.remove(records);
-            Shopware.Notification.createGrowlMessage(me.snippets.deleteRecipient.successTitle, me.snippets.deleteRecipient.successMessage, me.snippets.growl);
-            store.save();
+            me.removeRecords(store, records, me.snippets.deleteRecipient);
         });
 
     },
@@ -405,10 +420,7 @@ Ext.define('Shopware.apps.NewsletterManager.controller.Admin', {
             if ( response !== 'yes' ) {
                 return;
             }
-            store.remove(records);
-            Shopware.Notification.createGrowlMessage(me.snippets.deleteSender.successTitle, me.snippets.deleteSender.successMessage, me.snippets.growl);
-            //                        Shopware.Notification.createGrowlMessage(me.snippets.deleteSender.errorTitle, me.snippets.deleteSender.errorMessage, me.snippets.growl);
-            store.save();
+            me.removeRecords(store, records, me.snippets.deleteSender);
         });
 
     }

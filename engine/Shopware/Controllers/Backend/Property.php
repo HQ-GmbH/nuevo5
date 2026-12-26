@@ -25,6 +25,7 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware\Models\Media\Media;
@@ -401,11 +402,18 @@ class Shopware_Controllers_Backend_Property extends Shopware_Controllers_Backend
 
         $postValue = $request->getPost('value');
         $value = new Value($option, $postValue);
+        if ($request->getPost('mediaId')) {
+            $value->setMedia($this->get('models')->find(Media::class, (int) $request->getPost('mediaId')));
+        }
 
         $modelManager = $this->get(\Shopware\Components\Model\ModelManager::class);
         try {
             $modelManager->persist($value);
             $modelManager->flush();
+        } catch (UniqueConstraintViolationException) {
+            $this->assignDuplicate();
+
+            return;
         } catch (Exception $e) {
             $this->View()->assign(['success' => false, 'message' => $e->getMessage()]);
 
@@ -443,6 +451,10 @@ class Shopware_Controllers_Backend_Property extends Shopware_Controllers_Backend
 
         try {
             $this->get('models')->flush();
+        } catch (UniqueConstraintViolationException) {
+            $this->assignDuplicate();
+
+            return;
         } catch (Exception $e) {
             $this->View()->assign(['success' => false, 'message' => $e->getMessage()]);
 
@@ -568,6 +580,14 @@ class Shopware_Controllers_Backend_Property extends Shopware_Controllers_Backend
             'changeGroupPosition',
             'changeOptionPosition',
             'changeAssignmentPosition',
+        ]);
+    }
+
+    private function assignDuplicate(): void
+    {
+        $this->View()->assign([
+            'success' => false,
+            'message' => $this->get('snippets')->getNamespace('backend/property/view/main')->get('message/option_exists', 'The group already has this option.'),
         ]);
     }
 

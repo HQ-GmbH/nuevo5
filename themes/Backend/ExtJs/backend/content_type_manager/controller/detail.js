@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 // {block name="backend/content_type_manager/controller/detail"}
@@ -36,6 +39,12 @@ Ext.define('Shopware.apps.ContentTypeManager.controller.Detail', {
         Shopware.app.Application.on('content-type-manager-save-successfully', function (controller, result, window, record, form, operation) {
             var newRecord = record.getProxy().reader.read(operation.response).records[0];
             me.getDetailContainer().seoUrlGrid.reconfigure(newRecord.getUrls());
+        });
+
+        Shopware.app.Application.on('content-type-manager-save-exception', function (controller, data) {
+            if (!data.error && data.message) {
+                Shopware.Notification.createGrowlMessage('', Ext.String.htmlEncode(data.message));
+            }
         });
 
         this.control({

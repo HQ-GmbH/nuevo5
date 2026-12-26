@@ -23,9 +23,11 @@ use Nuevo5\PluginMigration\Archive\SafeZipExtractor;
 use Nuevo5\PluginMigration\Fix\FilePatch;
 use Nuevo5\PluginMigration\Fix\PluginFixer;
 use Nuevo5\PluginMigration\Migration\ConsentRequest;
+use Nuevo5\PluginMigration\Migration\FileWriter;
 use Nuevo5\PluginMigration\Migration\PluginArchiver;
 use Nuevo5\PluginMigration\Migration\PluginWriter;
 use Nuevo5\PluginMigration\Migration\Workspace;
+use Nuevo5\PluginMigration\Migration\WriteException;
 use Nuevo5\PluginMigration\Plugin\PluginInfoReader;
 use Nuevo5\PluginMigration\Scanner\PluginScanner;
 use RuntimeException;
@@ -89,7 +91,11 @@ final class MigrationJobs
             throw new MigrationJobException(MigrationJobException::TOO_MANY_JOBS, sprintf('Höchstens %d offene Uploads je Benutzer; bitte ältere löschen.', self::MAX_JOBS_PER_USER));
         }
 
-        $directory = $this->workspace->create();
+        try {
+            $directory = $this->workspace->create();
+        } catch (WriteException $exception) {
+            throw self::notWritable($exception);
+        }
         try {
             try {
                 ($this->extractor ?? new SafeZipExtractor())->extract($zipFile, $directory . '/source');
@@ -112,7 +118,7 @@ final class MigrationJobs
             return $job;
         } catch (Throwable $exception) {
             $this->workspace->remove($directory);
-            throw $exception;
+            throw $exception instanceof WriteException ? self::notWritable($exception) : $exception;
         }
     }
 
@@ -182,28 +188,19 @@ final class MigrationJobs
         if ($job->installedAt !== null) {
             throw new MigrationJobException(MigrationJobException::ALREADY_INSTALLED, 'Die angepasste Kopie wurde bereits in den Shop kopiert; für eine neue Kopie das Plugin bitte neu hochladen.');
         }
-        $directory = $this->path($job->id);
         $root = $this->pluginRoot($job);
         $patches = $this->changes($job);
 
-        foreach (['adapted.zip', 'report-after.json'] as $file) {
-            if (is_file($directory . '/' . $file)) {
-                unlink($directory . '/' . $file);
+        try {
+            if ($job->appliedAt !== null) {
+                // If writing fails below, the job must not offer half a copy as the adapted one
+                $this->save(new MigrationJob($job->id, $job->userId, $job->createdAt, $job->report, $job->consentRequired, $job->consentRequest, $job->consentGivenAt));
             }
+
+            return $this->writeAdaptedCopy($job, $root, $patches, $now ?? new DateTimeImmutable());
+        } catch (WriteException $exception) {
+            throw self::notWritable($exception);
         }
-        if (is_dir($directory . '/adapted')) {
-            Workspace::removeTree($directory . '/adapted');
-        }
-        $written = (new PluginWriter())->write($root, $directory . '/adapted', $patches);
-        $after = $this->scanner()->scan($written);
-        self::writeJson($directory . '/report-after.json', $after->toArray());
-
-        (new PluginArchiver())->pack($written, $this->namespaceFolder($job), $directory . '/adapted.zip');
-
-        $job = new MigrationJob($job->id, $job->userId, $job->createdAt, $job->report, $job->consentRequired, $job->consentRequest, $job->consentGivenAt, $now ?? new DateTimeImmutable(), $after->toArray(), \count($patches));
-        $this->save($job);
-
-        return $job;
     }
 
     /**
@@ -297,6 +294,37 @@ final class MigrationJobs
         $name = \is_string($name) ? preg_replace('/[^A-Za-z0-9_-]/', '', $name) : '';
 
         return ($name !== '' && $name !== null ? $name : 'plugin') . '-nuevo5.zip';
+    }
+
+    /**
+     * @param list<FilePatch> $patches
+     */
+    private function writeAdaptedCopy(MigrationJob $job, string $root, array $patches, DateTimeImmutable $now): MigrationJob
+    {
+        $directory = $this->path($job->id);
+        foreach (['adapted.zip', 'report-after.json'] as $file) {
+            if (is_file($directory . '/' . $file)) {
+                unlink($directory . '/' . $file);
+            }
+        }
+        if (is_dir($directory . '/adapted')) {
+            Workspace::removeTree($directory . '/adapted');
+        }
+        $written = (new PluginWriter())->write($root, $directory . '/adapted', $patches);
+        $after = $this->scanner()->scan($written);
+        self::writeJson($directory . '/report-after.json', $after->toArray());
+
+        (new PluginArchiver())->pack($written, $this->namespaceFolder($job), $directory . '/adapted.zip');
+
+        $job = new MigrationJob($job->id, $job->userId, $job->createdAt, $job->report, $job->consentRequired, $job->consentRequest, $job->consentGivenAt, $now, $after->toArray(), \count($patches));
+        $this->save($job);
+
+        return $job;
+    }
+
+    private static function notWritable(WriteException $exception): MigrationJobException
+    {
+        return new MigrationJobException(MigrationJobException::NOT_WRITABLE, $exception->getMessage(), $exception);
     }
 
     private static function assertMayAdapt(MigrationJob $job): void
@@ -432,7 +460,9 @@ final class MigrationJobs
     private static function writeJson(string $file, array $data): void
     {
         $temporary = $file . '.tmp';
-        file_put_contents($temporary, json_encode($data, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR));
-        rename($temporary, $file);
+        FileWriter::put($temporary, json_encode($data, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR));
+        if (!@rename($temporary, $file)) {
+            throw new WriteException($file);
+        }
     }
 }

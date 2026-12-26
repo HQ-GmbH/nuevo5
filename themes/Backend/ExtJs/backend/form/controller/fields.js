@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/form/controller/fields"}
@@ -103,7 +106,8 @@ Ext.define('Shopware.apps.Form.controller.Fields', {
      * @return void
      */
     onDeleteSingleField: function(grid, rowIndex, colIndex, item) {
-        var store  = grid.getStore(),
+        var me = this.scope || this,
+            store  = grid.getStore(),
             record = store.getAt(rowIndex);
 
         var message = Ext.String.format('{s name="dialog_delete_field_message"}Are you sure you want to delete the selected field ([0])?{/s}', record.get('name'));
@@ -115,12 +119,24 @@ Ext.define('Shopware.apps.Form.controller.Fields', {
 
             grid.setLoading(true);
             record.destroy({
-                callback: function() {
+                callback: function(field, operation) {
+                    if (!operation.wasSuccessful()) {
+                        me.showFailure('{s name="field_delete_error"}The field could not be deleted.{/s}', operation);
+                    }
                     store.load();
                     grid.setLoading(false);
                 }
             });
         });
+    },
+
+    /**
+     * Shows that an action has failed, with the reason of the server.
+     * @param text
+     * @param source - operation or answer
+     */
+    showFailure: function(text, source) {
+        Shopware.Notification.createGrowlMessage('{s name="field_title"}Form field{/s}', Ext.String.htmlEncode(Shopware.helper.Result.getMessage(source, text)));
     },
 
     /**
@@ -153,7 +169,8 @@ Ext.define('Shopware.apps.Form.controller.Fields', {
      * @return void
      */
     onDropField: function (node, data, overModel, dropPosition) {
-        var store = this.getStore('Field'),
+        var me = this,
+            store = me.getStore('Field'),
             orderedItems = [],
             index = 0;
 
@@ -167,6 +184,12 @@ Ext.define('Shopware.apps.Form.controller.Fields', {
             method: 'POST',
             params: {
                 data: JSON.stringify(orderedItems)
+            },
+            callback: function(options, success, response) {
+                if (!success || !Shopware.helper.Result.isSuccessful(response)) {
+                    me.showFailure('{s name="position_error"}The order could not be saved.{/s}', response);
+                    store.load();
+                }
             }
         });
     },
@@ -194,10 +217,18 @@ Ext.define('Shopware.apps.Form.controller.Fields', {
      * @return void
      */
     onAfterEditField: function(editor, event) {
-        var record = event.record,
+        var me = this,
+            record = event.record,
             view   = editor.grid.getView();
 
-        record.save();
+        record.save({
+            callback: function(field, operation) {
+                if (!operation.wasSuccessful()) {
+                    me.showFailure('{s name="field_save_error"}The field could not be saved.{/s}', operation);
+                    editor.grid.getStore().load();
+                }
+            }
+        });
 
         // enable add button
         view.ownerCt.down('button[action=add]').enable();
@@ -287,6 +318,10 @@ Ext.define('Shopware.apps.Form.controller.Fields', {
                 isValid = false;
             }
         });
+
+        if (!isValid) {
+            Shopware.Notification.createGrowlMessage('{s name="field_title"}Form field{/s}', '{s name="name_taken"}The form already has a field with this name.{/s}');
+        }
 
         return isValid;
     }

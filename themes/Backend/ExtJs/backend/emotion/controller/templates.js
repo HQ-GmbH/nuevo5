@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/emotion/templates/main"}
@@ -150,8 +153,13 @@ Ext.define('Shopware.apps.Emotion.controller.Templates', {
         }
         grid.setLoading(true);
         record.save({
-            callback: function() {
+            callback: function(record, operation) {
                 grid.setLoading(false);
+                if (!operation.wasSuccessful()) {
+                    me.showFailure(operation);
+                    record.reject();
+                    return;
+                }
                 Shopware.Notification.createGrowlMessage(me.snippets.title, Ext.String.format(me.snippets.edited, record.get('name')));
             }
         });
@@ -180,6 +188,12 @@ Ext.define('Shopware.apps.Emotion.controller.Templates', {
             url: '{url controller=Emotion action=duplicateTemplate}',
             params: { id: rec.get('id') },
             success: function(response) {
+                if (!Shopware.helper.Result.isSuccessful(response)) {
+                    grid.setLoading(false);
+                    me.showFailure(response);
+                    return;
+                }
+
                 var values = Ext.JSON.decode(response.responseText),
                     duplicateRecord;
 
@@ -215,12 +229,16 @@ Ext.define('Shopware.apps.Emotion.controller.Templates', {
                 return false;
             }
 
-            store.remove(rec);
             grid.setLoading(true);
             rec.destroy({
-                callback: function() {
-                    Shopware.Notification.createGrowlMessage(me.snippets.title, Ext.String.format(me.snippets.removed, rec.get('name')));
+                callback: function(record, operation) {
                     grid.setLoading(false);
+                    store.load();
+                    if (!operation.wasSuccessful()) {
+                        me.showFailure(operation);
+                        return;
+                    }
+                    Shopware.Notification.createGrowlMessage(me.snippets.title, Ext.String.format(me.snippets.removed, Ext.String.htmlEncode(rec.get('name'))));
                 }
             });
         });
@@ -245,16 +263,17 @@ Ext.define('Shopware.apps.Emotion.controller.Templates', {
                 return false;
             }
 
-            Ext.each(selected, function(item) {
-                if (item.data.id > 1) {
-                    item.destroy();
+            grid.setLoading(true);
+            Shopware.helper.Result.destroyAll(Ext.Array.filter(selected, function(item) {
+                return item.data.id > 1;
+            }), function(failed, message) {
+                grid.setLoading(false);
+                grid.getStore().load();
+                if (failed.length) {
+                    me.showFailure(null, message);
+                    return;
                 }
-            });
-
-            grid.getStore().load({
-                callback: function() {
-                    Shopware.Notification.createGrowlMessage(me.snippets.title, me.snippets.marked_removed);
-                }
+                Shopware.Notification.createGrowlMessage(me.snippets.title, me.snippets.marked_removed);
             });
         });
     },
@@ -298,7 +317,12 @@ Ext.define('Shopware.apps.Emotion.controller.Templates', {
         }
 
         rec.save({
-            callback: function() {
+            callback: function(record, operation) {
+                if (!operation.wasSuccessful()) {
+                    btn.setDisabled(false);
+                    me.showFailure(operation);
+                    return;
+                }
                 if (newRec) {
                     me.getList().getStore().add(rec);
                 }
@@ -348,16 +372,20 @@ Ext.define('Shopware.apps.Emotion.controller.Templates', {
             grid = me.getList(),
             store = grid.getStore();
 
-        if (!value.length) {
-            store.clearFilter();
-        } else {
-            store.clearFilter(true);
-            value = value.toLowerCase();
-            store.filterBy(function(rec) {
-                var name = rec.get('name').toLowerCase();
-                return name.indexOf(value) !== -1;
-            });
-        }
+        // The list has pages, so the server has to search
+        store.clearFilter(true);
+        store.getProxy().extraParams.search = value;
+        store.loadPage(1);
+    },
+
+    /**
+     * Shows that an action has failed, with the reason of the server.
+     */
+    showFailure: function(source, message) {
+        Shopware.Notification.createGrowlMessage(
+            this.snippets.title,
+            Ext.String.htmlEncode(message || Shopware.helper.Result.getMessage(source, '{s name="global/failed"}The action could not be completed.{/s}'))
+        );
     }
 });
 //{/block}

@@ -108,6 +108,30 @@ Kennzeichne Zugangsdaten in der `config.xml`, mit dem Typ `password` oder der Op
 - Dein Code liest beides wie bisher.
 - Änderungen meldet der Shop in beiden Backends und der Admin-API mit [denselben Ereignissen](ereignisse.md#7-einstellungen).
 
+### Eigenes Recht für Zugangsdaten
+
+Einstellungen ändern darf, wer `config` / `update` hat. Sollen Zugangsdaten mehr verlangen, steht das in der [`extension.json`](../admin-api/plugins.md#6-manifest-resourcesadminextensionjson):
+
+*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+
+```json
+{
+  "sdk": "1.0",
+  "prefix": "acme-payment",
+  "credentialRights": [["acme_payment", "credentials"]],
+  "credentialSettings": ["publicKey"]
+}
+```
+
+- `credentialRights` gilt für alle geheimen Einstellungen des Plugins. Eines der Rechte genügt. Lege sie in der [`acl.xml`](../admin-api/plugins.md#7-rechte-resourcesaclxml) an.
+- `credentialSettings` nennt weitere Einstellungen, die dasselbe Recht brauchen, zum Beispiel einen öffentlichen Schlüssel oder die Adresse der Schnittstelle. Nur zusammen mit `credentialRights`. Die Namen müssen genau stimmen, auch Groß- und Kleinschreibung; `nuevo5:extension:check` warnt bei unbekannten.
+- Der Shop prüft das in beiden Backends und in der Admin-API, auch wenn das Plugin ausgeschaltet ist. Die REST-API speichert keine Einstellungen. Dein Plugin braucht dafür keinen Code; ein eigener Controller, der Einstellungen speichert, prüft weiterhin selbst.
+- Fehlt das Recht, sind die Felder nur lesbar. Der Versuch, sie zu ändern, speichert nichts vom ganzen Formular (Admin-API: `422` mit `forbidden`). `********` ist keine Änderung.
+- Rollen mit vollem Zugriff dürfen immer ändern. Konsolenbefehle prüfen nichts.
+- Ist die Angabe oder die ganze Datei fehlerhaft, dürfen nur Rollen mit vollem Zugriff ändern. Das gilt auch, wenn es das Recht nicht gibt; `nuevo5:extension:check` warnt dann.
+- Ohne die Angabe bleibt alles wie bisher.
+- **Plugins mit `Bootstrap.php`** legen die Datei an dieselbe Stelle: `<Ordner des Plugins>/Resources/admin/extension.json`. Der Shop liest daraus nur `credentialRights`, `credentialSettings`, `encryptSettings` und `storesSecrets`; eine Oberfläche im neuen Backend bekommen sie damit nicht. Auch hier sind `sdk` und `prefix` Pflicht.
+
 ### Verschlüsselt speichern
 
 Mit `"encryptSettings": true` in der [`extension.json`](../admin-api/plugins.md#6-manifest-resourcesadminextensionjson) speichert der Shop die geheimen Einstellungen Deines Plugins verschlüsselt. Ohne diese Angabe bleiben sie im Klartext.
@@ -116,7 +140,7 @@ Mit `"encryptSettings": true` in der [`extension.json`](../admin-api/plugins.md#
 - Vorhandene Werte verschlüsselt der Shop beim nächsten Speichern, beim nächsten Update oder mit `nuevo5:secrets:encrypt`.
 - Fehlt der Schlüssel des Shops, ist der Wert `null`. Behandle das wie eine fehlende Einstellung.
 - Nimmst Du die Angabe zurück, bleiben verschlüsselte Werte lesbar.
-- Eigene Tabellen verschlüsselt der Shop nicht.
+- Eigene Tabellen verschlüsselt der Shop nicht von selbst: [Geheimnisse in eigenen Tabellen](geheimnisse.md).
 
 Für Betreiber: [Gespeicherte Kennwörter](../handbuch/gespeicherte-kennwoerter.md).
 

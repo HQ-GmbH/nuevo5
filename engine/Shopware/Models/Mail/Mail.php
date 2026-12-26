@@ -175,6 +175,17 @@ class Mail extends ModelEntity
     }
 
     /**
+     * A copy starts without the attachments and attributes, both belong to the original.
+     */
+    public function __clone()
+    {
+        if ($this->id !== null) {
+            $this->attachments = new ArrayCollection();
+            $this->attribute = null;
+        }
+    }
+
+    /**
      * @return int
      */
     public function getId()

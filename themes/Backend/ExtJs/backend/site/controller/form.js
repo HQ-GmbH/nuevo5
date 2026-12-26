@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -118,7 +121,7 @@ Ext.define('Shopware.apps.Site.controller.Form', {
 
         //if a link is given and no target is explicitly set, set it to _blank
         if (values.link != "" && values.target == "") {
-            values.target = "_blank";
+            model.set('target', '_blank');
         }
 
         var selectionModel = me.getNavigationTree().getSelectionModel(),
@@ -144,10 +147,8 @@ Ext.define('Shopware.apps.Site.controller.Form', {
                 Shopware.Notification.createGrowlMessage('', '{s name="onSaveSiteSuccess"}The site has been saved successfully.{/s}', '{s name="mainWindowTitle"}{/s}');
                 me.getStore('Nodes').load();
             },
-            failure: function(response) {
-                //get the responseObject
-                var responseObject = Ext.decode(response.data),
-                    errorMsg = responseObject.message;
+            failure: function(record, operation) {
+                var errorMsg = Ext.String.htmlEncode(Shopware.helper.Result.getMessage(operation, ''));
                 Shopware.Notification.createGrowlMessage('', '{s name="onSaveSiteError"}An error has occurred while trying to save the site: {/s}' + errorMsg, '{s name="mainWindowTitle"}{/s}');
             }
         });

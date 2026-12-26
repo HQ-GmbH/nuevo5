@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/mail/controller/main"}
@@ -444,9 +447,9 @@ Ext.define('Shopware.apps.Mail.controller.Main', {
                     Shopware.Notification.createGrowlMessage(me.snippets.saveSuccessTitle, me.snippets.saveSuccessMessage, me.snippets.growlMessage);
                 });
             },
-            failure: function() {
+            failure: function(record, operation) {
                 formPanel.setLoading(false);
-                Shopware.Notification.createGrowlMessage(me.snippets.saveErrorTitle, me.snippets.saveErrorMessage, me.snippets.growlMessage);
+                Shopware.Notification.createGrowlMessage(me.snippets.saveErrorTitle, Ext.String.htmlEncode(Shopware.helper.Result.getMessage(operation, me.snippets.saveErrorMessage)), me.snippets.growlMessage);
             }
         });
     },
@@ -486,9 +489,11 @@ Ext.define('Shopware.apps.Mail.controller.Main', {
                 return false;
             }
 
-            record.copy(function(success) {
+            record.copy(function(success, response) {
                 if (success) {
                     Shopware.Notification.createGrowlMessage(me.snippets.duplicateSuccessfullTitle, me.snippets.duplicateSuccessfullMessage, me.snippets.growlMessage);
+                } else {
+                    Shopware.Notification.createGrowlMessage(me.snippets.saveErrorTitle, Ext.String.htmlEncode(Shopware.helper.Result.getMessage(response, '{s name="message_duplicate_error"}The template could not be duplicated.{/s}')), me.snippets.growlMessage);
                 }
 
                 me.reloadTree();
@@ -514,14 +519,15 @@ Ext.define('Shopware.apps.Mail.controller.Main', {
                 return false;
             }
 
-            Ext.each(checkedItems, function(record) {
-                record.destroy();
-            });
-
             me.getPreviewBtn().setDisabled(true);
             me.getTestmailBtn().setDisabled(true);
             form.newRecord(record);
-            me.reloadTree();
+            Shopware.helper.Result.destroyAll(checkedItems, function(failed, message) {
+                if (failed.length) {
+                    Shopware.Notification.createGrowlMessage(me.snippets.saveErrorTitle, Ext.String.htmlEncode(message || '{s name="message_delete_error"}Not every template could be deleted.{/s}'), me.snippets.growlMessage);
+                }
+                me.reloadTree();
+            });
         });
     },
 

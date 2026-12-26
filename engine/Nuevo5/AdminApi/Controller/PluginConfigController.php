@@ -27,6 +27,7 @@ use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\PluginConfig\PluginConfigService;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Settings\SettingsStore;
+use Nuevo5\Components\Config\CredentialRights;
 use Nuevo5\Components\Config\SecretSetting;
 use Shopware\Models\Shop\Locale;
 use Symfony\Component\HttpFoundation\Request;
@@ -35,7 +36,8 @@ use Symfony\Component\HttpFoundation\Request;
  * Configuration of plugins from their config.xml (step C2a, docs/BACKEND-ARCHITEKTUR.md).
  *
  * Privileges of the configuration ("config" read/update), as Shopware_Controllers_Backend_Config, which the
- * plugin manager of the Ext JS backend uses to load and save plugin forms.
+ * plugin manager of the Ext JS backend uses to load and save plugin forms. Changing the credentials of a plugin may need
+ * another one, see CredentialRights.
  */
 final class PluginConfigController
 {
@@ -47,7 +49,7 @@ final class PluginConfigController
      */
     private const GLOBAL_SHOP_ID = 1;
 
-    public function __construct(private readonly PluginConfigService $service, private readonly RecordFieldChecker $recordChecker, private readonly SettingsStore $store)
+    public function __construct(private readonly PluginConfigService $service, private readonly RecordFieldChecker $recordChecker, private readonly SettingsStore $store, private readonly CredentialRights $credentials)
     {
     }
 
@@ -69,7 +71,7 @@ final class PluginConfigController
         $language = self::language($context);
         $plugin = $this->plugin($request, $language);
 
-        return $this->present($plugin, $this->shopId($request), $language);
+        return $this->present($plugin, $this->shopId($request), $language, $context);
     }
 
     /**
@@ -89,13 +91,16 @@ final class PluginConfigController
 
         $fields = [];
         $defaults = [];
-        foreach ($this->service->elements($plugin['formId'], $language) as $element) {
+        $elements = $this->service->elements($plugin['formId'], $language);
+        foreach ($elements as $element) {
             $mapped = SecretSetting::isHidden($element['options']) ? [] : ConfigFieldMapper::map($element, $language);
             $fields[$element['name']] = $mapped['field'] ?? null;
             $defaults[$element['name']] = $element['value'];
         }
 
+        $denied = $this->credentials->denied($context, $plugin['name'], $elements);
         $effective = $this->service->effectiveValues($plugin['name'], $shopId);
+        $own = array_flip($this->service->ownValueNames($plugin['formId'], $shopId));
         $errors = [];
         $write = [];
         foreach ($values as $name => $value) {
@@ -115,6 +120,16 @@ final class PluginConfigController
             }
             if ($field['type'] === ConfigFieldMapper::TYPE_PASSWORD && $value === SecretSetting::MASK) {
                 // The answer of GET sent back: the secret stays as it is
+                continue;
+            }
+            if (isset($denied[$name])) {
+                // Never says whether a value is the stored one
+                $isUnchanged = $field['type'] === ConfigFieldMapper::TYPE_PASSWORD
+                    ? \in_array($value, [null, ''], true) && !isset($own[$name])
+                    : $value === ConfigValueFormat::toApi($field['type'], $effective[$name] ?? null, $field);
+                if (!$isUnchanged) {
+                    $errors[] = ['field' => $name, 'code' => 'forbidden'];
+                }
                 continue;
             }
             $requiredApplies = $shopId === self::GLOBAL_SHOP_ID;
@@ -154,7 +169,7 @@ final class PluginConfigController
             $this->store->save($plugin['formId'], $plugin['formName'], $shopId, $write, $plugin['name'], false);
         }
 
-        return $this->present($plugin, $shopId, $language);
+        return $this->present($plugin, $shopId, $language, $context);
     }
 
     /**
@@ -162,7 +177,7 @@ final class PluginConfigController
      *
      * @return array<string, mixed>
      */
-    private function present(array $plugin, int $shopId, string $language): array
+    private function present(array $plugin, int $shopId, string $language, AdminApiContext $context): array
     {
         $values = $this->service->effectiveValues($plugin['name'], $shopId);
         $own = array_flip($this->service->ownValueNames($plugin['formId'], $shopId));
@@ -189,6 +204,9 @@ final class PluginConfigController
             $field['value'] = ConfigValueFormat::toApi($field['type'], $value, $field);
             $field['inherited'] = !isset($own[$element['name']]);
             $field['readOnly'] = $field['scope'] === 'global' && $shopId !== self::GLOBAL_SHOP_ID;
+            if (!$this->credentials->mayChange($context, $plugin['name'], $element['name'], $element['type'], $element['options'])) {
+                $field['readOnly'] = $field['forbidden'] = true;
+            }
             $fields[] = $field;
         }
 

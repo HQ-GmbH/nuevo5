@@ -252,7 +252,9 @@ class Shopware_Controllers_Backend_Site extends Shopware_Controllers_Backend_Ext
 
         // This was a javascript array
         // Change it back to the actual db format
-        $params['grouping'] = str_replace(',', '|', $params['grouping']);
+        if (isset($params['grouping'])) {
+            $params['grouping'] = str_replace(',', '|', $params['grouping']);
+        }
 
         // Check whether we create a new site or are updating one
         // Also, check if we have the necessary rights
@@ -279,6 +281,16 @@ class Shopware_Controllers_Backend_Site extends Shopware_Controllers_Backend_Ext
             }
 
             $site->fromArray($params);
+            if (trim((string) $site->getDescription()) === '' || trim((string) $site->getGrouping(), '| ') === '') {
+                // Without a group the page would show up nowhere in this module
+                $this->View()->assign([
+                    'success' => false,
+                    'message' => $this->get('snippets')->getNamespace('backend/site/site')->get('onSaveGroupAndDescriptionNeeded', 'You need to select a title and a group'),
+                ]);
+                $this->getManager()->clear();
+
+                return;
+            }
             $site->setChanged();
 
             $this->getManager()->persist($site);

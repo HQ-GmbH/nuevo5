@@ -462,7 +462,7 @@ Ext.define('Shopware.apps.PluginManager.view.list.LocalPluginListingPage', {
 
         Ext.Ajax.request({
             url: '{url controller=PluginManager action=toggleSafeMode}',
-            method: 'GET',
+            method: 'POST',
             params: { },
             success: function (response) {
                 var responseContent = Ext.decode(response.responseText);

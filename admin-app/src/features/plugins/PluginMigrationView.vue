@@ -13,13 +13,16 @@ import { ApiError } from '../../api/client';
 import type { MigrationChange, MigrationJob, MigrationJobSummary, MigrationReport } from '../../api/types/plugins';
 import { apiUrl, type AdminConfig } from '../../config';
 import { formatDateTime } from '../integration-tokens/integrationTokens';
-import { diffLines, isZipFile, migrationProblem, OUTCOMES, outcomeColor, sortFindings } from './migration';
+import { diffLines, isZipFile, licenceText, migrationProblem, OUTCOMES, outcomeColor, sortFindings } from './migration';
+import PageHeader from '../../components/PageHeader.vue';
+import { useConfirm } from '../../composables/confirm';
 import { useSessionStore } from '../../stores/session';
 
 const props = defineProps<{ id?: string }>();
 const { t, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const ask = useConfirm();
 const config = inject<AdminConfig>('config')!;
 
 const jobs = shallowRef<MigrationJobSummary[]>([]);
@@ -149,12 +152,22 @@ const NAMESPACES = ['Frontend', 'Backend', 'Core'] as const;
 const namespaceNeeded = ref(false);
 const namespace = ref<(typeof NAMESPACES)[number] | null>(null);
 
-function installInShop(): Promise<void> {
+async function installInShop(): Promise<void> {
   const current = job.value;
-  if (!current || (namespaceNeeded.value && !namespace.value) || !window.confirm(t('migration.confirmInstall'))) {
-    return Promise.resolve();
+  if (!current || (namespaceNeeded.value && !namespace.value)) {
+    return;
   }
-  return run('install', async () => {
+  const blocked = report.value?.counts.blocked ?? 0;
+  const confirmed = await ask({
+    title: t('migration.confirmInstallTitle', { name: pluginName(current.plugin) }),
+    text: t('migration.confirmInstall'),
+    warning: blocked > 0 ? t('migration.confirmInstallBlocked', { count: blocked }) : undefined,
+    confirmLabel: t('migration.confirmInstallButton'),
+  });
+  if (!confirmed) {
+    return;
+  }
+  await run('install', async () => {
     const path = `/plugin-migration/jobs/${encodeURIComponent(current.id)}`;
     let updated = current;
     if (!updated.installed) {
@@ -179,11 +192,18 @@ function installInShop(): Promise<void> {
   });
 }
 
-function remove(id: string): Promise<void> {
-  if (!window.confirm(t('migration.confirmDelete'))) {
-    return Promise.resolve();
+async function remove(entry: MigrationJobSummary): Promise<void> {
+  const { id } = entry;
+  const confirmed = await ask({
+    title: t('migration.confirmDeleteTitle', { name: pluginName(entry.plugin) }),
+    text: t('migration.confirmDelete'),
+    confirmLabel: t('migration.delete'),
+    danger: true,
+  });
+  if (!confirmed) {
+    return;
   }
-  return run('delete', async () => {
+  await run('delete', async () => {
     await session.api().delete(`/plugin-migration/jobs/${encodeURIComponent(id)}`);
     await loadJobs();
     if (props.id === id) {
@@ -221,8 +241,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <h1 class="mb-2">{{ t('migration.title') }}</h1>
-  <p class="mb-2">{{ t('migration.intro') }}</p>
+  <PageHeader :title="job ? t('migration.titleOf', { name: pluginName(job.plugin) }) : t('migration.title')" :subtitle="t('migration.intro')" />
   <v-alert type="warning" variant="tonal" class="mb-4">{{ t('migration.testOnly') }}</v-alert>
 
   <v-alert v-if="unavailable" type="info" variant="tonal" class="mb-4" role="status">{{ unavailable }}</v-alert>
@@ -257,7 +276,7 @@ onMounted(async () => {
           <th>{{ t('migration.plugin') }}</th>
           <th>{{ t('migration.result') }}</th>
           <th>{{ t('migration.uploadedAt') }}</th>
-          <th><span class="d-sr-only">{{ t('migration.actions') }}</span></th>
+          <th class="position-relative"><span class="d-sr-only">{{ t('migration.actions') }}</span></th>
         </tr>
       </thead>
       <tbody>
@@ -273,7 +292,7 @@ onMounted(async () => {
           </td>
           <td>{{ formatDateTime(entry.createdAt, locale) }}</td>
           <td class="text-right">
-            <v-btn variant="text" size="small" :disabled="busy !== null" @click="remove(entry.id)">{{ t('migration.delete') }}</v-btn>
+            <v-btn variant="text" size="small" :disabled="busy !== null" @click="remove(entry)">{{ t('migration.delete') }}</v-btn>
           </td>
         </tr>
       </tbody>
@@ -283,7 +302,7 @@ onMounted(async () => {
       <v-divider class="mb-4" />
       <h2 class="mb-1">{{ pluginName(job.plugin) }}</h2>
       <p class="text-body-2 mb-4">
-        {{ t('migration.licence') }}: {{ job.plugin?.licenses.length ? job.plugin.licenses.join(', ') : t('migration.noLicence') }}
+        {{ t('migration.licence') }}: {{ licenceText(job.plugin?.licenses) ?? t('migration.noLicence') }}
         · {{ t('migration.expiresAt', { date: formatDateTime(job.expiresAt, locale) }) }}
       </p>
 
@@ -311,6 +330,35 @@ onMounted(async () => {
         </div>
         <p class="text-body-2 mb-2">{{ t('migration.filesScanned', { count: report.filesScanned }) }}</p>
         <v-alert v-if="!report.complete" type="error" variant="tonal" class="mb-2">{{ t('migration.incomplete') }}</v-alert>
+
+        <div class="d-flex flex-wrap ga-2 mb-4">
+          <v-btn variant="tonal" :loading="busy === 'changes'" @click="loadChanges">{{ t('migration.showChanges') }}</v-btn>
+          <v-btn color="primary" variant="flat" :loading="busy === 'apply'" :disabled="job.installed !== null" @click="applyChanges">{{ t('migration.apply') }}</v-btn>
+          <v-btn v-if="job.applied" :href="downloadUrl" variant="tonal" color="primary">{{ t('migration.download') }}</v-btn>
+          <v-select
+            v-if="namespaceNeeded && !job.installed"
+            v-model="namespace"
+            :items="[...NAMESPACES]"
+            :label="t('migration.namespace')"
+            density="compact"
+            hide-details
+            style="max-width: 14rem"
+          />
+          <v-btn
+            v-if="job.applied && !job.installed?.activatedAt"
+            variant="tonal"
+            color="warning"
+            :loading="busy === 'install'"
+            :disabled="busy !== null || (namespaceNeeded && !namespace)"
+            @click="installInShop"
+          >{{ job.installed ? t('migration.finishInstall') : t('migration.install') }}</v-btn>
+        </div>
+        <p v-if="job.applied && !job.installed" class="text-body-2 mb-4">{{ t('migration.installHint') }}</p>
+        <v-alert v-if="job.installed" :type="job.installed.activatedAt ? 'success' : 'warning'" variant="tonal" class="mb-4">
+          {{ t('migration.installedTo', { directory: job.installed.directory, date: formatDateTime(job.installed.at, locale) }) }}
+          <template v-if="job.installed.activatedAt">{{ t('migration.activatedAt', { date: formatDateTime(job.installed.activatedAt, locale) }) }}</template>
+          <template v-else>{{ t('migration.notActivated') }}</template>
+        </v-alert>
 
         <v-table v-if="findings.length > 0" density="compact" class="mb-4 findings">
           <thead>
@@ -342,35 +390,6 @@ onMounted(async () => {
           </ul>
         </template>
 
-        <div class="d-flex flex-wrap ga-2 mb-4">
-          <v-btn variant="tonal" :loading="busy === 'changes'" @click="loadChanges">{{ t('migration.showChanges') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="busy === 'apply'" :disabled="job.installed !== null" @click="applyChanges">{{ t('migration.apply') }}</v-btn>
-          <v-btn v-if="job.applied" :href="downloadUrl" variant="tonal" color="primary">{{ t('migration.download') }}</v-btn>
-          <v-select
-            v-if="namespaceNeeded && !job.installed"
-            v-model="namespace"
-            :items="[...NAMESPACES]"
-            :label="t('migration.namespace')"
-            density="compact"
-            hide-details
-            style="max-width: 14rem"
-          />
-          <v-btn
-            v-if="job.applied && !job.installed?.activatedAt"
-            variant="tonal"
-            color="warning"
-            :loading="busy === 'install'"
-            :disabled="busy !== null || (namespaceNeeded && !namespace)"
-            @click="installInShop"
-          >{{ job.installed ? t('migration.finishInstall') : t('migration.install') }}</v-btn>
-        </div>
-        <p v-if="job.applied && !job.installed" class="text-body-2 mb-4">{{ t('migration.installHint') }}</p>
-        <v-alert v-if="job.installed" :type="job.installed.activatedAt ? 'success' : 'warning'" variant="tonal" class="mb-4">
-          {{ t('migration.installedTo', { directory: job.installed.directory, date: formatDateTime(job.installed.at, locale) }) }}
-          <template v-if="job.installed.activatedAt">{{ t('migration.activatedAt', { date: formatDateTime(job.installed.activatedAt, locale) }) }}</template>
-          <template v-else>{{ t('migration.notActivated') }}</template>
-        </v-alert>
-
         <template v-if="changes">
           <h3 class="mb-2">{{ t('migration.changes', { count: changes.length }) }}</h3>
           <p v-if="changes.length === 0" class="mb-4">{{ t('migration.noChanges') }}</p>
@@ -391,7 +410,8 @@ onMounted(async () => {
 
 <style scoped>
 .file {
-  min-width: 280px;
+  flex: 1 1 280px;
+  min-width: 0;
   max-width: 480px;
 }
 .current {
@@ -399,7 +419,32 @@ onMounted(async () => {
 }
 .location {
   font-family: monospace;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 960px) {
+  .location {
+    white-space: nowrap;
+  }
+}
+/* On a phone every finding is a block of its own: three columns would leave no room for the text */
+@media (max-width: 759px) {
+  .findings thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .findings tr,
+  .findings td {
+    display: block;
+    height: auto !important;
+  }
+  .findings td {
+    border-bottom: 0 !important;
+    padding-block: 4px !important;
+    overflow-wrap: anywhere;
+  }
+  .findings tr + tr {
+    border-top: 1px solid rgb(var(--v-border-color));
+  }
 }
 .diff {
   font-family: monospace;

@@ -412,6 +412,12 @@ Ext.define('Shopware.apps.Shipping.controller.Main', {
 
                 // supply data to the main view
                 me.createEditForm(record, costsmatrix).show();
+                if (record.raw && record.raw.hasHiddenSql) {
+                    Ext.MessageBox.alert(
+                        '{s name="clone_hidden_sql_title"}Conditions are missing{/s}',
+                        '{s name="clone_hidden_sql_message"}The shipping method has SQL conditions or an SQL calculation that you may not see. The copy does not get them.{/s}'
+                    );
+                }
                 me.getGrid().setLoading(false);
             }
         });

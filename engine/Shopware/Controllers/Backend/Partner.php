@@ -253,13 +253,15 @@ class Shopware_Controllers_Backend_Partner extends Shopware_Controllers_Backend_
     public function deletePartnerAction()
     {
         try {
-            /** @var Partner $model */
+            /** @var Partner|null $model */
             $model = $this->get('models')->getRepository(Partner::class)->find($this->Request()->getParam('id'));
-            $this->get('models')->remove($model);
+            if ($model !== null) {
+                $this->get('models')->remove($model);
+            }
             $this->get('models')->flush();
             $this->View()->assign(['success' => true, 'data' => $this->Request()->getParams()]);
         } catch (Exception $e) {
-            $this->View()->assign(['success' => false, 'errorMsg' => $e->getMessage()]);
+            $this->View()->assign(['success' => false, 'message' => $e->getMessage(), 'errorMsg' => $e->getMessage()]);
         }
     }
 
@@ -301,7 +303,7 @@ class Shopware_Controllers_Backend_Partner extends Shopware_Controllers_Backend_
         if (!\is_resource($fp)) {
             throw new RuntimeException('Could not open temporary stream');
         }
-        if (\is_array($resultArray[0])) {
+        if ($resultArray !== []) {
             fputcsv($fp, array_keys($resultArray[0]), ';', '"', '\\');
         }
 

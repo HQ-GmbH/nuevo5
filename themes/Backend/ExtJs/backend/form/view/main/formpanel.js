@@ -25,6 +25,9 @@
  * @subpackage Main
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/form/view/main"}
@@ -98,6 +101,53 @@ Ext.define('Shopware.apps.Form.view.main.Formpanel', {
     },
 
     /**
+     * @param { Ext.data.Model } record
+     * @return string
+     */
+    getLinkHint: function(record) {
+        var hint = '{s name="label_linktoform"}Link to Form{/s}: ';
+
+        return hint + (record ? 'shopware.php?sViewport=forms&sFid=' + record.get('id') : '-');
+    },
+
+    /**
+     * @param { Ext.data.Store } fields
+     * @return string
+     */
+    getVariableHint: function(fields) {
+        var names = [];
+
+        if (fields) {
+            fields.each(function(item) {
+                /* {literal} */
+                names.push("{sVars." + Ext.String.htmlEncode(item.get('name')) + "}");
+                /* {/literal} */
+            });
+        }
+
+        return '{s name="support_text_variables"}Available Variables{/s}: ' + (names.length ? names.join(', ') : '-');
+    },
+
+    /**
+     * Shows the address and the variables of a form that has been stored in the open window.
+     *
+     * @param { Ext.data.Model } record
+     * @param { Ext.data.Store } fields
+     */
+    updateHints: function(record, fields) {
+        var me = this,
+            name = me.down('field[name=name]'),
+            template = me.down('field[name=emailTemplate]');
+
+        if (name && name.supportTextEl) {
+            name.supportTextEl.update(me.getLinkHint(record));
+        }
+        if (template && template.supportTextEl) {
+            template.supportTextEl.update(me.getVariableHint(fields));
+        }
+    },
+
+    /**
      * Creates items shown in form panel
      *
      * @return array
@@ -105,21 +155,8 @@ Ext.define('Shopware.apps.Form.view.main.Formpanel', {
     getItems: function() {
         var me = this,
             record = me.record,
-            linkToForm = '',
-            variableHint = '',
-            names = [];
-
-        if (record !== undefined) {
-            linkToForm =  '{s name="label_linktoform"}Link to Form{/s}: ' + 'shopware.php?sViewport=forms&sFid=' + record.get('id');
-
-            record.getFields().each(function(item) {
-                /* {literal} */
-                names.push("{sVars." + item.get('name') + "}");
-                /* {/literal} */
-            });
-
-            variableHint = '{s name="support_text_variables"}Available Variables{/s}: ' + names.join(', ');
-        }
+            linkToForm = me.getLinkHint(record),
+            variableHint = me.getVariableHint(record !== undefined ? record.getFields() : null);
 
         me.attributeForm = Ext.create('Shopware.attribute.Form', {
             table: 's_cms_support_attributes',

@@ -19,6 +19,7 @@ namespace Nuevo5\PluginMigration\Job;
 
 use DateTimeImmutable;
 use FilesystemIterator;
+use Nuevo5\PluginMigration\Migration\FileWriter;
 use Nuevo5\PluginMigration\Migration\Workspace;
 use Nuevo5\PluginMigration\Plugin\PluginInfo;
 use RecursiveDirectoryIterator;
@@ -180,7 +181,7 @@ final class TestShopInstaller
         }
         $temporary = $parent . '/.' . basename($target) . '.nuevo5-' . bin2hex(random_bytes(4));
         try {
-            mkdir($temporary, 0755);
+            FileWriter::directory($temporary);
             $iterator = new RecursiveIteratorIterator(
                 new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS),
                 RecursiveIteratorIterator::SELF_FIRST
@@ -191,9 +192,9 @@ final class TestShopInstaller
                 }
                 $relative = substr($file->getPathname(), \strlen($source) + 1);
                 if ($file->isDir()) {
-                    mkdir($temporary . '/' . $relative, 0755);
-                } elseif (!copy($file->getPathname(), $temporary . '/' . $relative)) {
-                    throw new RuntimeException('Cannot copy ' . $relative);
+                    FileWriter::directory($temporary . '/' . $relative);
+                } else {
+                    FileWriter::copy($file->getPathname(), $temporary . '/' . $relative);
                 }
             }
             if (file_exists($target) || !rename($temporary, $target)) {

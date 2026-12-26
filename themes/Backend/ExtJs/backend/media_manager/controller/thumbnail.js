@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -94,7 +97,7 @@ Ext.define('Shopware.apps.MediaManager.controller.Thumbnail', {
             return;
         }
 
-        if (record.get('thumbnailSize').length === 0 || record.get('mediaCount') === 0) {
+        if (record.get('thumbnailSize').length === 0 || me.getOwnMediaCount(record.data) === 0) {
             thumbnailButton.disable();
         } else if (thumbnailButton.isDisabled()) {
             thumbnailButton.enable();
@@ -152,6 +155,16 @@ Ext.define('Shopware.apps.MediaManager.controller.Thumbnail', {
     },
 
     /**
+     * Thumbnails are created for the media of the album itself, "mediaCount" includes the albums below.
+     *
+     * @param { Object } album
+     * @return { Number }
+     */
+    getOwnMediaCount: function (album) {
+        return Ext.isNumeric(album.ownMediaCount) ? Number(album.ownMediaCount) : album.mediaCount;
+    },
+
+    /**
      * Returns the needed configuration for the next batch call
      *
      * @param win
@@ -163,7 +176,7 @@ Ext.define('Shopware.apps.MediaManager.controller.Thumbnail', {
         return {
             batchSize: win.batchSizeCombo.getValue(),
             snippet: win.snippets.batch.process,
-            totalCount: me.album.mediaCount,
+            totalCount: me.getOwnMediaCount(me.album),
             progress: win.thumbnailProgress,
             requestUrl: '{url controller="MediaManager" action="createThumbnails"}',
             params: {
@@ -217,7 +230,7 @@ Ext.define('Shopware.apps.MediaManager.controller.Thumbnail', {
                 var operation = Ext.decode(response.responseText);
 
                 if (operation.success !== true) {
-                    me.errors.push(operation.message);
+                    me.errors.push(Ext.String.htmlEncode(operation.message || ''));
                 }
 
                 if (operation.fails && operation.fails.length > 0) {

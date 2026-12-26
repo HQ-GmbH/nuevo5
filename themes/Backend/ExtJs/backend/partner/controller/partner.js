@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/partner/view/partner"}
@@ -198,11 +201,11 @@ Ext.define('Shopware.apps.Partner.controller.Partner', {
                         if ( operation.success === true ) {
                             Shopware.Notification.createGrowlMessage('', me.snippets.deleteSingleItemSuccess, me.snippets.growlMessage);
                         } else {
-                            Shopware.Notification.createGrowlMessage('', me.snippets.deleteSingleItemFailure + ' ' + rawData.message, me.snippets.growlMessage);
+                            Shopware.Notification.createGrowlMessage('', me.snippets.deleteSingleItemFailure + ' ' + Ext.String.htmlEncode(Shopware.helper.Result.getMessage(operation)), me.snippets.growlMessage);
                         }
+                        store.load();
                     }
                 });
-                store.load();
             });
     },
 
@@ -237,7 +240,7 @@ Ext.define('Shopware.apps.Partner.controller.Partner', {
                     Shopware.Notification.createGrowlMessage('', me.snippets.onSaveChangesSuccess, me.snippets.growlMessage);
                     me.getDetailWindow().destroy();
                 } else {
-                    Shopware.Notification.createGrowlMessage('', me.snippets.onSaveChangesError, me.snippets.growlMessage);
+                    Shopware.Notification.createGrowlMessage('', Ext.String.htmlEncode(Shopware.helper.Result.getMessage(operation, me.snippets.onSaveChangesError)), me.snippets.growlMessage);
                 }
             }
         });

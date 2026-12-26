@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/canceled_order/controller/main"}
@@ -206,11 +209,12 @@ Ext.define('Shopware.apps.CanceledOrder.controller.Order', {
             button = detailView.askReasonButton,
             info = detailView.infoLabel;
 
-        if (comment == "") {
+        // Other notes on the order say nothing about the mails
+        if (comment.indexOf('Frage gesendet') === -1 && comment.indexOf('Gutschein gesendet') === -1) {
             info.setText('{s name="yourOptions"}You can ask your customer for a reason or send him a voucher{/s}');
             combo.show();
             button.show();
-        } else if (comment == "Frage gesendet") {
+        } else if (comment.indexOf('Gutschein gesendet') === -1) {
             info.setText('{s name="reasonMailAlreadySent"}{/s}');
             button.hide();
             combo.show();

@@ -37,16 +37,19 @@ final class ExtensionManifest
     public const MAX_PREFIX = 32;
     public const MAX_STYLES = 5;
 
-    private const FIELDS = ['sdk', 'prefix', 'entry', 'styles', 'rights', 'encryptSettings'];
+    private const FIELDS = ['sdk', 'prefix', 'entry', 'styles', 'rights', 'encryptSettings', 'credentialRights', 'credentialSettings', 'storesSecrets'];
 
     private const MAX_BYTES = 65536;
 
     /**
-     * @param list<string>                           $sdk             versions of the SDK the plugin was made for, empty if not given correctly
+     * @param list<string>                           $sdk                versions of the SDK the plugin was made for, empty if not given correctly
      * @param list<string>                           $styles
-     * @param list<array{0: string, 1: string}>|null $rights          one of them is enough, null: every signed-in user
-     * @param list<string>                           $unknown         fields the SDK does not know
-     * @param bool                                   $encryptSettings the shop may encrypt the secret settings of the plugin in the database
+     * @param list<array{0: string, 1: string}>|null $rights             one of them is enough, null: every signed-in user
+     * @param list<string>                           $unknown            fields the SDK does not know
+     * @param bool                                   $encryptSettings    the shop may encrypt the secret settings of the plugin in the database
+     * @param list<array{0: string, 1: string}>|null $credentialRights   one of them is needed to change a secret setting; null: not stated, an empty list: the statement cannot be read, only roles with full access
+     * @param list<string>                           $credentialSettings further settings that need the same right, e.g. a public key
+     * @param bool                                   $storesSecrets      the plugin keeps encrypted values in tables of its own (Nuevo5\PluginSdk\Secret\SecretStore)
      */
     private function __construct(
         public readonly ?string $prefix,
@@ -57,6 +60,9 @@ final class ExtensionManifest
         public readonly array $unknown,
         public readonly ?ExtensionProblem $problem,
         public readonly bool $encryptSettings = false,
+        public readonly ?array $credentialRights = null,
+        public readonly array $credentialSettings = [],
+        public readonly bool $storesSecrets = false,
     ) {
     }
 
@@ -77,7 +83,8 @@ final class ExtensionManifest
     {
         $data = json_decode($json, true, 8);
         if (!\is_array($data) || ($data !== [] && array_is_list($data))) {
-            return new self(null, [], null, [], null, [], self::invalid('not_json'));
+            // Whether the plugin protects its credentials is not known, so they are protected
+            return new self(null, [], null, [], null, [], self::invalid('not_json'), credentialRights: []);
         }
         $problems = [];
 
@@ -117,6 +124,32 @@ final class ExtensionManifest
             $problems[] = 'encryptSettings';
             $encryptSettings = false;
         }
+        $credentialSettings = $data['credentialSettings'] ?? [];
+        if (!\is_array($credentialSettings) || !array_is_list($credentialSettings) || array_filter($credentialSettings, '\is_string') !== $credentialSettings
+            || ($credentialSettings !== [] && !isset($data['credentialRights']))
+        ) {
+            $problems[] = 'credentialSettings';
+            $credentialSettings = [];
+        }
+        $credentialRights = null;
+        if (\array_key_exists('credentialRights', $data) || \array_key_exists('credentialSettings', $data)) {
+            $credentialRights = $data['credentialRights'] ?? null;
+            try {
+                if (!\is_array($credentialRights) || !array_is_list($credentialRights)) {
+                    throw new LogicException('No list.');
+                }
+                RegisteredRights::validate(self::FILE, $credentialRights, false);
+            } catch (LogicException) {
+                $problems[] = 'credentialRights';
+                $credentialRights = [];
+            }
+        }
+        $storesSecrets = $data['storesSecrets'] ?? false;
+        if (!\is_bool($storesSecrets)) {
+            $problems[] = 'storesSecrets';
+            // Rather ask once too often before old keys are removed
+            $storesSecrets = true;
+        }
 
         return new self(
             $prefix,
@@ -126,7 +159,10 @@ final class ExtensionManifest
             $rights,
             array_values(array_map('\strval', array_diff(array_keys($data), self::FIELDS))),
             $problems !== [] ? self::invalid($problems[0]) : self::version($sdk),
-            $encryptSettings
+            $encryptSettings,
+            $credentialRights,
+            $credentialSettings,
+            $storesSecrets
         );
     }
 
@@ -163,7 +199,7 @@ final class ExtensionManifest
     }
 
     /**
-     * @param 'encryptSettings'|'entry'|'not_json'|'prefix'|'rights'|'sdk'|'styles' $reason
+     * @param 'credentialRights'|'credentialSettings'|'encryptSettings'|'entry'|'not_json'|'prefix'|'rights'|'sdk'|'storesSecrets'|'styles' $reason
      */
     private static function invalid(string $reason): ExtensionProblem
     {

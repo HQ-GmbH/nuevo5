@@ -11,7 +11,7 @@ class Shopware_Controllers_Backend_N5FixtureOrders extends Shopware_Controllers_
 
     public function getWhitelistedCSRFActions(): array
     {
-        return ['refund'];
+        return ['refund', 'list']; // expect: nuevo5-csrf-whitelist
     }
 
     // Without the resource these rules have no effect

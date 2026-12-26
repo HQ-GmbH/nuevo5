@@ -39,18 +39,21 @@ final class ServiceFiles
      * @param list<string> $fatal   places that would stop the shop with an outdated plugin
      * @param list<string> $risky   prototypes that may load tagged classes as well
      * @param list<string> $untyped classes of usage providers whose tag does not name the type of record
+     * @param bool         $stores  whether a service names encrypted values of the plugin
      */
     private function __construct(
         public readonly array $tagged,
         public readonly array $fatal,
         public readonly array $risky,
         public readonly array $untyped,
+        public readonly bool $stores,
     ) {
     }
 
     public static function read(string $pluginDirectory): self
     {
         $tagged = $fatal = $prototypes = $untyped = [];
+        $stores = false;
         $open = [$pluginDirectory . '/' . self::FILE];
         $seen = [];
         while ($open !== []) {
@@ -83,6 +86,7 @@ final class ServiceFiles
                         if ($hasTag) {
                             $tagged[] = $class;
                         }
+                        $stores = $stores || self::hasTag($element, [Tags::SECRET_STORE]);
                         if (self::hasTag($element, [Tags::USAGE_PROVIDER], true)) {
                             $untyped[] = $class;
                         }
@@ -107,7 +111,7 @@ final class ServiceFiles
             }
         }
 
-        return new self(array_values(array_unique($tagged)), $fatal, $risky, $untyped);
+        return new self(array_values(array_unique($tagged)), $fatal, $risky, $untyped, $stores);
     }
 
     /**

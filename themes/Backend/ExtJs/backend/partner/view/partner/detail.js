@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 //{namespace name="backend/partner/view/partner"}
 /**
@@ -58,7 +61,7 @@ Ext.define('Shopware.apps.Partner.view.partner.Detail', {
         [2592000, '{s name="detail_general/mode_combo_box/one_month"}1 Month (2592000 Sec.){/s}'],
         [5184000, '{s name="detail_general/mode_combo_box/two_months"}2 Months (5184000 Sec.){/s}'],
         [7776000, '{s name="detail_general/mode_combo_box/three_months"}3 Months (7776000 Sec.){/s}'],
-        [14515200, '{s name="detail_general/mode_combo_box/six_months"}6 Months (15768000 Sec.){/s}'],
+        [14515200, '{s name="detail_general/mode_combo_box/six_months"}6 Months (168 days, 14515200 Sec.){/s}'],
         [31536000, '{s name="detail_general/mode_combo_box/one_year"}1 Year (31536000 Sec.){/s}'],
         [63072000, '{s name="detail_general/mode_combo_box/two_years"}2 Years (63072000 Sec.){/s}'],
         [126144000, '{s name="detail_general/mode_combo_box/four_years"}4 Years (126144000 Sec.){/s}'],

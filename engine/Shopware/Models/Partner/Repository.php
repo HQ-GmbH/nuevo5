@@ -245,7 +245,7 @@ class Repository extends ModelRepository
         $builder = $this->getEntityManager()->createQueryBuilder();
         $builder->select([
             'o.orderTime as date',
-            'DATE_FORMAT(o.orderTime,\'%Y-%V\') as timeScale',
+            'DATE_FORMAT(o.orderTime,\'%x-%v\') as timeScale',
             'SUM((o.invoiceAmountNet - o.invoiceShippingNet) / (o.currencyFactor / :userCurrencyFactor)) as netTurnOver',
             'SUM((o.invoiceAmountNet - o.invoiceShippingNet) / (o.currencyFactor / :userCurrencyFactor) / 100 * partner.percent) as provision',
         ])
@@ -361,7 +361,7 @@ class Repository extends ModelRepository
     {
         $builder = Shopware()->Models()->createQueryBuilder();
         $builder->from(Order::class, $alias)
-                ->select(['SUM(' . $alias . '.invoiceAmountNet - ' . $alias . '.invoiceShippingNet)'])
+                ->select(['SUM((' . $alias . '.invoiceAmountNet - ' . $alias . '.invoiceShippingNet) / ' . $alias . '.currencyFactor)'])
                 ->where('DATE_FORMAT(CURRENT_DATE(),\'%Y\') = DATE_FORMAT(' . $alias . '.orderTime,\'%Y\')')
                 ->andWhere($alias . '.status NOT IN(\'4\', \'-1\')')
                 ->andWhere($alias . '.partnerId = partner.idCode');

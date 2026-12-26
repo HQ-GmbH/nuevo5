@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -59,8 +62,8 @@ Ext.define('Shopware.apps.Systeminfo.controller.Main', {
             //Contains the necessary files
             fileStore = me.subApplication.getStore('Files'),
             //Contains the necessary versions
-            versionStore = me.subApplication.getStore('Versions');
-        optimizerStore = me.subApplication.getStore('Optimizers');
+            versionStore = me.subApplication.getStore('Versions'),
+            optimizerStore = me.subApplication.getStore('Optimizers');
         me.mainWindow = me.getView('main.Window').create({
             configStore: configStore,
             pathsStore: pathStore,

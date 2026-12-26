@@ -25,6 +25,9 @@
  * @subpackage Store
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/risk_management/main"}
@@ -52,7 +55,7 @@ Ext.define('Shopware.apps.RiskManagement.store.Subshops', {
     * Amount of data loaded at once
     * @integer
     */
-    pageSize: 20,
+    pageSize: 1000,
 
     /**
      * True to defer any filtering operation to the server

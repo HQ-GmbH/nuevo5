@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\Commands;
 
 use Nuevo5\Components\Config\Secret\SecretConversion;
+use Nuevo5\Components\Config\Secret\SecretKeyException;
 use Nuevo5\Components\Config\Secret\SecretKeys;
 use Nuevo5\Components\Config\Secret\StoredSecret;
 use Shopware\Commands\ShopwareCommand;
@@ -41,7 +42,8 @@ class SecretsStatusCommand extends ShopwareCommand
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        $status = $this->container->get(SecretConversion::class)->status();
+        $conversion = $this->container->get(SecretConversion::class);
+        $status = $conversion->status();
         $output->writeln('Encryption: ' . match (true) {
             !$status->allowed => 'off ("nuevo5_secrets" in config.php)',
             !$status->enabled => 'off (nuevo5:secrets:decrypt), switch on with nuevo5:secrets:encrypt',
@@ -59,13 +61,30 @@ class SecretsStatusCommand extends ShopwareCommand
         } . ($status->keyId !== null ? ' (' . $status->keyId . ')' : ''));
         $output->writeln(\sprintf('Encrypted: %d, with an older key: %d, plain: %d', $status->sealed, $status->old, \count($status->plain)));
         self::listSecrets($output, $status->plain);
-        if ($status->unreadable === []) {
-            return self::SUCCESS;
+        if ($status->unreadable !== []) {
+            $output->writeln(\sprintf('<error>Cannot be decrypted, count as empty: %d</error>', \count($status->unreadable)));
+            self::listSecrets($output, $status->unreadable);
         }
-        $output->writeln(\sprintf('<error>Cannot be decrypted, count as empty: %d</error>', \count($status->unreadable)));
-        self::listSecrets($output, $status->unreadable);
-        if ($status->missing !== []) {
-            $output->writeln('Missing keys: ' . implode(', ', $status->missing));
+        $lost = \count($status->unreadable);
+        $missing = $status->missing;
+        try {
+            $plugins = $conversion->pluginStatus();
+            $isComplete = PluginSecretOutput::write($output, $plugins, false);
+            PluginSecretOutput::writeAbsent($output, $conversion->absentPlugins());
+        } catch (SecretKeyException $exception) {
+            $output->writeln('<error>' . OutputFormatter::escape($exception->getMessage()) . '</error>');
+            $plugins = [];
+            $isComplete = false;
+        }
+        foreach ($plugins as $result) {
+            $lost += $result->lost;
+            $missing = [...$missing, ...$result->missing];
+        }
+        if ($missing !== []) {
+            $output->writeln('Missing keys: ' . implode(', ', array_unique($missing)));
+        }
+        if ($lost === 0) {
+            return $isComplete ? self::SUCCESS : self::FAILURE;
         }
         $output->writeln('Restore the key file from your backup, or enter these values again in the backend. If the key is lost for good: nuevo5:secrets:encrypt --new-key --discard-lost');
 

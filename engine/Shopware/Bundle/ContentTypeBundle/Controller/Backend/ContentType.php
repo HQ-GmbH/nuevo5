@@ -27,10 +27,13 @@
 
 namespace Shopware\Bundle\ContentTypeBundle\Controller\Backend;
 
+use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\ContentType\EntryTranslations;
 use Shopware\Bundle\ContentTypeBundle\Services\ExtjsBuilderInterface;
 use Shopware\Bundle\ContentTypeBundle\Services\RepositoryInterface;
 use Shopware\Bundle\ContentTypeBundle\Structs\Criteria;
 use Shopware\Bundle\ContentTypeBundle\Structs\Type;
+use Shopware\Components\CacheManager;
 use Shopware\Components\DependencyInjection\Container;
 use Shopware_Controllers_Backend_ExtJs;
 
@@ -128,6 +131,7 @@ class ContentType extends Shopware_Controllers_Backend_ExtJs
         $id = $this->repository->save(
             $this->Request()->getParams()
         );
+        $this->clearHttpCache();
 
         $this->View()->assign(
             $this->getDetail($id)
@@ -140,6 +144,7 @@ class ContentType extends Shopware_Controllers_Backend_ExtJs
             $this->Request()->getParams(),
             $id
         );
+        $this->clearHttpCache();
 
         $this->View()->assign(
             $this->getDetail($id)
@@ -156,12 +161,22 @@ class ContentType extends Shopware_Controllers_Backend_ExtJs
 
         $result = $this->repository->findAll($criteria)->items;
 
+        if ($result === []) {
+            return ['success' => false, 'message' => 'The entry does not exist.'];
+        }
+
         return ['success' => true, 'data' => current($result)];
     }
 
     public function deleteAction(int $id): void
     {
         $this->repository->delete($id);
+
+        // Its translations and addresses would stay behind
+        $connection = $this->get(Connection::class);
+        (new EntryTranslations($connection))->remove($this->type->getTableName(), $id);
+        $connection->delete('s_core_rewrite_urls', ['org_path' => sprintf('sViewport=%s&sAction=detail&id=%d', $this->type->getControllerName(), $id)]);
+        $this->clearHttpCache();
 
         $this->View()->assign(['success' => true]);
     }
@@ -175,5 +190,13 @@ class ContentType extends Shopware_Controllers_Backend_ExtJs
         $this->addAclPermission('create', 'create', 'Insufficient permissions');
         $this->addAclPermission('update', 'edit', 'Insufficient permissions');
         $this->addAclPermission('delete', 'delete', 'Insufficient permissions');
+    }
+
+    /**
+     * Pages with entries have no cache id and any page can show them.
+     */
+    private function clearHttpCache(): void
+    {
+        $this->get(CacheManager::class)->clearHttpCache();
     }
 }

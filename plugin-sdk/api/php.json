@@ -1438,6 +1438,75 @@
                 }
             }
         },
+        "Nuevo5\\PluginSdk\\Secret\\PluginSecret": {
+            "kind": "final class",
+            "properties": {
+                "$content": "readonly string",
+                "$context": "readonly string",
+                "$place": "readonly string"
+            },
+            "methods": {
+                "__construct": {
+                    "parameters": {
+                        "$place": "string",
+                        "$context": "string",
+                        "$content": "string"
+                    }
+                },
+                "__debugInfo": {
+                    "return": "array: array<string, string>"
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Secret\\SecretCipher": {
+            "kind": "interface",
+            "methods": {
+                "open": {
+                    "parameters": {
+                        "$context": "string",
+                        "$stored": "string"
+                    },
+                    "return": "?string"
+                },
+                "seal": {
+                    "parameters": {
+                        "$context": "string",
+                        "$plain": "string"
+                    },
+                    "return": "string"
+                }
+            }
+        },
+        "Nuevo5\\PluginSdk\\Secret\\SecretStore": {
+            "kind": "interface",
+            "methods": {
+                "discard": {
+                    "parameters": {
+                        "$secret": "Nuevo5\\PluginSdk\\Secret\\PluginSecret"
+                    },
+                    "return": "bool"
+                },
+                "plugin": {
+                    "return": "string"
+                },
+                "read": {
+                    "parameters": {
+                        "$secret": "Nuevo5\\PluginSdk\\Secret\\PluginSecret"
+                    },
+                    "return": "?string"
+                },
+                "secrets": {
+                    "return": "iterable: iterable<Nuevo5\\PluginSdk\\Secret\\PluginSecret>"
+                },
+                "write": {
+                    "parameters": {
+                        "$secret": "Nuevo5\\PluginSdk\\Secret\\PluginSecret",
+                        "$content": "string"
+                    },
+                    "return": "void"
+                }
+            }
+        },
         "Nuevo5\\PluginSdk\\Stock\\StockChange": {
             "kind": "final class",
             "properties": {
@@ -1579,6 +1648,7 @@
         "nuevo5.background_run_handler",
         "nuevo5.plugin_sdk.change_listener",
         "nuevo5.plugin_sdk.list_column",
+        "nuevo5.plugin_sdk.secret_store",
         "nuevo5.plugin_sdk.system_check"
     ],
     "extension.json": [
@@ -1587,7 +1657,10 @@
         "entry",
         "styles",
         "rights",
-        "encryptSettings"
+        "encryptSettings",
+        "credentialRights",
+        "credentialSettings",
+        "storesSecrets"
     ],
     "schemas": {
         "engine/Shopware/Bundle/ContentTypeBundle/Resources/contenttypes.xsd": "f866f643fb3fca1d",

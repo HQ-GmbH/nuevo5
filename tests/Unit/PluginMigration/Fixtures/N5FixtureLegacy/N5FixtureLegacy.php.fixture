@@ -20,14 +20,35 @@ class N5FixtureLegacy extends Plugin
     {
     }
 
+    public function order(?Logger $logger = null, $name, $last = null): void // expect: php80-optional-before-required
+    {
+        $sql = 'SELECT value FROM s_core_config_values'; // expect: nuevo5-config-sql
+    }
+
     public function legacyFunctions(array $list): void
     {
         $pair = each($list); // expect: php-removed-functions
         $result = mysql_query('SELECT 1'); // expect: php-removed-functions
-        $text = utf8_encode('x'); // expect: php-deprecated-functions
+        $text = utf8_encode('x'); // expect: php-utf8-functions
         $time = \strftime('%Y'); // expect: php-deprecated-functions
         $own = \N5FixtureLegacy\each($list);
         $ids = implode($list, ','); // expect: php-implode-order
         $ids = implode(',', $list);
+        $handle = curl_init();
+        curl_close($handle); // expect: php-functions-without-effect
+        $closed = curl_close($handle); // expect: php-deprecated-functions
+        $query = http_build_query($list, null, '&'); // expect: php81-null-argument
+        $data = json_decode('{}', null);
+    }
+}
+
+class FixtureDynamic // expect: php82-dynamic-property
+{
+    private $known;
+
+    public function __construct()
+    {
+        $this->known = 1;
+        $this->unknown = 2;
     }
 }

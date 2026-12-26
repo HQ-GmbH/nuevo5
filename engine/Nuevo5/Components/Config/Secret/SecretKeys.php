@@ -101,6 +101,20 @@ final class SecretKeys
     }
 
     /**
+     * Plain text of a stored one, null if it cannot be decrypted. A text that is not encrypted stays as it is.
+     */
+    public function open(string $context, string $stored): ?string
+    {
+        if (!SecretEnvelope::isEnvelope($stored)) {
+            return $stored;
+        }
+        $envelope = SecretEnvelope::parse($stored);
+        $key = $envelope !== null && $envelope->context === $context ? $this->find($envelope->keyId) : null;
+
+        return $key === null ? null : $envelope?->open($key);
+    }
+
+    /**
      * @return self::SOURCE_*|null
      */
     public function source(): ?string

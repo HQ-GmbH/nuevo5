@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MigrationFinding } from '../src/api/types/plugins';
 import texts from '../src/features/plugins/i18n';
-import { diffLines, isZipFile, migrationProblem, outcomeColor, sortFindings } from '../src/features/plugins/migration';
+import { diffLines, isZipFile, licenceText, migrationProblem, outcomeColor, sortFindings } from '../src/features/plugins/migration';
 
 function finding(outcome: MigrationFinding['outcome'], file: string, line: number): MigrationFinding {
   return {
@@ -36,6 +36,12 @@ describe('plugin migration', () => {
     expect(outcomeColor(null)).toBe('secondary');
     expect(isZipFile({ name: 'Plugin.ZIP' })).toBe(true);
     expect(isZipFile({ name: 'plugin.tar.gz' })).toBe(false);
+  });
+
+  it('names the licence with its source', () => {
+    expect(licenceText({ 'plugin.xml': 'MIT', LICENSE: 'unbekannt' })).toBe('MIT (plugin.xml), unbekannt (LICENSE)');
+    expect(licenceText([])).toBeNull();
+    expect(licenceText(undefined)).toBeNull();
   });
 
   it('has a text in both languages for every refusal, so that the sentence of the server is not needed', () => {

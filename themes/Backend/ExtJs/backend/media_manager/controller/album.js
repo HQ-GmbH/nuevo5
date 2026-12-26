@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -286,7 +289,12 @@ Ext.define('Shopware.apps.MediaManager.controller.Album', {
         tree.setLoading(true);
 
         model.save({
-            callback: function(record) {
+            callback: function(record, operation) {
+                if (!operation.wasSuccessful()) {
+                    tree.setLoading(false);
+                    me.showAlbumFailure('{s name="album/save_error"}The album could not be saved.{/s}', operation);
+                    return;
+                }
                 if (win.closeAction === 'destroy') {
                     win.destroy();
                 } else {
@@ -359,12 +367,35 @@ Ext.define('Shopware.apps.MediaManager.controller.Album', {
     deleteAlbum: function(record, tree) {
         var me = this;
 
-        tree.setLoading(true);
-        record.destroy({
-            callback: function() {
-                me.refreshAlbumTree(tree);
+        Ext.Msg.confirm(
+            '{s name="album/delete_title"}Delete album?{/s}',
+            Ext.String.format('{s name="album/delete_message"}Do you really want to delete the album [0]? Its media are moved to the unsorted ones.{/s}', Ext.String.htmlEncode(record.get('text'))),
+            function (btn) {
+                if (btn !== 'yes') {
+                    return;
+                }
+
+                tree.setLoading(true);
+                record.destroy({
+                    callback: function(album, operation) {
+                        if (!operation.wasSuccessful()) {
+                            me.showAlbumFailure('{s name="album/delete_error"}The album could not be deleted.{/s}', operation);
+                        }
+                        me.refreshAlbumTree(tree);
+                    }
+                });
             }
-        });
+        );
+    },
+
+    /**
+     * Shows that an action has failed, with the reason of the server.
+     */
+    showAlbumFailure: function(text, source) {
+        Shopware.Notification.createGrowlMessage(
+            '{s name="error/title"}Error{/s}',
+            Ext.String.htmlEncode(Shopware.helper.Result.getMessage(source, text))
+        );
     },
 
     /**

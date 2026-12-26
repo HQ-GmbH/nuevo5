@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 /* {namespace name="backend/category/main"} */
@@ -259,12 +262,25 @@ Ext.define('Shopware.apps.Category.controller.ArticleMapping', {
         }
         mapping.setLoading(true);
 
+        var onFailure = function(response) {
+            mapping.setLoading(false);
+            Shopware.Notification.createGrowlMessage('', failure + '<br>' + Ext.String.htmlEncode(Shopware.helper.Result.getMessage(response)));
+            // show the assignments which are really saved
+            mapping.toGrid.getStore().load();
+            mapping.fromGrid.getStore().load();
+            mapping.fireEvent('sendRequestFailure', Ext.decode(response.responseText, true));
+        };
+
         Ext.Ajax.request({
             url: url,
             params: { ids: Ext.JSON.encode(ids), categoryId: ~~(1 * categoryId) },
             success: function(response) {
 
                 var result = Ext.decode(response.responseText);
+                if (!result.success) {
+                    onFailure(response);
+                    return;
+                }
                 message = Ext.String.format(message, result.counter);
                 Shopware.Notification.createGrowlMessage('', message);
 
@@ -279,14 +295,7 @@ Ext.define('Shopware.apps.Category.controller.ArticleMapping', {
 
                 me.getSortingTab().store.load();
             },
-            failure: function(response) {
-                mapping.setLoading(false);
-
-                var result = Ext.decode(response.responseText);
-                failure = failure + '<br>' + result.error;
-                Shopware.Notification.createGrowlMessage('', message);
-                mapping.fireEvent('sendRequestFailure', result);
-            }
+            failure: onFailure
         });
     }
 });

@@ -135,7 +135,7 @@ Ext.define('Shopware.apps.ProductFeed.view.feed.Detail', {
                         [3600, '{s name="detail_general/field/interval/1_hour"}1 Hour (3600 Sec.){/s}'],
                         [7200, '{s name="detail_general/field/interval/2_hours"}2 Hours (7200 Sec.){/s}'],
                         [14400, '{s name="detail_general/field/interval/4_hours"}4 Hours (14400 Sec.){/s}'],
-                        [28800, '{s name="detail_general/field/interval/12_hours"}12 Hours (28800 Sec.){/s}'],
+                        [28800, '{s name="detail_general/field/interval/12_hours"}8 Hours (28800 Sec.){/s}'],
                         [86400, '{s name="detail_general/field/interval/1_day"}1 Day (86400 Sec.){/s}'],
                         [172800, '{s name="detail_general/field/interval/2_days"}2 Days (172800 Sec.){/s}'],
                         [604800, '{s name="detail_general/field/interval/1_week"}1 Week (604800 Sec.){/s}']

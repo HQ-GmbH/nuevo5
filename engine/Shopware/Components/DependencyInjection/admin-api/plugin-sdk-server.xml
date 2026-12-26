@@ -116,6 +116,7 @@
             <argument type="collection">
                 <argument type="service" id="Nuevo5\AdminApi\Emotion\ElementDefinitions"/>
                 <argument type="service" id="nuevo5.plugin_sdk.services.change_listener"/>
+                <argument type="service" id="nuevo5.plugin_sdk.services.secret_store"/>
                 <argument type="service" id="Nuevo5\AdminApi\SystemCheck\PluginChecks"/>
             </argument>
         </service>
@@ -201,6 +202,10 @@
 
         <service id="nuevo5.plugin_sdk.services.system_check" parent="nuevo5.plugin_sdk.services">
             <argument index="0" type="tagged_locator" tag="nuevo5.plugin_sdk.system_check" default-index-method="getNuevo5ServiceId"/>
+        </service>
+
+        <service id="nuevo5.plugin_sdk.services.secret_store" parent="nuevo5.plugin_sdk.services">
+            <argument index="0" type="tagged_locator" tag="nuevo5.plugin_sdk.secret_store" default-index-method="getNuevo5ServiceId"/>
         </service>
     </services>
 </container>

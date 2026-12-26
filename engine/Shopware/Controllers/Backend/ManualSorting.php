@@ -27,6 +27,8 @@
 
 namespace Shopware\Controllers\Backend;
 
+use Shopware\Bundle\ESIndexingBundle\Struct\Backlog;
+use Shopware\Bundle\ESIndexingBundle\Subscriber\ORMBacklogSubscriber;
 use Shopware\Bundle\StoreFrontBundle\Struct\Search\CustomSorting;
 use Shopware\Models\Shop\Shop;
 use Shopware_Controllers_Backend_ExtJs;
@@ -42,6 +44,12 @@ class ManualSorting extends Shopware_Controllers_Backend_ExtJs
     public function listAction(int $start = 0, int $limit = 25, int $categoryId = 3, int $sortingId = 1): void
     {
         $sorting = $this->getSorting($categoryId, $sortingId);
+        if ($sorting === null) {
+            // The category does not offer the sorting (any more)
+            $this->View()->assign(['success' => true, 'data' => [], 'total' => 0]);
+
+            return;
+        }
 
         $products = $this->get(\Shopware\Components\ManualSorting\ProductLoaderInterface::class)->load($categoryId, $start, $limit, $sorting);
 
@@ -60,13 +68,17 @@ class ManualSorting extends Shopware_Controllers_Backend_ExtJs
             'category_id' => $categoryId,
             'product_id' => $data['id'],
         ]);
+        $this->updateSearchIndex([(int) $data['id']]);
     }
 
     public function resetCategoryAction(int $categoryId): void
     {
-        $this->get(\Doctrine\DBAL\Connection::class)->delete('s_categories_manual_sorting', [
+        $connection = $this->get(\Doctrine\DBAL\Connection::class);
+        $products = array_map(intval(...), $connection->fetchFirstColumn('SELECT product_id FROM s_categories_manual_sorting WHERE category_id = ?', [$categoryId]));
+        $connection->delete('s_categories_manual_sorting', [
             'category_id' => $categoryId,
         ]);
+        $this->updateSearchIndex($products);
     }
 
     public function getSortingsAction(int $categoryId): void
@@ -98,6 +110,22 @@ class ManualSorting extends Shopware_Controllers_Backend_ExtJs
         $context = $this->get(\Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface::class)->getShopContext();
 
         return current($this->get(\Shopware\Bundle\StoreFrontBundle\Service\CustomSortingServiceInterface::class)->getSortingsOfCategories([$categoryId], $context));
+    }
+
+    /**
+     * The index of the search server holds the positions as well.
+     *
+     * @param array<int> $productIds
+     */
+    private function updateSearchIndex(array $productIds): void
+    {
+        if ($productIds === [] || !$this->container->getParameter('shopware.es.enabled') || !$this->container->getParameter('shopware.es.write_backlog')) {
+            return;
+        }
+        $this->get(\Shopware\Bundle\ESIndexingBundle\BacklogProcessorInterface::class)->add(array_map(
+            static fn (int $id): Backlog => new Backlog(ORMBacklogSubscriber::EVENT_ARTICLE_UPDATED, ['id' => $id]),
+            $productIds
+        ));
     }
 
     private function getSorting(int $categoryId, int $sortingId): ?CustomSorting

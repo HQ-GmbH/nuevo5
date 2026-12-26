@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginSdk\Internal;
 
+use DOMDocument;
+use DOMXPath;
 use FilesystemIterator;
 use InvalidArgumentException;
 use Nuevo5\PluginMigration\Scanner\BackendControllers;
@@ -62,6 +64,8 @@ final class ExtensionCheck
 
     private const VIEWS = 'Resources/views';
 
+    private const SETTINGS = 'Resources/config.xml';
+
     /**
      * Ways to make templates known to the shop: the switch of the plugin class, or by hand as older plugins do it
      */
@@ -88,6 +92,7 @@ final class ExtensionCheck
         $check->checkControllers();
         if ($manifest !== null) {
             $check->checkManifest($manifest);
+            $check->checkCredentialSettings($manifest);
             $files = ExtensionFiles::read($pluginDirectory, $manifest);
             if ($files->problem !== null) {
                 $check->add('error', $files->problem->reason('en'));
@@ -146,6 +151,15 @@ final class ExtensionCheck
         if ($manifest === null && ($services->tagged !== [] || $services->fatal !== [])) {
             $this->add('warning', \sprintf('The plugin uses the SDK, but does not name its version. Add %s/%s.', ExtensionManifest::DIRECTORY, ExtensionManifest::FILE));
         }
+        if ($manifest !== null && $manifest->storesSecrets !== $services->stores) {
+            $this->add('warning', \sprintf(
+                $services->stores
+                    ? 'A service has the tag %1$s, but %2$s does not say "storesSecrets": true. The commands nuevo5:secrets:* do not notice then that the plugin is switched off.'
+                    : 'No service has the tag %1$s, but %2$s says "storesSecrets": true. The commands nuevo5:secrets:* cannot convert the values and keep old keys.',
+                Tags::SECRET_STORE,
+                ExtensionManifest::FILE
+            ));
+        }
     }
 
     /**
@@ -178,6 +192,28 @@ final class ExtensionCheck
         }
         foreach ($manifest->unknown as $field) {
             $this->add('error', \sprintf('%s has the unknown field "%s".', ExtensionManifest::FILE, $field));
+        }
+    }
+
+    /**
+     * A name with a mistake would leave the setting open to everybody who may change settings.
+     */
+    private function checkCredentialSettings(ExtensionManifest $manifest): void
+    {
+        if ($manifest->credentialSettings === []) {
+            return;
+        }
+        $names = [];
+        $file = $this->directory . '/' . self::SETTINGS;
+        $content = is_file($file) ? (string) file_get_contents($file) : '';
+        $xml = new DOMDocument();
+        if ($content !== '' && @$xml->loadXML($content, \LIBXML_NONET)) {
+            foreach ((new DOMXPath($xml))->query('/config/elements/element/name') ?: [] as $name) {
+                $names[] = (string) $name->nodeValue;
+            }
+        }
+        foreach (array_diff($manifest->credentialSettings, $names) as $name) {
+            $this->add('warning', \sprintf('%s: "credentialSettings" names "%s", but %s has no such setting. Upper and lower case count.', ExtensionManifest::FILE, $name, self::SETTINGS));
         }
     }
 

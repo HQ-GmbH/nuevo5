@@ -273,7 +273,7 @@ class CanceledOrderTest extends TestCase
             'SELECT comment FROM s_order WHERE id = :id',
             ['id' => self::DEMO_CANCELED_ORDER_ID]
         );
-        static::assertSame(' Gutschein gesendet', $comment);
+        static::assertSame('Gutschein gesendet', $comment);
 
         $codes = $this->getContainer()->get(Connection::class)->fetchAllAssociative(
             'SELECT * FROM s_emarketing_voucher_codes WHERE userID = :customerId',

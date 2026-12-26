@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/snippet/view/main"}
@@ -109,11 +112,11 @@ Ext.define('Shopware.apps.Snippet.view.main.ImportExport', {
                             url: ' {url module=backend controller=snippet action=importSnippet}',
                             waitMsg: me.snippets.messageUploadFile,
                             success: function (fp, o) {
-                                Ext.Msg.alert('Result', o.result.message);
+                                Ext.Msg.alert('Result', Ext.String.htmlEncode(o.result.message));
                                 me.close();
                             },
                             failure: function (fp, o) {
-                                Ext.Msg.alert('Fehler', o.result.message);
+                                Ext.Msg.alert('Fehler', Ext.String.htmlEncode(o.result.message));
                             }
                         });
                     }
