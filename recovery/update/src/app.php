@@ -32,6 +32,7 @@ use Shopware\Recovery\Common\Utils as CommonUtils;
 use Shopware\Recovery\Update\AccessCodeFile;
 use Shopware\Recovery\Update\AccessGuard;
 use Shopware\Recovery\Update\DependencyInjection\Container;
+use Shopware\Recovery\Update\UpdateRun;
 use Shopware\Recovery\Update\Utils;
 use Slim\Slim;
 
@@ -73,6 +74,9 @@ $app->hook('slim.before.dispatch', function () use ($app, $container) {
 
     // Silence errors during session start, Work around session_start(): ps_files_cleanup_dir: opendir(/var/lib/php5) failed: Permission denied (13)
     @session_start();
+    if (\is_array($_SESSION ?? null)) {
+        $_SESSION = UpdateRun::sessionOf($updateConfig, $_SESSION);
+    }
     @set_time_limit(0);
 
     $selectedLanguage = Utils::getLanguage($app->request, $lang);
