@@ -213,14 +213,18 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
             $array['_order'] = new class($array['_order']->getArrayCopy()) extends ArrayObject {
                 public int $language = 1;
 
-                /** The currency of the shop */
+                /**
+                 * The currency of the shop
+                 */
                 public ?int $currencyID = null;
 
                 public ?int $taxfree = null;
 
                 public ?int $net = null;
 
-                /** The names of the sample data, not the translations of the shop */
+                /**
+                 * The names of the sample data, not the translations of the shop
+                 */
                 public int $dispatchID = 0;
 
                 public int $paymentID = 0;

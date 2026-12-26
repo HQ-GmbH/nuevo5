@@ -22,16 +22,21 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Models\Document;
 
+use ArrayObject;
 use Closure;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Helper\Utils;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware\Tests\Functional\Traits\FixtureBehaviour;
 use Shopware_Components_Document;
+use Shopware_Models_Document_Order;
 
 class OrderTest extends TestCase
 {
@@ -84,6 +89,28 @@ class OrderTest extends TestCase
         )();
 
         static::assertEquals(16.355708418891172, $amountNetto);
+    }
+
+    public function testSampleOrderBelongsToTheShopAndKeepsTheDataOfTheTemplate(): void
+    {
+        $messages = [];
+        set_error_handler(static function (int $level, string $message) use (&$messages): bool {
+            $messages[] = $message;
+
+            return true;
+        });
+        try {
+            $sample = new Shopware_Models_Document_Order(0, ['_preview' => true, '_previewSample' => true, '_previewShopId' => 5]);
+            $order = $sample->__get('order');
+            static::assertInstanceOf(ArrayObject::class, $order);
+            $properties = get_object_vars($order);
+            static::assertSame([5, null], [$properties['language'], $properties['currencyID']]);
+            $data = $sample->__toArray()['_order'];
+        } finally {
+            restore_error_handler();
+        }
+        static::assertSame(['2', '1', '9'], [$data['language'], $data['currencyID'], $data['dispatchID']]);
+        static::assertSame([], $messages);
     }
 
     /**
