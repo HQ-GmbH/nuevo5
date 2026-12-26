@@ -102,6 +102,20 @@ class ThemeWarmUp
         }
     }
 
+    /**
+     * Whether the files the shop asks for now are there.
+     */
+    public function isCompiled(int $shopId): bool
+    {
+        $shop = $this->models->getRepository(Shop::class)->find($shopId);
+        if (!$shop instanceof Shop) {
+            return false;
+        }
+        $timestamp = (string) $this->timestamps->getCurrentTimestamp($shopId);
+
+        return is_file($this->paths->getCssFilePath($shop, $timestamp)) && is_file($this->paths->getJsFilePath($shop, $timestamp));
+    }
+
     private function write(Shop $shop, Template $template, string $timestamp): void
     {
         $files = [$this->paths->getCssFilePath($shop, $timestamp), $this->paths->getJsFilePath($shop, $timestamp)];

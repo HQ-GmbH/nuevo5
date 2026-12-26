@@ -54,6 +54,7 @@
         "tests/Functional/AdminApi/MediaApiTest.php": 9.8,
         "tests/Functional/AdminApi/MerchantRequestApiTest.php": 1.5,
         "tests/Functional/AdminApi/MissingImageApiTest.php": 0.8,
+        "tests/Functional/AdminApi/MigrationReportApiTest.php": 1.5,
         "tests/Functional/AdminApi/NewsletterApiTest.php": 6,
         "tests/Functional/AdminApi/NotFoundPageApiTest.php": 1.2,
         "tests/Functional/AdminApi/NumberRangeApiTest.php": 2.3,

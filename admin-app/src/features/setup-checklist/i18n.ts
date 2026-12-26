@@ -128,6 +128,7 @@ const de = {
       snippets: 'Textbausteine öffnen',
       plugins: 'Plugin Manager öffnen',
       systemCheck: 'Systemprüfung öffnen',
+      migration: 'Prüfbericht öffnen',
     },
     more: {
       title: 'Außerdem nützlich',
@@ -137,6 +138,7 @@ const de = {
       snippets: 'Einzelne Wörter und Sätze des Shops ändern',
       plugins: 'Nach einem Umstieg: prüfen, ob alle Plugins aktiv sind',
       systemCheck: 'Zustand von Server, Sicherheit, Shopdaten und Cronjobs',
+      migration: 'Prüfbericht nach dem Umstieg von Shopware 5',
       demoTitle: 'Beispieldaten',
       demoText: 'Zum Ausprobieren in einem neuen Shop: Artikel, Kategorien, eine Einkaufswelt und das Theme nuevo5. Mit „--remove“ entfernt der Befehl die Artikel wieder, das Theme bleibt. Er wird auf dem Server ausgeführt:',
     },
@@ -269,6 +271,7 @@ const en: typeof de = {
       snippets: 'Open snippets',
       plugins: 'Open plugin manager',
       systemCheck: 'Open system check',
+      migration: 'Open report',
     },
     more: {
       title: 'Also useful',
@@ -278,6 +281,7 @@ const en: typeof de = {
       snippets: 'Change single words and sentences of the shop',
       plugins: 'After a switch: check that all plugins are active',
       systemCheck: 'State of server, security, shop data and cron jobs',
+      migration: 'Report after the change from Shopware 5',
       demoTitle: 'Sample data',
       demoText: 'To try things out in a new shop: articles, categories, a shopping world and the theme nuevo5. With “--remove” the command removes the articles again, the theme stays. It is run on the server:',
     },

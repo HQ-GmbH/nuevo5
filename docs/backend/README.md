@@ -184,6 +184,7 @@ Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und imp
 | `cancelled-orders` | Abbruch-Analyse, Bankdaten der Bestellung |
 | `dashboard` | Startseite, globale Suche |
 | `setup-checklist` | Einrichtungs-Checkliste mit Kachel auf der Startseite |
+| `migration-report` | Prüfbericht nach dem Umstieg von Shopware 5 |
 | `emotions` | Einkaufswelten: Liste, Einstellungen, Templates |
 | `emotion-autofill` | Einkaufswelten: freie Flächen mit Artikeln füllen ([Anleitung für Betreiber](./emotion-autofill-guide.md)) |
 | `emotion-designer` | Einkaufswelten: Designer |

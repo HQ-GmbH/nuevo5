@@ -116,6 +116,8 @@ tags:
     description: Premium articles, free from a minimum order value on
   - name: media
     description: Files of the media manager
+  - name: migration-report
+    description: What is right after the change from Shopware 5 and what is still to do
   - name: missing-images
     description: Variants without a picture and pictures without a file
   - name: newsletters
@@ -13117,6 +13119,43 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /v1/migration-report:
+    get:
+      tags: [migration-report]
+      operationId: migration_report.read
+      summary: Report after the change from Shopware 5
+      description: >-
+        Needs the privilege config/read. Reads what the migration assistant has written down and the data of the shop;
+        nothing is changed. Without the assistant migration is null, figures, coreFiles and notes are empty and plugins
+        lists the installed plugins that are not active.
+      responses:
+        '200':
+          description: The report
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MigrationReport'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/migration-report/shops/check:
+    post:
+      tags: [migration-report]
+      operationId: migration_report.shops.check
+      summary: Open the home pages of the active shops
+      description: >-
+        Needs the privilege config/read. The server opens the home page of every active shop, at most 20, and only at the
+        own hosts of the shops. Afterwards it looks for the compiled files of the theme.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: The shops
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MigrationShops'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
   /v1/missing-images/overview:
     get:
       tags: [missing-images]
@@ -28355,6 +28394,69 @@ components:
           oneOf:
             - type: 'null'
             - {$ref: '#/components/schemas/ArticleMedia'}
+    MigrationReport:
+      type: object
+      required: [migration, findings, orders, figures, plugins, coreFiles, notes]
+      properties:
+        migration:
+          type: [object, 'null']
+          description: 'null: this shop was not changed with the assistant, or its backup has been deleted'
+          required: [version, startedAt]
+          properties:
+            version: {type: [string, 'null'], description: Version of nuevo5 in the package}
+            startedAt: {type: string, format: date-time}
+        findings:
+          type: array
+          items:
+            type: object
+            required: [code, severity, names]
+            properties:
+              code: {type: string, enum: [no_article, no_shipping, no_payment, payment_without_plugin, leftover_assistant, leftover_package, leftover_backup]}
+              severity: {type: string, enum: [problem, hint]}
+              names: {type: array, items: {type: string}, description: Payment methods or files; the names of backups are shortened}
+        orders: {type: integer, description: Orders since the change}
+        figures:
+          type: array
+          items:
+            type: object
+            required: [key, before, after, result]
+            properties:
+              key: {type: string, example: order_total}
+              before: {type: [string, 'null'], description: Counted by the assistant in the old shop}
+              after: {type: [string, 'null'], description: Counted now}
+              result: {type: string, enum: [same, more, different, unknown], description: 'more: nuevo5 adds entries of its own'}
+        plugins:
+          type: array
+          description: Plugins the assistant has switched off
+          items:
+            type: object
+            required: [name, label, version, outcome, license, reasons, active, installed]
+            properties:
+              name: {type: string}
+              label: {type: string}
+              version: {type: string}
+              outcome: {type: [string, 'null'], enum: [works, adaptable, blocked, null], description: Result of the check before the change}
+              license: {type: [string, 'null']}
+              reasons: {type: array, items: {type: string}, description: German, from the check}
+              active: {type: boolean, description: Now}
+              installed: {type: boolean, description: Now}
+        coreFiles: {type: array, items: {type: string}, description: 'Changed and added core files of the old shop, at most 200'}
+        notes: {type: array, items: {type: string}, description: 'German, from the assistant'}
+    MigrationShops:
+      type: object
+      required: [shops]
+      properties:
+        shops:
+          type: array
+          items:
+            type: object
+            required: [id, name, url, problem, theme]
+            properties:
+              id: {type: integer}
+              name: {type: string}
+              url: {type: string}
+              problem: {type: [string, 'null'], enum: [not_checked, shop_address, shop_unreachable, shop_certificate, shop_password, shop_maintenance, shop_redirect, shop_error, null]}
+              theme: {type: [boolean, 'null'], description: 'Whether the theme is compiled; null: a language shop uses the theme of its main shop'}
     VariantWithoutImage:
       type: object
       required: [id, articleId, article, variant, number, manufacturer, articleImage, othersHaveImage]

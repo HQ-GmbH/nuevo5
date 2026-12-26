@@ -31,6 +31,7 @@ const PAGES: Readonly<Record<string, { to: RouteLocationRaw; right: readonly [st
   snippets: { to: { name: 'snippets' }, right: ['snippet', 'read'] },
   plugins: { to: { name: 'plugins' }, right: ['pluginmanager', 'read'] },
   systemCheck: { to: { name: 'system-checks' }, right: ['systeminfo', 'read'] },
+  migration: { to: { name: 'migration-report' }, right: ['config', 'read'] },
 };
 
 const ITEMS: Readonly<Record<string, readonly string[]>> = {
@@ -54,7 +55,7 @@ const BY_FINDING: Readonly<Record<string, Readonly<Record<string, string>>>> = {
 };
 
 /** Pages after the setup, for what the assistant of the classic backend offered as well */
-export const MORE = ['themes', 'documents', 'locales', 'snippets', 'plugins', 'systemCheck'] as const;
+export const MORE = ['themes', 'documents', 'locales', 'snippets', 'plugins', 'systemCheck', 'migration'] as const;
 
 function allowed(pages: readonly string[], can: Can): SetupPage[] {
   return pages.flatMap((page) => {

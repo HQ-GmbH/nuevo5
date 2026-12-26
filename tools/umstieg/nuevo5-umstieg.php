@@ -913,6 +913,7 @@ final class Assistant
         $check = $this->runCheck($state->directory . '/check.php');
         $state->data['check'] = $check['results'];
         $state->data['plugins'] = $check['plugins'];
+        $state->data['core'] = $check['core'];
         $state->data['disable'] = array_values(array_map(static function (array $plugin): string {
             return $plugin['name'];
         }, array_filter($check['plugins'], static function (array $plugin): bool {
@@ -1205,7 +1206,7 @@ final class Assistant
     }
 
     /**
-     * @return array{results: list<array<string, mixed>>, plugins: list<array<string, mixed>>}
+     * @return array{results: list<array<string, mixed>>, plugins: list<array<string, mixed>>, core: array<string, list<string>>|null}
      */
     private function runCheck(string $file): array
     {
@@ -1227,7 +1228,7 @@ final class Assistant
             ];
         }
 
-        return ['results' => $results, 'plugins' => $report->plugins];
+        return ['results' => $results, 'plugins' => $report->plugins, 'core' => $report->core];
     }
 
     /**
