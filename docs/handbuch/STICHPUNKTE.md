@@ -1704,6 +1704,21 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Zeigt der Shop nach dem Umstieg nur Fehler: im Assistenten „Alle Plugins abschalten“, Konsole `php nuevo5-umstieg.php plugins-aus`.
 - Danach: Prüfbericht im neuen Backend unter `/admin/migration-report`, dann Assistent und Paket löschen.
 
+### Überschrift (H1) für Seiten ohne Überschrift
+
+<a id="ueberschrift-h1"></a>
+- Was: Startseite, Landingpages, Blog-Übersichten und Kategorien ohne „Überschrift“ hatten keine Hauptüberschrift. Mit der Einstellung erhalten sie ihren Namen als H1, die Startseite den Shopnamen. Suchmaschinen und Vorlesegeräte sehen sie, das Aussehen ändert sich nicht.
+- Wo: Einstellungen → SEO → „Name der Seite als Überschrift (H1), wenn eine fehlt“, je Shop einstellbar. Danach den Cache leeren.
+- Voreinstellung: an bei neuen Shops, aus bei vorhandenen.
+- Vor dem Einschalten prüfen: Enthalten deine Einkaufswelten oder dein Theme schon eine H1? Dann ausgeschaltet lassen, sonst gibt es zwei.
+- Kategorien mit eigener Überschrift behalten diese als H1. Zeigt eine solche Kategorie eine Einkaufswelt, ist ihre Überschrift nicht zu sehen; dann gilt der Name.
+
+### Suchmaschinen: Adressen und Angaben
+
+- Jahr des Urheberrechts in den strukturierten Daten: Der Textbaustein `IndexMetaCopyrightYear` (`frontend/index/header`) gibt das laufende Jahr aus. Ein eigener Wert bleibt.
+- „Seite nicht gefunden“ hat immer `noindex`, auch wenn dort die Startseite oder eine Landingpage erscheint. Die Einstellung für den HTTP-Status gilt weiter.
+- Links zur ersten Seite haben kein `?p=1`. Bei Kategorien mit Einkaufswelt bleibt es: Ohne den Parameter erscheint dort die Einkaufswelt, mit ihm die Artikelliste.
+
 ---
 
 ## 2. Plugin-Anbieter
@@ -3553,6 +3568,10 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Nur dort verwenden, wo das CSS dem Bild keine Höhe vorgibt. Artikelboxen, Bildergalerie, Slider und Einkaufswelten halten den Platz schon frei; Attribute würden Bilder dort verzerren.
 - Eigene Templates, die diese Dateien überschreiben, laufen unverändert weiter und laden ihre Bilder wie bisher.
 - Slider: Der Artikel-Slider lädt seine Bilder, sobald der Mauszeiger darauf steht oder er sich bewegt; die Bildergalerie lädt immer das vorige und nächste Bild mit.
+- `{imageSize}` steht jetzt auch am Kategoriebanner. Gibt ein Theme dem Banner nur eine feste Höhe oder `max-height`, bleibt das Bild wie bisher unverzerrt und links ausgerichtet (`object-fit: contain`); für eine andere Ausrichtung `object-position`, zum Füllen `object-fit: cover` setzen. Themes ohne die Stile von „Responsive“ brauchen eine dieser Angaben selbst.
+- Einkaufswelten setzen je Element `$imageLoading` (`lazy`, wenn es auf allen Geräten mindestens 900 Pixel unter dem Anfang beginnt; im Modus `resize`, der das Raster auf dem Handy verkleinert, 3300) und `$imagePriority` (`high` für das erste Banner in der ersten Zeile).
+- Slider mit eigener Kopie von `jquery.image-slider.js`: Die weiteren Bilder eines Banner-Sliders haben `loading="lazy"` und brauchen eine Höhe, sonst lädt der Browser sie nicht. Dafür stehen `width` und `height` am Bild; das Theme-CSS darf die Höhe nicht auf 0 setzen.
+- Die Bildergalerie kopiert ihre Bilder in ein Dokument, das nicht angezeigt wird: Eine Kopie mit `.clone()` lädt der Browser auch mit `loading="lazy"` sofort.
 
 ### Datenbankabfragen und Messung
 
@@ -3645,3 +3664,11 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Seit 26.12.2026 zeigt `bin/console` auch Fehler von PHP (`Error`, Syntaxfehler, Speicherende) und schreibt sie ins Log. Exitcode 1, bei nicht abfangbaren Fehlern 255.
 - Stammt der Fehler aus einem Plugin, stehen dessen Name und der Befehl zum Ausschalten dabei. Vor dem Start des Befehls zählen auch die Aufrufer im Stacktrace, danach nur die Datei, in der der Fehler entstand.
 - Fundstellen: `engine/Shopware/Components/Console/Application.php` (`reportErrors()`), `engine/Nuevo5/Components/Plugin/PluginOfError.php`, [`../backend/plugin-management.md`](../backend/plugin-management.md#notfall-zugang).
+
+### Metadaten in Themes
+
+- Neue Blöcke in `frontend/index/header.tpl`: `frontend_index_header_meta_title_og`, `frontend_index_header_meta_title_twitter`, `frontend_index_header_meta_url_og`. Vorhandene Blöcke behalten Namen und Platz; Themes, die `frontend_index_header_meta_tags_opengraph` ersetzen, geben weiter ihre eigenen Angaben aus.
+- `$SeoPageNotFound` ist auf der Seite „nicht gefunden“ gesetzt. Dort bleiben Canonical und `og:url` leer.
+- `$sCategoryContent.firstPageParams`: Parameter der ersten Seite einer Kategorie oder eines Herstellers für `{url params=…}`; `sPage` ist nur mit Einkaufswelt enthalten.
+- Der Link zur ersten Seite trägt `data-first-page-link="true"` statt `data-action-link="true"`. Eine ältere Kopie von `jquery.listing-actions.js` in einem Theme folgt ihm als gewöhnlichem Link, gewählte Filter gehen dabei verloren.
+- Überschrift: `{include file="frontend/_includes/page-headline.tpl" headline=$name}`. Blöcke `frontend_home_index_headline`, `frontend_listing_index_headline`, `frontend_blog_listing_headline`.

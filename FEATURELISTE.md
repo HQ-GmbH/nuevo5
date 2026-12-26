@@ -181,6 +181,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Angaben für Suchmaschinen und soziale Netzwerke geprüft und berichtigt: Beschreibungen, Preis und Verfügbarkeit, Brotkrumen, Blogartikel, Bilder, Sitemap | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-24 | [Angaben für Suchmaschinen](docs/handbuch/STICHPUNKTE.md#angaben-fuer-suchmaschinen) |
 | Bilder: Hauptbild zuerst, Bilder unterhalb des sichtbaren Bereichs beim Scrollen, Platz im Blog freigehalten | umgesetzt | Betreiber, Theme-Anbieter | 2026-12-25 | [Bilder in Themes](docs/handbuch/STICHPUNKTE.md#bilder-in-themes) |
 | Barrierefreiheit der Storefront, dritter Teil (R5): Bildergalerie, Slider mit Anhalten, Einkaufswelten, erweitertes Menü, Vergleich, Cookie-Einstellungen und Blog per Tastatur und mit Namen für Screenreader; nicht abschaltbar | in Arbeit | Betreiber, Theme- und Plugin-Anbieter | 2026-12-25 | [Barrierefreiheit der Storefront](docs/handbuch/STICHPUNKTE.md#barrierefreiheit-der-storefront) |
+| Name der Seite als Überschrift (H1) für Seiten ohne eigene Überschrift, einstellbar je Shop | fertig | Betreiber | 2026-12-26 | [Überschrift (H1) für Seiten ohne Überschrift](docs/handbuch/STICHPUNKTE.md#ueberschrift-h1) |
 
 ## Demodaten
 
