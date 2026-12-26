@@ -225,6 +225,12 @@ class ClassicModulesTest extends Enlight_Components_Test_Controller_TestCase
         static::assertSame(['n5 aaa,n5 bbb'], array_column($data, 'categoriesNames'));
     }
 
+    public function testSavingATranslationReportsSuccess(): void
+    {
+        $this->assertAccepted('Translation/saveTranslation', ['type' => 'forms', 'key' => 5, 'language' => 2, 'merge' => 0, 'data' => ['name' => 'n5']]);
+        static::assertStringContainsString('n5', (string) $this->connection->fetchOne("SELECT objectdata FROM s_core_translations WHERE objecttype = 'forms' AND objectkey = 5 AND objectlanguage = '2'"));
+    }
+
     public function testAnswersToRatingsGetADate(): void
     {
         $this->connection->insert('s_articles_vote', ['articleID' => 2, 'name' => 'n5', 'headline' => 'n5', 'comment' => '', 'points' => 5, 'datum' => '2020-01-01 00:00:00', 'active' => 1, 'email' => '', 'answer' => '']);

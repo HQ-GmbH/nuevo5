@@ -126,7 +126,7 @@ Ext.define('Shopware.apps.Premium.controller.Premium', {
                     win.close();
                     Shopware.Notification.createGrowlMessage('{s name="growlMessage_title/createPremiumSuccess"}The article was successfully created{/s}', '{s name="growlMessage_message/createPremiumSuccess"}The article was successfully saved{/s}', '{s name="window_title"}{/s}');
                 } else {
-                    Shopware.Notification.createGrowlMessage('{s name="growlMessage/error"}An error has occurred{/s}', Shopware.helper.Result.getMessage(operation), '{s name="window_title"}{/s}');
+                    Shopware.Notification.createGrowlMessage('{s name="growlMessage/error"}An error has occurred{/s}', Ext.String.htmlEncode(Shopware.helper.Result.getMessage(operation)), '{s name="window_title"}{/s}');
                 }
                 store.load();
             }
@@ -192,7 +192,7 @@ Ext.define('Shopware.apps.Premium.controller.Premium', {
             model.destroy({
                 callback: function(self, operation){
                     if (!operation.wasSuccessful()) {
-                        Shopware.Notification.createGrowlMessage('{s name="growlMessage/error"}An error has occurred{/s}', Shopware.helper.Result.getMessage(operation), '{s name="window_title"}{/s}');
+                        Shopware.Notification.createGrowlMessage('{s name="growlMessage/error"}An error has occurred{/s}', Ext.String.htmlEncode(Shopware.helper.Result.getMessage(operation)), '{s name="window_title"}{/s}');
                     }
                     store.load();
                 }

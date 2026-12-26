@@ -175,7 +175,7 @@ Ext.define('Shopware.apps.Site.controller.Main', {
                     },
                     success: function(response){
                         if (!Shopware.helper.Result.isSuccessful(response)) {
-                            Shopware.Notification.createGrowlMessage('', '{s name="onDeleteSiteError"}An error has occurred while trying to delete the site: {/s}' + Shopware.helper.Result.getMessage(response, ''), '{s name="mainWindowTitle"}{/s}');
+                            Shopware.Notification.createGrowlMessage('', '{s name="onDeleteSiteError"}An error has occurred while trying to delete the site: {/s}' + Ext.String.htmlEncode(Shopware.helper.Result.getMessage(response, '')), '{s name="mainWindowTitle"}{/s}');
                             return;
                         }
                         me.getStore('Nodes').load();
@@ -184,7 +184,7 @@ Ext.define('Shopware.apps.Site.controller.Main', {
                         Shopware.Notification.createGrowlMessage('', '{s name="onDeleteSiteSuccess"}The Site has been deleted successfully.{/s}', '{s name="mainWindowTitle"}{/s}');
                     },
                     failure: function(response) {
-                        var errorMsg = Shopware.helper.Result.getMessage(response, '');
+                        var errorMsg = Ext.String.htmlEncode(Shopware.helper.Result.getMessage(response, ''));
                         Shopware.Notification.createGrowlMessage('', '{s name="onDeleteSiteError"}An error has occurred while trying to delete the site: {/s}' + errorMsg, '{s name="mainWindowTitle"}{/s}');
                     }
                 });

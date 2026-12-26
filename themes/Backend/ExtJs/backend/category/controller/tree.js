@@ -365,7 +365,7 @@ Ext.define('Shopware.apps.Category.controller.Tree', {
             callback: function (self, operation) {
                 mainWindow.setLoading(false);
                 if (!operation.wasSuccessful()) {
-                    Shopware.Notification.createGrowlMessage('', me.snippets.moveCategoryFailure + '<br>' + Shopware.helper.Result.getMessage(operation), me.snippets.growlMessage);
+                    Shopware.Notification.createGrowlMessage('', me.snippets.moveCategoryFailure + '<br>' + Ext.String.htmlEncode(Shopware.helper.Result.getMessage(operation)), me.snippets.growlMessage);
                     // show the categories where they still are
                     me.onReload();
                     return;

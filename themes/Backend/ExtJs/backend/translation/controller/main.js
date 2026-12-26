@@ -361,7 +361,7 @@ Ext.define('Shopware.apps.Translation.controller.Main', {
             params: params,
             success: function(response) {
                 if (!Shopware.helper.Result.isSuccessful(response)) {
-                    Shopware.Notification.createGrowlMessage('{s name="messages/failure_title"}Error{/s}', Shopware.helper.Result.getMessage(response, '{s name="messages/failure_message"}Translations could not be saved.{/s}'), '{s name="window_title"}Translation{/s}');
+                    Shopware.Notification.createGrowlMessage('{s name="messages/failure_title"}Error{/s}', Ext.String.htmlEncode(Shopware.helper.Result.getMessage(response, '{s name="messages/failure_message"}Translations could not be saved.{/s}')), '{s name="window_title"}Translation{/s}');
                     return;
                 }
                 me.rememberValues();

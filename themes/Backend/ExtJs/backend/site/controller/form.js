@@ -148,7 +148,7 @@ Ext.define('Shopware.apps.Site.controller.Form', {
                 me.getStore('Nodes').load();
             },
             failure: function(record, operation) {
-                var errorMsg = Shopware.helper.Result.getMessage(operation, '');
+                var errorMsg = Ext.String.htmlEncode(Shopware.helper.Result.getMessage(operation, ''));
                 Shopware.Notification.createGrowlMessage('', '{s name="onSaveSiteError"}An error has occurred while trying to save the site: {/s}' + errorMsg, '{s name="mainWindowTitle"}{/s}');
             }
         });

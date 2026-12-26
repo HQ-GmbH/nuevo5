@@ -264,7 +264,7 @@ Ext.define('Shopware.apps.Category.controller.ArticleMapping', {
 
         var onFailure = function(response) {
             mapping.setLoading(false);
-            Shopware.Notification.createGrowlMessage('', failure + '<br>' + Shopware.helper.Result.getMessage(response));
+            Shopware.Notification.createGrowlMessage('', failure + '<br>' + Ext.String.htmlEncode(Shopware.helper.Result.getMessage(response)));
             // show the assignments which are really saved
             mapping.toGrid.getStore().load();
             mapping.fromGrid.getStore().load();

@@ -91,15 +91,9 @@ class Shopware_Controllers_Backend_Translation extends Shopware_Controllers_Back
         $language = (string) $this->Request()->getParam('language');
         $data = (array) $this->Request()->getParam('data', []);
 
-        $this->View()->assign([
-            'success' => $this->getTranslation()->write(
-                $language,
-                $type,
-                $key,
-                $data,
-                $merge
-            ),
-        ]);
+        $this->getTranslation()->write($language, $type, $key, $data, $merge);
+
+        $this->View()->assign(['success' => true]);
     }
 
     /**

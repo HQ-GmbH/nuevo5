@@ -306,7 +306,7 @@ Ext.define('Shopware.apps.Theme.controller.Detail', {
                     }
                     Shopware.Notification.createGrowlMessage(
                         '{s name="application"}Theme manager{/s}',
-                        Shopware.helper.Result.getMessage(operation, '{s name="save_error"}The theme configuration could not be saved.{/s}'),
+                        Ext.String.htmlEncode(Shopware.helper.Result.getMessage(operation, '{s name="save_error"}The theme configuration could not be saved.{/s}')),
                         'Theme manager'
                     );
                     return;

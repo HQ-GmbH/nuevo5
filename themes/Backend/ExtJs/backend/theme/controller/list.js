@@ -147,7 +147,7 @@ Ext.define('Shopware.apps.Theme.controller.List', {
                 if (!Shopware.helper.Result.isSuccessful(response)) {
                     Shopware.Notification.createGrowlMessage(
                         '{s name="application"}Theme manager{/s}',
-                        Shopware.helper.Result.getMessage(response, '{s name="assign_error"}The theme could not be assigned.{/s}'),
+                        Ext.String.htmlEncode(Shopware.helper.Result.getMessage(response, '{s name="assign_error"}The theme could not be assigned.{/s}')),
                         'Theme manager'
                     );
                     return;

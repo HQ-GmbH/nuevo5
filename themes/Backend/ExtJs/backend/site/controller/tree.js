@@ -230,14 +230,14 @@ Ext.define('Shopware.apps.Site.controller.Tree', {
                     },
                     success: function(response){
                         if (!Shopware.helper.Result.isSuccessful(response)) {
-                            Shopware.Notification.createGrowlMessage('', '{s name="onDeleteGroupError"}An error has occurred while trying to delete the group: {/s}' + Shopware.helper.Result.getMessage(response, ''), '{s name="mainWindowTitle"}{/s}');
+                            Shopware.Notification.createGrowlMessage('', '{s name="onDeleteGroupError"}An error has occurred while trying to delete the group: {/s}' + Ext.String.htmlEncode(Shopware.helper.Result.getMessage(response, '')), '{s name="mainWindowTitle"}{/s}');
                             return;
                         }
                         Shopware.Notification.createGrowlMessage('', '{s name="onDeleteGroupSuccess"}The group has been deleted successfully.{/s}', '{s name="mainWindowTitle"}{/s}');
                     },
                     failure: function(response) {
                         //display an error message, followed by the actual error text
-                        var errorMsg = Shopware.helper.Result.getMessage(response, '');
+                        var errorMsg = Ext.String.htmlEncode(Shopware.helper.Result.getMessage(response, ''));
                         Shopware.Notification.createGrowlMessage('', '{s name="onDeleteGroupError"}An error has occurred while trying to delete the group: {/s}' + errorMsg, '{s name="mainWindowTitle"}{/s}');
                     }
                 });
@@ -303,7 +303,7 @@ Ext.define('Shopware.apps.Site.controller.Tree', {
             },
             failure: function(response) {
                 //get the response object
-                var errorMsg = Shopware.helper.Result.getMessage(response, '');
+                var errorMsg = Ext.String.htmlEncode(Shopware.helper.Result.getMessage(response, ''));
 
                 //display an error message followed by the actual error
                 Shopware.Notification.createGrowlMessage('', '{s name="onCreateGroupError"}An error has occurred while trying to create the group: {/s}' + errorMsg, '{s name="mainWindowTitle"}{/s}');

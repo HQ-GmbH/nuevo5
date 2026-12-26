@@ -62,7 +62,8 @@ Ext.define('Shopware.helper.Result', {
     isSuccessful: function(response) {
         var answer = Ext.decode(response && response.responseText || '', true);
 
-        return !!answer && (answer.success === true || answer.success === 'true' || answer.success === 1);
+        // Some actions answer with the id of the stored record
+        return !!answer && !!answer.success && answer.success !== 'false';
     },
 
     /**

@@ -236,7 +236,7 @@ Ext.define('Shopware.apps.Supplier.controller.Main', {
             record.save({
                 callback: function(self, operation) {
                     if (!operation.wasSuccessful()) {
-                        Shopware.Msg.createGrowlMessage('', Shopware.helper.Result.getMessage(operation, me.messages.saveDialogFailure), me.messages.growlMessage);
+                        Shopware.Msg.createGrowlMessage('', Ext.String.htmlEncode(Shopware.helper.Result.getMessage(operation, me.messages.saveDialogFailure)), me.messages.growlMessage);
                         return;
                     }
 
@@ -305,7 +305,7 @@ Ext.define('Shopware.apps.Supplier.controller.Main', {
             callback: function(self, operation) {
                 if (!operation.wasSuccessful()) {
                     record.reject();
-                    Shopware.Msg.createGrowlMessage('', Shopware.helper.Result.getMessage(operation, me.messages.saveDialogFailure), me.messages.growlMessage);
+                    Shopware.Msg.createGrowlMessage('', Ext.String.htmlEncode(Shopware.helper.Result.getMessage(operation, me.messages.saveDialogFailure)), me.messages.growlMessage);
                     return;
                 }
                 formBasis.findField('image').setValue('');
@@ -441,7 +441,7 @@ Ext.define('Shopware.apps.Supplier.controller.Main', {
                             Shopware.Msg.createGrowlMessage('', me.messages.deleteDialogSuccess, me.messages.growlMessage);
                         },
                         failure: function (self, operation) {
-                            Shopware.Msg.createGrowlMessage('', Shopware.helper.Result.getMessage(operation, me.messages.deleteDialogFailure), me.messages.growlMessage);
+                            Shopware.Msg.createGrowlMessage('', Ext.String.htmlEncode(Shopware.helper.Result.getMessage(operation, me.messages.deleteDialogFailure)), me.messages.growlMessage);
                         }
                     });
                 });

@@ -756,7 +756,7 @@ Ext.define('Shopware.apps.Property.controller.Main', {
 
         Shopware.Notification.createGrowlMessage(
             me.snippets.deleteGroupErrorTitle,
-            Shopware.helper.Result.getMessage(source, me.snippets.deleteGroupErrorMessage),
+            Ext.String.htmlEncode(Shopware.helper.Result.getMessage(source, me.snippets.deleteGroupErrorMessage)),
             me.snippets.growlMessage
         );
     },
