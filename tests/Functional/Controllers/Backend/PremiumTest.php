@@ -36,7 +36,7 @@ class PremiumTest extends Enlight_Components_Test_Controller_TestCase
     use ClassicBackendTrait;
 
     private $premiumData = [
-        'orderNumber' => 'SW2001_test',
+        'orderNumber' => 'SW10003',
         'pseudoOrderNumber' => 'SW123',
         'startPrice' => 123,
         'shopId' => 1,
@@ -155,6 +155,14 @@ class PremiumTest extends Enlight_Components_Test_Controller_TestCase
         $jsonBody = $this->View()->getAssign();
 
         static::assertArrayHasKey('success', $jsonBody);
+    }
+
+    public function testAnUnknownProductIsRefusedWithTheReason(): void
+    {
+        $result = $this->callBackend('premium/createPremiumArticle', ['orderNumber' => 'SW2001_test'] + $this->premiumData);
+        static::assertFalse($result['success']);
+        static::assertNotEmpty($result['errorMsg']);
+        static::assertFalse(Shopware()->Db()->fetchOne("SELECT 1 FROM s_addon_premiums WHERE ordernumber = 'SW2001_test'"));
     }
 
     public function testDuplicatesAndUnknownIds(): void

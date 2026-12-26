@@ -134,6 +134,11 @@ class ClassicModulesTest extends Enlight_Components_Test_Controller_TestCase
         static::assertSame([10, 1], [array_sum(array_column($data, 'visits')), array_sum(array_column($data, 'orderCount'))]);
     }
 
+    public function testAnUnknownSortingShowsNoProducts(): void
+    {
+        static::assertSame([], $this->assertAccepted('ManualSorting/list', ['categoryId' => 3, 'sortingId' => 99999])['data']);
+    }
+
     public function testDeletingWhatIsGoneAlreadyIsNoError(): void
     {
         foreach (['Voucher/deleteVoucher' => ['id' => 999999], 'Partner/deletePartner' => ['id' => 999999], 'ProductFeed/deleteFeed' => ['id' => 999999], 'Banner/deleteBanner' => ['id' => 999999], 'Log/deleteLogs' => ['id' => 999999]] as $path => $params) {

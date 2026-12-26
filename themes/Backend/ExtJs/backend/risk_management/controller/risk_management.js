@@ -283,7 +283,7 @@ Ext.define('Shopware.apps.RiskManagement.controller.RiskManagement', {
     showFailure: function(title, proxy){
         var rawData = proxy.getReader().rawData;
 
-        Shopware.Notification.createGrowlMessage(title, (rawData && rawData.errorMsg) || '', '{s name="window_title"}{/s}');
+        Shopware.Notification.createGrowlMessage(title, Ext.String.htmlEncode((rawData && rawData.errorMsg) || ''), '{s name="window_title"}{/s}');
     },
 
     /**

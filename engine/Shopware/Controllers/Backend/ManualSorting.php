@@ -44,6 +44,12 @@ class ManualSorting extends Shopware_Controllers_Backend_ExtJs
     public function listAction(int $start = 0, int $limit = 25, int $categoryId = 3, int $sortingId = 1): void
     {
         $sorting = $this->getSorting($categoryId, $sortingId);
+        if ($sorting === null) {
+            // The category does not offer the sorting (any more)
+            $this->View()->assign(['success' => true, 'data' => [], 'total' => 0]);
+
+            return;
+        }
 
         $products = $this->get(\Shopware\Components\ManualSorting\ProductLoaderInterface::class)->load($categoryId, $start, $limit, $sorting);
 
