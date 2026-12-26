@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -151,13 +154,15 @@ Ext.define('Shopware.apps.Blog.controller.Media', {
         var me = this,
             mediaList = me.getMediaList(),
             store = mediaList.getStore(),
-            changeMain,
-            selected = mediaList.getSelectionModel().selected.first();
+            changeMain = false,
+            selected = mediaList.getSelectionModel().getSelection();
 
-        if (!(selected instanceof Ext.data.Model)) {
+        if (!selected.length) {
             return false;
         }
-        changeMain = (selected.get('preview') === true);
+        Ext.each(selected, function(media) {
+            changeMain = changeMain || !!media.get('preview');
+        });
 
         store.remove(selected);
         if (!changeMain) {
@@ -184,7 +189,7 @@ Ext.define('Shopware.apps.Blog.controller.Media', {
         previewButton.setDisabled(disabled);
         if (!disabled) {
             var selected = dataViewModel.selected.first();
-            previewButton.setDisabled(selected.get('preview') === 1);
+            previewButton.setDisabled(!!selected.get('preview'));
         }
     }
 

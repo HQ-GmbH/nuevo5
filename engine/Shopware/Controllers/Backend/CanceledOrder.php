@@ -109,7 +109,7 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
         $sql = 'SELECT id
             FROM s_order_basket
             WHERE modus = 0
-            AND datum >= :startDate AND datum <= DATE_ADD(:endDate, INTERVAL 1 DAY)
+            AND datum >= :startDate AND datum < DATE_ADD(:endDate, INTERVAL 1 DAY)
             GROUP BY sessionID';
         $result = Shopware()->Db()->query($sql, $params);
         $total = $result->rowCount();
@@ -130,7 +130,7 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
                 SELECT lastviewport, sessionID
                 FROM s_order_basket
                 WHERE modus = 0
-                AND datum >= :startDate AND datum <= DATE_ADD(:endDate,INTERVAL 1 DAY)
+                AND datum >= :startDate AND datum < DATE_ADD(:endDate, INTERVAL 1 DAY)
                 $filter
                 GROUP BY sessionID
             ) as b1
@@ -326,12 +326,12 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
 
             $orderRepository = $this->get('models')->getRepository(Order::class);
             $model = $orderRepository->find($orderId);
-            $model->setComment('Frage gesendet');
+            $model->setComment(trim($model->getComment() . ' Frage gesendet'));
             $this->get('models')->flush();
         } else {
             $orderRepository = $this->get('models')->getRepository(Order::class);
             $model = $orderRepository->find($orderId);
-            $model->setComment($model->getComment() . ' Gutschein gesendet');
+            $model->setComment(trim($model->getComment() . ' Gutschein gesendet'));
             $this->get('models')->flush();
         }
 
@@ -366,7 +366,7 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
         FROM s_order
         LEFT JOIN s_core_paymentmeans ON s_order.paymentID = s_core_paymentmeans.id
         WHERE s_order.status = -1
-            AND s_order.ordertime >= :startDate AND s_order.ordertime <= DATE_ADD(:endDate,INTERVAL 1 DAY)
+            AND s_order.ordertime >= :startDate AND s_order.ordertime < DATE_ADD(:endDate, INTERVAL 1 DAY)
             $filter
         GROUP BY s_order.paymentID";
 
@@ -417,7 +417,7 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
                     SELECT COUNT( s_order_basket.ordernumber ) AS number, s_articles.id, s_articles.name AS article, MIN(s_order_basket.ordernumber) AS ordernumber
                     FROM s_order_basket
                     LEFT JOIN s_articles ON s_order_basket.articleID = s_articles.id
-                    WHERE s_order_basket.datum >= :startDate AND s_order_basket.datum <= DATE_ADD(:endDate,INTERVAL 1 DAY)
+                    WHERE s_order_basket.modus = 0 AND s_order_basket.datum >= :startDate AND s_order_basket.datum < DATE_ADD(:endDate, INTERVAL 1 DAY)
                     $filter
                     GROUP BY s_articles.id, s_articles.name
                 ) AS b1
@@ -466,7 +466,7 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
                   COUNT(DiSTINCT sessionID) as number, YEAR(datum) as year, MONTH(datum) as month
                 FROM `s_order_basket`
                 WHERE s_order_basket.modus = 0
-                    AND datum >= :startDate AND datum <= DATE_ADD(:endDate,INTERVAL 1 DAY)
+                    AND datum >= :startDate AND datum < DATE_ADD(:endDate, INTERVAL 1 DAY)
                     $filter
                 GROUP BY DAY(datum), MONTH(datum), YEAR(datum)
         ) AS derived
@@ -504,7 +504,7 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
                 ->leftJoin('orders.customer', 'customer')
                 ->leftJoin('orders.payment', 'payment')
                 ->leftJoin('customer.defaultBillingAddress', 'billing')
-                ->where("orders.status = ?1 AND orders.orderTime >= ?2 AND orders.orderTime <= DATE_ADD(?3, 1, 'DAY')")
+                ->where("orders.status = ?1 AND orders.orderTime >= ?2 AND orders.orderTime < DATE_ADD(?3, 1, 'DAY')")
                 ->setParameter(1, -1)
                 ->setParameter(2, $startDate)
                 ->setParameter(3, $endDate);

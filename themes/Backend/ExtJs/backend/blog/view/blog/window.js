@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/blog/view/blog"}
@@ -89,7 +92,8 @@ Ext.define('Shopware.apps.Blog.view.blog.Window', {
         //have to load it here because in some cases the view is not totally created before the record starts loading
         if (me.record) {
             me.formPanel.loadRecord(me.record);
-            me.attributeForm.loadAttribute(me.record.get('id'));
+            // A copy starts with the values of its original
+            me.attributeForm.loadAttribute(me.record.get('id') || me.record.duplicateOf);
         }
     },
 

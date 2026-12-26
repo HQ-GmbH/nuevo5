@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/overview/controller/main"}
@@ -75,6 +78,13 @@ Ext.define('Shopware.apps.Overview.controller.Main', {
         });
 
         me.subApplication.overviewStore =  me.getStore('Overview');
+
+        // The same period as in the date fields of the toolbar
+        var today = new Date();
+        Ext.apply(me.subApplication.overviewStore.getProxy().extraParams, {
+            fromDate: Ext.Date.format(new Date(today.getFullYear(), today.getMonth() - 1, today.getDate()), 'Y-m-d'),
+            toDate: Ext.Date.format(today, 'Y-m-d')
+        });
         me.mainWindow = me.getView('main.Window').create({
             overviewStore: me.subApplication.overviewStore.load()
         });
