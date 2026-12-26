@@ -12,7 +12,8 @@
 
         {* Content *}
         {block name='frontend_blog_detail_content'}
-            <div class="blog--detail-content blog--box block" itemscope itemtype="https://schema.org/BlogPosting">
+            {* itemref: the comments are not inside this element, but belong to the article *}
+            <div class="blog--detail-content blog--box block" itemscope itemtype="https://schema.org/BlogPosting"{if $sArticle.comments} itemref="blog--comments-start"{/if}>
 
                 {* Rich snippets *}
                 {block name='frontend_blog_detail_rich_snippets'}

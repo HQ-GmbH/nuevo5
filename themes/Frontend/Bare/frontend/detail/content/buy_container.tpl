@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-26; see CHANGELOG.md and the Git history for details. *}
 {block name='frontend_detail_index_buy_container'}
     <div class="product--buybox block{if $sArticle.sConfigurator && $sArticle.sConfiguratorSettings.type==2} is--wide{/if}">
 
@@ -9,7 +11,11 @@
 
         {block name="frontend_detail_rich_snippets_weight"}
             {if $sArticle.weight}
-                <meta itemprop="weight" content="{$sArticle.weight} kg"/>
+                <div class="is--hidden" itemprop="weight" itemscope itemtype="https://schema.org/QuantitativeValue">
+                    <meta itemprop="value" content="{$sArticle.weight}"/>
+                    <meta itemprop="unitCode" content="KGM"/>
+                    <meta itemprop="unitText" content="kg"/>
+                </div>
             {/if}
         {/block}
 

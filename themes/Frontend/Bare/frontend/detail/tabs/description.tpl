@@ -89,7 +89,7 @@
                                 <a href="{url controller='listing' action='manufacturer' sSupplier=$sArticle.supplierID}"
                                    target="{$information.target}"
                                    class="content--link link--supplier"
-                                   title="{$snippetDetailDescriptionLinkInformation|escape}">
+                                   title="{$snippetDetailDescriptionLinkInformation|escape:'html':'UTF-8':false}">
 
                                     <i class="icon--arrow-right"></i> {s name="DetailDescriptionLinkInformation"}{/s}
                                 </a>

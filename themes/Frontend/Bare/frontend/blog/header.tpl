@@ -45,12 +45,23 @@
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="{{config name="sShopname"}|escapeHtml}" />
         <meta property="og:title" content="{$sCategoryContent.name|escapeHtml}" />
+        {block name='frontend_index_header_meta_url_og'}
+        <meta property="og:url" content="{if $sCategoryContent.canonicalParams}{url params=$sCategoryContent.canonicalParams}{else}{url controller=blog sCategory=$sCategoryContent.id}{/if}" />
+        {/block}
         <meta property="og:description" content="{$description|escapeHtml}" />
 
         <meta name="twitter:card" content="summary" />
         <meta name="twitter:site" content="{{config name="sShopname"}|escapeHtml}" />
         <meta name="twitter:title" content="{$sCategoryContent.name|escapeHtml}" />
         <meta name="twitter:description" content="{$description|escapeHtml}" />
+
+        {* The picture of the category, otherwise the logo *}
+        {$blogImage = $sCategoryContent.media.source}
+        {if !$blogImage}
+            {$blogImage = "{link file=$theme.desktopLogo fullPath}"}
+        {/if}
+        <meta property="og:image" content="{$blogImage}" />
+        <meta name="twitter:image" content="{$blogImage}" />
     {/if}
 {/block}
 
@@ -72,7 +83,7 @@
         {* Previous rel tag *}
         {if $sPage > 1}
             {$sCategoryContent.canonicalParams.sPage = $sPage - 1}
-            <link rel="prev" href="{url params = $sCategoryContent.canonicalParams}">
+            <link rel="prev" href="{if $sPage == 2 && !empty($sCategoryContent.firstPageParams)}{url params = $sCategoryContent.firstPageParams}{else}{url params = $sCategoryContent.canonicalParams}{/if}">
         {/if}
 
         {* Next rel tag *}

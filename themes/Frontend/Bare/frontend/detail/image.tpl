@@ -48,7 +48,7 @@
                                             {/block}
                                         {else}
                                             {block name='frontend_detail_image_fallback'}
-                                                <img src="{link file='frontend/_public/src/img/no-picture.jpg'}" alt="{$alt}" itemprop="image" />
+                                                <img src="{link file='frontend/_public/src/img/no-picture.jpg'}" alt="{$alt}" />
                                             {/block}
                                         {/if}
                                     </span>
@@ -90,7 +90,7 @@
                                                 {/block}
                                             {else}
                                                 {block name='frontend_detail_images_fallback'}
-                                                    <img src="{link file='frontend/_public/src/img/no-picture.jpg'}" alt="{$alt}" itemprop="image" />
+                                                    <img src="{link file='frontend/_public/src/img/no-picture.jpg'}" alt="{$alt}" />
                                                 {/block}
                                             {/if}
                                         </span>

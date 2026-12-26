@@ -34,6 +34,13 @@
                         {/if}
                     {/block}
 
+                    {* Number of the manufacturer *}
+                    {block name="frontend_detail_index_data_mpn"}
+                        {if $sArticle.suppliernumber}
+                            <meta itemprop="mpn" content="{$sArticle.suppliernumber|escape}"/>
+                        {/if}
+                    {/block}
+
                     {* Product - Supplier information *}
                     {block name='frontend_detail_supplier_info'}
                         {$productSupplierClasses = 'product--supplier'}
@@ -56,7 +63,7 @@
                             <div class="{$productSupplierClasses}">
                                 {s name="DetailDescriptionLinkInformation" namespace="frontend/detail/description" assign="snippetDetailDescriptionLinkInformation"}{/s}
                                 <a href="{url controller='listing' action='manufacturer' sSupplier=$sArticle.supplierID}"
-                                   title="{$snippetDetailDescriptionLinkInformation|escape}"
+                                   title="{$snippetDetailDescriptionLinkInformation|escape:'html':'UTF-8':false}"
                                    class="product--supplier-link">
                                     <img src="{$imgSrc}" {if !empty($imgSrcSet)}srcset="{$imgSrcSet}" {/if} alt="{$sArticle.supplierName|escape}">
                                 </a>
