@@ -35,7 +35,7 @@ api.setDeletionListener((...request) => closeDeleted(useOpenTabsStore(), ...requ
 session.use(api);
 
 // Language of the signed-in user, once known. Other changes of the store keep the language chosen in the account menu.
-let appliedLocale: string | undefined;
+let appliedLocale: string | null | undefined;
 session.$subscribe((_mutation, state) => {
   const userLocale = state.session?.user.locale;
   if (userLocale === appliedLocale) {
