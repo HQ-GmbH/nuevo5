@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 use Shopware\Bundle\SearchBundle\Criteria;
@@ -75,6 +78,11 @@ class Shopware_Controllers_Frontend_AjaxSearch extends Enlight_Controller_Action
      */
     private function convertProducts(ProductSearchResult $result)
     {
+        // nuevo5: lets subscribers load data for all products with one query (lowest price of 30 days, § 11 PAngV)
+        $this->get('events')->notify('Legacy_Struct_Converter_Convert_List_Product_List', [
+            'products' => $result->getProducts(),
+        ]);
+
         $products = [];
         foreach ($result->getProducts() as $product) {
             $productArray = $this->get(LegacyStructConverter::class)->convertListProductStruct($product);
