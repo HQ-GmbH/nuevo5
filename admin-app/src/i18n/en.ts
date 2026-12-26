@@ -211,6 +211,7 @@ export default {
     inherited: 'inherited',
     willReset: 'will be reset when saving',
     readOnly: 'read only',
+    credentialsForbidden: 'credentials: your role is not allowed to change them',
     globalOnly: 'applies to all shops, can only be changed in the main shop',
     reset: 'Reset',
     keep: 'Do not reset',

@@ -47,6 +47,7 @@ use Nuevo5\AdminApi\NumberRange\NumberRangeWriter;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Shop\ShopDeletion;
 use Nuevo5\AdminApi\Usage\UsageCheck;
+use Nuevo5\Components\Config\CredentialRights;
 use Nuevo5\Components\Config\Secret\SettingSecrets;
 use Nuevo5\Components\Config\SecretSetting;
 use Nuevo5\Components\Document\DocumentTypes;
@@ -119,6 +120,12 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             'read' => ['theme', 'read'],
         ],
     ];
+
+    /**
+     * Why values of a form are not saved, codes of the message
+     */
+    private const INVALID = 'invalid_values';
+    private const FORBIDDEN = 'credentials';
 
     /**
      * Records the new backend deletes as well, with the controller that knows their usages and leftovers
@@ -352,6 +359,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             }
         }
 
+        $plugin = $data['plugin']['name'] ?? null;
         unset($data['plugin']);
 
         $data = $this->translateValues($fallback, $data);
@@ -364,6 +372,11 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             $values = $this->translateValues($fallback, $values);
             $values = $this->translateValues($locale->getId(), $values);
             $values = $this->withoutSecrets($values);
+            $options = \is_array($values['options'] ?? null) ? $values['options'] : [];
+            if (!$this->mayChangeCredentials($plugin, (string) $values['name'], (string) $values['type'], $options)) {
+                // Unlike a disabled field, it is still sent with the form
+                $values['options'] = ['readOnly' => true] + $options;
+            }
 
             if (!\in_array($values['type'], ['select', 'combo'])) {
                 continue;
@@ -393,7 +406,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
     }
 
     /**
-     * Save values from a config form
+     * Save values from a config form. All of them are checked first: if one is refused, nothing of the form is saved.
      *
      * @return void
      */
@@ -416,21 +429,32 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             }
         }
 
+        $prepared = [];
         $refused = [];
         foreach ($elements as $elementData) {
-            if (!$this->saveElement($elementData, $defaultShop)) {
+            $change = $this->prepareElement($elementData, $defaultShop);
+            if (\is_string($change)) {
                 $element = $this->get('models')->find(ConfigElement::class, (int) $elementData['id']);
-                $refused[] = $element?->getLabel() ?: $element?->getName();
+                $refused[$change][] = $element?->getLabel() ?: $element?->getName();
+            } elseif ($change !== null) {
+                $prepared[] = $change;
             }
         }
-        $this->get(CacheManager::class)->clearConfigCache();
-
         if ($refused !== []) {
-            $this->assignProblem('invalid_values');
-            $this->View()->assign('message', sprintf((string) $this->View()->getAssign('message'), implode(', ', $refused)));
+            $code = isset($refused[self::FORBIDDEN]) ? self::FORBIDDEN : self::INVALID;
+            $this->assignProblem($code);
+            $this->View()->assign('message', sprintf((string) $this->View()->getAssign('message'), implode(', ', $refused[$code])));
 
             return;
         }
+
+        // A plugin may still refuse a value in the event before saving: then nothing of the form stays either
+        $this->get('dbal_connection')->transactional(function () use ($prepared): void {
+            foreach ($prepared as [$element, $elementData, $values]) {
+                $this->saveElement($element, $elementData, $values);
+            }
+        });
+        $this->get(CacheManager::class)->clearConfigCache();
 
         $this->View()->assign(['success' => true]);
     }
@@ -1891,11 +1915,24 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
     }
 
     /**
+     * Whether the user may change this setting if it belongs to the credentials of a plugin.
+     *
+     * @param array<mixed> $options
+     */
+    private function mayChangeCredentials(?string $plugin, string $element, string $type, array $options): bool
+    {
+        return !Shopware()->Plugins()->Backend()->Auth()->shouldAuth()
+            || $this->get(CredentialRights::class)->mayChange($this->createApiContext(), $plugin, $element, $type, $options);
+    }
+
+    /**
+     * Checks the values of an element without saving anything.
+     *
      * @param array<string, mixed> $elementData
      *
-     * @return bool false if a value was not valid and the stored one stays
+     * @return array{0: ConfigElement, 1: array<string, mixed>, 2: array<int, Value>}|self::INVALID|self::FORBIDDEN|null data and new values by shop, null if the element is left out
      */
-    private function saveElement(array $elementData, Shop $defaultShop): bool
+    private function prepareElement(array $elementData, Shop $defaultShop): array|string|null
     {
         $shopRepository = $this->getRepository('shop');
 
@@ -1909,7 +1946,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             && Shopware()->Plugins()->Backend()->Auth()->shouldAuth()
             && !$this->_isAllowed('sql_rule', 'shipping')
         ) {
-            return true;
+            return null;
         }
 
         // The stored element decides how a value is checked, not the request.
@@ -1920,7 +1957,6 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             'options' => \is_array($element->getOptions()) ? $element->getOptions() : [],
         ]);
 
-        $modelManager = $this->get('models');
         $currentValues = [];
         foreach ($element->getValues() as $currentValue) {
             if ($currentValue->getShop() !== null) {
@@ -1934,7 +1970,10 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             $elementData['value'] = $element->getValue();
         }
 
-        $isValid = true;
+        if (!$this->mayChangeCredentials($element->getForm()?->getPlugin()?->getName(), (string) $element->getName(), (string) $element->getType(), $elementData['options'])) {
+            return $this->isCredentialChange($elementData, $isSecret, $currentValues, $defaultShop) ? self::FORBIDDEN : null;
+        }
+
         $values = [];
         foreach ((array) ($elementData['values'] ?? []) as $valueData) {
             $shop = $shopRepository->find((int) ($valueData['shopId'] ?? 0));
@@ -1976,16 +2015,10 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
 
             // Simple data validation
             if (!$this->validateData($elementData, $valueData['value'])) {
-                // An invalid value does not remove the current one.
-                $hasValue = \array_key_exists($shop->getId(), $currentValues);
                 // An empty field of a shop without own value only means that it goes on using the inherited one
-                if ($hasValue || ($valueData['value'] !== null && $valueData['value'] !== '')) {
-                    $isValid = false;
+                if (\array_key_exists($shop->getId(), $currentValues) || ($valueData['value'] !== null && $valueData['value'] !== '')) {
+                    return self::INVALID;
                 }
-                if (!$hasValue) {
-                    continue;
-                }
-                $values[$shop->getId()] = $this->createValue($element, $shop, null)->takeOver($currentValues[$shop->getId()]);
                 continue;
             }
 
@@ -2002,6 +2035,47 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                 }
             }
         }
+
+        return [$element, $elementData, $values];
+    }
+
+    /**
+     * Whether the form changes credentials the user may not change. The answer never says whether a secret is the stored
+     * one: every new one counts.
+     *
+     * @param array<string, mixed> $elementData
+     * @param array<int, Value>    $currentValues by shop
+     */
+    private function isCredentialChange(array $elementData, bool $isSecret, array $currentValues, Shop $defaultShop): bool
+    {
+        $isEmpty = static fn (mixed $value): bool => \in_array($value, [null, '', false, []], true);
+        $inherited = isset($currentValues[$defaultShop->getId()]) ? $currentValues[$defaultShop->getId()]->getValue() : ($elementData['value'] ?? null);
+        foreach ((array) ($elementData['values'] ?? []) as $valueData) {
+            $value = $valueData['value'] ?? null;
+            $current = $currentValues[(int) ($valueData['shopId'] ?? 0)] ?? null;
+            // A stored secret nobody can decrypt is shown as an empty field
+            $shown = $current === null ? $inherited : $current->getValue();
+            $isSame = $value === $shown || (\is_scalar($value) && \is_scalar($shown) && (string) $value === (string) $shown);
+            if ($isSecret ? $value === SecretSetting::MASK : $isSame) {
+                continue;
+            }
+            if ($isEmpty($value) && ($current === null || $isEmpty($current->getValue()))) {
+                continue;
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array<string, mixed> $elementData
+     * @param array<int, Value>    $values      by shop
+     */
+    private function saveElement(ConfigElement $element, array $elementData, array $values): void
+    {
+        $modelManager = $this->get('models');
 
         $this->beforeSaveElement($elementData);
 
@@ -2028,8 +2102,6 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             'subject' => $this,
             'element' => $element,
         ]);
-
-        return $isValid;
     }
 
     /**

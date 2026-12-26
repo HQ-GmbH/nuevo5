@@ -112,6 +112,8 @@ export interface ConfigField {
   value: FieldValue;
   inherited: boolean;
   readOnly: boolean;
+  /** Credentials of a plugin that this role may not change */
+  forbidden?: boolean;
   isSet?: boolean;
   /** Only for "password": the value may have several lines, e.g. a private key */
   multiline?: boolean;

@@ -31,6 +31,7 @@ use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Settings\SettingsFieldFactory;
 use Nuevo5\AdminApi\Settings\SettingsForms;
 use Nuevo5\AdminApi\Settings\SettingsStore;
+use Nuevo5\Components\Config\CredentialRights;
 use Nuevo5\Components\Config\SecretSetting;
 use Shopware\Models\Shop\Locale;
 use Shopware_Components_Snippet_Manager;
@@ -54,6 +55,7 @@ final class SettingsController
         private readonly PluginConfigService $pluginConfig,
         private readonly RecordFieldChecker $recordChecker,
         private readonly Shopware_Components_Snippet_Manager $snippets,
+        private readonly CredentialRights $credentials,
     ) {
     }
 
@@ -79,7 +81,7 @@ final class SettingsController
     {
         $language = $this->language($context);
 
-        return $this->present($this->form($request, $language), $this->shop($request), $language);
+        return $this->present($this->form($request, $language), $this->shop($request), $language, $context);
     }
 
     /**
@@ -91,7 +93,7 @@ final class SettingsController
         $language = $this->language($context);
         $form = $this->form($request, $language);
         $shop = $this->shop($request);
-        $current = $this->present($form, $shop, $language);
+        $current = $this->present($form, $shop, $language, $context);
         $body = ChangeGuard::check($current['changed'], JsonBody::decode($request), 'The settings were changed in the meantime.');
         $values = $body['values'] ?? null;
         if (!\is_array($values) || (array_is_list($values) && $values !== [])) {
@@ -107,7 +109,7 @@ final class SettingsController
             $this->store->save($form['id'], $form['name'], $shop['id'], $write, $form['plugin'], $refreshPages);
         }
 
-        return $this->present($form, $shop, $language);
+        return $this->present($form, $shop, $language, $context);
     }
 
     /**
@@ -135,6 +137,16 @@ final class SettingsController
             $field = $fields[$name] ?? null;
             if ($field === null) {
                 $errors[] = ['field' => $name, 'code' => isset($fixed[$name]) ? 'unsupported' : 'unknown'];
+                continue;
+            }
+            if (($field['forbidden'] ?? false) === true) {
+                // Never says whether a value is the stored one
+                $isUnchanged = $field['type'] === ConfigFieldMapper::TYPE_PASSWORD
+                    ? $value === SecretSetting::MASK || (\in_array($value, [null, ''], true) && $field['inherited'] === true)
+                    : $value === $field['value'];
+                if (!$isUnchanged) {
+                    $errors[] = ['field' => $name, 'code' => 'forbidden'];
+                }
                 continue;
             }
             if ($field['readOnly'] === true) {
@@ -204,10 +216,12 @@ final class SettingsController
      *
      * @return array{name: string, label: string, group: array{name: string, label: string}, kind: string, plugin: string|null, intro: string|null, shopId: int, changed: string, groups: list<array<string, mixed>>, fields: list<array<string, mixed>>, locked: list<array<string, mixed>>, unsupported: list<array{name: string, label: string, reason: string}>}
      */
-    private function present(array $form, array $shop, string $language): array
+    private function present(array $form, array $shop, string $language, AdminApiContext $context): array
     {
         $description = $this->forms->fields($form, $language);
         $stored = $this->store->values($form['id'], $shop['id'], $shop['mainId']);
+        // Only forms of a plugin can have such settings
+        $denied = $form['plugin'] === null ? [] : $this->credentials->denied($context, $form['plugin'], $this->pluginConfig->elements($form['id'], $language));
 
         $fields = [];
         $secrets = [];
@@ -228,6 +242,9 @@ final class SettingsController
             }
             $field['inherited'] = $stored[$name]['inherited'] ?? true;
             $field['readOnly'] = $field['scope'] === 'global' && $shop['id'] !== SettingsStore::DEFAULT_SHOP_ID;
+            if (isset($denied[$name])) {
+                $field['readOnly'] = $field['forbidden'] = true;
+            }
             $fields[] = SettingsFieldFactory::keepStoredOption($field);
         }
         $locked = [];

@@ -66,7 +66,9 @@ function hint(field: ConfigField): string | undefined {
   if (field.help) {
     parts.push(field.help);
   }
-  if (field.readOnly) {
+  if (field.forbidden) {
+    parts.push(t('form.credentialsForbidden'));
+  } else if (field.readOnly) {
     parts.push(field.scope === 'global' ? t('form.globalOnly') : t('form.readOnly'));
   } else if (field.inherited && !props.hideInherited && !props.reset.has(field.name)) {
     parts.push(t('form.inherited'));

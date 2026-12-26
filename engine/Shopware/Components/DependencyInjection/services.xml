@@ -422,6 +422,9 @@
             <argument type="service" id="Doctrine\DBAL\Connection"/>
             <argument>%shopware.plugin_directories%</argument>
         </service>
+        <service id="Nuevo5\Components\Config\CredentialRights" class="Nuevo5\Components\Config\CredentialRights" public="true">
+            <argument type="service" id="Nuevo5\Components\Config\Secret\PluginManifests"/>
+        </service>
         <service id="Nuevo5\Components\Config\Secret\PluginSecrets" class="Nuevo5\Components\Config\Secret\PluginSecrets">
             <argument type="service" id="nuevo5.plugin_sdk.services.secret_store"/>
             <argument type="service" id="events"/>

@@ -627,6 +627,7 @@ return [
         'Nuevo5\Components\ArticlePreview\ArticlePreviewService',
         'Nuevo5\Components\Blog\ProductBlogArticles',
         'Nuevo5\Components\Blog\ProductBlogDate',
+        'Nuevo5\Components\Config\CredentialRights',
         'Nuevo5\Components\Config\SecretSettingNames',
         'Nuevo5\Components\Config\Secret\PluginManifests',
         'Nuevo5\Components\Config\Secret\PluginSecrets',

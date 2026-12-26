@@ -90,7 +90,8 @@ final class ExtensionCheckCommand extends ShopwareCommand
         foreach ($resources !== [] ? $this->container->get(AclSynchronizer::class)->compare($plugin, $resources)['taken'] : [] as $resource => $owner) {
             $findings[] = ['level' => 'error', 'text' => \sprintf('%s: the resource "%s" already belongs to %s.', AclFile::PATH, $resource, $owner ?? 'nuevo5')];
         }
-        foreach (ExtensionManifest::read($directory)->rights ?? [] as [$resource, $privilege]) {
+        $manifest = ExtensionManifest::read($directory);
+        foreach (array_unique([...$manifest->rights ?? [], ...$manifest->credentialRights ?? []], \SORT_REGULAR) as [$resource, $privilege]) {
             if (!isset($resources[$resource]['privileges'][$privilege]) && !$this->exists($resource, $privilege)) {
                 $findings[] = ['level' => 'warning', 'text' => \sprintf('%s: the right "%s:%s" does not exist.', ExtensionManifest::FILE, $resource, $privilege)];
             }
