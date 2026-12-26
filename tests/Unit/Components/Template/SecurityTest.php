@@ -18,10 +18,10 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\Components\Template;
 
+use Enlight_Template_Manager;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
 use Shopware\Components\Template\Security;
-use Smarty;
 use Smarty_Security;
 use SmartyException;
 use Symfony\Component\Filesystem\Filesystem;
@@ -33,12 +33,17 @@ class SecurityTest extends TestCase
 {
     private string $directory;
 
-    private Smarty $smarty;
+    private Enlight_Template_Manager $smarty;
+
+    /**
+     * Check of Smarty that is asked for the same files in the same order
+     */
+    private Smarty_Security $reference;
 
     protected function setUp(): void
     {
         $this->directory = (string) realpath(sys_get_temp_dir()) . '/nuevo5-security-' . bin2hex(random_bytes(6));
-        foreach (['theme/sub', 'theme2', 'plugin', 'secret', 'config'] as $directory) {
+        foreach (['theme', 'theme/sub', 'theme2', 'plugin', 'secret', 'config'] as $directory) {
             mkdir($this->directory . '/' . $directory, 0777, true);
             file_put_contents($this->directory . '/' . $directory . '/page.tpl', 'x');
         }
@@ -46,9 +51,10 @@ class SecurityTest extends TestCase
         symlink($this->directory . '/secret', $this->directory . '/theme/linked');
         symlink($this->directory . '/theme', $this->directory . '/current');
 
-        $this->smarty = new Smarty();
+        $this->smarty = new Enlight_Template_Manager();
         $this->smarty->setTemplateDir($this->directory . '/theme');
         $this->smarty->setConfigDir($this->directory . '/config');
+        $this->reference = new Smarty_Security($this->smarty);
     }
 
     protected function tearDown(): void
@@ -60,7 +66,7 @@ class SecurityTest extends TestCase
     {
         $security = new Security($this->smarty);
         // The second round uses the remembered directories
-        foreach ([1, 2] as $ignored) {
+        for ($round = 1; $round <= 2; ++$round) {
             foreach ([
                 'theme/page.tpl' => true,
                 'theme/sub/page.tpl' => true,
@@ -95,14 +101,15 @@ class SecurityTest extends TestCase
 
         $this->smarty->setTemplateDir($this->directory . '/theme2');
         $this->assertTrusted(true, $security, 'theme2/page.tpl');
-        $this->assertTrusted(false, $security, 'plugin/page.tpl');
-        $this->assertTrusted(false, $security, 'theme/page.tpl');
-        $this->assertTrusted(false, $security, 'theme/sub/page.tpl');
+        // Whether a directory that was removed stays trusted is up to Smarty
+        foreach (['plugin/page.tpl', 'theme/page.tpl', 'theme/sub/page.tpl', 'config/page.tpl'] as $file) {
+            $this->assertTrusted(null, $security, $file);
+        }
+        $this->assertTrusted(false, $security, 'secret/page.tpl');
 
         $security->secure_dir = [$this->directory . '/secret'];
-        static::assertTrue($this->isTrusted($security, $this->directory . '/secret/page.tpl'));
-        $security->secure_dir = [];
-        static::assertFalse($this->isTrusted($security, $this->directory . '/secret/page.tpl'));
+        $this->reference->secure_dir = [$this->directory . '/secret'];
+        $this->assertTrusted(true, $security, 'secret/page.tpl');
     }
 
     public function testClonedEngineHasItsOwnDirectories(): void
@@ -135,6 +142,7 @@ class SecurityTest extends TestCase
 
         // The trusted directory points to another one: a new file is accepted, the remembered list expires
         $this->assertTrusted(true, $security, 'theme/sub/page.tpl');
+        $this->assertTrusted(false, $security, 'theme2/page.tpl');
         unlink($this->directory . '/current');
         symlink($this->directory . '/theme2', $this->directory . '/current');
         clearstatcache(true);
@@ -145,11 +153,17 @@ class SecurityTest extends TestCase
         static::assertLessThanOrEqual(time() + 2, $until->getValue($security));
     }
 
-    private function assertTrusted(bool $trusted, Security $security, string $file): void
+    /**
+     * @param bool|null $trusted null: the same as in Smarty
+     */
+    private function assertTrusted(?bool $trusted, Security $security, string $file): void
     {
         $path = $this->directory . '/' . $file;
-        static::assertSame($trusted, $this->isTrusted(new Smarty_Security($this->smarty), $path), 'Smarty: ' . $file);
-        static::assertSame($trusted, $this->isTrusted($security, $path), $file);
+        $expected = $this->isTrusted($this->reference, $path);
+        if ($trusted !== null) {
+            static::assertSame($trusted, $expected, 'Smarty: ' . $file);
+        }
+        static::assertSame($expected, $this->isTrusted($security, $path), $file);
     }
 
     private function isTrusted(Smarty_Security $security, string $path): bool

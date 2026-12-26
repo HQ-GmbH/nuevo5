@@ -169,11 +169,13 @@ class Security extends Smarty_Security
 
     private function isInKnownDirectory(string $filepath): bool
     {
+        $smarty = $this->smarty;
         // The parent class updates its list of directories under the same conditions
         if ($this->knownDirectories === null
-            || $this->_include_path_status !== $this->smarty->use_include_path
-            || $this->_template_dir !== $this->smarty->getTemplateDir()
-            || $this->_config_dir !== $this->smarty->getConfigDir()
+            || $smarty === null
+            || $this->_include_path_status !== $smarty->use_include_path
+            || $this->_template_dir !== $smarty->getTemplateDir()
+            || $this->_config_dir !== $smarty->getConfigDir()
             || $this->_secure_dir !== $this->secure_dir
             || $this->knownFrom !== $this->_resource_dir
             || time() >= $this->knownUntil
