@@ -161,7 +161,7 @@ td.head  {
                         <strong>
                         {block name="document_index_head_right"}
                             {$Containers.Header_Box_Right.value}
-                            {s name="DocumentIndexCustomerID"}{/s} {$User.billing.customernumber|string_format:"%06d"}<br />
+                            {s name="DocumentIndexCustomerID"}{/s} {$User.billing.customernumber|default:''|string_format:"%06d"}<br />
                             {if $User.billing.ustid}
                             {s name="DocumentIndexUstID"}{/s} {$User.billing.ustid|replace:" ":""|replace:"-":""|escape:'html':'UTF-8':false}<br />
                             {/if}

@@ -595,7 +595,7 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
         $additionalDetails = $container->get(OrderListProductServiceInterface::class)->getList($numbers, $context->getShopContext());
         foreach ($positions as &$product) {
             if (empty($product['modus'])) {
-                $product['meta'] = $additionalDetails[$product['articleordernumber']];
+                $product['meta'] = $additionalDetails[$product['articleordernumber']] ?? null;
             }
         }
         unset($product);
@@ -617,8 +617,8 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
             'shipping' => $order->shipping,
             'billing' => $order->billing,
             'additional' => [
-                'countryShipping' => $order->shipping->country,
-                'country' => $order->billing->country,
+                'countryShipping' => $order->shipping->country ?? null,
+                'country' => $order->billing->country ?? null,
             ],
             // nuevo5: the customer of the sample data has no attributes; the id may belong to a real customer
             'attributes' => $this->isSample() ? [] : $this->getUserAttributes($order->userID),

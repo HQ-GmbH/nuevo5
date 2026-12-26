@@ -208,11 +208,26 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
         if ((bool) $config['_preview'] === true && (bool) $config['_previewSample'] === true) {
             $array = $this->getDemoData();
 
-            $array['_order']->setFlags(ArrayObject::ARRAY_AS_PROPS);
-            // nuevo5: the document settings show the document of a shop
-            $array['_order']->language = (int) (($config['_previewShopId'] ?? 0) ?: 1);
-            // The currency of the shop
-            $array['_order']->currencyID = null;
+            // nuevo5: the document settings show the document of a shop. The template gets the sample data as before, the
+            // document takes its settings from these properties.
+            $array['_order'] = new class($array['_order']->getArrayCopy()) extends ArrayObject {
+                public int $language = 1;
+
+                /** The currency of the shop */
+                public ?int $currencyID = null;
+
+                public ?int $taxfree = null;
+
+                public ?int $net = null;
+
+                /** The names of the sample data, not the translations of the shop */
+                public int $dispatchID = 0;
+
+                public int $paymentID = 0;
+            };
+            if (!empty($config['_previewShopId'])) {
+                $array['_order']->language = (int) $config['_previewShopId'];
+            }
 
             foreach ($array as $key => $element) {
                 $this->$key = $element;
