@@ -2417,6 +2417,7 @@ return [
         'Shopware\Components\Cart\PaymentTokenSubscriber' => ['onPreDispatchFrontend' => '1 void'],
         'Shopware\Components\Cart\Struct\PaymentTokenResult' => ['getSessionName' => '0 string', 'getValue' => '0 string', 'setSessionName' => '1 Shopware\Components\Cart\Struct\PaymentTokenResult', 'setValue' => '1 Shopware\Components\Cart\Struct\PaymentTokenResult'],
         'Shopware\Components\Cart\TaxAggregatorInterface' => ['positionsTaxSum' => '2 ?array', 'shippingCostsTaxSum' => '1 ?array', 'taxSum' => '2 array'],
+        'Shopware\Components\Console\Application' => ['reportErrors' => '0 void'],
         'Shopware\Components\CSRFTokenValidator' => ['clearExistingCookie' => '0 void'],
         'Shopware\Components\DependencyInjection\Compiler\ConfigureApiResourcesPass' => ['process' => '1 void'],
         'Shopware\Components\DependencyInjection\Compiler\ConfigureContainerAwareCommands' => ['process' => '1 void'],
