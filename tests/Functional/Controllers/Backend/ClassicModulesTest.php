@@ -123,6 +123,17 @@ class ClassicModulesTest extends Enlight_Components_Test_Controller_TestCase
         static::assertEquals([0, 1, 20], [(int) $second['visits'], $second['countOrders'], $second['amount']]);
     }
 
+    public function testTheConversionRatesOfEveryDayHaveTheSameColumns(): void
+    {
+        $this->connection->insert('s_statistics_visitors', ['shopID' => 1, 'datum' => '2019-04-01', 'uniquevisits' => 10, 'pageimpressions' => 30, 'deviceType' => 'desktop']);
+        $this->connection->insert('s_order', ['ordernumber' => 'n5-1', 'userID' => 1, 'paymentID' => 4, 'dispatchID' => 9, 'status' => 0, 'invoice_amount' => 1, 'currencyFactor' => 1, 'ordertime' => '2019-04-02 10:00:00', 'subshopID' => 1, 'language' => '1'] + $this->orderTexts());
+
+        $data = $this->assertAccepted('Analytics/getRating', ['fromDate' => '2019-04-01', 'toDate' => '2019-04-03', 'selectedShops' => '1'])['data'];
+        static::assertCount(2, $data);
+        static::assertSame(array_keys($data[0]), array_keys($data[1]));
+        static::assertSame([10, 1], [array_sum(array_column($data, 'visits')), array_sum(array_column($data, 'orderCount'))]);
+    }
+
     public function testDeletingWhatIsGoneAlreadyIsNoError(): void
     {
         foreach (['Voucher/deleteVoucher' => ['id' => 999999], 'Partner/deletePartner' => ['id' => 999999], 'ProductFeed/deleteFeed' => ['id' => 999999], 'Banner/deleteBanner' => ['id' => 999999], 'Log/deleteLogs' => ['id' => 999999]] as $path => $params) {

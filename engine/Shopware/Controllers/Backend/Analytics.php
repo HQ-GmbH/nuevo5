@@ -273,7 +273,14 @@ class Shopware_Controllers_Backend_Analytics extends Shopware_Controllers_Backen
         $orders = array_map('reset', $orders->getData());
         $data = array_merge_recursive($orders, $visitors);
 
+        // Days without orders or without visitors need the same columns, otherwise the values move in the CSV file
+        $columns = ['orderCount' => 0, 'cancelledOrders' => 0, 'clicks' => 0, 'visits' => 0];
+        foreach ($shopIds as $shopId) {
+            $columns += array_fill_keys(['orderCount' . $shopId, 'cancelledOrders' . $shopId, 'visits' . $shopId], 0);
+        }
+
         foreach ($data as $date => &$row) {
+            $row = array_merge($columns, $row);
             $row['date'] = strtotime($date);
             $orders = (int) $row['orderCount'];
             $visitors = (int) $row['visits'];
