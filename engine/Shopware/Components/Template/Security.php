@@ -29,9 +29,15 @@ namespace Shopware\Components\Template;
 
 use Smarty;
 use Smarty_Security;
+use SmartyException;
 
 class Security extends Smarty_Security
 {
+    /**
+     * How long resolved directories are remembered, in seconds; PHP itself remembers resolved paths for longer
+     */
+    private const REMEMBER_DIRECTORIES = 2;
+
     /**
      * Smarty instance of the policy; Smarty 4 sets it as a dynamic property.
      *
@@ -89,6 +95,22 @@ class Security extends Smarty_Security
      */
     public bool $restricted = false;
 
+    /**
+     * Trusted directories as listed and with resolved links, null: none known yet
+     *
+     * @var array<string, true>|null
+     */
+    private ?array $knownDirectories = null;
+
+    /**
+     * List of the parent class that $knownDirectories was made from
+     *
+     * @var array<array-key, mixed>
+     */
+    private array $knownFrom = [];
+
+    private int $knownUntil = 0;
+
     public function __construct(Smarty $smarty, $config = [])
     {
         if (\is_array($config)) {
@@ -106,5 +128,92 @@ class Security extends Smarty_Security
         $this->storefront = false;
 
         parent::__construct($smarty);
+    }
+
+    /**
+     * Same check as in the parent class, which resolves all trusted directories again for every template file. Here they
+     * are resolved once as long as nothing has changed that the result depends on. The path of the file itself is
+     * resolved every time. Only the parent class rejects a file.
+     *
+     * @param string    $filepath
+     * @param bool|null $isConfig
+     *
+     * @throws SmartyException if the directory is not trusted
+     *
+     * @return bool
+     */
+    public function isTrustedResourceDir($filepath, $isConfig = null)
+    {
+        if ($this->isInKnownDirectory((string) $filepath)) {
+            return true;
+        }
+
+        $this->knownDirectories = null;
+        parent::isTrustedResourceDir($filepath, $isConfig);
+
+        $known = [];
+        foreach (array_keys($this->_resource_dir) as $directory) {
+            $directory = (string) $directory;
+            $known[$directory] = true;
+            $resolved = @realpath($directory);
+            if ($resolved !== false) {
+                $known[rtrim($resolved, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR] = true;
+            }
+        }
+        $this->knownDirectories = $known;
+        $this->knownFrom = $this->_resource_dir;
+        $this->knownUntil = time() + self::REMEMBER_DIRECTORIES;
+
+        return true;
+    }
+
+    private function isInKnownDirectory(string $filepath): bool
+    {
+        // The parent class updates its list of directories under the same conditions
+        if ($this->knownDirectories === null
+            || $this->_include_path_status !== $this->smarty->use_include_path
+            || $this->_template_dir !== $this->smarty->getTemplateDir()
+            || $this->_config_dir !== $this->smarty->getConfigDir()
+            || $this->_secure_dir !== $this->secure_dir
+            || $this->knownFrom !== $this->_resource_dir
+            || time() >= $this->knownUntil
+        ) {
+            return false;
+        }
+
+        $resolved = @realpath($filepath);
+        // The parent class takes a backslash for a separator on every system
+        if ($resolved === false || (DIRECTORY_SEPARATOR === '/' && str_contains($resolved, '\\'))) {
+            return false;
+        }
+
+        $directory = \dirname($resolved);
+        // The parent class never accepts a file directly in the root directory
+        if ($directory === \dirname($directory)) {
+            return false;
+        }
+
+        $passed = [];
+        while (true) {
+            $path = rtrim($directory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+            if (isset($this->knownDirectories[$path])) {
+                break;
+            }
+            $passed[$path] = true;
+            $parent = \dirname($directory);
+            if ($parent === $directory) {
+                return false;
+            }
+            $directory = $parent;
+        }
+
+        if ($passed !== []) {
+            // Directories below a trusted one are added to the list, as in the parent class
+            $this->_resource_dir = array_merge($this->_resource_dir, $passed);
+            $this->knownFrom = $this->_resource_dir;
+            $this->knownDirectories += $passed;
+        }
+
+        return true;
     }
 }
