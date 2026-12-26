@@ -174,7 +174,7 @@ Ext.define('Shopware.apps.Banner.view.main.BannerForm', {
      * @return []
      */
     getAllowedExtensions: function() {
-        return [ 'gif', 'png', 'jpeg', 'jpg', 'svg' ]
+        return [ 'gif', 'png', 'jpeg', 'jpg', 'svg', 'webp' ]
     },
 
     /**
