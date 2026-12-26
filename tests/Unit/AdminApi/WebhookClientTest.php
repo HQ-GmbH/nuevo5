@@ -35,7 +35,7 @@ class WebhookClientTest extends TestCase
      */
     private const HOST = 'receiver.invalid';
 
-    private static Process $server;
+    private static ?Process $server = null;
 
     private static int $port;
 
@@ -44,32 +44,22 @@ class WebhookClientTest extends TestCase
     public static function setUpBeforeClass(): void
     {
         self::$requests = (string) tempnam(sys_get_temp_dir(), 'n5_webhook_');
-        for ($attempt = 0; $attempt < 5; ++$attempt) {
-            self::$port = random_int(20000, 32000);
-            self::$server = new Process([\PHP_BINARY, '-S', '127.0.0.1:' . self::$port, __DIR__ . '/_files/webhook-receiver.php'], null, ['N5_REQUESTS' => self::$requests, 'PHP_CLI_SERVER_WORKERS' => '3']);
-            self::$server->start();
-            for ($wait = 0; $wait < 50 && self::$server->isRunning(); ++$wait) {
-                usleep(100000);
-                $socket = @fsockopen('127.0.0.1', self::$port, $code, $message, 1.0);
-                if ($socket !== false) {
-                    fclose($socket);
-
-                    return;
-                }
-            }
-            self::$server->stop(0);
-        }
-        static::markTestSkipped('No local server.');
+        self::startServer();
     }
 
     public static function tearDownAfterClass(): void
     {
-        self::$server->stop(1);
+        self::$server?->stop(1);
+        self::$server = null;
         unlink(self::$requests);
     }
 
     protected function setUp(): void
     {
+        // Another program may have ended the server, or it has ended itself
+        if (!self::answers(1.0)) {
+            self::startServer();
+        }
         file_put_contents(self::$requests, '');
     }
 
@@ -155,6 +145,45 @@ class WebhookClientTest extends TestCase
         static::assertNull($client->send($this->url('/ok'), 'msg_1', '{}', [WebhookSignature::newSecret()])->error);
         static::assertSame(1, $asked);
         static::assertCount(1, $this->requests());
+    }
+
+    /**
+     * The system chooses a free port. Another program can take it before the server does, then the next one is tried.
+     */
+    private static function startServer(): void
+    {
+        for ($attempt = 0; $attempt < 5; ++$attempt) {
+            self::$server?->stop(0);
+            $socket = stream_socket_server('tcp://127.0.0.1:0');
+            static::assertIsResource($socket);
+            self::$port = (int) substr((string) strrchr((string) stream_socket_get_name($socket, false), ':'), 1);
+            fclose($socket);
+            self::$server = new Process([\PHP_BINARY, '-S', '127.0.0.1:' . self::$port, __DIR__ . '/_files/webhook-receiver.php'], null, ['N5_REQUESTS' => self::$requests, 'PHP_CLI_SERVER_WORKERS' => '3']);
+            self::$server->disableOutput();
+            self::$server->start();
+            if (self::answers(10.0)) {
+                return;
+            }
+        }
+        static::markTestSkipped('No local server.');
+    }
+
+    /**
+     * Whether this very server answers, not another one on the same port: it notes the request in the file of this test.
+     */
+    private static function answers(float $seconds): bool
+    {
+        $path = '/ready/' . bin2hex(random_bytes(8));
+        $end = microtime(true) + $seconds;
+        while (self::$server?->isRunning() && microtime(true) < $end) {
+            $context = stream_context_create(['http' => ['timeout' => 1.0, 'ignore_errors' => true]]);
+            if (@file_get_contents('http://127.0.0.1:' . self::$port . $path, false, $context) !== false) {
+                return str_contains((string) file_get_contents(self::$requests), json_encode($path, \JSON_THROW_ON_ERROR));
+            }
+            usleep(50000);
+        }
+
+        return false;
     }
 
     private function client(int $seconds = WebhookClient::TOTAL_SECONDS): WebhookClient
