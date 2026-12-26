@@ -28,6 +28,7 @@ declare(strict_types=1);
  */
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Legal\FacetValues;
 use Shopware\Bundle\SearchBundle\CriteriaRequestHandler\FacetCriteriaRequestHandler;
 use Shopware\Bundle\SearchBundle\ProductSearchInterface;
 use Shopware\Bundle\SearchBundle\ProductSearchResult;
@@ -329,6 +330,7 @@ class Shopware_Controllers_Widgets_Listing extends Enlight_Controller_Action
 
         if ($this->Request()->getParam('loadFacets')) {
             $body['facets'] = array_values($result->getFacets());
+            FacetValues::withoutProductSafetyData($body['facets']);
         }
         if ($this->Request()->getParam('loadProducts')) {
             $this->prepareListing($result);
