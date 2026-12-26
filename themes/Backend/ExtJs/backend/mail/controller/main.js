@@ -489,9 +489,11 @@ Ext.define('Shopware.apps.Mail.controller.Main', {
                 return false;
             }
 
-            record.copy(function(success) {
+            record.copy(function(success, response) {
                 if (success) {
                     Shopware.Notification.createGrowlMessage(me.snippets.duplicateSuccessfullTitle, me.snippets.duplicateSuccessfullMessage, me.snippets.growlMessage);
+                } else {
+                    Shopware.Notification.createGrowlMessage(me.snippets.saveErrorTitle, Ext.String.htmlEncode(Shopware.helper.Result.getMessage(response, '{s name="message_duplicate_error"}The template could not be duplicated.{/s}')), me.snippets.growlMessage);
                 }
 
                 me.reloadTree();

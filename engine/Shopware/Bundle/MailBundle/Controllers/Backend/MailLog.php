@@ -145,6 +145,7 @@ class MailLog extends Shopware_Controllers_Backend_Application
             $view->assign([
                 'success' => false,
                 'data' => null,
+                'message' => $this->snippetManager->getNamespace('backend/mail_log/main')->get('resend_mail_error_text', 'The mail could not be sent.'),
             ]);
 
             return;
