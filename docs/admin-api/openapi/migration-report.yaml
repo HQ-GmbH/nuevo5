@@ -88,7 +88,7 @@ components:
               version: {type: string}
               outcome: {type: [string, 'null'], enum: [works, adaptable, blocked, null], description: Result of the check before the change}
               license: {type: [string, 'null']}
-              reasons: {type: array, items: {type: string}, description: German, from the check}
+              reasons: {type: array, items: {type: string}, description: 'German, from the check'}
               active: {type: boolean, description: Now}
               installed: {type: boolean, description: Now}
         coreFiles: {type: array, items: {type: string}, description: 'Changed and added core files of the old shop, at most 200'}

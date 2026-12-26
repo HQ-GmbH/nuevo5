@@ -1,88 +1,103 @@
 <!-- nuevo5 – Copyright (c) 2026 HQ GmbH and contributors – SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception -->
 # Umstieg von Shopware 5 auf nuevo5
 
-Stand: 21.12.2026 · Diese Anleitung beschreibt, wie Du einen bestehenden Shop mit Shopware 5.7 selbst auf nuevo5 umstellst: Software und PHP-Version in einem Schritt, mit Sicherung vorher und einem beschriebenen Rückweg.
+Stand: 26.12.2026 · Mit dem Umstiegs-Assistenten stellst Du einen Shop mit Shopware 5.7 selbst auf nuevo5 um, im Browser oder auf der Konsole. Programmierkenntnisse brauchst Du nicht. Der Assistent prüft den Shop, sichert ihn, schaltet unpassende Plugins ab und bringt Dich bei Bedarf zum alten Stand zurück.
 
 *English summary at the end.*
 
 > [!WARNING]
-> **nuevo5 ist eine Vorabversion und nicht für den Produktivbetrieb freigegeben** (siehe [`README.md`](../../README.md)). Es gibt noch kein Release und damit noch kein fertiges Umstiegs-Paket. Probiere die Schritte nur in einer **Testkopie** Deines Shops aus. Was im Code noch nicht festgelegt ist, ist unten mit „zu verifizieren“ markiert.
+> **nuevo5 ist eine Vorabversion und nicht für den Produktivbetrieb freigegeben** (siehe [`README.md`](../../README.md)). Es gibt noch kein Release und damit noch kein Umstiegs-Paket zum Herunterladen. Probiere die Schritte nur in einer **Testkopie** Deines Shops aus.
 
 ## Inhalt
 
-1. [Warum Software und PHP-Version zusammen wechseln](#1-warum-software-und-php-version-zusammen-wechseln)
+1. [Das Wichtigste in Kürze](#1-das-wichtigste-in-kürze)
 2. [Voraussetzungen](#2-voraussetzungen)
-3. [Umstiegs-Check ausführen](#3-umstiegs-check-ausführen)
-4. [Ergebnis des Checks deuten](#4-ergebnis-des-checks-deuten)
-5. [Vollständige Sicherung anlegen und prüfen](#5-vollständige-sicherung-anlegen-und-prüfen)
-6. [Wartungsmodus einschalten](#6-wartungsmodus-einschalten)
-7. [Umstieg: nuevo5 und neue PHP-Version in einem Schritt](#7-umstieg-nuevo5-und-neue-php-version-in-einem-schritt)
+3. [Zuerst mit einer Testkopie üben](#3-zuerst-mit-einer-testkopie-üben)
+4. [Dateien hochladen](#4-dateien-hochladen)
+5. [Shop prüfen](#5-shop-prüfen)
+6. [Umstellen im Browser](#6-umstellen-im-browser)
+7. [Umstellen auf der Konsole](#7-umstellen-auf-der-konsole)
 8. [Prüfung nach dem Umstieg](#8-prüfung-nach-dem-umstieg)
-9. [Rückweg zum alten Stand](#9-rückweg-zum-alten-stand)
-10. [Hilfe](#10-hilfe)
+9. [Zurück zum alten Stand](#9-zurück-zum-alten-stand)
+10. [Wenn etwas hängen bleibt](#10-wenn-etwas-hängen-bleibt)
 11. [Neues Backend: wo alles steht](#11-neues-backend-wo-alles-steht)
+12. [Ohne Assistenten: alles von Hand](#12-ohne-assistenten-alles-von-hand)
+13. [Hilfe](#13-hilfe)
 
-## 1. Warum Software und PHP-Version zusammen wechseln
+## 1. Das Wichtigste in Kürze
 
-- Shopware 5.7.20 läuft offiziell nur bis **PHP 8.2**.
-- nuevo5 braucht **PHP 8.3, 8.4 oder 8.5** (empfohlen: 8.4).
-- Es gibt also keine PHP-Version, auf der beide laufen. Deshalb wechselst Du Software und PHP-Version **im selben Wartungsfenster**.
-- Damit dabei nichts überrascht, prüft der **Umstiegs-Check** vorher alles, was sich ohne Umstieg prüfen lässt.
+- nuevo5 arbeitet mit Deiner bestehenden Datenbank weiter. Artikel, Kunden, Bestellungen, Medien, Einstellungen und SEO-Adressen bleiben, wo sie sind.
+- Shopware 5.7.20 läuft offiziell bis **PHP 8.2**, nuevo5 ab **PHP 8.3**. Deshalb stellst Du PHP mitten im Umstieg um, dann, wenn der Assistent es sagt. Nicht vorher.
+- Während des Umstiegs sehen Kunden eine Wartungsseite.
+- Vor der ersten Änderung sichert der Assistent Dateien und Datenbank und liest die Sicherung zur Kontrolle wieder ein. Damit kommst Du jederzeit zurück.
+- Plugins, die nicht passen, werden abgeschaltet, nicht gelöscht. Der Shop läuft ohne sie weiter.
+
+Ablauf: hochladen → prüfen → starten → warten → PHP umstellen → Updater → Bericht ansehen → aufräumen.
 
 ## 2. Voraussetzungen
 
-- Ein Shop mit **Shopware 5.7**, am besten auf dem letzten Stand **5.7.20**. nuevo5 baut auf 5.7.20 auf. Ältere 5.7-Stände bringst Du zuerst mit dem Updater von Shopware auf 5.7.20; ob der Umstieg auch direkt von älteren 5.7-Ständen sauber läuft, ist zu verifizieren. Shopware 5.6 und älter muss zuerst auf 5.7 gebracht werden.
-- Zugang zur **Kommandozeile** (SSH) des Servers. Ohne SSH: beim Hoster nachfragen, ob sich PHP-Skripte auf der Kommandozeile ausführen lassen.
-- Zugang zur **Verwaltungsoberfläche des Hosters** oder zur Server-Konfiguration, um die PHP-Version umzustellen.
-- **Datenbank:** MySQL ab 8.0 oder MariaDB ab 10.6, empfohlen MySQL 8.4 oder MariaDB 10.11 ([Gründe](../SYSTEMANFORDERUNGEN.md#datenbank)). Ist Dein Datenbank-Server älter, aktualisiere ihn **vor** dem Umstieg (beim Hoster nachfragen) und prüfe Deinen bestehenden Shop danach, zuerst in der Testkopie. Auf einem älteren Server bricht der Updater ab, bevor er die Datenbank ändert; der Shop bleibt dann im Wartungsmodus. nuevo5 testet automatisch mit MySQL 8.0 und 8.4 sowie MariaDB 10.6 (wöchentlich) und 10.11 und vor jedem Merge von Code-Änderungen persönlich in Testshops mit MariaDB 10.11; andere Versionen sind nicht geprüft.
-- **Speicherplatz** für eine vollständige Sicherung (etwa so groß wie Shop-Dateien und Datenbank zusammen) und das neue Paket.
-- **Zeit:** ein Wartungsfenster, in dem der Shop für Kundinnen und Kunden gesperrt sein darf.
-- **Eine Testkopie** des Shops (gleiche Dateien, Kopie der Datenbank, eigene Adresse). Alle Schritte zuerst dort durchspielen.
+- **Shopware 5.7.20.** Die Version steht im Backend unter „?“ › „Über Shopware“. Einen älteren Stand bringst Du zuerst mit dem Updater von Shopware auf 5.7.20.
+- **PHP 8.3, 8.4 oder 8.5** lässt sich bei Deinem Hoster für die Domain einstellen (oft unter „PHP-Version“ oder „PHP-Einstellungen“). Bis zum Umstieg bleibt PHP auf der alten Version.
+- **Datenbank:** MySQL ab 8.0 oder MariaDB ab 10.6, empfohlen MySQL 8.4 oder MariaDB 10.11 ([Gründe](../SYSTEMANFORDERUNGEN.md#datenbank)). Ist sie älter, frage Deinen Hoster nach einer Aktualisierung und prüfe danach zuerst Deinen bestehenden Shop. Der Assistent beginnt sonst nicht.
+- **Speicherplatz** für die Sicherung und das Paket. Wie viel, sagt der Assistent. Bilder und hochgeladene Dateien sichert er nur auf Wunsch, denn der Umstieg ändert sie nicht.
+- **Zugang zu den Dateien** des Shops per FTP, SFTP oder Dateimanager des Hosters. SSH ist nicht nötig.
+- **Eine ruhige Zeit** ohne Bestellungen, für einen kleinen Shop etwa eine Stunde. Sage angebundenen Programmen wie der Warenwirtschaft Bescheid und halte geplante Aufgaben (Cronjobs) an.
+- **Zahlung:** Zahlungs-Plugins für Shopware 5 laufen meist nicht unter nuevo5. Kläre vorher, womit Deine Kunden danach zahlen. Vorkasse, Rechnung und Nachnahme sind eingebaut.
 
-## 3. Umstiegs-Check ausführen
+## 3. Zuerst mit einer Testkopie üben
 
-Der Umstiegs-Check ist eine einzelne PHP-Datei. Er **liest nur**: Er ändert weder Dateien noch Datenbank, baut keine Verbindung ins Internet auf und gibt das Datenbank-Passwort nicht aus.
+Übe den Umstieg einmal mit einer Kopie. Dabei zeigt sich, welche Plugins fehlen und wie lange es dauert.
 
-1. Datei herunterladen: [`tools/umstiegs-check/nuevo5-umstiegs-check.php`](../../tools/umstiegs-check/nuevo5-umstiegs-check.php) (auf GitHub: Datei öffnen, „Download raw file“).
-2. Datei in das **Wurzelverzeichnis Deines Shops** kopieren, also dorthin, wo `config.php` und `shopware.php` liegen.
-3. Per SSH in dieses Verzeichnis wechseln und den Check starten:
+1. Lege beim Hoster eine Subdomain an, z. B. `test.dein-shop.de`, mit eigenem Verzeichnis, eigener leerer Datenbank und der PHP-Version Deines Shops. Schütze das Verzeichnis mit einem Passwort.
+2. Kopiere alle Dateien des Shops dorthin, auch die versteckten wie `.htaccess`.
+3. Exportiere die Datenbank des Shops, z. B. in phpMyAdmin, und importiere sie in die leere.
+4. Trage in der `config.php` **der Kopie** Name, Benutzer und Passwort der neuen Datenbank ein. Prüfe das zweimal: Sonst arbeitet die Kopie mit den Daten Deines echten Shops.
+5. Stelle in der Datenbank der Kopie, Tabelle `s_core_shops`, die Spalten `host` und `hosts` auf die neue Adresse um. In `secure` steht 1, wenn die Subdomain über HTTPS läuft.
+6. Leere in der Kopie das Verzeichnis `var/cache` (Unterordner löschen).
+7. Damit die Kopie keine Post an echte Kunden schickt: Richte keine Cronjobs ein und stelle im Backend der Kopie unter Einstellungen › Grundeinstellungen › Shopeinstellungen › Mailer die Versandart auf „file“.
 
-   ```bash
-   php nuevo5-umstiegs-check.php
-   ```
+Den Assistenten kannst Du in der Kopie beliebig oft laufen lassen: Nimm danach den Rückweg und fange neu an.
 
-   - Wenn es mehrere PHP-Versionen gibt, kannst Du eine bestimmte wählen, z. B. `php8.4 nuevo5-umstiegs-check.php`. Der Check läuft mit PHP 7.4 bis 8.5.
-   - Den Check als **derselbe Benutzer** ausführen, dem die Shop-Dateien gehören. Sonst stimmt die Prüfung der Schreibrechte nicht.
-4. Optionen:
-   - `--bericht=umstieg-bericht.txt` speichert das Ergebnis zusätzlich in einer Datei (eine vorhandene Datei wird nicht überschrieben).
-   - `--json` gibt das Ergebnis maschinenlesbar aus.
-   - `--ohne-groesse` überspringt das Messen der Shop-Größe (schneller bei sehr vielen Bildern).
-   - `--shop=/pfad/zum/shop`, wenn die Datei nicht im Wurzelverzeichnis liegt.
-5. **Danach die Datei wieder löschen.** Der Check läuft nur auf der Kommandozeile; wird er im Browser aufgerufen, bricht er sofort ab. Trotzdem gehört er nicht dauerhaft in ein öffentlich erreichbares Verzeichnis.
+## 4. Dateien hochladen
 
-## 4. Ergebnis des Checks deuten
+Du brauchst zwei Dateien von der Download-Seite von nuevo5:
 
-Jede Prüfung endet mit einem von drei Ergebnissen:
+- `nuevo5-<Version>.zip`, das Paket,
+- `nuevo5-umstieg.php`, den Assistenten.
+
+Lade beide in das **Hauptverzeichnis des Shops**, dorthin, wo `shopware.php` und `config.php` liegen. Das Paket bleibt eine ZIP-Datei: **nicht entpacken** (auf dem Mac entpackt Safari Downloads von selbst; dann mit Rechtsklick „Verknüpfte Datei laden unter …“ laden). Im FTP-Programm die Übertragungsart „binär“ wählen.
+
+## 5. Shop prüfen
+
+Öffne `https://dein-shop.de/nuevo5-umstieg.php`.
+
+1. Der Assistent fragt nach einem **Zugangscode**. Er legt dafür die Datei `nuevo5-umstieg-code.php` neben sich an. Öffne sie per FTP oder im Dateimanager, kopiere den Code und gib ihn ein. So kommt nur hinein, wer an die Dateien des Shops darf.
+2. Klicke auf „Shop prüfen“. Das ändert nichts am Shop.
+3. Lies das Ergebnis:
 
 | Ergebnis | Bedeutung | Was Du tust |
 |---|---|---|
-| `OK` | passt, oder reiner Hinweis | lesen, nichts weiter nötig |
-| `WARNUNG` | Umstieg möglich, aber etwas ist zu klären | vor dem Umstieg klären, im Zweifel in der Testkopie ausprobieren |
-| `FEHLER` | so nicht umstellen | erst beheben, dann den Check wiederholen |
+| Fehler | so geht der Umstieg nicht | beheben, dann „Noch einmal prüfen“ |
+| Warnung | der Umstieg geht, aber etwas ändert sich für Dich | lesen und entscheiden |
+| In Ordnung | passt | nichts |
 
-Am Ende steht eine Zusammenfassung mit allen offenen Punkten:
+Jedes aktive Plugin hat ein eigenes Ergebnis mit Gründen und Lizenz:
 
-- **Umstieg möglich** (Exit-Code 0)
-- **Umstieg mit Warnungen möglich** (Exit-Code 1)
-- **Umstieg derzeit nicht empfohlen** (Exit-Code 2, auch wenn der Check selbst nicht laufen konnte)
+- **geht:** Es wurde nichts gefunden, was gegen nuevo5 spricht. Das ist kein Versprechen; probiere es in der Testkopie.
+- **geht nach Anpassung:** Das Plugin braucht Änderungen. Bei Open-Source-Plugins hilft in einer Testumgebung das Werkzeug [„Plugin anpassen“](./plugin-anpassen.md), sonst der Hersteller.
+- **blockiert:** Das Plugin ist verschlüsselt oder nutzt etwas, das es nicht mehr gibt. Frage den Hersteller nach einer Fassung für nuevo5 oder suche Ersatz.
 
-Was der Check prüft und was bei Warnungen typischerweise hilft:
+Was nicht passt, ist zum Abschalten angehakt. Lass den Haken im Zweifel stehen: Ein unpassendes Plugin kann den ganzen Shop lahmlegen. Einschalten kannst Du später.
+
+Steht dort **„Geänderte Kerndateien“**, hat jemand Programmdateien von Shopware verändert. nuevo5 ersetzt sie, die Änderung wirkt danach nicht mehr. Der Assistent nennt jede Datei. Frage die Person, die den Shop betreut hat, wofür die Änderung war; sie gehört in ein Plugin oder ein eigenes Theme.
+
+### Was die Prüfung ansieht
 
 - **Shopware-Version:** aus `engine/Shopware/Kernel.php` und den Migrationen in der Datenbank. Abgebrochene Migrationen früherer Updates werden gemeldet.
 - **Datenbank:** Server und Version (`FEHLER` bei MySQL vor 8.0 und MariaDB vor 10.6), Rechte des Datenbank-Benutzers (die Migrationen müssen Tabellen ändern dürfen), Größe.
 - **PHP:** Version, benötigte Erweiterungen und Einstellungen in der PHP-Version, mit der Du den Check startest. Findet der Check `php8.3`, `php8.4` oder `php8.5` im Suchpfad, fragt er deren Erweiterungen ab (nur `-v` und `-m`). **Entscheidend ist die neue PHP-Version im Webserver**: Dort müssen alle Erweiterungen installiert sein. Die Kommandozeile hat oft andere Einstellungen als der Webserver.
-- **Plugins:** Liste aller installierten Plugins mit Hersteller und Quelle. Warnungen gibt es für aktive Plugins, die
-  - verschlüsselt sind (ionCube, SourceGuardian, Zend Guard, phpBolt). Sie laufen nur mit einer Fassung des Herstellers für die neue PHP-Version und dem passenden Loader. Verschlüsselte Plugins kann nur der Hersteller anpassen; der Check meldet sie als Altlast (Shopware hat die ionCube-Prüfung mit Version 5.5 aus dem Plugin-Manager entfernt). Nicht mehr benötigte verschlüsselte Plugins entfernen Sie am besten vor dem Umstieg.
+- **Plugins:** Liste aller installierten Plugins mit Hersteller, Quelle und Lizenz, dazu die Regeln des Werkzeugs „Plugin anpassen“, soweit sie ohne Netz und ohne den neuen Shop auskommen. Warnungen gibt es für aktive Plugins, die
+  - verschlüsselt sind (ionCube, SourceGuardian, Zend Guard, phpBolt). Sie laufen nur mit einer Fassung des Herstellers für die neue PHP-Version und dem passenden Loader. Verschlüsselte Plugins kann nur der Hersteller anpassen; der Check meldet sie als Altlast (Shopware hat die ionCube-Prüfung mit Version 5.5 aus dem Plugin-Manager entfernt). Nicht mehr benötigte verschlüsselte Plugins entfernst Du am besten vor dem Umstieg.
   - laut `plugin.xml` bzw. `plugin.json` nur bis zu einer älteren Shopware-Version freigegeben sind.
   - laut `composer.json` keine PHP-Version ab 8.3 erlauben.
   - die PDF-Bibliothek mPDF direkt nutzen (nuevo5 erzeugt Belege mit Dompdf und liefert mPDF nicht mehr mit).
@@ -94,114 +109,59 @@ Was der Check prüft und was bei Warnungen typischerweise hilft:
 - **Shop-Pfade:** ob SEO-URLs (Kategorien, Einkaufswelten, Shopseiten) oder Verzeichnisse im Shop mit `admin`, `admin-api` oder `admin-app` beginnen. Unter diesen Pfaden liegt in nuevo5 das neue Backend, und es hat Vorrang. Was hilft: die SEO-URL ändern oder in `config.php` eigene Pfade einstellen, z. B. `'admin' => ['path' => 'verwaltung', 'api_path' => 'verwaltung-api']`. Der Check berücksichtigt Pfade, die schon in `config.php` stehen.
 - **Speicherplatz und Schreibrechte:** genug Platz für Sicherung und Paket; der Umstieg ersetzt fast alle Programmdateien, die müssen beschreibbar sein.
 - **Änderungen in nuevo5:** was sich für Dich ändert (abgeschalteter Plugin-Store und Update-Assistent, kein Tracking, News-Widget, Belege mit Dompdf, neutrale Texte) und welche Lizenzen in `s_core_licenses` hinterlegt sind. Sie bleiben beim Umstieg erhalten; der lokale Lizenzmechanismus von Shopware 5 läuft weiter. Vollständig in [`CHANGELOG.md`](../../CHANGELOG.md).
-- **Nicht geprüft:** direkte Änderungen an Kerndateien. Wer Dateien unter `engine/` oder in den Standard-Themes geändert hat, verliert diese Änderungen beim Umstieg. Solche Änderungen vorher in ein Plugin oder ein eigenes Theme übertragen.
+- **Kerndateien:** Vergleich aller Programmdateien mit Prüfsummen von Shopware 5.7.20. Geänderte, fehlende und zusätzliche Dateien werden genannt.
 
-Beispiel (gekürzt, erfundene Daten):
+## 6. Umstellen im Browser
 
-```text
-## Plugins
+1. **„Umstieg starten“** anklicken. Der Shop zeigt jetzt eine Wartungsseite.
+2. **Warten.** Der Assistent sichert Dateien und Datenbank, prüft die Sicherung, schaltet Plugins ab und entpackt das Paket. Die Seite lädt sich selbst neu. Je nach Größe dauert das wenige Minuten bis eine halbe Stunde. Du darfst das Fenster schließen; öffne später dieselbe Adresse und klicke „Weitermachen“.
+3. **PHP umstellen.** Sagt der Assistent „Jetzt PHP umstellen“, wähle in der Verwaltung Deines Hosters PHP 8.3, 8.4 oder 8.5 für diese Domain. Das wirkt oft erst nach einigen Minuten. Klicke dann „Noch einmal prüfen“. Fehlt eine PHP-Erweiterung, nennt der Assistent sie; schalte sie an derselben Stelle ein oder frage Deinen Hoster.
+4. **„Updater vorbereiten“**, dann **„Updater öffnen“**. Klicke im Updater auf „Weiter“ und warte, bis er fertig ist. Er tauscht die Dateien aus und passt die Datenbank an. Danach ist der Shop wieder offen.
+5. **Bericht ansehen.** Der Updater bringt Dich ins neue Backend. Melde Dich mit Deinem gewohnten Benutzer an. Weiter mit [Abschnitt 8](#8-prüfung-nach-dem-umstieg).
 
-[WARNUNG] Plugin BeispielVersand
-    Laut Hersteller nur bis Shopware 5.6.99 freigegeben (nuevo5 baut auf 5.7.20 auf).
-    Verschlüsselte Dateien gefunden (ionCube, Anzahl: 12).
-    Empfehlung: Neuere Fassung des Plugins beim Hersteller besorgen. ...
+## 7. Umstellen auf der Konsole
 
-============================================================
-Zusammenfassung: 18 OK, 2 Warnungen, 0 Fehler
-  [WARNUNG] Plugins: Plugin BeispielVersand
-  [WARNUNG] Plugins: Loader für verschlüsselte Plugins
-Umstieg mit Warnungen möglich: Bitte jede Warnung lesen und vor dem Umstieg klären.
-```
-
-## 5. Vollständige Sicherung anlegen und prüfen
-
-Ohne vollständige Sicherung gibt es keinen Rückweg. Sichere **Dateien und Datenbank zum selben Zeitpunkt**, am besten direkt nach dem Einschalten des Wartungsmodus (Schritt 6), damit keine Bestellungen dazwischen fehlen.
-
-**Dateien:** das gesamte Shop-Verzeichnis mit allen Unterordnern und versteckten Dateien (z. B. `.htaccess`), auch `media/`, `files/` und `custom/`. Beispiel per SSH, aus dem Verzeichnis **über** dem Shop:
+Für alle mit SSH-Zugang. Arbeite als der Benutzer, dem die Dateien gehören, und im Verzeichnis des Shops.
 
 ```bash
-tar -czf shop-dateien-JJJJ-MM-TT.tar.gz NAME-DES-SHOP-VERZEICHNISSES
+php nuevo5-umstieg.php pruefen     # ändert nichts
+php nuevo5-umstieg.php umstieg     # sichert, stellt um, vergleicht die Zahlen
 ```
 
-**Datenbank:** mit dem Sicherungswerkzeug des Hosters oder per SSH (Zugangsdaten aus `config.php`; das Passwort wird abgefragt und nicht in der Befehlszeile gespeichert):
+Der Assistent läuft mit der alten PHP-Version. Für den Updater sucht er selbst nach PHP ab 8.3; findet er keines, nennst Du den Pfad: `--php=/usr/bin/php8.4`. **PHP der Domain** stellst Du im Anschluss beim Hoster um. Bis dahin zeigt der Shop nur eine Fehlermeldung.
 
-```bash
-mysqldump --single-transaction --default-character-set=utf8mb4 -u BENUTZER -p DATENBANKNAME | gzip > shop-datenbank-JJJJ-MM-TT.sql.gz
-```
+| Angabe | Wirkung |
+|---|---|
+| `--abschalten=A,B` | weitere Plugins abschalten |
+| `--behalten=A,B` | diese Plugins nicht abschalten, auch wenn sie nicht passen |
+| `--mit-medien` | auch `media/` und `files/` sichern |
+| `--ja` | nicht nachfragen |
 
-**Sicherung prüfen:**
-
-- Beide Dateien sind deutlich größer als 0 Byte.
-- Das Datei-Archiv lässt sich lesen: `tar -tzf shop-dateien-JJJJ-MM-TT.tar.gz | head` zeigt Dateinamen.
-- Die Datenbank-Sicherung ist vollständig: `zcat shop-datenbank-JJJJ-MM-TT.sql.gz | tail -n 1` endet mit `-- Dump completed`.
-- Am sichersten: die Sicherung einmal in die Testkopie einspielen und den Shop dort aufrufen.
-- **Eine Kopie außerhalb des Servers aufbewahren** (z. B. herunterladen).
-- Notiere Dir die **bisherige PHP-Version**. Du brauchst sie für den Rückweg.
-- **Bei jeder Sicherung nach dem Umstieg:** `config_secrets.php` (neben der `config.php`) gehört dazu, aber an einen anderen Ort als die Datenbank. Ohne sie sind die gespeicherten Kennwörter einer Datenbanksicherung verloren ([Gespeicherte Kennwörter](./gespeicherte-kennwoerter.md#sicherung)).
-
-## 6. Wartungsmodus einschalten
-
-- Im Backend: **Einstellungen > Grundeinstellungen > System > Wartung**, „Shop wegen Wartung sperren“ einschalten. Unter „Von der Sperrung ausgeschlossene IP“ kannst Du Deine eigene IP-Adresse eintragen, um den Shop trotzdem zu sehen.
-- Zusätzlich gilt: Solange im Shop-Verzeichnis der Ordner `update-assets/` liegt (Teil eines Update-Pakets), zeigt der Shop für alle eine Wartungsseite (`shopware.php`).
-
-## 7. Umstieg: nuevo5 und neue PHP-Version in einem Schritt
-
-> [!NOTE]
-> Das Release-Paket von nuevo5 und sein genauer Inhalt werden mit dem ersten Release festgelegt (zu verifizieren, siehe [`docs/RELEASE-CHECKLISTE.md`](../RELEASE-CHECKLISTE.md), Abschnitt 2a). Die folgenden Schritte beschreiben den Weg, den der Updater im Code (`recovery/update`) vorsieht.
-
-So läuft der Updater im Code ab:
-
-- Er startet, wenn im Shop-Verzeichnis der Ordner **`update-assets/`** aus dem Update-Paket liegt.
-- Er arbeitet in dieser Reihenfolge:
-  1. `.htaccess` aktualisieren,
-  2. **Datenbank-Migrationen** aus `update-assets/migrations/` anwenden (eigene Migrationen von nuevo5 beginnen bei Nummer 3000),
-  3. Textbausteine aus `update-assets/snippets.sql` einspielen,
-  4. Dateien entfernen, die nicht mehr zu nuevo5 gehören (Liste `update-assets/cleanup.txt`), und die Caches leeren,
-  5. Themes abgleichen,
-  6. gespeicherte Kennwörter verschlüsseln und die Schlüsseldatei `config_secrets.php` anlegen.
-
-  Nach einem Abbruch startest Du ihn noch einmal; er macht weiter, erledigte Migrationen laufen nicht doppelt.
-- Daten wie Artikel, Kunden, Bestellungen, Medien, Einstellungen und SEO-URLs bleiben in derselben Datenbank. Es gibt keine Datenübertragung.
-
-Schritte:
-
-1. **Umstiegs-Check** (Schritt 3) ein letztes Mal ausführen; nicht passende Plugins sind deaktiviert.
-2. **Wartungsmodus** ist an, **Sicherung** ist angelegt und geprüft.
-3. **nuevo5-Dateien einspielen:** das Paket entpacken und seinen Inhalt in das Shop-Verzeichnis kopieren, sodass die vorhandenen Programmdateien ersetzt werden. `config.php`, `media/`, `files/` und `custom/plugins/` mit Deinen eigenen Inhalten bleiben bestehen (welche Pfade das Paket genau enthält, ist zu verifizieren).
-4. **PHP-Version umstellen** auf 8.3, 8.4 oder 8.5 (empfohlen 8.4), und zwar für den Webserver **und** für die Kommandozeile. Je nach Umgebung zum Beispiel:
-   - in der Verwaltungsoberfläche des Hosters bei der Domain bzw. dem Webspace die PHP-Version auswählen,
-   - bei eigenem Server: den PHP-FPM-Pool bzw. den PHP-Handler des Webservers auf die neue Version umstellen und den Dienst neu laden,
-   - auf der Kommandozeile die neue Version direkt aufrufen, z. B. `php8.4`.
-
-   Prüfe, dass die benötigten Erweiterungen der neuen PHP-Version installiert sind (siehe Ergebnis des Checks).
-5. **Updater starten**, entweder
-   - im Browser: `https://DEIN-SHOP/recovery/update/` aufrufen. Der Updater fragt nach einem Zugangscode. Er steht in der Datei `update-assets/access-code.php` im Shop-Verzeichnis, die der Updater beim ersten Aufruf anlegt: per FTP oder im Dateimanager öffnen, Code eingeben und den Schritten folgen. Kann der Updater die Datei nicht anlegen, zeigt er den Inhalt, mit dem Du sie selbst anlegst. Nach einem Abbruch gilt derselbe Code weiter; oder
-   - auf der Kommandozeile mit der neuen PHP-Version, im Shop-Verzeichnis:
-
-     ```bash
-     php8.4 recovery/update/index.php
-     ```
-
-     Den Befehl genau so aufrufen, **ohne weiteres Argument**: Ein Zusatz wie `update` wird mit „No arguments expected, got "update".“ abgelehnt. `php8.4 recovery/update/index.php --help` zeigt die Optionen, ohne etwas zu ändern. Findet der Updater kein Update-Paket (`update-assets/` bzw. `files/update/`), meldet er „No update files found.“ und bricht ab.
-
-     Der Updater fragt vor dem Start nach einer Bestätigung und meldet am Ende „The update has been finished successfully.“ Mit der Option `-n` (`--no-interaction`) entfällt die Bestätigung und das Update startet sofort.
-6. **Ordner `update-assets/` löschen.** Erst dann zeigt der Shop wieder die Storefront statt der Wartungsseite.
-7. **Cache leeren und Themes neu kompilieren:**
-
-   ```bash
-   php8.4 bin/console sw:cache:clear
-   php8.4 bin/console sw:theme:cache:generate
-   ```
-
-8. **Nur wenn die Storefront danach Fehler zeigt (z. B. Fehler 500 auf jeder Seite): PHP neu laden.** PHP hält für die Webseiten einen eigenen Zwischenspeicher im Arbeitsspeicher (APCu). Nach `sw:cache:clear` auf der Kommandozeile und nach einem Update legt nuevo5 ihn von selbst neu an. Sollte trotzdem noch alter Inhalt stören: PHP-FPM bzw. den PHP-Dienst des Webservers neu laden (beim Hoster z. B. „PHP neu starten“, auf eigenem Server z. B. `systemctl reload php8.4-fpm`). Alternativ im Backend unter Einstellungen > Caches/Performance > „Caches leeren“ den Eintrag „Proxies und Meta-Daten“ leeren, wenn das Backend erreichbar ist. Hintergrund: [Handbuch-Stichpunkte, „Zwischenspeicher nach Updates“](./STICHPUNKTE.md#zwischenspeicher-nach-updates).
+Alle Befehle: `php nuevo5-umstieg.php hilfe`. Nach einem Abbruch denselben Befehl noch einmal aufrufen.
 
 ## 8. Prüfung nach dem Umstieg
 
-Bevor Du den Wartungsmodus ausschaltest (mit Deiner IP-Adresse als Ausnahme):
+Der **Prüfbericht zum Umstieg** im neuen Backend (`https://dein-shop.de/admin/migration-report`, auch über die Suche mit Strg+K) sagt Dir:
 
-- **Storefront:** Startseite, Kategorien, Artikelseiten, Suche und Filter aufrufen.
-- **Bestellung:** eine Testbestellung bis zum Ende durchführen (Warenkorb, Anmeldung oder Gastbestellung, Versand- und Zahlungsart, Bestätigung, Bestell-Mail).
-- **Backend:** anmelden, Bestellungen, Kunden und Artikel öffnen.
+- ob jeder Shop erreichbar und sein Theme kompiliert ist,
+- ob Artikel, Versandart und Zahlungsart zum Bestellen da sind,
+- ob die Zahlen stimmen: Artikel, Preise, Kunden, Bestellungen, Medien, Einstellungen, SEO-Adressen vorher und nachher,
+- welche Plugins abgeschaltet wurden und warum,
+- welche Kerndateien geändert waren und was noch offen ist.
+
+Das kann der Bericht nicht für Dich tun:
+
+- **Testbestellung** mit jeder Zahlungsart bis zum Ende, samt Bestellmail.
+- **Startseite, Kategorie, Artikel, Suche und Kundenkonto** im Browser und auf dem Handy ansehen, vor allem bei einem eigenen Theme.
+- **Plugins** nur einzeln und nur in einer passenden Fassung wieder einschalten, danach jedes Mal eine Testbestellung.
+- **Cronjobs** und angebundene Programme wieder einschalten. Ruft der Cronjob PHP mit fester Version auf, z. B. `php8.2 bin/console …`, stelle ihn auf die neue um.
+
+**Aufräumen,** wenn alles läuft: Öffne noch einmal `nuevo5-umstieg.php` und klicke „Assistent und Paket löschen“ (Konsole: `php nuevo5-umstieg.php aufraeumen`). Lade vorher die Sicherung aus `files/backup/nuevo5-umstieg-…` herunter. Sie enthält Kundendaten: Lösche sie auf dem Server, sobald Du sicher nicht zurück willst.
+
+### Was sich mit nuevo5 ändert
+
+Die folgenden Punkte brauchst Du nur, wenn sie auf Deinen Shop zutreffen.
+
 - **Benutzer und Rollen:** Jede Funktion des Backends verlangt jetzt ein Recht des zugehörigen Moduls. Melde Dich mit einem Benutzer jeder Rolle ohne Administratorrechte an, gehe die täglichen Aufgaben durch und ergänze fehlende Rechte in der Benutzerverwaltung. Product Streams und Eigenschaften dürfen nur Rollen öffnen, die schon ein Recht für Artikel, Artikelübersicht oder Kategorien haben; wer sie sonst braucht, etwa für Einkaufswelten, bekommt `productstream` bzw. `property` von Hand. Listen von Kunden, Bestellungen und abgebrochenen Bestellungen zu exportieren ist ein eigenes Recht (`customer`, `order` bzw. `canceledorder` `export`): Rollen, die sie bisher lesen durften, haben es; nimm es denen, die nur nachsehen sollen. Einzelheiten: [`STICHPUNKTE.md`](./STICHPUNKTE.md#rechte-im-klassischen-backend).
 - **Einkaufswelten:** Vorhandene Einkaufswelten sehen aus wie bisher, bearbeitet werden sie im neuen Backend unter „Marketing“ → „Einkaufswelten“ (Vorschau). Das klassische Modul bleibt von dort über „Im klassischen Backend öffnen“ erreichbar. Einkaufswelten, die sich selbst mit Artikeln füllen, stellst Du nur im neuen Backend ein. Eigene Themes mit einer Vorlage in `widgets/emotion/`, die `index.tpl` nicht erweitert, brauchen dafür einen Block mehr: [`STICHPUNKTE.md`](./STICHPUNKTE.md#einkaufswelten-freie-flaechen).
 - **E-Mail-Vorlagen:** Darin sind Variablen, Modifier, Blöcke, `{include}` und alles erlaubt, was Plugins anmelden. Eine Vorlage mit einem gesperrten Befehl verschickt der Shop nicht. Öffne die Systemprüfung im neuen Backend und starte „Befehle in E-Mail-Vorlagen“; sie nennt jede betroffene Vorlage, auch die von Plugins; „Befehle in Dokumenten, Newslettern und Exporten“ prüft die übrigen Vorlagen. Einzelheiten: [E-Mail-Vorlagen](../backend/mail-templates.md#erlaubte-befehle). Dieselben Regeln gelten für Newsletter, Textbausteine der Belege, Produktexporte und SEO-Vorlagen: Erzeuge je einen Beleg und einen Export, sieh eine Newsletter-Vorschau an und baue den SEO-Index neu auf.
@@ -251,35 +211,40 @@ Bevor Du den Wartungsmodus ausschaltest (mit Deiner IP-Adresse als Ausnahme):
 
 > [!NOTE]
 > **Neu installieren über einen vorhandenen Shop:** Die Installation startet nur in einem Ordner ohne eingerichteten Shop. Lösche dafür `recovery/install/data/install.lock` und `config.php`, falls vorhanden auch `config_production.php`. Die Datenbank bleibt dabei unberührt; wähle im Installer eine leere.
+- **Sicherungen nach dem Umstieg:** `config_secrets.php` (neben der `config.php`) gehört dazu, aber an einen anderen Ort als die Datenbank. Ohne sie sind die gespeicherten Kennwörter einer Datenbanksicherung verloren ([Gespeicherte Kennwörter](./gespeicherte-kennwoerter.md#sicherung)).
 
-## 9. Rückweg zum alten Stand
+## 9. Zurück zum alten Stand
 
-Wenn etwas nicht funktioniert und sich nicht schnell beheben lässt:
+Der Rückweg geht ab dem Moment, in dem die Sicherung fertig ist: während des Umstiegs, mitten im Updater und auch danach, solange die Sicherung da ist.
 
-1. **Wartungsmodus** anlassen bzw. wieder einschalten.
-2. **PHP-Version zurückstellen** auf die notierte bisherige Version (Webserver und Kommandozeile).
-3. **Dateien zurückspielen:** den Inhalt des Shop-Verzeichnisses durch die Dateisicherung ersetzen. Wichtig: nicht nur darüberkopieren, sondern vorher den aktuellen Inhalt wegräumen (z. B. das Verzeichnis umbenennen und die Sicherung neu entpacken), damit keine nuevo5-Dateien übrig bleiben.
+> [!IMPORTANT]
+> Alles, was seit der Sicherung im Shop passiert ist, geht verloren, auch neue Bestellungen. Schreibe sie vorher ab.
 
-   ```bash
-   mv NAME-DES-SHOP-VERZEICHNISSES NAME-DES-SHOP-VERZEICHNISSES-nuevo5
-   tar -xzf shop-dateien-JJJJ-MM-TT.tar.gz
-   ```
+**Im Browser:**
 
-4. **Datenbank zurückspielen:** Die Migrationen haben die Datenbank verändert. Deshalb die Datenbank **leeren** (alle Tabellen löschen, z. B. mit dem Werkzeug des Hosters) oder eine neue, leere Datenbank verwenden und darin die Sicherung einspielen:
+1. `https://dein-shop.de/nuevo5-umstieg.php` öffnen. Hast Du den Assistenten schon gelöscht, lade ihn noch einmal hoch.
+2. „Zurück zum alten Stand …“ anklicken und bestätigen. Der Shop zeigt wieder die Wartungsseite.
+3. Warten, bis „Der alte Stand ist zurück“ erscheint.
+4. PHP beim Hoster auf die alte Version zurückstellen; der Assistent nennt sie. Dann „Noch einmal prüfen“ und „Shop öffnen“.
 
-   ```bash
-   zcat shop-datenbank-JJJJ-MM-TT.sql.gz | mysql -u BENUTZER -p DATENBANKNAME
-   ```
+**Auf der Konsole:** `php nuevo5-umstieg.php zurueck`, danach PHP der Domain zurückstellen.
 
-   Bei einer neuen Datenbank deren Namen in `config.php` eintragen.
-5. **Cache leeren** (`php bin/console sw:cache:clear` mit der alten PHP-Version), Shop prüfen, **Wartungsmodus ausschalten**.
-6. Bestellungen, die zwischen Sicherung und Rückweg eingegangen sind, fehlen danach. Deshalb bleibt der Shop während des gesamten Umstiegs im Wartungsmodus.
+Dateien, die nuevo5 mitgebracht hat, entfernt der Assistent. Eigene Dateien, die nach der Sicherung dazugekommen sind, bleiben liegen, ebenso neue Bilder.
 
-## 10. Hilfe
+Ist die Sicherung noch nicht fertig, gibt es nichts zurückzuspielen: „Abbrechen und Shop wieder öffnen“ (Konsole: `abbrechen`) genügt.
 
-- Fragen und Probleme: [GitHub-Discussions](https://github.com/HQ-GmbH/nuevo5/discussions) bzw. Issues dieses Projekts, wie in der [`README.md`](../../README.md) beschrieben. Hilfreich ist die Ausgabe des Umstiegs-Checks.
-- **Keine Zugangsdaten, Kundendaten oder anderen personenbezogenen Daten mitschicken.** Der Check gibt das Datenbank-Passwort nicht aus; prüfe die Ausgabe trotzdem vor dem Teilen (Pfade, Shop-Namen, Plugin-Namen).
-- Sicherheitslücken nicht öffentlich melden, sondern wie in [`SECURITY.md`](../../SECURITY.md) beschrieben.
+## 10. Wenn etwas hängen bleibt
+
+| Was Du siehst | Was hilft |
+|---|---|
+| Die Seite des Assistenten bleibt stehen oder zeigt einen Fehler 500 oder 504 | Adresse ohne Zusatz neu öffnen, „Weitermachen“. Der Assistent beginnt das letzte Stück noch einmal. |
+| „Das ging nicht“ mit Speicherplatz | Platz schaffen, dann „Weitermachen“ |
+| „… kann nicht geschrieben werden“ | Die Dateien gehören einem anderen Benutzer. Bitte Deinen Hoster, die Besitzrechte des Shop-Verzeichnisses zu korrigieren. |
+| Der Updater zeigt einen Fehler | Fehler notieren, `nuevo5-umstieg.php` öffnen und „Updater öffnen“: Er macht weiter, erledigte Schritte laufen nicht doppelt. Kommt der Fehler wieder, nimm den Rückweg und melde ihn. |
+| Der Shop zeigt nach dem Umstieg eine Fehlermeldung zur PHP-Version | PHP der Domain umstellen |
+| Der Shop zeigt nach dem Umstieg auf jeder Seite einen Fehler | zuerst das zuletzt eingeschaltete Plugin abschalten; dann beim Hoster „PHP neu starten“ ([Hintergrund](./STICHPUNKTE.md#zwischenspeicher-nach-updates)) |
+| Der Shop zeigt weiter die Wartungsseite, obwohl der Updater fertig ist | `nuevo5-umstieg.php` öffnen und den Schritten folgen; bleibt sie, den Ordner `update-assets/` im Shop löschen |
+| „Es läuft schon nuevo5“ | Der Umstieg ist fertig. Neue Versionen spielst Du im Backend ein. |
 
 ## 11. Neues Backend: wo alles steht
 
@@ -303,8 +268,57 @@ Das neue Backend (`/admin/`) nutzt dieselben Namen wie bisher. Umgezogen ist, wa
 
 Kunden, Inhalte und Marketing sind sonst unverändert. Einträge von Plugins stehen dort, wo ihr bisheriger Oberpunkt steht. Ein Plugin mit eigenem Hauptpunkt hat einen eigenen Bereich nach „Einstellungen“; ab drei solchen Plugins stehen sie unter „Weitere“.
 
+## 12. Ohne Assistenten: alles von Hand
+
+Nur nötig, wenn der Assistent bei Dir nicht laufen kann. Du brauchst SSH.
+
+**Prüfen:** Den Umstiegs-Check gibt es auch einzeln: [`tools/umstiegs-check/nuevo5-umstiegs-check.php`](../../tools/umstiegs-check/nuevo5-umstiegs-check.php) in das Hauptverzeichnis des Shops legen, `php nuevo5-umstiegs-check.php` aufrufen, danach löschen. Er liest nur und läuft mit PHP 7.4 bis 8.5. Angaben: `--bericht=DATEI`, `--json`, `--ohne-groesse`, `--shop=PFAD`. Exit-Code 0: möglich, 1: mit Warnungen möglich, 2: nicht empfohlen.
+
+**Unpassende Plugins abschalten:** `php bin/console sw:plugin:deactivate NAME`.
+
+**Shop schließen:** im Backend unter Einstellungen › Grundeinstellungen › System › Wartung.
+
+**Sichern,** Dateien und Datenbank direkt nacheinander:
+
+**Dateien:** das gesamte Shop-Verzeichnis mit allen Unterordnern und versteckten Dateien (z. B. `.htaccess`), auch `media/`, `files/` und `custom/`. Beispiel per SSH, aus dem Verzeichnis **über** dem Shop:
+
+```bash
+tar -czf shop-dateien-JJJJ-MM-TT.tar.gz NAME-DES-SHOP-VERZEICHNISSES
+```
+
+**Datenbank:** mit dem Sicherungswerkzeug des Hosters oder per SSH (Zugangsdaten aus `config.php`; das Passwort wird abgefragt und nicht in der Befehlszeile gespeichert):
+
+```bash
+mysqldump --single-transaction --default-character-set=utf8mb4 -u BENUTZER -p DATENBANKNAME | gzip > shop-datenbank-JJJJ-MM-TT.sql.gz
+```
+
+**Sicherung prüfen:**
+
+- Beide Dateien sind deutlich größer als 0 Byte.
+- Das Datei-Archiv lässt sich lesen: `tar -tzf shop-dateien-JJJJ-MM-TT.tar.gz | head` zeigt Dateinamen.
+- Die Datenbank-Sicherung ist vollständig: `zcat shop-datenbank-JJJJ-MM-TT.sql.gz | tail -n 1` endet mit `-- Dump completed`.
+- Am sichersten: die Sicherung einmal in die Testkopie einspielen und den Shop dort aufrufen.
+- **Eine Kopie außerhalb des Servers aufbewahren** (z. B. herunterladen).
+- Notiere Dir die **bisherige PHP-Version**. Du brauchst sie für den Rückweg.
+
+**Umstellen:**
+
+1. Paket entpacken und den Inhalt über die Dateien des Shops kopieren. `config.php`, `media/`, `files/` und Deine Plugins sind nicht im Paket und bleiben. Der Ordner `update-assets/` sorgt dafür, dass der Shop geschlossen bleibt.
+2. PHP der Domain auf 8.3, 8.4 oder 8.5 umstellen.
+3. Updater starten: `php8.4 recovery/update/index.php` (ohne weitere Angabe) oder im Browser `https://dein-shop.de/recovery/update/`. Der Zugangscode dafür steht in `update-assets/access-code.php`.
+4. Ordner `update-assets/` löschen, dann `php8.4 bin/console sw:cache:clear` und `php8.4 bin/console sw:theme:cache:generate`.
+5. Wartungsmodus ausschalten.
+
+**Zurück:** PHP zurückstellen, das Shop-Verzeichnis umbenennen und die Dateisicherung neu entpacken (nicht darüberkopieren, sonst bleiben Dateien von nuevo5 übrig). Die Datenbank leeren oder eine neue nehmen, dann die Sicherung einspielen: `zcat shop-datenbank-JJJJ-MM-TT.sql.gz | mysql -u BENUTZER -p DATENBANKNAME`. Zuletzt den Cache leeren.
+
+## 13. Hilfe
+
+- Fragen und Probleme: [GitHub-Discussions](https://github.com/HQ-GmbH/nuevo5/discussions) bzw. Issues dieses Projekts, wie in der [`README.md`](../../README.md) beschrieben. Hilfreich ist das Ergebnis der Prüfung. **Den Ordner mit der Sicherung und die Datei mit dem Zugangscode nie weitergeben.**
+- **Keine Zugangsdaten, Kundendaten oder anderen personenbezogenen Daten mitschicken.** Der Check gibt das Datenbank-Passwort nicht aus; prüfe die Ausgabe trotzdem vor dem Teilen (Pfade, Shop-Namen, Plugin-Namen).
+- Sicherheitslücken nicht öffentlich melden, sondern wie in [`SECURITY.md`](../../SECURITY.md) beschrieben.
+
 ---
 
 ## English summary
 
-Shopware 5.7.20 officially supports PHP up to 8.2, nuevo5 requires PHP 8.3–8.5, so software and PHP version are switched in one step. Before that, run the read-only migration check `tools/umstiegs-check/nuevo5-umstiegs-check.php` in the shop root (`php nuevo5-umstiegs-check.php`, PHP 7.4–8.5, command line only; options `--json`, `--bericht=FILE`, `--shop=PATH`, `--ohne-groesse`; exit code 0/1/2). The database must be MySQL 8.0 or MariaDB 10.6 or later; update an older server first, the updater stops on it before changing the database. The check covers the Shopware version and migrations, database server, privileges and size, PHP version, extensions and settings (and `php8.3`/`php8.4`/`php8.5` on the PATH), installed plugins (encoded files, compatibility in `plugin.xml`/`plugin.json`, PHP constraint in `composer.json`, direct mPDF use, core overrides, missing files), themes, disk space and write permissions, and lists nuevo5 changes relevant to operators. Then: full backup of files and database (and verify it), maintenance mode, copy the nuevo5 files, switch PHP, run the updater (`/recovery/update/` in the browser, with the access code from the file `update-assets/access-code.php` that the updater creates in the shop directory, or `php recovery/update/index.php` without a code), remove `update-assets/`, clear the cache and compile themes (if pages still fail afterwards, reload PHP-FPM), test the shop. Images on foreign hosts in PDF documents need an entry in `pdf.allowedRemoteHosts` (`config.php`). Texts the shop runs as a template on its pages (country notes, payment descriptions, code elements of shopping worlds, main features, snippets) have the rules of the mail templates: a page appears without a blocked command, the system check names the place; exceptions in `config.php`: `'template_security' => ['storefront_tags' => ['action']]` or `'storefront_rules' => false`. The forms for unsubscribing from the newsletter and for the notification about an article in stock answer the same for every address. Connected programs (REST API): files named by an address come from the internet or the directory `media` of the shop; other sources (own network, other directories, FTP) need an entry in `'nuevo5_api_files' => ['internal_hosts' => ['erp.example:80'], 'directories' => ['/path'], 'ftp_hosts' => ['ftp.example']]` in `config.php`. Entries of content types (`/api/Custom…`) need the rights of the content type for the role of the API user. In the classic backend, `Order/createDocument` needs the CSRF token except for the preview, and themes are uploaded in the new backend. The system check names functions of plugins without a right of their own; the shop does not change the plugins. The updater encrypts the SMTP password and puts the key into `config_secrets.php` next to `config.php`: back it up apart from the database; to keep plain values set `'nuevo5_secrets' => ['enabled' => false]` in `config.php` (see [`gespeicherte-kennwoerter.md`](./gespeicherte-kennwoerter.md)). Cookies the visitor has not allowed are now also held back with the HTTP cache switched off: plugins register theirs through `CookieCollector_Collect_Cookies`, or the shop sets the cookie note to a mere notice. The classic backend changes a number range only if its number was edited (external callers can raise it; lowering needs `numberLoaded` and `confirmed`), keeps countries, currencies, locales, units, price groups and manufacturers in use, deletes only cancelled orders without documents in the module for cancelled orders, and creates copies of shopping worlds inactive. Way back: switch PHP back, restore files and an emptied database from the backup. nuevo5 is a pre-release, not for production use; the release package is defined with the first release (to be verified).
+Shopware 5.7.20 officially supports PHP up to 8.2, nuevo5 requires PHP 8.3–8.5, so software and PHP version are switched in one step. The migration assistant does this in the browser or on the console; the shop keeps its database. Upload `nuevo5-<version>.zip` (do not unpack it) and `nuevo5-umstieg.php` to the root of the shop and open `https://your-shop/nuevo5-umstieg.php`; the access code is in the file `nuevo5-umstieg-code.php` that the assistant creates. It checks the shop without changing it (version, database, PHP, plugins with licence and the rules of the plugin adaptation tool, themes, changed core files, disk space), then closes the shop, backs up files and database, verifies the backup, switches off plugins that do not fit and unpacks the package. When it asks for it, switch PHP to 8.3, 8.4 or 8.5, then run the updater. On the console: `php nuevo5-umstieg.php pruefen` (check), `umstieg` (migrate, `--php=PATH` for the updater), `zurueck` (way back), `abbrechen` (cancel before the backup is complete), `vergleich` (compare figures), `aufraeumen` (delete assistant and package). After an interruption, open the page or run the command again. The report `/admin/migration-report` shows whether the shops can be reached, whether customers can order, whether the themes are compiled, which plugins were switched off, the figures before and after, and open points. The way back restores files and database from the backup; everything since then is lost. The assistant speaks German. The database must be MySQL 8.0 or MariaDB 10.6 or later. The manual way without the assistant is in section 12. Images on foreign hosts in PDF documents need an entry in `pdf.allowedRemoteHosts` (`config.php`). Texts the shop runs as a template on its pages (country notes, payment descriptions, code elements of shopping worlds, main features, snippets) have the rules of the mail templates: a page appears without a blocked command, the system check names the place; exceptions in `config.php`: `'template_security' => ['storefront_tags' => ['action']]` or `'storefront_rules' => false`. The forms for unsubscribing from the newsletter and for the notification about an article in stock answer the same for every address. Connected programs (REST API): files named by an address come from the internet or the directory `media` of the shop; other sources (own network, other directories, FTP) need an entry in `'nuevo5_api_files' => ['internal_hosts' => ['erp.example:80'], 'directories' => ['/path'], 'ftp_hosts' => ['ftp.example']]` in `config.php`. Entries of content types (`/api/Custom…`) need the rights of the content type for the role of the API user. In the classic backend, `Order/createDocument` needs the CSRF token except for the preview, and themes are uploaded in the new backend. The system check names functions of plugins without a right of their own; the shop does not change the plugins. The updater encrypts the SMTP password and puts the key into `config_secrets.php` next to `config.php`: back it up apart from the database; to keep plain values set `'nuevo5_secrets' => ['enabled' => false]` in `config.php` (see [`gespeicherte-kennwoerter.md`](./gespeicherte-kennwoerter.md)). Cookies the visitor has not allowed are now also held back with the HTTP cache switched off: plugins register theirs through `CookieCollector_Collect_Cookies`, or the shop sets the cookie note to a mere notice. The classic backend changes a number range only if its number was edited (external callers can raise it; lowering needs `numberLoaded` and `confirmed`), keeps countries, currencies, locales, units, price groups and manufacturers in use, deletes only cancelled orders without documents in the module for cancelled orders, and creates copies of shopping worlds inactive. nuevo5 is a pre-release, not for production use; there is no release package yet.

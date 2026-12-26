@@ -101,7 +101,7 @@ class MigrationReportApiTest extends TestCase
         $report = $this->report();
         static::assertSame('9.9.9', $report['migration']['version'] ?? null);
         $results = array_column($report['figures'], 'result', 'key');
-        static::assertSame(['pages' => 'more', 'customers' => 'different', 'media' => 'unknown'], array_diff($results, ['same']));
+        static::assertSame(['customers' => 'different', 'media' => 'unknown', 'pages' => 'more'], array_diff($results, ['same']));
         static::assertSame([
             ['name' => 'N5TestOld', 'label' => 'Old', 'version' => '1.0', 'outcome' => 'adaptable', 'license' => 'MIT', 'reasons' => ['Grund'], 'active' => false, 'installed' => true],
             ['name' => 'N5TestGone', 'label' => 'N5TestGone', 'version' => '2.0', 'outcome' => 'blocked', 'license' => '', 'reasons' => [], 'active' => false, 'installed' => false],

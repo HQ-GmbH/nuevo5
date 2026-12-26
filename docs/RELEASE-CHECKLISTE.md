@@ -39,12 +39,15 @@ Jedes Release dieses Projekts bekommt einen Nachweis über die enthaltene Softwa
 
 Bei einem Update entfernt der Updater (`recovery/update`) Dateien, die nicht mehr zum Release gehören, nur über die Liste `update-assets/cleanup.txt` im Update-Paket (`recovery/update/src/CleanupFilesFinder.php`). Fehlt die Liste, bleiben gelöschte Dateien in bestehenden Installationen liegen, ohne Fehlermeldung. Das betrifft z. B. `engine/Library/ExtJs/ext-all-dev.js` (Lizenzkopf der kommerziellen Lizenz) und die entfernten Schriften.
 
+- [ ] Paket, Assistent und Prüfsummen mit `build/update/package.sh` gebaut ([Anleitung](../build/update/README.md#paket-bauen)); das Werkzeug erledigt die Punkte bis einschließlich der Composer-Pakete.
 - [ ] Vollständiger Klon: `git rev-parse --is-shallow-repository` gibt `false` aus (sonst `git fetch --unshallow`). `.github/deleted_files.php` bricht bei einem flachen Klon ab.
 - [ ] `bash .github/scripts/check-cleanup-list.sh` ist grün (läuft auch in der CI): Die Liste enthält jede seit der Upstream-Basis gelöschte Datei oder ihr Verzeichnis.
 - [ ] Liste erzeugen: `mkdir -p update-assets && php .github/deleted_files.php --input="$PWD" > update-assets/cleanup.txt`.
 - [ ] Gelöschte Composer-Pakete anhängen: `.github/deleted_files_vendor.sh -o <vendor des Vorgänger-Release> -n "$PWD/vendor" "$PWD" >> update-assets/cleanup.txt`; Vorgänger des ersten Releases ist Shopware 5.7.20.
 - [ ] `update-assets/cleanup.txt` durchsehen: keine Pfade mit eigenen Daten der Betreiber (z. B. `files/`, `media/`, `custom/plugins/`), keine zusammengezogenen Zeilen. Ganze Verzeichnisse in der Liste löscht der Updater samt Inhalt.
-- [ ] Übrige Inhalte von `update-assets/` (Version, Migrationen, Textbausteine) und den Ablauf des Updates festlegen und mit einem Testshop prüfen: Update von 5.7.20 bzw. vom Vorgänger-Release, danach sind die Pfade aus `cleanup.txt` entfernt. Bis zum ersten Release zu verifizieren.
+- [ ] Umstieg von 5.7.20 mit `nuevo5-umstieg.php` und dem gebauten Paket nach der [Anleitung](./handbuch/umstieg-von-shopware-5.md) geprüft, im Browser und auf der Konsole, je mit einem schlichten Shop und einem mit Subshop, Sprachshop, eigenem Theme, Plugins und geänderten Kerndateien; danach sind die Pfade aus `cleanup.txt` entfernt.
+- [ ] Dabei je einmal mittendrin abgebrochen und fortgesetzt und einmal nach dem Updater den Rückweg genommen: Dateien und Datenbank gleichen dem Stand vorher.
+- [ ] Prüfbericht im neuen Backend (`/admin/migration-report`) ohne unerwartete Abweichung bei den Zahlen.
 
 ## 2b. Update-Paket: Version und Signatur
 
