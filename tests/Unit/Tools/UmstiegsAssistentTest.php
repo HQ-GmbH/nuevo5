@@ -71,7 +71,7 @@ class UmstiegsAssistentTest extends TestCase
             'engine/empty.txt' => ['', 0644],
             $long => ['long', 0644],
             'custom/large.bin' => [$large, 0640],
-            'custom/' . 'Ümläut 100%.txt' => ['name', 0644],
+            'custom/Ümläut 100%.txt' => ['name', 0644],
             'var/cache/x/y.php' => ['cache', 0644],
             'media/image/a.jpg' => ['image', 0644],
         ];
@@ -242,13 +242,13 @@ class UmstiegsAssistentTest extends TestCase
     {
         $assistant = $this->assistant([]);
         static::assertNotNull($assistant->state);
-        static::assertNull((new MigrationState($this->root))->read(), 'Only checked, not migrated');
+        $checked = (new MigrationState($this->root))->read();
         $state = $assistant->state();
         $state->data['phase'] = 'updating';
         $state->save();
-        $data = (new MigrationState($this->root))->read();
-        static::assertIsArray($data);
-        static::assertSame($state->data['started'], $data['started'] ?? null);
+        $updating = (new MigrationState($this->root))->read();
+        static::assertNull($checked, 'Only checked, not migrated');
+        static::assertSame($state->data['started'], $updating['started'] ?? null);
     }
 
     public function testFiguresAreJudged(): void

@@ -156,11 +156,6 @@ final class Result
 final class Report
 {
     /**
-     * @var list<Result>
-     */
-    private $results = [];
-
-    /**
      * Results by plugin for programs that read the JSON output.
      *
      * @var list<array{name: string, label: string, version: string, author: string, active: bool, outcome: string, license: string, disable: bool, reasons: list<string>}>
@@ -173,6 +168,11 @@ final class Report
      * @var array{changed: list<string>, missing: list<string>, added: list<string>}|null
      */
     public $core;
+
+    /**
+     * @var list<Result>
+     */
+    private $results = [];
 
     /**
      * @param list<string> $details
@@ -253,7 +253,7 @@ final class Util
      * Contents of config.php. Some plugins let config.php load a class that needs classes of the shop: they are looked up
      * in the lists of Composer, without starting the autoloader of the shop, which stops on another PHP version.
      *
-     * @return mixed
+     * @return mixed whatever the file returns
      */
     public static function config(string $root)
     {
@@ -775,13 +775,17 @@ final class CheckData
  */
 final class CoreFiles
 {
-    /** Bytes of the checksum of a file: enough to notice a change, not meant against manipulation. */
+    /**
+     * Bytes of the checksum of a file: enough to notice a change, not meant against manipulation.
+     */
     private const SUM_BYTES = 5;
 
     private const DIRECTORIES = ['bin', 'engine/Library', 'engine/Shopware', 'recovery/common', 'recovery/update', 'snippets', 'themes/Backend/ExtJs', 'themes/Frontend/Bare', 'themes/Frontend/Responsive', 'vendor'];
     private const FILES = ['autoload.php', 'shopware.php'];
 
-    /** Own plugins, generated files and files the release workflow of Shopware 5 or the updater writes. */
+    /**
+     * Own plugins, generated files and files the release workflow of Shopware 5 or the updater writes.
+     */
     private const SKIP = '#^(?:engine/Shopware/Plugins/(?:Community|Local)/|vendor/(?:autoload\.php|composer/|bin/)|recovery/common/vendor/|recovery/update/data/|engine/Shopware/Components/HttpClient/cacert\.pem$|engine/Shopware/Components/Check/Data/Files\.md5sums$)|(?:^|/)(?:node_modules/|\.git|\.DS_Store$|Thumbs\.db$)#';
 
     /**

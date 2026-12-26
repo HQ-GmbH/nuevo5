@@ -45,6 +45,7 @@ class MigrationReportApiTest extends TestCase
     use AdminApiBehaviour;
 
     private Connection $connection;
+
     private string $directory;
 
     protected function setUp(): void

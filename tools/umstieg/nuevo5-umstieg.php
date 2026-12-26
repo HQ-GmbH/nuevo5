@@ -55,7 +55,9 @@ const TARGET_PHP = '8.3.0';
 /** The backend of nuevo5 shows the report after the migration there, below the path of the backend. */
 const REPORT_PATH = 'migration-report';
 
-/** A message for the operator: says what to do, not only what is wrong. */
+/**
+ * A message for the operator: says what to do, not only what is wrong.
+ */
 final class Problem extends RuntimeException
 {
 }
@@ -123,7 +125,7 @@ final class Files
      * Contents of config.php. Some plugins let config.php load a class that needs classes of the shop: they are looked up
      * in the lists of Composer, without starting the autoloader of the shop, which stops on another PHP version.
      *
-     * @return mixed
+     * @return mixed whatever the file returns
      */
     public static function config(string $root)
     {
@@ -256,7 +258,7 @@ final class PackedFile
     }
 
     /**
-     * @return mixed
+     * @return mixed what append() was given for this piece
      */
     public function mark(int $piece)
     {
@@ -402,9 +404,13 @@ final class State
 
 final class Database
 {
-    /** Types whose content is written as hexadecimal number. */
+    /**
+     * Types whose content is written as hexadecimal number.
+     */
     private const BINARY = ['binary', 'varbinary', 'tinyblob', 'blob', 'mediumblob', 'longblob', 'bit', 'geometry', 'point', 'linestring', 'polygon', 'multipoint', 'multilinestring', 'multipolygon', 'geometrycollection'];
-    /** Types of a primary key that can be continued with "greater than". */
+    /**
+     * Types of a primary key that can be continued with "greater than".
+     */
     private const SORTED = ['tinyint', 'smallint', 'mediumint', 'int', 'bigint', 'char', 'varchar', 'binary', 'varbinary', 'date', 'datetime'];
     private const PIECE = 2097152;
     private const PREPARE = [
@@ -705,7 +711,9 @@ final class Figures
         'vouchers' => ['Gutscheine', 'SELECT COUNT(*) FROM s_emarketing_vouchers'],
     ];
 
-    /** nuevo5 adds entries of its own: more than before is right, less is not. */
+    /**
+     * nuevo5 adds entries of its own: more than before is right, less is not.
+     */
     public const GROWING = ['pages', 'settings', 'seo_urls'];
 
     public static function judge(string $key, ?string $before, ?string $after): string
@@ -741,7 +749,9 @@ final class Figures
 final class Package
 {
     private const REQUIRED = ['shopware.php', 'recovery/update/index.php', 'vendor/autoload.php', 'update-assets/version', 'engine/Nuevo5/Components/Update/Nuevo5Version.php', Assistant::CHECK];
-    /** Settings, plugins and data of the shop: a package that brings them would overwrite them. Same as PackageContents of nuevo5. */
+    /**
+     * Settings, plugins and data of the shop: a package that brings them would overwrite them. Same as PackageContents of nuevo5.
+     */
     private const FOREIGN = '#^(?:config(?:_[^/]*)?\.php|files/update/.*|var/updates/.*|custom/plugins/[^/]+/.*|engine/Shopware/Plugins/(?:Community|Local)/[^/]+/[^/]+/.*)$#iD';
 
     /**
@@ -837,7 +847,9 @@ final class Assistant
     public const CODE_FILE = 'nuevo5-umstieg-code.php';
     public const UPDATE_FILE = 'files/update/update.json';
 
-    /** Steps with the name the operator sees. */
+    /**
+     * Steps with the name the operator sees.
+     */
     public const FORWARD = [
         'close' => 'Shop schließen (Wartungsseite)',
         'files' => 'Dateien sichern',
@@ -856,7 +868,9 @@ final class Assistant
     ];
 
     private const PIECE = 8388608;
-    /** Entry points that stand closed during the migration. */
+    /**
+     * Entry points that stand closed during the migration.
+     */
     private const ENTRIES = ['shopware.php', 'bin/console'];
     private const FILES = 'dateien.tar.gz';
     private const DATABASE = 'datenbank.sql.gz';
@@ -1243,6 +1257,49 @@ final class Assistant
         }
 
         return $this->state;
+    }
+
+    /**
+     * Plugins of others that are active now. After the change, one of them can stop the whole shop.
+     *
+     * @return array<string, string> label by name
+     */
+    public function activePlugins(): array
+    {
+        $plugins = [];
+        foreach ($this->database()->rows("SELECT name, label FROM s_core_plugins WHERE active = 1 AND installation_date IS NOT NULL AND (namespace IN ('ShopwarePlugins', 'ProjectPlugins') OR source IN ('Community', 'Local')) ORDER BY label") as $row) {
+            $plugins[$row['name']] = $row['label'] !== '' ? $row['label'] : $row['name'];
+        }
+
+        return $plugins;
+    }
+
+    /**
+     * First aid if the shop shows errors after the change. Only in the database: the code of the plugin does not run.
+     *
+     * @return list<string> names of the plugins
+     */
+    public function disableActivePlugins(): array
+    {
+        $state = $this->state();
+        if (!$this->isUpdated()) {
+            throw new Problem('Das geht erst nach dem Umstieg.');
+        }
+        $names = array_map('strval', array_keys($this->activePlugins()));
+        foreach ($names as $name) {
+            $this->database()->change('UPDATE s_core_plugins SET active = 0 WHERE name = ?', [$name]);
+            $this->disablePaymentMethods($name);
+            if (!\in_array($name, $state->data['disabled'], true)) {
+                $state->data['disabled'][] = $name;
+            }
+        }
+        if ($names !== []) {
+            $state->note('Nach dem Umstieg auf einmal abgeschaltet: ' . implode(', ', $names) . '. Schalte sie einzeln wieder ein und rufe nach jedem Plugin den Shop auf.');
+            $state->save();
+        }
+        $this->emptyCache();
+
+        return $names;
     }
 
     // ---- check
@@ -1675,49 +1732,6 @@ PHP;
     }
 
     /**
-     * Plugins of others that are active now. After the change, one of them can stop the whole shop.
-     *
-     * @return array<string, string> label by name
-     */
-    public function activePlugins(): array
-    {
-        $plugins = [];
-        foreach ($this->database()->rows("SELECT name, label FROM s_core_plugins WHERE active = 1 AND installation_date IS NOT NULL AND (namespace IN ('ShopwarePlugins', 'ProjectPlugins') OR source IN ('Community', 'Local')) ORDER BY label") as $row) {
-            $plugins[$row['name']] = $row['label'] !== '' ? $row['label'] : $row['name'];
-        }
-
-        return $plugins;
-    }
-
-    /**
-     * First aid if the shop shows errors after the change. Only in the database: the code of the plugin does not run.
-     *
-     * @return list<string> names of the plugins
-     */
-    public function disableActivePlugins(): array
-    {
-        $state = $this->state();
-        if (!$this->isUpdated()) {
-            throw new Problem('Das geht erst nach dem Umstieg.');
-        }
-        $names = array_map('strval', array_keys($this->activePlugins()));
-        foreach ($names as $name) {
-            $this->database()->change('UPDATE s_core_plugins SET active = 0 WHERE name = ?', [$name]);
-            $this->disablePaymentMethods($name);
-            if (!\in_array($name, $state->data['disabled'], true)) {
-                $state->data['disabled'][] = $name;
-            }
-        }
-        if ($names !== []) {
-            $state->note('Nach dem Umstieg auf einmal abgeschaltet: ' . implode(', ', $names) . '. Schalte sie einzeln wieder ein und rufe nach jedem Plugin den Shop auf.');
-            $state->save();
-        }
-        $this->emptyCache();
-
-        return $names;
-    }
-
-    /**
      * Without their plugin, customers could still choose these payment methods, but not pay.
      */
     private function disablePaymentMethods(string $plugin): void
@@ -2107,9 +2121,9 @@ PHP;
     {
         $state = $this->state();
 
-        return "Sicherung vor dem Umstieg auf nuevo5, angelegt am " . $state->data['started'] . " (UTC)\n"
+        return 'Sicherung vor dem Umstieg auf nuevo5, angelegt am ' . $state->data['started'] . " (UTC)\n"
             . "Enthält Kundendaten und Zugangsdaten. Nicht weitergeben, nicht öffentlich ablegen.\n\n"
-            . "dateien.tar.gz     Dateien des Shops" . ($state->data['withMedia'] ? '' : ' ohne media/ und files/ (der Umstieg ändert sie nicht)') . "\n"
+            . 'dateien.tar.gz     Dateien des Shops' . ($state->data['withMedia'] ? '' : ' ohne media/ und files/ (der Umstieg ändert sie nicht)') . "\n"
             . "datenbank.sql.gz   Datenbank\n"
             . "datenbank-ansichten.sql  nur falls es Ansichten oder Trigger gab\n\n"
             . "Zurück geht es am einfachsten mit dem Assistenten: nuevo5-umstieg.php im Browser oeffnen\n"
@@ -2170,6 +2184,18 @@ final class Pages
         }
     }
 
+    public static function readCode(string $file): string
+    {
+        $content = (string) @file_get_contents($file);
+        if (preg_match('/\n([0-9a-f]{40})\s*$/', $content, $match)) {
+            return $match[1];
+        }
+        $code = bin2hex(random_bytes(20));
+        Files::write($file, "<?php exit; ?>\nCode für den Umstiegs-Assistenten (letzte Zeile):\n" . $code . "\n", 0600);
+
+        return $code;
+    }
+
     /**
      * The code is in a file that only people with access to the files of the shop can read.
      */
@@ -2199,18 +2225,6 @@ final class Pages
             . ($this->isSecure() ? '' : '<p class="warn">Diese Seite ist nicht verschlüsselt (http). Öffne sie mit https, wenn dein Shop ein Zertifikat hat.</p>'));
 
         return false;
-    }
-
-    public static function readCode(string $file): string
-    {
-        $content = (string) @file_get_contents($file);
-        if (preg_match('/\n([0-9a-f]{40})\s*$/', $content, $match)) {
-            return $match[1];
-        }
-        $code = bin2hex(random_bytes(20));
-        Files::write($file, "<?php exit; ?>\nCode für den Umstiegs-Assistenten (letzte Zeile):\n" . $code . "\n", 0600);
-
-        return $code;
     }
 
     private function token(string $purpose): string
