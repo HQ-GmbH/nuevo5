@@ -48,14 +48,19 @@ class UmstiegsAssistentTest extends TestCase
 
     private string $root;
 
+    private string $memoryLimit;
+
     protected function setUp(): void
     {
+        $this->memoryLimit = (string) \ini_get('memory_limit');
         $this->root = sys_get_temp_dir() . '/n5_umstieg_' . bin2hex(random_bytes(6));
         mkdir($this->root);
     }
 
     protected function tearDown(): void
     {
+        // The assistant sets its own limit; the tests that follow in this process need theirs
+        ini_set('memory_limit', $this->memoryLimit);
         (new Filesystem())->remove($this->root);
     }
 

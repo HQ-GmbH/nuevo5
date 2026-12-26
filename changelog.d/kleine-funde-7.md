@@ -11,6 +11,8 @@
   *New plugins with `Bootstrap.php`: no deprecation and no false update when they are found for the first time.*
 - **Konsole nennt ein defektes Plugin** (2026-12-26; `bin/console`, `engine/Shopware/Components/Console/Application.php`, `engine/Library/Enlight/Event/Handler/Plugin.php`, neu `engine/Nuevo5/Components/Plugin/PluginOfError.php`, `PluginNotLoadableError.php`): Fehlte der Ordner eines eingeschalteten Plugins oder hatte seine Hauptdatei einen Syntaxfehler, endeten fast alle Befehle ohne Meldung mit dem Exitcode 255. Jetzt stehen Ursache, Plugin und der Befehl zum Ausschalten auf der Fehlerausgabe und im Log.
   *Console: if the files of an active plugin are missing or broken, the message now names the plugin, the reason and the command that switches it off; before, almost every command ended silently with exit code 255.*
+- **Einstellungen von Plugins mit verborgenen Zugangsdaten** (2026-12-26; `engine/Shopware/Controllers/Backend/Config.php`): Ohne das Recht für Zugangsdaten ließen sich im klassischen Formular auch die übrigen Felder nicht speichern, weil es verborgene Felder leer zurückschickt. Ein leeres verborgenes Feld gilt jetzt als unverändert.
+  *Settings of plugins with hidden credentials: without the right for credentials, the classic form could not save the other fields either, because it sends hidden fields back empty. These now count as unchanged.*
 
 ## HANDBUCH: Betreiberinnen und Betreiber
 ### Plugins verwalten im neuen Backend
