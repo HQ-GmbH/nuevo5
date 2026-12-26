@@ -162,7 +162,7 @@ Ext.define('Shopware.apps.Premium.controller.Premium', {
                 if (failed.length === 0) {
                         Shopware.Notification.createGrowlMessage('{s name="growlMessage_title/deleteMultipleSuccess"}Articles deleted{/s}', '{s name="growlMessage_message/deleteMultipleSuccess"}The articles were successfully deleted{/s}', '{s name="window_title"}{/s}');
                     } else {
-                        Shopware.Notification.createGrowlMessage('{s name="growlMessage_title/deleteMultipleError"}An error occurred{/s}', reason, '{s name="window_title"}{/s}');
+                        Shopware.Notification.createGrowlMessage('{s name="growlMessage_title/deleteMultipleError"}An error occurred{/s}', Ext.String.htmlEncode(reason), '{s name="window_title"}{/s}');
                     }
             });
         });

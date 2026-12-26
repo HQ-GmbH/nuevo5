@@ -195,7 +195,7 @@ Ext.define('Shopware.apps.Emotion.controller.Detail', {
                     if (rawData.success === true) {
                         Shopware.Notification.createGrowlMessage(me.snippets.successTitle, me.snippets.removeSuccessMessage, me.snippets.growlMessage);
                     } else {
-                        Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.removeErrorMessage + '<br>' + rawData.message, me.snippets.growlMessage);
+                        Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.removeErrorMessage + '<br>' + Ext.String.htmlEncode(rawData.message), me.snippets.growlMessage);
                     }
                 }
             });
@@ -574,7 +574,7 @@ Ext.define('Shopware.apps.Emotion.controller.Detail', {
                 } else {
                     Shopware.Notification.createGrowlMessage(
                         me.snippets.errorTitle,
-                        me.snippets.saveErrorMessage + '<br>' + rawData.message,
+                        me.snippets.saveErrorMessage + '<br>' + Ext.String.htmlEncode(rawData.message),
                         me.snippets.growlMessage
                     );
                 }
@@ -668,7 +668,7 @@ Ext.define('Shopware.apps.Emotion.controller.Detail', {
                     win.setLoading(false);
                     return Shopware.Notification.createGrowlMessage(
                         me.snippets.errorTitle,
-                        me.snippets.saveErrorMessage + '<br>' + result.message,
+                        me.snippets.saveErrorMessage + '<br>' + Ext.String.htmlEncode(result.message),
                         me.snippets.growlMessage
                     );
                 } else {
@@ -688,7 +688,7 @@ Ext.define('Shopware.apps.Emotion.controller.Detail', {
                             if (!result.success) {
                                 return Shopware.Notification.createGrowlMessage(
                                     me.snippets.errorTitle,
-                                    me.snippets.saveErrorMessage + '<br>' + result.message,
+                                    me.snippets.saveErrorMessage + '<br>' + Ext.String.htmlEncode(result.message),
                                     me.snippets.growlMessage
                                 );
                             }
@@ -750,7 +750,7 @@ Ext.define('Shopware.apps.Emotion.controller.Detail', {
 
                     me.getListing().getStore().load();
                 } else {
-                    message = result.message;
+                    message = Ext.String.htmlEncode(result.message);
                     if (!message && Ext.isDefined(result.emotion) && result.emotion == false) {
                         message = me.snippets.emotionNotFoundMsg
                     }
@@ -864,7 +864,7 @@ Ext.define('Shopware.apps.Emotion.controller.Detail', {
                 if (!result.success) {
                     return Shopware.Notification.createGrowlMessage(
                         me.snippets.errorTitle,
-                        me.snippets.saveErrorMessage + '<br>' + result.message,
+                        me.snippets.saveErrorMessage + '<br>' + Ext.String.htmlEncode(result.message),
                         me.snippets.growlMessage
                     );
                 }
@@ -1044,7 +1044,7 @@ Ext.define('Shopware.apps.Emotion.controller.Detail', {
                             failureMsg = '{s name="preset/delete_failure_msg"}{/s}';
 
                         if (result.message) {
-                            failureMsg = Ext.String.format('[0]<br>[1]', failureMsg, result.message);
+                            failureMsg = Ext.String.format('[0]<br>[1]', failureMsg, Ext.String.htmlEncode(result.message));
                         }
 
                         if (!result.success) {

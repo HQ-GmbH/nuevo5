@@ -509,7 +509,7 @@ Ext.define('Shopware.apps.Index.controller.Widgets', {
                 var response = Ext.decode(res.responseText);
 
                 if (!response.success) {
-                    Shopware.Notification.createGrowlMessage('', me.snippets.error.deleteWidget + (response.message || ''));
+                    Shopware.Notification.createGrowlMessage('', me.snippets.error.deleteWidget + Ext.String.htmlEncode(response.message || ''));
                     return;
                 }
 
@@ -570,7 +570,7 @@ Ext.define('Shopware.apps.Index.controller.Widgets', {
                     }).show();
                 } else {
                     if (response.message) {
-                        message = response.message;
+                        message = Ext.String.htmlEncode(response.message);
                     } else {
                         message = me.snippets.error.merchantWidgetError;
                     }

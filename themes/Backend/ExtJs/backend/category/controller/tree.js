@@ -175,7 +175,7 @@ Ext.define('Shopware.apps.Category.controller.Tree', {
                         } else {
                             store.load({ node: parentNode });
                             if (rawData.message) {
-                                Shopware.Notification.createGrowlMessage('', me.snippets.deleteSingleItemFailure + '<br>' + rawData.message, me.snippets.growlMessage);
+                                Shopware.Notification.createGrowlMessage('', me.snippets.deleteSingleItemFailure + '<br>' + Ext.String.htmlEncode(rawData.message), me.snippets.growlMessage);
                             } else {
                                 Shopware.Notification.createGrowlMessage('', me.snippets.deleteSingleItemFailure, me.snippets.growlMessage);
                             }
@@ -566,7 +566,7 @@ Ext.define('Shopware.apps.Category.controller.Tree', {
                 } else {
                     var rawData = self.proxy.reader.rawData;
                     if (rawData.message) {
-                        Shopware.Notification.createGrowlMessage('', me.snippets.onSaveChangesError + '<br>' +  rawData.message, me.snippets.growlMessage);
+                        Shopware.Notification.createGrowlMessage('', me.snippets.onSaveChangesError + '<br>' + Ext.String.htmlEncode(rawData.message), me.snippets.growlMessage);
                     } else {
                         Shopware.Notification.createGrowlMessage('', me.snippets.onSaveChangesError, me.snippets.growlMessage);
                     }

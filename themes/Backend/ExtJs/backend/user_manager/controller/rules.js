@@ -158,7 +158,7 @@ Ext.define('Shopware.apps.UserManager.controller.Rules', {
                     if (operation.success === true) {
                         Shopware.Notification.createGrowlMessage(me.snippets.successTitle, me.snippets.privilegeSave.successMessage, me.snippets.growlMessage);
                     } else {
-                        Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.errorMessage + ' ' + rawData.message, me.snippets.growlMessage);
+                        Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.errorMessage + ' ' + Ext.String.htmlEncode(rawData.message), me.snippets.growlMessage);
                     }
                     window.destroy();
                     store.load();
@@ -200,7 +200,7 @@ Ext.define('Shopware.apps.UserManager.controller.Rules', {
                     if (operation.success === true) {
                         Shopware.Notification.createGrowlMessage(me.snippets.successTitle, me.snippets.resourceSave.successMessage, me.snippets.growlMessage);
                     } else {
-                        Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.errorMessage + ' ' + rawData.message, me.snippets.growlMessage);
+                        Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.errorMessage + ' ' + Ext.String.htmlEncode(rawData.message), me.snippets.growlMessage);
                     }
                     window.destroy();
                     store.load();
@@ -256,7 +256,7 @@ Ext.define('Shopware.apps.UserManager.controller.Rules', {
                             if (operation.success === true) {
                                 Shopware.Notification.createGrowlMessage(me.snippets.successTitle, Ext.String.format(me.snippets.roleSave.successMessage, rawData.data.name), me.snippets.growlMessage);
                             } else {
-                                Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.errorMessage + ' ' + rawData.message, me.snippets.growlMessage);
+                                Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.errorMessage + ' ' + Ext.String.htmlEncode(rawData.message), me.snippets.growlMessage);
                             }
                             store.load();
                         }
@@ -320,7 +320,7 @@ Ext.define('Shopware.apps.UserManager.controller.Rules', {
                         if (operation.success === true) {
                             Shopware.Notification.createGrowlMessage(me.snippets.successTitle, me.snippets.resourceDelete.successMessage, me.snippets.growlMessage);
                         } else {
-                            Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.errorMessage + ' ' + rawData.message, me.snippets.growlMessage);
+                            Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.errorMessage + ' ' + Ext.String.htmlEncode(rawData.message), me.snippets.growlMessage);
                         }
                         store.load();
                     }
@@ -363,7 +363,7 @@ Ext.define('Shopware.apps.UserManager.controller.Rules', {
                         if (operation.success === true) {
                             Shopware.Notification.createGrowlMessage(me.snippets.successTitle, me.snippets.privilegeDelete.successMessage, me.snippets.growlMessage);
                         } else {
-                            Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.errorMessage + ' ' + rawData.message, me.snippets.growlMessage);
+                            Shopware.Notification.createGrowlMessage(me.snippets.errorTitle, me.snippets.errorMessage + ' ' + Ext.String.htmlEncode(rawData.message), me.snippets.growlMessage);
                         }
                         store.load();
                     }

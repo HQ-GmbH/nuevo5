@@ -487,7 +487,7 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
                 echo json_encode([
                     'success' => false,
                     'message' => sprintf('Unknown language or shop in the column "%s"', $header),
-                ]);
+                ], JSON_HEX_TAG | JSON_HEX_AMP);
 
                 return;
             }

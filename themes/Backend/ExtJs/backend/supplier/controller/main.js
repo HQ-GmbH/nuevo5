@@ -489,7 +489,7 @@ Ext.define('Shopware.apps.Supplier.controller.Main', {
                     if (failed.length === 0) {
                         Shopware.Msg.createGrowlMessage('', me.messages.deleteDialogSuccess, me.messages.growlMessage);
                     } else {
-                        Shopware.Msg.createGrowlMessage('', me.messages.deleteDialogFailure + ' ' + message, me.messages.growlMessage);
+                        Shopware.Msg.createGrowlMessage('', me.messages.deleteDialogFailure + ' ' + Ext.String.htmlEncode(message), me.messages.growlMessage);
                     }
                     store.load();
                 });
