@@ -353,6 +353,8 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
     {
         if (!($id = $this->Request()->getParam('id'))) {
             $this->View()->assign(['success' => false, 'message' => 'Id not found']);
+
+            return;
         }
 
         /** @var Snippet|null $snippet */
@@ -480,6 +482,15 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
                 continue;
             }
             $row = explode('-', $header);
+            if (\count($row) < 3 || !$this->getLocaleId($row[1]) || !ctype_digit($row[2])) {
+                // Without its language the texts would be stored where nobody finds them
+                echo json_encode([
+                    'success' => false,
+                    'message' => sprintf('Unknown language or shop in the column "%s"', $header),
+                ]);
+
+                return;
+            }
             $translations[] = [
                 'both' => $row[1] . '-' . $row[2],
                 'localeID' => $this->getLocaleId($row[1]),
@@ -490,7 +501,7 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
         $counter = 0;
         foreach ($snippets as $snippet) {
             foreach ($translations as $translation) {
-                if (empty($snippet['value-' . $translation['both']])) {
+                if (($snippet['value-' . $translation['both']] ?? '') === '') {
                     continue;
                 }
                 $namespace = trim(ltrim($snippet['namespace'], "'"));
@@ -614,7 +625,7 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
         }
 
         if ($format === 'sql') {
-            $this->Response()->headers->set('content-type: text/plain', '');
+            $this->Response()->headers->set('content-type', 'text/plain; charset=utf-8');
             $this->Response()->headers->set('content-disposition', 'attachment; filename="export.sql"');
 
             $sql = 'SELECT * FROM s_core_snippets ORDER BY namespace';
@@ -977,7 +988,7 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
      */
     private function isSnippetValid(Snippet $snippet): bool
     {
-        if (!$snippet->getValue()) {
+        if (\in_array($snippet->getValue(), [null, ''], true)) {
             if ((int) $snippet->getShopId() !== 1 || (int) $snippet->getLocaleId() !== 1) {
                 return false;
             }

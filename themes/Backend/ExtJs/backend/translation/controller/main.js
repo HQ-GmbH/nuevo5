@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/translation/view/main"}
@@ -81,6 +84,12 @@ Ext.define('Shopware.apps.Translation.controller.Main', {
     activeLanguage: null,
 
     /**
+     * Encoded values of the active language as they are saved, null while they are loading
+     * @string
+     */
+    savedValues: null,
+
+    /**
      * References to ExtJS 4 components
      * @array
      */
@@ -116,7 +125,9 @@ Ext.define('Shopware.apps.Translation.controller.Main', {
                 click: me.onCloseWindow
             },
             'translation-main-window button[action=translation-main-window-save]': {
-                click: me.onSaveTranslations
+                click: function() {
+                    me.onSaveTranslations();
+                }
             },
             'translation-main-window button[action=translation-main-window-save-and-close]': {
                 click: me.onSaveAndCloseTranslation
@@ -147,8 +158,10 @@ Ext.define('Shopware.apps.Translation.controller.Main', {
      */
     onSaveAndCloseTranslation: function(btn) {
         var me = this;
-        me.onSaveTranslations();
-        me.onCloseWindow(btn);
+        // Only a saved translation may disappear with the window
+        me.onSaveTranslations(function() {
+            me.onCloseWindow(btn);
+        });
     },
 
     /**
@@ -218,6 +231,23 @@ Ext.define('Shopware.apps.Translation.controller.Main', {
             return false;
         }
 
+        if (me.hasUnsavedValues() && record !== me.activeLanguage) {
+            Ext.MessageBox.confirm(
+                '{s name="messages/unsaved_title"}Unsaved translations{/s}',
+                '{s name="messages/unsaved_message"}The translations of this language have not been saved. Do you want to discard them?{/s}',
+                function(response) {
+                    if (response === 'yes') {
+                        me.savedValues = null;
+                        me.onLoadTranslations(view, record);
+                    } else {
+                        me.getLanguageTree().getSelectionModel().select(me.activeLanguage);
+                    }
+                }
+            );
+            return false;
+        }
+
+        me.savedValues = null;
         // Always set the active language
         me.activeLanguage = record;
 
@@ -250,8 +280,29 @@ Ext.define('Shopware.apps.Translation.controller.Main', {
                 });
 
                 pnl.setLoading(false);
+                // Editors bring the loaded text into their own form first
+                Ext.defer(function() {
+                    if (!pnl.isDestroyed && me.activeLanguage === record && me.savedValues === null) {
+                        me.rememberValues();
+                    }
+                }, 1500);
             }
         });
+    },
+
+    /**
+     * Keeps the values of the form as the saved ones.
+     */
+    rememberValues: function() {
+        this.savedValues = Ext.encode(this.getLanguageForm().getForm().getValues());
+    },
+
+    /**
+     * @return { Boolean }
+     */
+    hasUnsavedValues: function() {
+        return Ext.isString(this.savedValues)
+            && this.savedValues !== Ext.encode(this.getLanguageForm().getForm().getValues());
     },
 
     /**
@@ -282,7 +333,7 @@ Ext.define('Shopware.apps.Translation.controller.Main', {
      * @param [object] btn - clicked Ext.button.Button
      * @return void
      */
-    onSaveTranslations: function() {
+    onSaveTranslations: function(onSuccess) {
         var me = this,
             pnl = me.getLanguageForm(),
             params = {
@@ -308,7 +359,15 @@ Ext.define('Shopware.apps.Translation.controller.Main', {
         Ext.Ajax.request({
             url: '{url action=saveTranslation}',
             params: params,
-            success: function() {
+            success: function(response) {
+                if (!Shopware.helper.Result.isSuccessful(response)) {
+                    Shopware.Notification.createGrowlMessage('{s name="messages/failure_title"}Error{/s}', Shopware.helper.Result.getMessage(response, '{s name="messages/failure_message"}Translations could not be saved.{/s}'), '{s name="window_title"}Translation{/s}');
+                    return;
+                }
+                me.rememberValues();
+                if (Ext.isFunction(onSuccess)) {
+                    onSuccess();
+                }
                 Shopware.Notification.createGrowlMessage('{s name="messages/success_title"}Successful{/s}', '{s name="messages/success_message"}Translations have been saved successfully.{/s}', '{s name="window_title"}Translation{/s}');
             },
             failure: function() {
@@ -393,13 +452,12 @@ Ext.define('Shopware.apps.Translation.controller.Main', {
             formPnl = win.down('form'),
             form = formPnl.getForm(),
             values = form.getValues(),
-            fromLanguage = win.activeLanguage.get('id'),
+            // The text comes from the main language, the service recognizes it
+            fromLanguage = 'auto',
             toLanguage = values.language,
             text = values.translationField,
             url;
 
-        fromLanguage = me.langStore.getById(fromLanguage).get('locale');
-        fromLanguage = fromLanguage.substr(0, 2);
 
         toLanguage = me.langStore.getById(toLanguage).get('locale');
         toLanguage = toLanguage.substr(0, 2);
@@ -418,7 +476,7 @@ Ext.define('Shopware.apps.Translation.controller.Main', {
 
         text = Ext.String.trim(Ext.util.Format.stripTags(text));
         text = Ext.String.htmlDecode(text);
-        url = Ext.String.format(win.serviceInfo.tpl, fromLanguage, toLanguage, Ext.String.trim(Ext.util.Format.stripTags(text)));
+        url = Ext.String.format(win.serviceInfo.tpl, fromLanguage, toLanguage, encodeURIComponent(Ext.String.trim(Ext.util.Format.stripTags(text))));
 
         window.open(url);
     }
