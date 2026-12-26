@@ -62,7 +62,7 @@ class Shopware_Controllers_Backend_EntitySearch extends Shopware_Controllers_Bac
                 'total' => $result->getCount(),
             ]);
         } catch (Exception $e) {
-            $this->View()->assign(['success' => true, 'message' => $e->getMessage()]);
+            $this->View()->assign(['success' => false, 'message' => $e->getMessage()]);
         }
     }
 

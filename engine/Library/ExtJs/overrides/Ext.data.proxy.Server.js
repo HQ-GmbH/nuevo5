@@ -51,6 +51,8 @@ Ext.define('Ext.data.proxy.Server-Shopware', {
                 operation.setCompleted();
                 operation.setSuccessful();
             } else {
+                // The answer tells the reason, also for readers without a messageProperty
+                operation.response = response;
                 operation.setException(result.message);
                 me.fireEvent('exception', this, response, operation);
             }

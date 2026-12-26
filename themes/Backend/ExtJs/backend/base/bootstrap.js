@@ -341,3 +341,4 @@
 {include file='backend/base/store/custom_facet.js'}
 
 {include file='backend/base/application/Shopware.helper.BatchRequests.js'}
+{include file='backend/base/application/Shopware.helper.Result.js'}
