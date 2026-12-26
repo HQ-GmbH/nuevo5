@@ -17,7 +17,7 @@ Was sich ein Benutzer im neuen Backend einrichtet (Darstellung, Spalten, Ansicht
 
 Bis zum 22.12.2026 lagen Spalten und Anzeige im Browser (`localStorage`). Beim ersten Öffnen übernimmt das Backend sie einmal: Ist auf dem Server noch nichts gespeichert, wird der Wert geprüft, gesendet und danach im Browser gelöscht. Ist dort schon etwas gespeichert, gilt der Server (`admin-app/src/stores/userSettings.ts`).
 
-Im Browser bleiben: hell oder dunkel als Kopie (`nuevo5.theme`), damit die Anmeldeseite und der Seitenaufbau nicht umspringen, und die offenen Vorgänge je Tab (`sessionStorage`), die beim Abmelden gelöscht werden.
+Im Browser bleiben: hell oder dunkel als Kopie (`nuevo5.theme`), damit die Anmeldeseite und der Seitenaufbau nicht umspringen, und die offenen Vorgänge je Tab (`sessionStorage`), die beim Abmelden gelöscht werden. Dazu kommt ein Merker, dass hier zuletzt jemand angemeldet war (`nuevo5.signedIn`): Dann lädt die App die Skripte der aufgerufenen Seite schon, während der Server die Anmeldung prüft. Der Merker enthält keine Daten des Benutzers und gibt keinen Zugriff.
 
 ## Eigene Einstellung eines Moduls
 
