@@ -54,6 +54,8 @@ class GroupedResultTest extends TestCase
         yield 'first column twice' => ['SELECT t.id, t.* FROM (SELECT 5 AS id, 1 AS x UNION ALL SELECT 6, 2) t'];
         yield 'another column twice' => ['SELECT 1 AS g, 2 AS x, 3 AS x'];
         yield 'numbers as text' => ["SELECT '7' AS g, 1 AS x"];
+        yield 'NULL as key' => ['SELECT NULL AS g, 1 AS x UNION ALL SELECT NULL, 2'];
+        yield 'NULL as key, first column twice' => ['SELECT t.id, t.* FROM (SELECT NULL AS id, 1 AS x) t'];
         yield 'no rows' => ['SELECT 1 AS g, 2 AS x FROM DUAL WHERE 1 = 0'];
     }
 }

@@ -142,10 +142,11 @@ final class PrivateProperty
     private static function parameter(Stmt\ClassMethod $method, Expr\Variable $variable): ?Node
     {
         foreach ($method->params as $param) {
-            if (!$param->var instanceof Expr\Variable || $param->var->name !== $variable->name || $param->type === null || $param->variadic || $param->byRef) {
+            if (!$param->var instanceof Expr\Variable || !\is_string($variable->name) || $param->var->name !== $variable->name || $param->type === null || $param->variadic || $param->byRef) {
                 continue;
             }
-            $isOnlyRead = (new NodeFinder())->findFirst($method->stmts ?? [], static fn (Node $node): bool => self::mayChange($node, (string) $variable->name)) === null;
+            $name = $variable->name;
+            $isOnlyRead = (new NodeFinder())->findFirst($method->stmts ?? [], static fn (Node $node): bool => self::mayChange($node, $name)) === null;
             $isNullable = $param->default instanceof Expr\ConstFetch && $param->default->name->toLowerString() === 'null';
 
             return !$isOnlyRead ? null : ($isNullable && ($param->type instanceof Identifier || $param->type instanceof Name) ? new Node\NullableType($param->type) : $param->type);
