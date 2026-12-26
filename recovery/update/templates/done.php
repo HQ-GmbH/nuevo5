@@ -4,6 +4,7 @@
 
 <div class="alert alert-success">
     <?= $language['done_info']; ?>
+    <?php if (!UPDATE_IS_MANUAL): ?><strong><?= $language['done_closed']; ?></strong><?php endif; ?>
 </div>
 
 <?php if ($changedTheme): ?>

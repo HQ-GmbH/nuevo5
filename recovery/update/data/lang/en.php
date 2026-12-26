@@ -79,10 +79,12 @@ return [
 
     'cleanup_header' => 'File cleanup',
     'cleanup_disclaimer' => 'These files and directories belong to the previous version or are caches. They are no longer needed after the update. Click "Forward" to delete them and finish the update.<br /><strong>This can take some time if there are many files.</strong>',
+    'cleanup_list' => 'Show the list (%d entries)',
     'cleanup_error' => 'These files could not be deleted. Delete them by hand or give the web server the necessary permissions. Click "Forward" to continue the update.',
 
     'done_title' => 'Update finished',
     'done_info' => 'The update is finished.',
+    'done_closed' => 'Your shop is still closed. Click "Open the backend" or "Open the shop" to open it again.',
     'done_delete' => 'Your shop is still in maintenance mode.<br/>Now delete the directory <strong>update-assets</strong> in the directory of the shop, for example via FTP. After that the shop is open again.',
     'done_frontend' => 'Open the shop',
     'done_backend' => 'Open the backend',

@@ -42,4 +42,5 @@ if ($input->getFirstArgument() === Nuevo5\Commands\PluginRescueCommand::NAME) {
     $kernel->bootWithoutPlugins();
 }
 $application = new Shopware\Components\Console\Application($kernel);
+$application->reportErrors();
 $application->run($input);

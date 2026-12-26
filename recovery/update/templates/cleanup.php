@@ -10,6 +10,11 @@
 } ?>
 </span>
 
+<?php $isLong = !$error && count($cleanupList) > 20; ?>
+<?php if ($isLong): ?>
+<details>
+    <summary><?= sprintf($language['cleanup_list'], count($cleanupList)); ?></summary>
+<?php endif; ?>
 <table class="table table-striped">
     <tbody>
     <?php foreach ($cleanupList as $cleanupEntry): ?>
@@ -21,6 +26,9 @@
     <?php endforeach; ?>
     </tbody>
 </table>
+<?php if ($isLong): ?>
+</details>
+<?php endif; ?>
 
 <form name="cleanupForm" action="<?= $app->urlFor('cleanup'); ?>" method="post">
     <!-- http://support.microsoft.com/kb/2977636 -->

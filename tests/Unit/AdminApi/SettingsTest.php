@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Unit\AdminApi;
 
 use LogicException;
+use Nuevo5\AdminApi\Form\ConfigValueFormat;
 use Nuevo5\AdminApi\Form\FieldCondition;
 use Nuevo5\AdminApi\Settings\CoreFormExtension;
 use Nuevo5\AdminApi\Settings\CoreFormTexts;
@@ -129,7 +130,7 @@ class SettingsTest extends TestCase
 
     public function testStoredValueStaysSelectable(): void
     {
-        $field = SettingsFieldFactory::keepStoredOption(['type' => 'select', 'value' => 'old', 'options' => [['value' => 'new', 'label' => 'New']]]);
+        $field = ConfigValueFormat::keepStoredOption(['type' => 'select', 'value' => 'old', 'options' => [['value' => 'new', 'label' => 'New']]]);
 
         static::assertSame(['new', 'old'], array_column($field['options'], 'value'));
     }

@@ -125,37 +125,15 @@ final class SettingsFieldFactory
     }
 
     /**
-     * Stored value in the format of the API. Old settings store numbers as text and yes/no as 1 and 0.
+     * Stored value in the format of the API.
      *
      * @param array<string, mixed> $field
      */
     public static function toApi(array $field, mixed $stored): mixed
     {
-        switch ($field['type']) {
-            case ConfigFieldMapper::TYPE_BOOLEAN:
-                return (bool) $stored;
-            case ConfigFieldMapper::TYPE_INTEGER:
-            case ConfigFieldMapper::TYPE_FLOAT:
-                $number = \is_string($stored) ? str_replace(',', '.', trim($stored)) : $stored;
-                if (\is_bool($number) || !is_numeric($number)) {
-                    return null;
-                }
-
-                return $field['type'] === ConfigFieldMapper::TYPE_INTEGER || (float) $number === (float) (int) $number ? (int) $number : (float) $number;
-            case ConfigFieldMapper::TYPE_SELECT:
-                if (($field['multiple'] ?? false) === true) {
-                    $items = \is_array($stored) ? $stored : ($stored === null || $stored === '' ? [] : [$stored]);
-
-                    return array_values(array_map(static fn (mixed $item): mixed => self::option($field, $item), array_filter($items, \is_scalar(...))));
-                }
-
-                return \is_scalar($stored) ? self::option($field, $stored) : null;
-            case ConfigFieldMapper::TYPE_TEXT:
-            case ConfigFieldMapper::TYPE_TEXTAREA:
-            case ConfigFieldMapper::TYPE_HTML:
-            case ConfigFieldMapper::TYPE_COLOR:
-            case ConfigFieldMapper::TYPE_PASSWORD:
-                return \is_scalar($stored) ? (string) $stored : null;
+        if ($field['type'] === ConfigFieldMapper::TYPE_BOOLEAN) {
+            // Nothing stored means "no" here
+            return (bool) $stored;
         }
 
         return ConfigValueFormat::toApi($field['type'], $stored, $field);
@@ -179,47 +157,6 @@ final class SettingsFieldFactory
         }
 
         return ConfigValueFormat::toStorage($field['type'], $value);
-    }
-
-    /**
-     * A stored value that is not (any more) among the options stays selectable, so it is neither hidden nor lost.
-     *
-     * @param array<string, mixed> $field
-     *
-     * @return array<string, mixed>
-     */
-    public static function keepStoredOption(array $field): array
-    {
-        if ($field['type'] !== ConfigFieldMapper::TYPE_SELECT || !\is_array($field['options'] ?? null)) {
-            return $field;
-        }
-        $known = array_column($field['options'], 'value');
-        foreach (\is_array($field['value']) ? $field['value'] : [$field['value']] as $value) {
-            if (\is_scalar($value) && !\in_array($value, $known, true)) {
-                $field['options'][] = ['value' => $value, 'label' => (string) $value];
-            }
-        }
-
-        return $field;
-    }
-
-    /**
-     * The value of the option that means the same: "Warning" is stored for the option "WARNING", 1 for "1".
-     *
-     * @param array<string, mixed> $field
-     */
-    private static function option(array $field, string|int|float|bool $stored): string|int|float|bool
-    {
-        $values = array_column(\is_array($field['options'] ?? null) ? $field['options'] : [], 'value');
-        foreach ([static fn (mixed $value): string => (string) $value, static fn (mixed $value): string => mb_strtolower((string) $value)] as $normalize) {
-            foreach ($values as $value) {
-                if (\is_scalar($value) && $normalize($value) === $normalize($stored)) {
-                    return $value;
-                }
-            }
-        }
-
-        return $stored;
     }
 
     /**

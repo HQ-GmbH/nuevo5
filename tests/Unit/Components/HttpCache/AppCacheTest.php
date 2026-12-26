@@ -33,7 +33,9 @@ use ArrayObject;
 use Closure;
 use Enlight_Controller_Request_RequestTestCase;
 use Enlight_Controller_Response_ResponseTestCase;
+use LogicException;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Shopware\Bundle\CookieBundle\CookieGroupCollection;
 use Shopware\Bundle\CookieBundle\Services\CookieRemoveHandler;
 use Shopware\Bundle\CookieBundle\Structs\CookieGroupStruct;
@@ -46,6 +48,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use TypeError;
 
 class AppCacheTest extends TestCase
 {
@@ -185,6 +188,34 @@ class AppCacheTest extends TestCase
         $changed = $cache->handle($this->createPageRequest([], $tag));
         static::assertSame(200, $changed->getStatusCode());
         static::assertSame('basket 2', $changed->getContent());
+    }
+
+    /**
+     * The page appears without a block that fails, and the error is not stored for it.
+     */
+    public function testAFailingBlockStaysEmpty(): void
+    {
+        $blockHeaders = ['Cache-Control' => 'public, s-maxage=100'];
+        $answers = [static fn (): Response => throw new RuntimeException('n5'), static fn (): Response => throw new TypeError('n5'), static fn (): Response => new Response('block', 200, $blockHeaders)];
+        $cache = $this->createCache(static function (Request $request) use (&$answers, $blockHeaders): Response {
+            if (str_contains($request->getRequestUri(), 'block')) {
+                return (array_shift($answers) ?? throw new LogicException('The block was not stored'))();
+            }
+
+            return new Response('page <esi:include src="/block" onerror="continue" />', 200, $blockHeaders + ['Surrogate-Control' => 'content="ESI/1.0"']);
+        });
+
+        static::assertSame('page ', $cache->handle($this->createPageRequest())->getContent(), 'exception');
+        static::assertSame('page ', $cache->handle($this->createPageRequest())->getContent(), 'error of PHP');
+        static::assertSame('page block', $cache->handle($this->createPageRequest())->getContent());
+    }
+
+    public function testAnErrorOfThePageItselfIsNotHidden(): void
+    {
+        $cache = $this->createCache(static fn (): Response => throw new TypeError('n5'));
+
+        $this->expectException(TypeError::class);
+        $cache->handle($this->createPageRequest());
     }
 
     /**

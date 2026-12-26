@@ -306,6 +306,19 @@ class ConfigSecretsTest extends ControllerTestCase
             $this->save($elements);
             static::assertSame($before, $this->stored(), 'left out');
 
+            // The form sends a hidden setting back empty
+            $options = (string) $this->connection->fetchOne('SELECT options FROM s_core_config_elements WHERE id = ?', [$ids['apiKey']]);
+            $this->connection->update('s_core_config_elements', ['options' => serialize(['hidden' => true])], ['id' => $ids['apiKey']]);
+            foreach (['', null, false] as $empty) {
+                $elements['apiKey']['values'] = [['shopId' => 1, 'value' => $empty]];
+                $this->save($elements);
+                static::assertSame($before, $this->stored(), 'hidden');
+            }
+            $elements['apiKey']['values'] = [['shopId' => 1, 'value' => 'n5-new']];
+            $this->save($elements, false);
+            static::assertSame($before, $this->stored(), 'hidden, changed');
+            $this->connection->update('s_core_config_elements', ['options' => $options], ['id' => $ids['apiKey']]);
+
             $this->signInWithRole($this->createRole(['config' => ['read', 'update'], 'shipping' => ['sql_rule']]));
             $elements = $this->form();
             static::assertArrayNotHasKey('readOnly', $elements['apiKey']['options']);
