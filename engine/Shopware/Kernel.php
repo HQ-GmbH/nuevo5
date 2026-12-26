@@ -34,6 +34,7 @@ use LogicException;
 use Nuevo5\AdminApi\Http\AdminApiHandler;
 use Nuevo5\AdminApi\Http\AdminPageHandler;
 use Nuevo5\AdminApi\Routing\AdminPaths;
+use Nuevo5\AdminApi\Routing\CoreRoutesPass;
 use Nuevo5\Components\Autoload\DeferredFiles;
 use Nuevo5\Components\Cache\CacheDirectory;
 use Nuevo5\Components\Cache\CacheFingerprint;
@@ -876,6 +877,7 @@ class Kernel extends SymfonyKernel
         // nuevo5: plugins made for another version of the SDK, before Symfony loads their classes
         $container->addCompilerPass(new OutdatedPluginPass(), PassConfig::TYPE_BEFORE_OPTIMIZATION, OutdatedPluginPass::PRIORITY);
         $container->addCompilerPass(new PluginServiceClassPass(), PassConfig::TYPE_OPTIMIZE);
+        $container->addCompilerPass(new CoreRoutesPass(), PassConfig::TYPE_OPTIMIZE);
 
         $container->setParameter('active_plugins', $this->activePlugins);
 

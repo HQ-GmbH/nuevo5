@@ -28,6 +28,7 @@ use Nuevo5\AdminApi\Security\BackendSessionManager;
 use Nuevo5\AdminApi\Security\IntegrationTokenRepository;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
+use ReflectionProperty;
 use Shopware\Bundle\ESIndexingBundle\BacklogProcessorInterface;
 use Shopware\Bundle\ESIndexingBundle\Subscriber\ORMBacklogSaveSubscriber;
 use Shopware\Bundle\ESIndexingBundle\Subscriber\ORMBacklogSubscriber;
@@ -72,6 +73,25 @@ class AdminApiTest extends TestCase
         $container->reset('backendsession');
         Shopware_Components_Auth::resetInstance();
         parent::tearDown();
+    }
+
+    /**
+     * The routes of the core come prepared with the container, so a request creates only the controller it calls.
+     */
+    public function testRequestCreatesOnlyItsController(): void
+    {
+        $controllers = new ReflectionProperty(AdminApiHandler::class, 'controllers');
+        $controllers->setValue($this->handler, null);
+        (new ReflectionProperty(AdminApiHandler::class, 'routes'))->setValue($this->handler, null);
+
+        $response = $this->handler->handle(Request::create(self::ORIGIN . '/admin-api/v1/me'));
+        static::assertSame(401, $response->getStatusCode());
+        static::assertNull($controllers->getValue($this->handler));
+
+        // An unknown address is compared with the routes of all controllers, those of plugins included
+        $response = $this->handler->handle(Request::create(self::ORIGIN . '/admin-api/v1/unknown-address'));
+        static::assertSame(404, $response->getStatusCode());
+        static::assertNotEmpty($controllers->getValue($this->handler));
     }
 
     public function testWrongPasswordGivesProblem(): void

@@ -29,7 +29,11 @@
             <argument type="service" id="Nuevo5\AdminApi\Audit\ChangeLog"/>
             <argument type="service" id="Shopware\Bundle\ESIndexingBundle\Subscriber\ORMBacklogSaveSubscriber"/>
             <argument type="service" id="Nuevo5\AdminApi\Routing\PluginRouteGuard"/>
+            <argument type="service" id="Nuevo5\AdminApi\Routing\CoreRoutes"/>
         </service>
+
+        <!-- Filled when the container is built (Nuevo5\AdminApi\Routing\CoreRoutesPass) -->
+        <service id="Nuevo5\AdminApi\Routing\CoreRoutes" class="Nuevo5\AdminApi\Routing\CoreRoutes"/>
 
         <service id="Nuevo5\AdminApi\Audit\BackendLog" class="Nuevo5\AdminApi\Audit\BackendLog">
             <argument type="service" id="dbal_connection"/>

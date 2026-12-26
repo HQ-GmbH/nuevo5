@@ -23,6 +23,7 @@ use Enlight_Components_Session_Namespace;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Audit\ChangeLog;
 use Nuevo5\AdminApi\Routing\AdminPaths;
+use Nuevo5\AdminApi\Routing\CoreRoutes;
 use Nuevo5\AdminApi\Routing\PluginRouteGuard;
 use Nuevo5\AdminApi\Routing\RouteLoader;
 use Nuevo5\AdminApi\Security\AdminApiContext;
@@ -31,6 +32,7 @@ use Nuevo5\AdminApi\Security\CsrfToken;
 use Nuevo5\AdminApi\Security\IntegrationTokenRepository;
 use Nuevo5\PluginSdk\Internal\IncomingWebhookGuard;
 use Nuevo5\PluginSdk\Internal\OriginStack;
+use Nuevo5\PluginSdk\Internal\PluginServices;
 use Nuevo5\PluginSdk\Internal\ServiceClasses;
 use Psr\Log\LoggerInterface;
 use Shopware\Bundle\ESIndexingBundle\Subscriber\ORMBacklogSaveSubscriber;
@@ -58,15 +60,17 @@ final class AdminApiHandler
     private ?RouteCollection $routes = null;
 
     /**
-     * @var array<class-string, object>
+     * All controllers by class, null as long as they are not needed
+     *
+     * @var array<class-string, object>|null
      */
-    private array $controllers = [];
+    private ?array $controllers = null;
 
     /**
-     * @param iterable<object> $controllers services tagged "nuevo5.admin_api.controller"
+     * @param iterable<object> $services services tagged "nuevo5.admin_api.controller"
      */
     public function __construct(
-        iterable $controllers,
+        private readonly iterable $services,
         private readonly ContainerInterface $container,
         private readonly AdminPaths $paths,
         private readonly BackendSessionManager $sessionManager,
@@ -74,21 +78,24 @@ final class AdminApiHandler
         private readonly ?ChangeLog $changeLog = null,
         private readonly ?ORMBacklogSaveSubscriber $searchIndexBacklog = null,
         private readonly ?PluginRouteGuard $pluginRoutes = null,
+        private readonly ?CoreRoutes $coreRoutes = null,
     ) {
-        foreach ($controllers as $controller) {
-            $this->controllers[$controller::class] = $controller;
-        }
     }
 
+    /**
+     * All routes of the core and of plugins. Creates all controllers.
+     */
     public function getRoutes(): RouteCollection
     {
-        return $this->routes ??= RouteLoader::load(array_values($this->controllers), $this->pluginRoutes);
+        return $this->routes ??= RouteLoader::load(array_values($this->controllers()), $this->pluginRoutes);
     }
 
     public function handle(Request $request): Response
     {
         $session = null;
         try {
+            // They provide the sign-in. In a shop the kernel has loaded them before
+            $this->container->get('plugins');
             $path = $this->paths->stripApiPrefix($request->getPathInfo());
             $parameters = $this->match($request, $path);
             $acl = (string) $parameters[RouteLoader::ATTR_ACL];
@@ -162,7 +169,7 @@ final class AdminApiHandler
     {
         self::checkQuery($request, $parameters[RouteLoader::ATTR_QUERY] ?? []);
 
-        $controller = $this->controllers[$parameters[RouteLoader::ATTR_CONTROLLER]] ?? null;
+        $controller = $this->controller((string) $parameters[RouteLoader::ATTR_CONTROLLER]);
         if ($controller === null) {
             throw ProblemException::notFound();
         }
@@ -174,6 +181,32 @@ final class AdminApiHandler
         }
 
         return $response;
+    }
+
+    /**
+     * Only the controller of the request, if its service is known. A listener may have replaced it by an extended one.
+     */
+    private function controller(string $class): ?object
+    {
+        $id = $this->controllers === null && $this->services instanceof PluginServices ? $this->coreRoutes?->serviceId($class) : null;
+        $controller = $id !== null ? $this->services->get($id) : null;
+
+        return $controller instanceof $class ? $controller : $this->controllers()[$class] ?? null;
+    }
+
+    /**
+     * @return array<class-string, object>
+     */
+    private function controllers(): array
+    {
+        if ($this->controllers === null) {
+            $this->controllers = [];
+            foreach ($this->services as $controller) {
+                $this->controllers[$controller::class] = $controller;
+            }
+        }
+
+        return $this->controllers;
     }
 
     /**
@@ -199,6 +232,11 @@ final class AdminApiHandler
     {
         $context = (new RequestContext())->fromRequest($request);
         $context->setPathInfo($path);
+        $parameters = $this->coreRoutes?->match($path, $context);
+        if ($parameters !== null) {
+            return $parameters;
+        }
+
         $matcher = new UrlMatcher($this->getRoutes(), $context);
 
         try {
