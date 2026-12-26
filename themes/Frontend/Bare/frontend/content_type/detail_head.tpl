@@ -28,7 +28,7 @@
                                     <source srcset="{$largeThumbnail.retinaSource}" media="(min-resolution: 192dpi), (-webkit-min-device-pixel-ratio: 2)">
                                     <source srcset="{$largeThumbnail.sourceSet}">
 
-                                    <img srcset="{$largeThumbnail.sourceSet}"
+                                    <img srcset="{$largeThumbnail.sourceSet}" fetchpriority="high"
                                          src="{$largeThumbnail.source}"
                                          alt="{$imageDescription}"
                                          title="{$imageDescription}"/>

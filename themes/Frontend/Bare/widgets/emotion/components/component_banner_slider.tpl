@@ -79,6 +79,7 @@
 
                                                 <img src="{$baseSource}"
                                                      class="banner-slider--image"
+                                                     {if !$banner@first || !empty($imageLoading)}loading="lazy"{elseif !empty($imagePriority)}fetchpriority="{$imagePriority}"{/if}
                                                      {if $srcSet}sizes="{$itemSize}" srcset="{$srcSet}"{/if}
                                                      alt="{$altText|escape}" />
                                             {/block}

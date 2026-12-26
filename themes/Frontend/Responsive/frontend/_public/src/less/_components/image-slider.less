@@ -31,6 +31,8 @@ It contains the viewport specific styles inside media queries.
     top: 0;
     left: 0;
     overflow: hidden;
+    // nuevo5: no scroll container, otherwise the browser loads all images with loading="lazy" beside the visible one at once
+    overflow: clip;
 
     .arrow {
         .unitize-width(30);
@@ -133,6 +135,7 @@ It contains the viewport specific styles inside media queries.
     display: none;
     width: 100%;
     overflow: hidden;
+    overflow: clip;
     white-space: nowrap;
     position: absolute;
     left: 0;

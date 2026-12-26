@@ -33,7 +33,7 @@
                                                 <source srcset="{$largeThumbnail.retinaSource}" media="(min-resolution: 192dpi), (-webkit-min-device-pixel-ratio: 2)">
                                                 <source srcset="{$largeThumbnail.sourceSet}">
 
-                                                <img srcset="{$largeThumbnail.sourceSet}"
+                                                <img srcset="{$largeThumbnail.sourceSet}" loading="lazy"
                                                      src="{$largeThumbnail.source}"
                                                      alt="{$description}"
                                                      title="{$description}"/>
@@ -67,7 +67,7 @@
                                                 <source srcset="{$image.thumbnails[0].retinaSource}" media="(min-resolution: 192dpi), (-webkit-min-device-pixel-ratio: 2)">
                                                 <source srcset="{$image.thumbnails[0].sourceSet}">
 
-                                                <img srcset="{$image.thumbnails[0].sourceSet}"
+                                                <img srcset="{$image.thumbnails[0].sourceSet}" loading="lazy"
                                                      src="{$image.thumbnails[0].source}"
                                                      alt="{$description}"
                                                      title="{$description}"/>

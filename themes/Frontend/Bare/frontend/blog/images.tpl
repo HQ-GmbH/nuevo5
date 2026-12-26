@@ -28,7 +28,7 @@
                               alt="{$alt}"
                               title="{$alt|truncate:160}"/>
                     {else}
-                        <img srcset="{media path=$sArticle.media[0].media.path}"
+                        <img srcset="{media path=$sArticle.media[0].media.path}" fetchpriority="high"
                              src="{media path=$sArticle.media[0].media.path}"
                              class="blog--image panel has--border is--rounded"
                              alt="{$alt}"
@@ -58,13 +58,13 @@
                             {if $sArticleMedia.thumbnails[0].sourceSet}
                                 <img srcset="{$sArticleMedia.thumbnails[0].sourceSet}"
                                      src="{$sArticleMedia.thumbnails[0].source}"
-                                     class="blog--thumbnail-image"
+                                     class="blog--thumbnail-image" loading="lazy"
                                      alt="{s name="BlogThumbnailText" namespace="frontend/blog/detail"}{/s}: {$alt}"
                                      title="{s name="BlogThumbnailText" namespace="frontend/blog/detail"}{/s}: {$alt|truncate:160}" />
                             {else}
                                 <img srcset="{media path=$sArticleMedia.media.path}"
                                      src="{media path=$sArticleMedia.media.path}"
-                                     class="blog--thumbnail-image"
+                                     class="blog--thumbnail-image" loading="lazy"
                                      alt="{s name="BlogThumbnailText" namespace="frontend/blog/detail"}{/s}: {$alt}"
                                      title="{s name="BlogThumbnailText" namespace="frontend/blog/detail"}{/s}: {$alt|truncate:160}" />
                            {/if}
