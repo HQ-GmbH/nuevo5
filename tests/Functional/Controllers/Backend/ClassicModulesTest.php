@@ -97,12 +97,13 @@ class ClassicModulesTest extends Enlight_Components_Test_Controller_TestCase
 
     public function testASiteNeedsNameAndGroup(): void
     {
-        $answer = $this->assertAccepted('Site/saveSite', ['description' => 'n5 page', 'grouping' => 'left,bottom', 'html' => '', 'position' => 1, 'link' => '', 'target' => '']);
+        $texts = array_fill_keys(['tpl1variable', 'tpl1path', 'tpl2variable', 'tpl2path', 'tpl3variable', 'tpl3path', 'html', 'link', 'target', 'pageTitle', 'metaKeywords', 'metaDescription'], '');
+        $answer = $this->assertAccepted('Site/saveSite', ['description' => 'n5 page', 'grouping' => 'left,bottom', 'position' => 1, 'active' => 1] + $texts);
         $row = $this->connection->fetchAssociative("SELECT id, `grouping` FROM s_cms_static WHERE description = 'n5 page'");
         static::assertIsArray($row, (string) json_encode($answer));
         static::assertSame('left|bottom', $row['grouping']);
 
-        $this->assertRefused('Site/saveSite', ['siteId' => $row['id'], 'description' => 'n5 page', 'grouping' => '']);
+        $this->assertRefused('Site/saveSite', ['helperId' => $row['id'], 'description' => 'n5 page', 'grouping' => '', 'position' => 1] + $texts);
         static::assertSame('left|bottom', $this->connection->fetchOne('SELECT `grouping` FROM s_cms_static WHERE id = ?', [$row['id']]));
     }
 
@@ -153,7 +154,7 @@ class ClassicModulesTest extends Enlight_Components_Test_Controller_TestCase
             $this->connection->executeStatement("INSERT INTO s_core_config_mails (name, frommail, fromname, subject, content, contentHTML, ishtml, attachment, mailtype, context, dirty) VALUES ('document_invoice', '', '', 's', 'c', '', 0, '', 4, NULL, 0)");
             $id = (int) $this->connection->lastInsertId();
         }
-        $this->callBackend('Mail/updateMail', ['id' => $id, 'name' => 'n5', 'subject' => 'n5 subject', 'content' => 'c', 'fromMail' => 'a@example.org', 'fromName' => 'n5', 'isHtml' => false]);
+        $this->assertAccepted('Mail/updateMail', ['id' => $id, 'name' => 'n5', 'subject' => 'n5 subject', 'content' => 'c', 'contentHtml' => '', 'fromMail' => 'a@example.org', 'fromName' => 'n5', 'isHtml' => 0]);
         static::assertSame(['name' => 'document_invoice', 'subject' => 'n5 subject'], $this->connection->fetchAssociative('SELECT name, subject FROM s_core_config_mails WHERE id = ?', [$id]));
     }
 

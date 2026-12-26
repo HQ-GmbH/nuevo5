@@ -1567,7 +1567,6 @@ EOD;
         }
 
         foreach (array_values($clonedEmotion->getElements()->toArray()) as $key => $el) {
-
             Shopware()->Db()->executeQuery($sql, [
                 'objectKey' => $el->getId(),
                 'oldObjectKey' => $oldObjectKeys[$key],

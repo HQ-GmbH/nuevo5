@@ -147,18 +147,6 @@ class Shopware_Controllers_Backend_Log extends Shopware_Controllers_Backend_ExtJ
     }
 
     /**
-     * An entry another user has deleted in the meantime is no error.
-     */
-    private function deleteLog(int $id): void
-    {
-        $log = $this->get('models')->find(Log::class, $id);
-        if ($log !== null) {
-            $this->get('models')->remove($log);
-            $this->get('models')->flush();
-        }
-    }
-
-    /**
      * This logging method has been moved to \Shopware\Controllers\Backend\Logger::createLogAction
      *
      * @deprecated in Shopware 5.6, to be removed in 5.8. Use \Shopware\Controllers\Backend\Logger::createLogAction instead
@@ -295,6 +283,18 @@ class Shopware_Controllers_Backend_Log extends Shopware_Controllers_Backend_ExtJ
             'data' => $data,
             'count' => $count,
         ]);
+    }
+
+    /**
+     * An entry another user has deleted in the meantime is no error.
+     */
+    private function deleteLog(int $id): void
+    {
+        $log = $this->get('models')->find(Log::class, $id);
+        if ($log !== null) {
+            $this->get('models')->remove($log);
+            $this->get('models')->flush();
+        }
     }
 
     /**

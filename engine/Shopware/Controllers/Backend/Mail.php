@@ -292,15 +292,12 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
             $name = 'Copy of ' . $mail->getName() . ' (' . $number . ')';
         }
         $clonedMail->setName($name);
-        $attachments = [];
+        $this->get('models')->persist($clonedMail);
         foreach ($mail->getAttachments() as $attachment) {
             if ($attachment->getMedia() !== null) {
-                $attachments[] = new Attachment($clonedMail, $attachment->getMedia(), $attachment->getShop());
+                $this->get('models')->persist(new Attachment($clonedMail, $attachment->getMedia(), $attachment->getShop()));
             }
         }
-        $clonedMail->setAttachments($attachments);
-
-        $this->get('models')->persist($clonedMail);
         $this->get('models')->flush();
 
         $this->get(DataPersister::class)->cloneAttribute('s_core_config_mails_attributes', $mail->getId(), $clonedMail->getId());

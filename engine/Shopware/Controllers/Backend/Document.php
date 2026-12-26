@@ -112,6 +112,17 @@ class Shopware_Controllers_Backend_Document extends Enlight_Controller_Action im
     }
 
     /**
+     * Returns a list with actions which should not be validated for CSRF protection
+     *
+     * @return string[]
+     */
+    public function getWhitelistedCSRFActions()
+    {
+        // Only the preview is opened as a link, it changes nothing.
+        return $this->isPreview() ? ['index'] : [];
+    }
+
+    /**
      * The translations of the elements belong to the texts that have been replaced. Other translations, e.g. of the name,
      * stay as they are.
      *
@@ -130,17 +141,6 @@ class Shopware_Controllers_Backend_Document extends Enlight_Controller_Action im
             }
             $translation->write($language, 'documents', 1, array_filter($data));
         }
-    }
-
-    /**
-     * Returns a list with actions which should not be validated for CSRF protection
-     *
-     * @return string[]
-     */
-    public function getWhitelistedCSRFActions()
-    {
-        // Only the preview is opened as a link, it changes nothing.
-        return $this->isPreview() ? ['index'] : [];
     }
 
     private function isPreview(): bool
