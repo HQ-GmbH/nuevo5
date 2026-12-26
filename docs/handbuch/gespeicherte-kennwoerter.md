@@ -12,7 +12,7 @@ Der Shop speichert Kennwörter für andere Dienste verschlüsselt in der Datenba
 | geheime Einstellungen des Shops (zurzeit das SMTP-Passwort) | ja |
 | Geheimnisse ausgehender und eingehender Webhooks | ja |
 | geheime Einstellungen von Plugins | nur, wenn der Hersteller zustimmt ([Sicherheit in Plugins](../plugins/sicherheit.md#geheime-und-versteckte-einstellungen)) |
-| Einstellungen in eigenen Tabellen von Plugins (viele Zahlungs-Plugins) | nein, das regelt der Hersteller |
+| Werte in eigenen Tabellen von Plugins (viele Zahlungs-Plugins) | nur, wenn das Plugin sie selbst verschlüsselt; die Befehle unten wandeln sie mit um ([Anleitung für Hersteller](../plugins/geheimnisse.md)) |
 | Werte, die der Shop selbst unverändert braucht: API-Schlüssel der REST-API, Ordnername der ESD-Dateien, Schlüssel für Cronjobs und Signaturen | nein |
 | Zugangsschlüssel der Admin-API, Passwörter von Kunden und Benutzern | Sie stehen schon immer nur als Prüfwert in der Datenbank |
 | Zugangsdaten in `config.php` (Datenbank, Suchserver) | nein, sie stehen nicht in der Datenbank |
@@ -42,6 +42,20 @@ Führe sie als der Benutzer aus, dem die `config.php` gehört.
 | `php bin/console nuevo5:secrets:change-key` | neuer Schlüssel, alles wird umgeschlüsselt |
 
 Die Befehle leeren den Zwischenspeicher der Einstellungen selbst, auch für die Webseiten.
+
+### Plugins mit eigenen Tabellen
+
+Verschlüsselt ein Plugin Werte in eigenen Tabellen, wandeln die Befehle sie nach denen des Shops um und nennen das Plugin in der Ausgabe. Das geht nur, solange es eingeschaltet ist.
+
+| Meldung | Was du tust |
+|---|---|
+| `status`, `encrypt` und `change-key` nennen ein Plugin als ausgeschaltet oder defekt | Seine Werte bleiben, wie sie sind, und brauchen den bisherigen Schlüssel. Einschalten und `encrypt` aufrufen |
+| ein Plugin ist gescheitert (Rückgabewert 1) | Es ging nichts verloren. Den Fehler im Plugin beheben lassen, dann `encrypt` |
+| `change-key --forget-old` hört auf | Es gibt noch Werte, die einen alten Schlüssel brauchen. **Alle Schlüssel sind noch da.** Die Meldung nennt das Plugin oder die Spalte der Tabelle: Plugin einschalten oder aktualisieren und `encrypt` aufrufen. Braucht die Werte niemand mehr, Plugin mit seinen Daten deinstallieren oder die Werte löschen |
+| `decrypt` hört auf, bevor es etwas ändert | Ein betroffenes Plugin ist ausgeschaltet oder defekt. Einschalten und noch einmal. `--skip-plugins` macht trotzdem weiter; die Werte dieser Plugins bleiben verschlüsselt |
+| `decrypt` nennt am Ende Spalten mit verschlüsselten Werten | Noch nicht zu einer älteren Version zurückkehren, sie kann diese Werte nicht lesen |
+
+`--forget-old` und `decrypt` suchen dafür in allen Tabellen der Datenbank, `encrypt` nur, wenn es einen neuen Schlüssel anlegen müsste. Bei großen Datenbanken dauert das. Installer, Updater und Systemprüfung kümmern sich nur um die Werte des Shops: Rufe nach der Installation eines solchen Plugins `nuevo5:secrets:status` auf.
 
 Spielst du Updates nur mit `sw:migrations:migrate` ein, rufe `nuevo5:secrets:encrypt` einmal selbst auf.
 
@@ -99,6 +113,12 @@ Nach jeder Änderung die Caches leeren. Werte aus der `config.php` stehen wie da
 
 Schlüssel wechseln: neuen Schlüssel als `key`, alten unter `previous_keys` eintragen, Caches leeren, `nuevo5:secrets:encrypt`.
 
+## Wer Zugangsdaten ändern darf
+
+Ein Plugin kann für seine Zugangsdaten ein eigenes Recht verlangen. Rollen ohne dieses Recht sehen die Felder, können sie aber nicht ändern; die übrigen Einstellungen des Plugins speichern sie wie bisher. Das gilt im neuen und im klassischen Backend und in der Admin-API, auch wenn das Plugin ausgeschaltet ist. Rollen mit vollem Zugriff dürfen es immer. Gib das Recht unter „Benutzerverwaltung“ der passenden Rolle.
+
+Ist die Angabe des Plugins fehlerhaft, dürfen nur Rollen mit vollem Zugriff die Zugangsdaten ändern. Konsolenbefehle prüfen keine Rechte: Wer die Konsole benutzt, betreibt den Shop. Löschst du den Ordner eines Plugins, ohne es zu deinstallieren, kennt der Shop die Angabe nicht mehr.
+
 ## Ausschalten und Rückweg
 
 - `nuevo5:secrets:decrypt` schreibt alles im Klartext zurück. Der Shop verschlüsselt dann nichts mehr, bis du `encrypt` aufrufst; auch ein Update schaltet es nicht wieder ein. Die Schlüssel bleiben in der Datei, weil Sicherungen sie brauchen können.
@@ -114,8 +134,11 @@ Verschlüsselte Einstellungen stehen auch im Cache (Dateien, APCu, Redis) nur ve
 - `Shopware()->Config()`, `config_writer`, die Dienste für Plugin-Einstellungen, die Models und die Admin-API liefern und nehmen den Klartext wie bisher.
 - `Shopware()->Config()` entschlüsselt einen Wert erst, wenn ihn jemand liest. Seiten, die keinen brauchen, kosten deshalb nichts.
 - SQL auf `s_core_config_values` liefert für verschlüsselte Werte einen Text, der mit `nuevo5-secret:` beginnt. Klartext, den jemand direkt hineinschreibt, gilt; das nächste Speichern verschlüsselt ihn.
-- Klassen: `Nuevo5\Components\Config\Secret`, intern. `SettingSecrets` liest und schreibt, `SecretConversion` wandelt um, `SecretStorage` kennt die Orte.
+- Klassen: `Nuevo5\Components\Config\Secret`, intern. `SettingSecrets` liest und schreibt, `SecretConversion` wandelt um, `SecretStorage` kennt die Orte des Shops, `PluginSecrets` die der Plugins, `SecretSearch` findet, was niemand genannt hat.
+- Öffentlich für Plugins: `Nuevo5\PluginSdk\Secret`, siehe [Geheimnisse in eigenen Tabellen](../plugins/geheimnisse.md).
 
 ## English summary
 
 nuevo5 encrypts secret settings of the shop (currently the SMTP password) and webhook secrets in the database with AES-256-GCM. Settings of plugins are only encrypted if the vendor agrees (`"encryptSettings": true` in `extension.json`). The key is in `config_secrets.php` next to `config.php`, made by the installer and the updater with the owner and group of `config.php` and no rights for other users (unless the web server and the console have no common group; the system check then says so); if that is not safely possible, everything stays as it was and the system check says so. **Back the file up apart from the database and take it along when you restore or move the shop.** Without it, encrypted values count as empty, stay untouched and work again once the file is back. Commands: `nuevo5:secrets:status`, `encrypt` (`--new-key` after a loss, `--discard-lost` gives up what cannot be decrypted), `decrypt` (needed before going back to an older version), `change-key` (`--prepare`, `--forget-old`). The commands clear the cached settings themselves, also for the web pages. With several web servers or containers, give every server the same key first: `nuevo5_secrets.key` (Base64 of 32 random bytes) or `key_file` in `config.php`. Older backups still contain plain values, so change important passwords afterwards.
+
+Plugins may keep encrypted values in tables of their own. The commands convert them after those of the shop while the plugin is switched on. `change-key --forget-old` keeps all keys as long as any table still needs an old one, and names the plugin or the column. `decrypt` stops before it changes anything if such a plugin is switched off or fails (`--skip-plugins` goes on). A plugin can also require a right of its own for changing its credentials; it applies in both backends and the Admin API, also while the plugin is switched off. Console commands check no rights.
