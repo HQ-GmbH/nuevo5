@@ -34,9 +34,14 @@ api.setPasswordPrompt(askForPassword);
 api.setDeletionListener((...request) => closeDeleted(useOpenTabsStore(), ...request));
 session.use(api);
 
-// Language of the signed-in user, once known.
+// Language of the signed-in user, once known. Other changes of the store keep the language chosen in the account menu.
+let appliedLocale: string | undefined;
 session.$subscribe((_mutation, state) => {
   const userLocale = state.session?.user.locale;
+  if (userLocale === appliedLocale) {
+    return;
+  }
+  appliedLocale = userLocale;
   if (userLocale) {
     i18n.global.locale.value = toLocale(userLocale);
     document.documentElement.lang = i18n.global.locale.value;
