@@ -33,8 +33,8 @@ use PhpCsFixerCustomFixers\Fixers;
 
 $finder = PhpCsFixer\Finder::create()
     ->in(__DIR__)
-    // nuevo5: new file with the header of the project
-    ->notPath('Template/Plugins/function.imageSize.php');
+    // nuevo5: new files with the header of the project
+    ->notPath(['Template/Plugins/function.imageSize.php', 'Template/Plugins/modifier.accessibility_texts.php']);
 
 $header = <<<EOF
 Enlight
