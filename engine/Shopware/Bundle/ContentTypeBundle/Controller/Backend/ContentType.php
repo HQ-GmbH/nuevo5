@@ -28,6 +28,7 @@
 namespace Shopware\Bundle\ContentTypeBundle\Controller\Backend;
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\ContentType\EntryTranslations;
 use Shopware\Bundle\ContentTypeBundle\Services\ExtjsBuilderInterface;
 use Shopware\Bundle\ContentTypeBundle\Services\RepositoryInterface;
 use Shopware\Bundle\ContentTypeBundle\Structs\Criteria;
@@ -173,7 +174,7 @@ class ContentType extends Shopware_Controllers_Backend_ExtJs
 
         // Its translations and addresses would stay behind
         $connection = $this->get(Connection::class);
-        $connection->delete('s_core_translations', ['objecttype' => $this->type->getTableName(), 'objectkey' => $id]);
+        (new EntryTranslations($connection))->remove($this->type->getTableName(), $id);
         $connection->delete('s_core_rewrite_urls', ['org_path' => sprintf('sViewport=%s&sAction=detail&id=%d', $this->type->getControllerName(), $id)]);
         $this->clearHttpCache();
 

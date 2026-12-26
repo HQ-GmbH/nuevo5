@@ -28,6 +28,7 @@
 namespace Shopware\Bundle\ContentTypeBundle\Services;
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\ContentType\EntryTranslations;
 
 class ContentTypeCleanupService implements ContentTypeCleanupServiceInterface
 {
@@ -56,7 +57,7 @@ class ContentTypeCleanupService implements ContentTypeCleanupServiceInterface
         $this->removeSeoUrls($contentTypeName);
 
         // Remove the translations of its entries
-        $this->connection->delete('s_core_translations', ['objecttype' => 's_custom_' . strtolower($contentTypeName)]);
+        (new EntryTranslations($this->connection))->removeAll('s_custom_' . strtolower($contentTypeName));
     }
 
     private function removeSeoUrls(string $contentTypeName): void

@@ -25,7 +25,6 @@
  * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
-use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\AbstractQuery;
 use Nuevo5\AdminApi\MailTemplate\MailPreviewEngine;
 use Nuevo5\AdminApi\MailTemplate\MailPreviewSettings;
@@ -293,10 +292,10 @@ class Shopware_Controllers_Backend_Mail extends Shopware_Controllers_Backend_Ext
             $name = 'Copy of ' . $mail->getName() . ' (' . $number . ')';
         }
         $clonedMail->setName($name);
-        $attachments = new ArrayCollection();
+        $attachments = [];
         foreach ($mail->getAttachments() as $attachment) {
             if ($attachment->getMedia() !== null) {
-                $attachments->add(new Attachment($clonedMail, $attachment->getMedia(), $attachment->getShop()));
+                $attachments[] = new Attachment($clonedMail, $attachment->getMedia(), $attachment->getShop());
             }
         }
         $clonedMail->setAttachments($attachments);
