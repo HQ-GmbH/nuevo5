@@ -706,7 +706,7 @@ final class Figures
     ];
 
     /** nuevo5 adds entries of its own: more than before is right, less is not. */
-    public const GROWING = ['pages', 'settings'];
+    public const GROWING = ['pages', 'settings', 'seo_urls'];
 
     public static function judge(string $key, ?string $before, ?string $after): string
     {
@@ -1660,8 +1660,9 @@ PHP;
                     $state->data['disabled'][] = $name;
                 }
                 if (!$hasAnswered) {
-                    $state->note(sprintf('Das Plugin „%s“ wurde nur in der Datenbank abgeschaltet, sein eigener Ablauf dafür lief nicht. Prüfe nach dem Umstieg Zahlungsarten und Cronjobs, die es angelegt hat.', $name));
+                    $state->note(sprintf('Das Plugin „%s“ wurde nur in der Datenbank abgeschaltet, sein eigener Ablauf dafür lief nicht. Prüfe nach dem Umstieg Cronjobs und andere Einträge, die es angelegt hat.', $name));
                 }
+                $this->disablePaymentMethods($name);
             }
             if (preg_match('#/' . preg_quote($name, '#') . '/#', (string) @file_get_contents($this->root . '/config.php')) === 1) {
                 throw new Problem(sprintf('config.php lädt noch eine Datei des abgeschalteten Plugins „%s“. Damit startet nuevo5 nicht. Entferne den Eintrag (require und die Klasse des Plugins) aus config.php und mache dann weiter, oder nimm den Rückweg.', $name));
@@ -1702,6 +1703,7 @@ PHP;
         $names = array_map('strval', array_keys($this->activePlugins()));
         foreach ($names as $name) {
             $this->database()->change('UPDATE s_core_plugins SET active = 0 WHERE name = ?', [$name]);
+            $this->disablePaymentMethods($name);
             if (!\in_array($name, $state->data['disabled'], true)) {
                 $state->data['disabled'][] = $name;
             }
@@ -1713,6 +1715,19 @@ PHP;
         $this->emptyCache();
 
         return $names;
+    }
+
+    /**
+     * Without their plugin, customers could still choose these payment methods, but not pay.
+     */
+    private function disablePaymentMethods(string $plugin): void
+    {
+        $condition = 'active = 1 AND pluginID IN (SELECT id FROM s_core_plugins WHERE name = ?)';
+        $methods = array_column($this->database()->rows('SELECT description FROM s_core_paymentmeans WHERE ' . $condition . ' ORDER BY position, id', [$plugin]), 'description');
+        if ($methods !== []) {
+            $this->database()->change('UPDATE s_core_paymentmeans SET active = 0 WHERE ' . $condition, [$plugin]);
+            $this->state()->note(sprintf('Mit dem Plugin „%s“ abgeschaltete Zahlungsarten: %s. Schalte sie wieder ein, wenn eine passende Fassung des Plugins läuft.', $plugin, implode(', ', $methods)));
+        }
     }
 
     private function emptyCache(): void

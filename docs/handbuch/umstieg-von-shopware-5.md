@@ -87,7 +87,7 @@ Jedes aktive Plugin hat ein eigenes Ergebnis mit Gründen und Lizenz:
 - **geht nach Anpassung:** Das Plugin braucht Änderungen. Bei Open-Source-Plugins hilft in einer Testumgebung das Werkzeug [„Plugin anpassen“](./plugin-anpassen.md), sonst der Hersteller.
 - **blockiert:** Das Plugin ist verschlüsselt oder nutzt etwas, das es nicht mehr gibt. Frage den Hersteller nach einer Fassung für nuevo5 oder suche Ersatz.
 
-Was nicht passt, ist zum Abschalten angehakt. Lass den Haken im Zweifel stehen: Ein unpassendes Plugin kann den ganzen Shop lahmlegen. Einschalten kannst Du später.
+Was nicht passt, ist zum Abschalten angehakt. Lass den Haken im Zweifel stehen: Ein unpassendes Plugin kann den ganzen Shop lahmlegen. Einschalten kannst Du später. Zahlungsarten eines abgeschalteten Plugins schaltet der Assistent mit ab, damit kein Kunde sie wählt; hast Du keine andere Zahlungsart, richte vor dem Umstieg eine ein, z. B. Vorkasse. Manche Plugins ordnen ihre Zahlungsarten nicht zu: Die nennt nach dem Umstieg der Prüfbericht, schalte sie dann sofort von Hand ab.
 
 Steht dort **„Geänderte Kerndateien“**, hat jemand Programmdateien von Shopware verändert. nuevo5 ersetzt sie, die Änderung wirkt danach nicht mehr. Der Assistent nennt jede Datei. Frage die Person, die den Shop betreut hat, wofür die Änderung war; sie gehört in ein Plugin oder ein eigenes Theme.
 
@@ -207,7 +207,7 @@ Die folgenden Punkte brauchst Du nur, wenn sie auf Deinen Shop zutreffen.
 - **Gespeicherte Kennwörter:** Der Updater verschlüsselt das SMTP-Passwort und legt den Schlüssel in `config_secrets.php` neben die `config.php`. Diese Datei getrennt von der Datenbank sichern und eine Test-E-Mail senden. Liest ein eigenes Skript das Passwort direkt aus `s_core_config_values`, stelle es auf `Shopware()->Config()` um oder schalte die Verschlüsselung aus: `php bin/console nuevo5:secrets:decrypt`, oder schon vor dem Umstieg `'nuevo5_secrets' => ['enabled' => false]` in der `config.php`. Einstellungen von Plugins bleiben, wie sie sind. Mehrere Webserver, Container, Umzug: [`gespeicherte-kennwoerter.md`](./gespeicherte-kennwoerter.md).
 - **Protokolle:** `var/log/` auf neue Fehlermeldungen prüfen.
 - **Systeminfo:** Backend > Einstellungen > Systeminfo zeigt die Systemvoraussetzungen.
-- Wenn alles passt: **Wartungsmodus ausschalten.**
+- **Wartungsmodus:** Der Umstieg öffnet den Shop selbst wieder. Hast Du ihn vorher unter „Grundeinstellungen“ in den Wartungsmodus gesetzt, schalte ihn dort aus.
 
 > [!NOTE]
 > **Neu installieren über einen vorhandenen Shop:** Die Installation startet nur in einem Ordner ohne eingerichteten Shop. Lösche dafür `recovery/install/data/install.lock` und `config.php`, falls vorhanden auch `config_production.php`. Die Datenbank bleibt dabei unberührt; wähle im Installer eine leere.

@@ -243,11 +243,12 @@ class UmstiegsAssistentTest extends TestCase
         $assistant = $this->assistant([]);
         static::assertNotNull($assistant->state);
         static::assertNull((new MigrationState($this->root))->read(), 'Only checked, not migrated');
-        $assistant->state->data['phase'] = 'updating';
-        $assistant->state->save();
+        $state = $assistant->state();
+        $state->data['phase'] = 'updating';
+        $state->save();
         $data = (new MigrationState($this->root))->read();
         static::assertIsArray($data);
-        static::assertSame($assistant->state->data['started'], $data['started'] ?? null);
+        static::assertSame($state->data['started'], $data['started'] ?? null);
     }
 
     public function testFiguresAreJudged(): void

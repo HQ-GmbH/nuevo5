@@ -2770,7 +2770,7 @@ final class Checker
     {
         $details = [
             'Plugin-Store und Shopware-Konto sind abgeschaltet: Plugins werden als ZIP-Datei über „Plugin hochladen“ installiert, Store-Updates und Lizenzabgleich entfallen.',
-            'Das Update über das Backend (Update-Assistent) ist abgeschaltet; Updates von nuevo5 kommen als Paket aus dem Projekt.',
+            'Updates von nuevo5 spielst du im neuen Backend unter „Updates“ ein, wenn du das dort einschaltest, oder von Hand als Paket. Der alte Update-Assistent ist abgeschaltet.',
             'Kein Nutzungs-Tracking mehr an die shopware AG.',
             'Das Dashboard-Widget „nuevo5 News“ lädt Nachrichten von nuevo5.de (höchstens alle 8 Stunden, abschaltbar unter Einstellungen > Grundeinstellungen > System > Backend: „nuevo5-News von nuevo5.de abrufen“).',
             'Belege (Rechnung, Lieferschein, Gutschrift, Storno) entstehen mit Dompdf statt mPDF. Eigene Belegvorlagen nach dem Umstieg mit einer Probe-Rechnung prüfen.',

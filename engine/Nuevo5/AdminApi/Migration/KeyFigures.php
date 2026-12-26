@@ -54,7 +54,7 @@ class KeyFigures
     /**
      * nuevo5 adds entries of its own: more than before is right, less is not.
      */
-    public const GROWING = ['pages', 'settings'];
+    public const GROWING = ['pages', 'settings', 'seo_urls'];
 
     public function __construct(private readonly Connection $connection)
     {
