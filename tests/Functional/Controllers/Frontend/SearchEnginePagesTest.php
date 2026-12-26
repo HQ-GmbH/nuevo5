@@ -155,8 +155,27 @@ class SearchEnginePagesTest extends ControllerTestCase
         }
 
         static::assertSame(1, preg_match('/<a href="([^"]+)"[^>]*class="paging--link paging--prev"/', $page, $link));
+        // Not even an empty query ("/blog/?" would be another address)
+        static::assertStringEndsNotWith('?', $link[1]);
         static::assertStringNotContainsString('sPage', $link[1]);
         static::assertDoesNotMatchRegularExpression('/[?&;]p=1(?!\d)/', $link[1]);
+    }
+
+    public function testRemovingTheFilterOfABlogLeadsToItsFirstPage(): void
+    {
+        $this->connection->executeStatement("UPDATE s_blog SET category_id = ?, active = 1, display_date = '2024-05-06 07:08:09'", [self::BLOG]);
+        $session = $this->getContainer()->get('session');
+        $session->set('sPerPage', 1);
+        try {
+            $page = $this->page('/blog/index/?sCategory=' . self::BLOG . '&p=2&sFilterDate=2024-05');
+        } finally {
+            $session->remove('sPerPage');
+        }
+
+        static::assertSame(1, preg_match('/<li class="filter--entry close"><a href="([^"]+)"/', $page, $link));
+        static::assertDoesNotMatchRegularExpression('/sPage|[?&;]p=|\?$/', $link[1]);
+        // With the filter the link to page 1 keeps the parameter
+        static::assertMatchesRegularExpression('/<a href="[^"]*sFilterDate=2024-05&(?:amp;)?(?:p|sPage)=1"[^>]*class="paging--link paging--prev"/', $page);
     }
 
     public function testLinksToPageOneOfACategoryKeepTheParameterOnlyWithAShoppingWorld(): void
