@@ -213,6 +213,19 @@ class PluginMigrationCasesTest extends TestCase
         static::assertSame([], $this->scan(['Resources/config.xml' => '<config><elements/></config>'])->ruleIds());
     }
 
+    /**
+     * A class of a library in services.xml: part of the plugin, in its vendor directory or missing.
+     */
+    public function testClassesOfServices(): void
+    {
+        $services = '<container><services><service id="a" class="League\Fixture\Own"/></services></container>';
+        $class = "<?php\nnamespace League\\Fixture;\nclass Own {}\n";
+
+        static::assertSame(['library-service-class-missing'], $this->scan(['Resources/services.xml' => $services])->ruleIds());
+        static::assertSame([], $this->scan(['Resources/services.xml' => $services, 'Lib/Own.php' => $class])->ruleIds());
+        static::assertSame([], $this->scan(['Resources/services.xml' => $services, 'vendor/autoload.php' => '<?php'])->ruleIds());
+    }
+
     #[DataProvider('templateProvider')]
     public function testTemplatesWithoutFinding(string $template): void
     {

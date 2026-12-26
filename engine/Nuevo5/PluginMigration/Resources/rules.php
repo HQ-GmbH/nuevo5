@@ -718,6 +718,23 @@ $rules = [
             ['type' => 'library_class', 'prefixes' => ['Symfony\Component\\', 'Symfony\Bridge\\', 'Symfony\Contracts\\', 'Doctrine\\', 'Monolog\\', 'Psr\\', 'League\\', 'Laminas\\', 'Zend\\', 'GuzzleHttp\\', 'Elasticsearch\\', 'ONGR\\', 'Mpdf\\', 'Ramsey\\', 'Cocur\\', 'Zend_', 'Enlight_', 'Shopware\Bundle\\', 'Shopware\Components\\', 'Shopware_Components_']],
         ],
     ],
+    'library-service-class-missing' => [
+        'title' => 'Dienst mit einer Klasse, die nuevo5 nicht enthält',
+        'step' => 'D5',
+        'severity' => 'error',
+        'outcome' => 'blocked',
+        'anchor' => 'plugin-migrationstool-regeln-2',
+        'hint' => 'Die `services.xml` nennt eine Klasse einer Bibliothek, die weder das Plugin noch nuevo5 mitbringt. Mit diesem Dienst startet der Shop nicht, das Aktivieren wird abgelehnt. Bibliothek im Ordner `vendor` des Plugins mitliefern oder den Dienst entfernen.',
+        'match' => [
+            [
+                'type' => 'xml',
+                'root' => 'container',
+                'xpath' => '//*[local-name()="service"][@class][not(@abstract="true")][not(*[local-name()="factory"])]',
+                'missingClass' => 'class',
+                'prefixes' => ['Symfony\Component\\', 'Symfony\Bridge\\', 'Symfony\Contracts\\', 'Doctrine\\', 'Monolog\\', 'League\\', 'Laminas\\', 'Zend\\', 'GuzzleHttp\\', 'Elasticsearch\\', 'ONGR\\', 'Mpdf\\', 'Ramsey\\', 'Cocur\\', 'Shopware\Bundle\\'],
+            ],
+        ],
+    ],
     'symfony-command-default-name' => [
         'title' => 'Statische Eigenschaft $defaultName im Konsolenbefehl',
         'step' => 'D2',

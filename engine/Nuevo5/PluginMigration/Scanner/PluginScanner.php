@@ -117,7 +117,6 @@ final class PluginScanner
         $phpMatchers = $this->entries(RuleSet::PHP_MATCHER_TYPES);
         $analyzer = new PhpFileAnalyzer($phpMatchers, $this->types, $hasLibraries ? null : $this->classExists, $this->shopwareVersion, $this->classExists);
         $templates = new TemplateAnalyzer($this->entries(['template']));
-        $xml = new XmlAnalyzer($this->entries(['xml']));
         $scripts = new TemplateAnalyzer($this->entries(['script']));
 
         foreach ($files as $relative => $thirdParty) {
@@ -147,7 +146,6 @@ final class PluginScanner
                 $findings = array_merge($findings, $this->hitsToFindings($scripts->analyze($content), $relative, $content));
             } elseif ($extension === 'xml') {
                 $xmlFiles[$relative] = $content;
-                $findings = array_merge($findings, $this->hitsToFindings($xml->analyze($content), $relative, $content));
                 $services = ServiceDefinitions::fromXml($content);
                 $valueServices = array_merge($valueServices, $services->values);
                 foreach ($services->private as $id => $line) {
@@ -165,6 +163,13 @@ final class PluginScanner
                     $findings = array_merge($findings, $this->findings('composer_php', $relative, $result['line'], $result['subject'], self::line($content, $result['line'])));
                 }
             }
+        }
+
+        // After all PHP files: a class of a library may be part of the plugin itself
+        $classExists = $hasLibraries ? null : $this->classExists;
+        $xml = new XmlAnalyzer($this->entries(['xml']), $classExists === null ? null : static fn (string $class): bool => $analyzer->isDeclared($class) || $classExists($class));
+        foreach ($xmlFiles as $relative => $content) {
+            $findings = array_merge($findings, $this->hitsToFindings($xml->analyze($content), $relative, $content));
         }
 
         foreach ($this->innerBlocks($tpl) as $relative => $blocks) {

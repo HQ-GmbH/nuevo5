@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginMigration\Scanner;
 
+use Closure;
 use DOMDocument;
 use DOMElement;
 use DOMNode;
@@ -31,8 +32,9 @@ final class XmlAnalyzer
 {
     /**
      * @param list<array{rule: string, matcher: array<string, mixed>}> $matchers
+     * @param (Closure(string): bool)|null $classExists null: "missingClass" matchers find nothing
      */
-    public function __construct(private readonly array $matchers)
+    public function __construct(private readonly array $matchers, private readonly ?Closure $classExists = null)
     {
     }
 
@@ -72,10 +74,33 @@ final class XmlAnalyzer
                 if (isset($entry['matcher']['ids']) && !\in_array($subject, (array) $entry['matcher']['ids'], true)) {
                     continue;
                 }
+                if (isset($entry['matcher']['missingClass'])) {
+                    $subject = $node instanceof DOMElement ? ltrim($node->getAttribute($entry['matcher']['missingClass']), '\\') : '';
+                    if (!$this->isMissing($subject, (array) $entry['matcher']['prefixes'])) {
+                        continue;
+                    }
+                }
                 $hits[$entry['rule'] . ':' . $line] = ['rule' => $entry['rule'], 'line' => $line, 'subject' => $subject];
             }
         }
 
         return array_values($hits);
+    }
+
+    /**
+     * @param list<string> $prefixes only classes of these libraries; a class of the plugin itself is not judged here
+     */
+    private function isMissing(string $class, array $prefixes): bool
+    {
+        if ($this->classExists === null || preg_match('/^[A-Za-z_][\\w\\\\]*$/', $class) !== 1) {
+            return false;
+        }
+        foreach ($prefixes as $prefix) {
+            if (str_starts_with($class, $prefix)) {
+                return !($this->classExists)($class);
+            }
+        }
+
+        return false;
     }
 }

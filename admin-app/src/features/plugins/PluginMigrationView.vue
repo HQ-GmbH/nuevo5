@@ -14,12 +14,15 @@ import type { MigrationChange, MigrationJob, MigrationJobSummary, MigrationRepor
 import { apiUrl, type AdminConfig } from '../../config';
 import { formatDateTime } from '../integration-tokens/integrationTokens';
 import { diffLines, isZipFile, migrationProblem, OUTCOMES, outcomeColor, sortFindings } from './migration';
+import PageHeader from '../../components/PageHeader.vue';
+import { useConfirm } from '../../composables/confirm';
 import { useSessionStore } from '../../stores/session';
 
 const props = defineProps<{ id?: string }>();
 const { t, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
+const ask = useConfirm();
 const config = inject<AdminConfig>('config')!;
 
 const jobs = shallowRef<MigrationJobSummary[]>([]);
@@ -149,12 +152,22 @@ const NAMESPACES = ['Frontend', 'Backend', 'Core'] as const;
 const namespaceNeeded = ref(false);
 const namespace = ref<(typeof NAMESPACES)[number] | null>(null);
 
-function installInShop(): Promise<void> {
+async function installInShop(): Promise<void> {
   const current = job.value;
-  if (!current || (namespaceNeeded.value && !namespace.value) || !window.confirm(t('migration.confirmInstall'))) {
-    return Promise.resolve();
+  if (!current || (namespaceNeeded.value && !namespace.value)) {
+    return;
   }
-  return run('install', async () => {
+  const blocked = report.value?.counts.blocked ?? 0;
+  const confirmed = await ask({
+    title: t('migration.confirmInstallTitle', { name: pluginName(current.plugin) }),
+    text: t('migration.confirmInstall'),
+    warning: blocked > 0 ? t('migration.confirmInstallBlocked', { count: blocked }) : undefined,
+    confirmLabel: t('migration.confirmInstallButton'),
+  });
+  if (!confirmed) {
+    return;
+  }
+  await run('install', async () => {
     const path = `/plugin-migration/jobs/${encodeURIComponent(current.id)}`;
     let updated = current;
     if (!updated.installed) {
@@ -179,11 +192,18 @@ function installInShop(): Promise<void> {
   });
 }
 
-function remove(id: string): Promise<void> {
-  if (!window.confirm(t('migration.confirmDelete'))) {
-    return Promise.resolve();
+async function remove(entry: MigrationJobSummary): Promise<void> {
+  const { id } = entry;
+  const confirmed = await ask({
+    title: t('migration.confirmDeleteTitle', { name: pluginName(entry.plugin) }),
+    text: t('migration.confirmDelete'),
+    confirmLabel: t('migration.delete'),
+    danger: true,
+  });
+  if (!confirmed) {
+    return;
   }
-  return run('delete', async () => {
+  await run('delete', async () => {
     await session.api().delete(`/plugin-migration/jobs/${encodeURIComponent(id)}`);
     await loadJobs();
     if (props.id === id) {
@@ -221,8 +241,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <h1 class="mb-2">{{ t('migration.title') }}</h1>
-  <p class="mb-2">{{ t('migration.intro') }}</p>
+  <PageHeader :title="t('migration.title')" :subtitle="t('migration.intro')" />
   <v-alert type="warning" variant="tonal" class="mb-4">{{ t('migration.testOnly') }}</v-alert>
 
   <v-alert v-if="unavailable" type="info" variant="tonal" class="mb-4" role="status">{{ unavailable }}</v-alert>
@@ -273,7 +292,7 @@ onMounted(async () => {
           </td>
           <td>{{ formatDateTime(entry.createdAt, locale) }}</td>
           <td class="text-right">
-            <v-btn variant="text" size="small" :disabled="busy !== null" @click="remove(entry.id)">{{ t('migration.delete') }}</v-btn>
+            <v-btn variant="text" size="small" :disabled="busy !== null" @click="remove(entry)">{{ t('migration.delete') }}</v-btn>
           </td>
         </tr>
       </tbody>

@@ -1,8 +1,8 @@
 # Plugin anpassen
 
 ## CHANGELOG: Hinzugefügt
-- **Plugin anpassen: mehr automatischer Umbau** (2026-12-26; neu unter anderem `engine/Nuevo5/PluginMigration/Fix/Fixer/`, `Scanner/ConfigSecrets.php`, `engine/Nuevo5/Components/Log/LogRecordFactory.php`): 19 neue Regeln, 9 davon bauen selbst um. Neu umgebaut werden auch eigene PSR-7-Klassen, `PDO::FETCH_GROUP`, `new DBALException()`, umbenannte Ereignisklassen und `getExtendedType()` von Symfony, Typ-Konstanten von DBAL und direkte Aufrufe von Monolog-Prozessoren.
-  *Plugin migration: 19 new rules, 9 of them rewrite the code. Own PSR-7 classes, `PDO::FETCH_GROUP`, `new DBALException()`, renamed Symfony event classes, `getExtendedType()`, DBAL type constants and direct calls of Monolog processors are now rewritten as well.*
+- **Plugin anpassen: mehr automatischer Umbau** (2026-12-26; neu unter anderem `engine/Nuevo5/PluginMigration/Fix/Fixer/`, `Scanner/ConfigSecrets.php`, `engine/Nuevo5/Components/Log/LogRecordFactory.php`): 20 neue Regeln, 9 davon bauen selbst um. Neu umgebaut werden auch eigene PSR-7-Klassen, `PDO::FETCH_GROUP`, `new DBALException()`, umbenannte Ereignisklassen und `getExtendedType()` von Symfony, Typ-Konstanten von DBAL und direkte Aufrufe von Monolog-Prozessoren.
+  *Plugin migration: 20 new rules, 9 of them rewrite the code. Own PSR-7 classes, `PDO::FETCH_GROUP`, `new DBALException()`, renamed Symfony event classes, `getExtendedType()`, DBAL type constants and direct calls of Monolog processors are now rewritten as well.*
 - **Plugin anpassen: Meldungen zu Sicherheit und Einstellungen** (2026-12-26): Der Bericht nennt REST-API-Controller ohne Recht, ändernde Aktionen ohne CSRF-Token, Zugangsdaten im Klartext in der `config.xml` und unverschlüsselt gespeicherte Einstellungen.
   *Plugin migration: the report names REST API controllers without a permission check, changing actions without a CSRF token, access data shown in plain text in `config.xml` and settings that are stored unencrypted.*
 
@@ -32,6 +32,7 @@
 | `php81-null-argument` | PHP | geht (Umbau) | null für einen Parameter, der es nicht annimmt |
 | `php80-optional-before-required` | PHP | geht (Umbau) | Vorgabewert vor einem Pflichtparameter |
 | `php82-dynamic-property` | PHP | geht (Umbau) | Nicht deklarierte Eigenschaft |
+| `library-service-class-missing` | D5 | blockiert | Dienst mit einer Klasse, die nuevo5 nicht enthält |
 | `psr7-return-types-manual` | D5 | blockiert | Eigene PSR-7-Klasse ohne Rückgabetypen, Umbau unklar |
 
 - Geänderte Regeln:
