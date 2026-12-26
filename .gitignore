@@ -140,6 +140,7 @@ Thumbs.db
 !/build/update/
 !/build/update/README.md
 !/build/update/update.php
+!/build/update/package.sh
 !/build/artifacts/.gitkeep
 !/build/logs/mink/.gitkeep
 /tests/nightwatch/node_modules
