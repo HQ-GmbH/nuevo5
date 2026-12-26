@@ -25,9 +25,12 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
+use Nuevo5\AdminApi\Category\CategoryPaths;
 use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Components\CategoryHandling\CategoryDuplicator;
@@ -483,6 +486,14 @@ class Shopware_Controllers_Backend_Category extends Shopware_Controllers_Backend
         $needsRebuild = false;
 
         if ($item->getParent()->getId() != $parent->getId()) {
+            $refused = \in_array($parentId, $this->get(CategoryPaths::class)->subtree($itemId), true) ? 'own_branch'
+                : ($this->isMainCategory([$itemId]) ? 'main_category' : null);
+            if ($refused !== null) {
+                $this->View()->assign(['success' => false, 'message' => $this->refusal($refused)]);
+
+                return;
+            }
+
             $item->setParent($parent);
 
             $parents = $this->getCategoryComponent()->getParentCategoryIds($parentId);
@@ -546,6 +557,12 @@ class Shopware_Controllers_Backend_Category extends Shopware_Controllers_Backend
         $params = FieldNames::canonical(Category::class, $this->Request()->getParams());
         $categoryId = (int) $params['id'];
         $this->denyUnlessMaySave($categoryId);
+
+        if (\array_key_exists('name', $params) && trim((string) $params['name']) === '') {
+            $this->View()->assign(['success' => false, 'message' => $this->refusal('name')]);
+
+            return;
+        }
 
         $repo = $this->em->getRepository(Category::class);
 
@@ -633,9 +650,20 @@ class Shopware_Controllers_Backend_Category extends Shopware_Controllers_Backend
             return;
         }
 
+        $branch = $this->get(CategoryPaths::class)->subtree((int) $id);
+        if ($this->isMainCategory($branch)) {
+            $this->View()->assign(['success' => false, 'message' => $this->refusal('main_category')]);
+
+            return;
+        }
+
         // Doctrine removes all child-categories and assignments of parent and child categories
         $this->em->remove($result);
         $this->em->flush();
+        foreach ($branch as $deletedId) {
+            $this->get(\Shopware_Components_Translation::class)->delete(null, 'category', $deletedId);
+            $this->get(\Shopware_Components_Translation::class)->delete(null, 's_categories_attributes', $deletedId);
+        }
 
         $this->View()->assign(['success' => true]);
     }
@@ -939,6 +967,29 @@ class Shopware_Controllers_Backend_Category extends Shopware_Controllers_Backend
         }
 
         return $data;
+    }
+
+    /**
+     * @param list<int> $ids
+     */
+    private function isMainCategory(array $ids): bool
+    {
+        return (bool) $this->get(Connection::class)->fetchOne(
+            'SELECT 1 FROM s_core_shops WHERE category_id IN (?) LIMIT 1',
+            [$ids],
+            [ArrayParameterType::INTEGER]
+        );
+    }
+
+    private function refusal(string $reason): string
+    {
+        $namespace = $this->translation->getNamespace('backend/category/main');
+
+        return match ($reason) {
+            'own_branch' => $namespace->get('tree/own_branch', 'A category can not be moved below itself.'),
+            'main_category' => $namespace->get('tree/main_category', 'The category or one below it is the main category of a shop.'),
+            default => $namespace->get('tree/name_required', 'The category needs a name.'),
+        };
     }
 
     /**

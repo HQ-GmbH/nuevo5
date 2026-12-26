@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 /* {namespace name="backend/category/main"} */
@@ -170,6 +173,7 @@ Ext.define('Shopware.apps.Category.controller.Tree', {
                             store.load({ node: parentNode });
                             me.disableForm();
                         } else {
+                            store.load({ node: parentNode });
                             if (rawData.message) {
                                 Shopware.Notification.createGrowlMessage('', me.snippets.deleteSingleItemFailure + '<br>' + rawData.message, me.snippets.growlMessage);
                             } else {
@@ -360,9 +364,11 @@ Ext.define('Shopware.apps.Category.controller.Tree', {
         node.save({
             callback: function (self, operation) {
                 mainWindow.setLoading(false);
-                var rawData = self.proxy.reader.rawData;
-                if (!rawData.success) {
-                    Shopware.Notification.createGrowlMessage('', me.snippets.moveCategoryFailure + '<br>' + rawData.message, me.snippets.growlMessage);
+                if (!operation.wasSuccessful()) {
+                    Shopware.Notification.createGrowlMessage('', me.snippets.moveCategoryFailure + '<br>' + Shopware.helper.Result.getMessage(operation), me.snippets.growlMessage);
+                    // show the categories where they still are
+                    me.onReload();
+                    return;
                 }
 
                 Shopware.Notification.createGrowlMessage('', me.snippets.moveCategorySuccess, me.snippets.growlMessage);
@@ -374,7 +380,7 @@ Ext.define('Shopware.apps.Category.controller.Tree', {
 
                     if (responseObject.needsRebuild) {
                         var batch = me.getView('main.MultiRequestTasks').create({
-                            categoryId: node
+                            categoryId: node.getId()
                         }).show();
                         batch.run();
                     }

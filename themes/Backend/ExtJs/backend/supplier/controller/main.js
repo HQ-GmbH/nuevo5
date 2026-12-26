@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-26; see CHANGELOG.md and the Git history for details.
  */
 
 /*{namespace name="backend/supplier/controller/main"}*/
@@ -73,6 +76,7 @@ Ext.define('Shopware.apps.Supplier.controller.Main', {
         deleteDialogForbidden: '{s name="delete_forbidden"}Suppliers with assigned articles can not be deleted.{/s}',
         noDescriptionFound: '{s name="details_no_description"}No description saved{/s}',
         deleteDialogSuccess: '{s name="dialog_multi_success"}Supplier has been deleted successfully.{/s}',
+        saveDialogFailure: '{s name="dialog_save_error"}Supplier could not be saved.{/s}',
         saveDialogSuccess: '{s name="dialog_save_success"}Supplier has been saved successfully.{/s}',
         deleteDialogFailure: '{s name="dialog_multi_error"}Some suppliers could not be removed.{/s}',
         deleteDialogTitle: '{s name="delete_dialog_title"}Delete selected supplier{/s}',
@@ -230,7 +234,12 @@ Ext.define('Shopware.apps.Supplier.controller.Main', {
         // Check if there the form is valid -> see model/supplier.js
         if (formBasis.isValid()) {
             record.save({
-                callback: function() {
+                callback: function(self, operation) {
+                    if (!operation.wasSuccessful()) {
+                        Shopware.Msg.createGrowlMessage('', Shopware.helper.Result.getMessage(operation, me.messages.saveDialogFailure), me.messages.growlMessage);
+                        return;
+                    }
+
                     // save attributes
                     win.attributeForm.saveAttribute(record.getId());
 
@@ -240,7 +249,7 @@ Ext.define('Shopware.apps.Supplier.controller.Main', {
                     store.load();
                     // and close the window.
                     win.close();
-                    detailViewData.update(record);
+                    detailViewData.update(record.data);
                     detailView.collapse(false);
                     Shopware.Msg.createGrowlMessage('', me.messages.saveDialogSuccess, me.messages.growlMessage);
                 }
@@ -289,23 +298,27 @@ Ext.define('Shopware.apps.Supplier.controller.Main', {
             detailView = me.getDetailView(),
             record      = form.getRecord();
 
-        // remove the data from the model
+        // Only the logo is saved, what has been entered in the form stays there
         record.set('image', '');
-        form.remove('supplierLogoImg');
-        form.loadRecord(record);
-        if (formBasis.isValid()) {
-            record.save({
-                scope: me,
-                callback: function() {
-                    // reload the store
-                    store.load( );
-                    win.close();
-                    // refresh and reload the detail view and then hide it
-                    detailViewData.update(record);
-                    detailView.collapse(false);
+        record.save({
+            scope: me,
+            callback: function(self, operation) {
+                if (!operation.wasSuccessful()) {
+                    record.reject();
+                    Shopware.Msg.createGrowlMessage('', Shopware.helper.Result.getMessage(operation, me.messages.saveDialogFailure), me.messages.growlMessage);
+                    return;
                 }
-            });
-        }
+                formBasis.findField('image').setValue('');
+                if (form.down('#supplierFormPanelLogo')) {
+                    form.down('#supplierFormPanelLogo').destroy();
+                }
+                btn.destroy();
+                store.load();
+                // refresh and reload the detail view and then hide it
+                detailViewData.update(record.data);
+                detailView.collapse(false);
+            }
+        });
     },
 
     /**
@@ -427,8 +440,8 @@ Ext.define('Shopware.apps.Supplier.controller.Main', {
                             store.load();
                             Shopware.Msg.createGrowlMessage('', me.messages.deleteDialogSuccess, me.messages.growlMessage);
                         },
-                        failure: function () {
-                            Shopware.Msg.createGrowlMessage('', me.messages.deleteDialogFailure, me.messages.growlMessage);
+                        failure: function (self, operation) {
+                            Shopware.Msg.createGrowlMessage('', Shopware.helper.Result.getMessage(operation, me.messages.deleteDialogFailure), me.messages.growlMessage);
                         }
                     });
                 });
@@ -468,28 +481,18 @@ Ext.define('Shopware.apps.Supplier.controller.Main', {
         Ext.MessageBox.confirm(me.messages.deleteDialogTitle,
             Ext.String.format(me.messages.deleteDialogMessageMulti, listOfSupplierNames),
             function (response) {
-                var errorOccurred = false;
                 if (response !== 'yes') {
                     return false;
                 }
 
-                Ext.each(selection, function (supplier) {
-                    supplier.destroy({
-                        success: function () {
-                            store.remove(supplier);
-                        },
-                        failure: function () {
-                            errorOccurred = true;
-                        }
-                    });
+                Shopware.helper.Result.destroyAll(selection, function (failed, message) {
+                    if (failed.length === 0) {
+                        Shopware.Msg.createGrowlMessage('', me.messages.deleteDialogSuccess, me.messages.growlMessage);
+                    } else {
+                        Shopware.Msg.createGrowlMessage('', me.messages.deleteDialogFailure + ' ' + message, me.messages.growlMessage);
+                    }
+                    store.load();
                 });
-
-                if (!errorOccurred) {
-                    Shopware.Msg.createGrowlMessage('', me.messages.deleteDialogSuccess, me.messages.growlMessage);
-                } else {
-                    Shopware.Msg.createGrowlMessage('', me.messages.deleteDialogFailure, me.messages.growlMessage);
-                }
-                store.load();
             });
         /* {/if} */
     }
