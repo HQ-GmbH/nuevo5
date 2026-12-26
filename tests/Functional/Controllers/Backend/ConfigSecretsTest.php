@@ -219,13 +219,14 @@ class ConfigSecretsTest extends ControllerTestCase
         $elements['markedInXml']['values'] = [['shopId' => 1, 'value' => 'n5-new']];
         $id = $this->elements['markedInXml'];
         $isStopped = false;
+        // Makes a new event manager
+        $this->resetWithRights();
         $this->getContainer()->get('events')->addListener('Shopware_Controllers_Backend_Config_Before_Save_Config_Element', static function (Enlight_Event_EventArgs $arguments) use ($id, &$isStopped): void {
             if (!$isStopped && $arguments->get('element')->getId() === $id) {
                 $isStopped = true;
                 throw new RuntimeException('n5 refused');
             }
         });
-        $this->resetWithRights();
         $this->Request()->setMethod('POST');
         $this->Request()->setPost(['id' => $this->formId, 'elements' => array_values($elements)]);
         try {

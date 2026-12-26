@@ -441,9 +441,9 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             }
         }
         if ($refused !== []) {
-            $code = isset($refused[self::FORBIDDEN]) ? self::FORBIDDEN : self::INVALID;
-            $this->assignProblem($code);
-            $this->View()->assign('message', sprintf((string) $this->View()->getAssign('message'), implode(', ', $refused[$code])));
+            $this->assignProblem(isset($refused[self::FORBIDDEN]) ? self::FORBIDDEN : self::INVALID);
+            $names = $refused[self::FORBIDDEN] ?? $refused[self::INVALID] ?? [];
+            $this->View()->assign('message', sprintf((string) $this->View()->getAssign('message'), implode(', ', $names)));
 
             return;
         }
@@ -1915,6 +1915,19 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
     }
 
     /**
+     * Plugin whose form contains the setting. Some old settings have no form any more, which a model does not tell.
+     */
+    private function pluginOf(ConfigElement $element): ?string
+    {
+        $name = $this->get('dbal_connection')->fetchOne(
+            'SELECT p.name FROM s_core_config_elements e JOIN s_core_config_forms f ON f.id = e.form_id JOIN s_core_plugins p ON p.id = f.plugin_id WHERE e.id = ?',
+            [(int) $element->getId()]
+        );
+
+        return \is_string($name) ? $name : null;
+    }
+
+    /**
      * Whether the user may change this setting if it belongs to the credentials of a plugin.
      *
      * @param array<mixed> $options
@@ -1970,7 +1983,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             $elementData['value'] = $element->getValue();
         }
 
-        if (!$this->mayChangeCredentials($element->getForm()?->getPlugin()?->getName(), (string) $element->getName(), (string) $element->getType(), $elementData['options'])) {
+        if (!$this->mayChangeCredentials($this->pluginOf($element), (string) $element->getName(), (string) $element->getType(), $elementData['options'])) {
             return $this->isCredentialChange($elementData, $isSecret, $currentValues, $defaultShop) ? self::FORBIDDEN : null;
         }
 

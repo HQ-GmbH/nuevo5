@@ -50,7 +50,7 @@ class CredentialRightsApiTest extends TestCase
         $this->elements = $this->world->plugin(self::PLUGIN, false, ['credentialRights' => [['shipping', 'sql_rule']], 'credentialSettings' => ['mode']]);
         $connection = $this->getContainer()->get(Connection::class);
         $connection->insert('s_core_config_elements', [
-            'form_id' => $connection->fetchOne('SELECT form_id FROM s_core_config_elements WHERE id = ?', [$this->elements['apiKey']]),
+            'form_id' => (int) $connection->fetchOne('SELECT form_id FROM s_core_config_elements WHERE id = ?', [$this->elements['apiKey']]),
             'name' => 'title', 'label' => 'title', 'type' => 'text', 'value' => serialize(''), 'required' => 0, 'position' => 0, 'scope' => 1, 'options' => serialize([]),
         ]);
         $this->elements['title'] = (int) $connection->lastInsertId();
