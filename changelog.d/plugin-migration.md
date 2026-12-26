@@ -1,8 +1,8 @@
 # Plugin anpassen
 
 ## CHANGELOG: Hinzugefügt
-- **Plugin anpassen: mehr automatischer Umbau** (2026-12-26; neu unter anderem `engine/Nuevo5/PluginMigration/Fix/Fixer/`, `Scanner/ConfigSecrets.php`, `engine/Nuevo5/Components/Log/LogRecordFactory.php`): 20 neue Regeln, 9 davon bauen selbst um. Neu umgebaut werden auch eigene PSR-7-Klassen, `PDO::FETCH_GROUP`, `new DBALException()`, umbenannte Ereignisklassen und `getExtendedType()` von Symfony, Typ-Konstanten von DBAL und direkte Aufrufe von Monolog-Prozessoren.
-  *Plugin migration: 20 new rules, 9 of them rewrite the code. Own PSR-7 classes, `PDO::FETCH_GROUP`, `new DBALException()`, renamed Symfony event classes, `getExtendedType()`, DBAL type constants and direct calls of Monolog processors are now rewritten as well.*
+- **Plugin anpassen: mehr automatischer Umbau** (2026-12-26; neu unter anderem `engine/Nuevo5/PluginMigration/Fix/Fixer/`, `Scanner/ConfigSecrets.php`, `engine/Nuevo5/Components/Log/LogRecordFactory.php`): 20 neue Regeln, 8 davon bauen selbst um. Neu umgebaut werden auch eigene PSR-7-Klassen, `PDO::FETCH_GROUP`, `new DBALException()`, umbenannte Ereignisklassen und `getExtendedType()` von Symfony, Typ-Konstanten von DBAL und direkte Aufrufe von Monolog-Prozessoren.
+  *Plugin migration: 20 new rules, 8 of them rewrite the code. Own PSR-7 classes, `PDO::FETCH_GROUP`, `new DBALException()`, renamed Symfony event classes, `getExtendedType()`, DBAL type constants and direct calls of Monolog processors are now rewritten as well.*
 - **Plugin anpassen: Meldungen zu Sicherheit und Einstellungen** (2026-12-26): Der Bericht nennt REST-API-Controller ohne Recht, ändernde Aktionen ohne CSRF-Token, Zugangsdaten im Klartext in der `config.xml` und unverschlüsselt gespeicherte Einstellungen.
   *Plugin migration: the report names REST API controllers without a permission check, changing actions without a CSRF token, access data shown in plain text in `config.xml` and settings that are stored unencrypted.*
 
@@ -19,7 +19,7 @@
 | Plugin-Migrationstool im neuen Backend (Seite „Plugin anpassen“) und über die Admin-API: Shopware-5-Plugin als ZIP hochladen, Bericht, Zustimmung des Herstellers, Vergleich, angepasstes Plugin als ZIP herunterladen oder direkt im Testshop installieren und aktivieren (vorhandene Plugins werden nie überschrieben); standardmäßig aus (Schalter in `config.php`), nur Administratoren; große Plugins im Hintergrund: offen | fertig (M1c1–M1c3) | Betreiber, Plugin-Anbieter | 2026-12-26 | [Plugin anpassen](docs/handbuch/plugin-anpassen.md) |
 
 ## FEATURELISTE: Umstieg von Shopware 5
-| Plugin-Migrationstool: 20 weitere Regeln, davon neun mit Umbau, dazu Umbau eigener PSR-7-Klassen und Meldungen zu Sicherheit und Einstellungen | fertig | Plugin-Anbieter, Betreiber | 2026-12-26 | [Regeln, Stand 26.12.2026](docs/handbuch/STICHPUNKTE.md#plugin-migrationstool-regeln-2) |
+| Plugin-Migrationstool: 20 weitere Regeln, davon acht mit Umbau, dazu Umbau eigener PSR-7-Klassen und Meldungen zu Sicherheit und Einstellungen | fertig | Plugin-Anbieter, Betreiber | 2026-12-26 | [Regeln, Stand 26.12.2026](docs/handbuch/STICHPUNKTE.md#plugin-migrationstool-regeln-2) |
 
 ## HANDBUCH: Entwicklung und Betrieb
 ### Regeln des Plugin-Migrationstools, Stand 26.12.2026

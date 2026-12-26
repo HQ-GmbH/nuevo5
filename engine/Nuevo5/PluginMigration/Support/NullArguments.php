@@ -37,7 +37,7 @@ final class NullArguments
      */
     public static function replacements(Expr\FuncCall $call): array
     {
-        if (!$call->name instanceof Name || !\function_exists($call->name->getLast())) {
+        if (!$call->name instanceof Name || \count($call->name->getParts()) !== 1 || !\function_exists($call->name->getLast())) {
             return [];
         }
         $function = new ReflectionFunction($call->name->getLast());

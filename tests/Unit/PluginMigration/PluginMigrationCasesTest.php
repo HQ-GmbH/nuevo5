@@ -150,6 +150,17 @@ class PluginMigrationCasesTest extends TestCase
             ['symfony-command-execute-return-type'],
         ];
         yield 'undeclared property' => ['class A { function f() { $this->a[] = 1; } }', ['php82-dynamic-property']];
+        yield 'undeclared property of a readonly class' => ['readonly class A { function f() { $this->a = 1; } }', []];
+        yield 'class derived from the exception of the database layer' => [
+            "use Doctrine\\DBAL\\DBALException;\nclass A extends DBALException {}",
+            ['dbal-exception-name', 'dbal-removed-classes'],
+            ['dbal-removed-classes'],
+        ];
+        yield 'static call of the exception of the database layer' => ['throw \Doctrine\DBAL\Exception::notSupported(\'a\');', ['dbal-removed-classes'], ['dbal-removed-classes']];
+        yield 'exception with the interface of the database layer' => ['class A extends \RuntimeException implements \Doctrine\DBAL\Exception {} $a = \Doctrine\DBAL\Exception::class;', []];
+        yield 'variable of a loop after a catch' => ['function f(\Psr\Log\LoggerInterface $l, $a) { try { a(); } catch (\Exception $e) {} foreach ($a as $e) { $l->error(\'a\', $e); } }', []];
+        yield 'variable of a list after a catch' => ['function f(\Psr\Log\LoggerInterface $l, $a) { try { a(); } catch (\Exception $e) {} [$e] = $a; $l->error(\'a\', $e); }', []];
+        yield 'logger from the container' => ['function f($c) { try { a(); } catch (\Exception $e) { $c->get(\'pluginlogger\')->error(\'a\', $e); } }', ['psr3-exception-context']];
         yield 'property of the parent class' => ['class A extends B { function f() { $this->a = 1; } }', []];
         yield 'declared properties' => ['class A { public $a; function __construct(private int $b) { $this->a = 1; $this->b = 2; echo $this->c; } }', []];
         yield 'property with a setter' => ['class A { function __set($a, $b) {} function f() { $this->a = 1; } }', []];
@@ -180,12 +191,42 @@ class PluginMigrationCasesTest extends TestCase
             ['psr7-return-types-manual'],
             ['psr7-return-types-manual'],
         ];
+        yield 'private property written by a variable name' => [
+            sprintf($psr, 'StreamInterface', "    private \$text = '';\n    public function f(\$k, \$v) { \$this->\$k = \$v; }\n    public function getContents() { return \$this->text; }"),
+            ['psr7-return-types-manual'],
+            ['psr7-return-types-manual'],
+        ];
+        yield 'reference to a private property' => [
+            sprintf($psr, 'StreamInterface', "    private \$text = '';\n    public function f() { \$a = [&\$this->text]; \$a[0] = 1; }\n    public function getContents() { return \$this->text; }"),
+            ['psr7-return-types-manual'],
+            ['psr7-return-types-manual'],
+        ];
+        yield 'parameter changed before it is stored' => [
+            sprintf($psr, 'StreamInterface', "    private \$text = '';\n    public function f(string \$text) { [\$text] = g(); \$this->text = \$text; }\n    public function getContents() { return \$this->text; }"),
+            ['psr7-return-types-manual'],
+            ['psr7-return-types-manual'],
+        ];
+        yield 'nullable property by its comment' => [
+            sprintf($psr, 'MessageInterface', "    /** @var ?\\Psr\\Http\\Message\\StreamInterface */\n    private \$body;\n    public function getBody() { return \$this->body; }"),
+            ['psr7-return-types-manual'],
+            ['psr7-return-types-manual'],
+        ];
+        yield 'property set to null' => [
+            sprintf($psr, 'MessageInterface', "    /** @var \\Psr\\Http\\Message\\StreamInterface */\n    private \$body;\n    public function f() { \$this->body = null; }\n    public function getBody() { return \$this->body; }"),
+            ['psr7-return-types-manual'],
+            ['psr7-return-types-manual'],
+        ];
+        yield 'entry added to a list' => [
+            sprintf($psr, 'ServerRequestInterface', "    private \$attributes = [];\n    public function withAttribute(\$n, \$v) { \$c = clone \$this; \$c->attributes[\$n] = \$v; return \$c; }\n    public function getAttributes() { return \$this->attributes; }"),
+            ['psr7-return-types'],
+        ];
         yield 'nullable property' => [
             sprintf($psr, 'StreamInterface', "    private ?string \$text = null;\n    public function getContents() { return \$this->text; }"),
             ['psr7-return-types-manual'],
             ['psr7-return-types-manual'],
         ];
-        yield 'reading action without token' => ['class A { function getWhitelistedCSRFActions() { return [\'index\', \'export\']; } }', []];
+        yield 'reading action without token' => ['class A { function getWhitelistedCSRFActions() { return [\'index\', \'export\', \'settings\', \'addressList\', \'editor\', \'mode\' => \'create\']; } }', []];
+        yield 'writing actions without token' => ['class A { function getWhitelistedCSRFActions() { return [\'saveAll\', \'add_item\']; } }', ['nuevo5-csrf-whitelist'], ['nuevo5-csrf-whitelist']];
         yield 'text about another table' => ['$a = \'SELECT * FROM s_core_config_values_old\';', []];
     }
 

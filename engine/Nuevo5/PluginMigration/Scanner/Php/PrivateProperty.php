@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginMigration\Scanner\Php;
 
+use Closure;
 use PhpParser\Node;
 use PhpParser\Node\Expr;
 use PhpParser\Node\Identifier;
@@ -60,6 +61,11 @@ final class PrivateProperty
         $isInitialized = $default !== null;
         foreach ($class->getMethods() as $method) {
             foreach ((new NodeFinder())->find($method->stmts ?? [], static fn (Node $node): bool => self::touches($node, $name)) as $node) {
+                if ($node instanceof Expr\Assign && $node->var instanceof Expr\ArrayDimFetch && self::isProperty(self::root($node->var), $name)) {
+                    // "$this->list[$key] = …" leaves an array an array; the types of the other values decide
+                    $values[] = new Expr\Array_();
+                    continue;
+                }
                 $type = $node instanceof Expr\Assign && $node->expr instanceof Expr\Variable ? self::parameter($method, $node->expr) : null;
                 if (!$node instanceof Expr\Assign || !self::isProperty($node->var, $name) || ($type === null && !self::isSimple($node->expr))) {
                     return null;
@@ -91,20 +97,24 @@ final class PrivateProperty
             $node instanceof Expr\Assign => self::isProperty(self::root($node->var), $name) || (($node->var instanceof Expr\List_ || $node->var instanceof Expr\Array_) && $contains($node->var)),
             $node instanceof Expr\AssignOp, $node instanceof Expr\PreInc, $node instanceof Expr\PreDec, $node instanceof Expr\PostInc, $node instanceof Expr\PostDec => self::isProperty(self::root($node->var), $name),
             $node instanceof Expr\AssignRef => $contains($node->var) || $contains($node->expr),
+            $node instanceof Node\ArrayItem => $node->byRef && $contains($node->value),
             $node instanceof Stmt\Foreach_ => $contains($node->valueVar) || $contains($node->keyVar) || ($node->byRef && $contains($node->expr)),
             $node instanceof Stmt\Unset_ => array_filter($node->vars, $contains) !== [],
-            $node instanceof Expr\CallLike => self::mayTakeReference($node, $name),
+            $node instanceof Expr\CallLike => self::mayTakeReference($node, static fn (Node $value): bool => self::isProperty($value, $name)),
             default => false,
         };
     }
 
-    private static function mayTakeReference(Expr\CallLike $call, string $name): bool
+    /**
+     * @param Closure(Node): bool $isTarget
+     */
+    private static function mayTakeReference(Expr\CallLike $call, Closure $isTarget): bool
     {
         foreach ($call->isFirstClassCallable() ? [] : $call->getArgs() as $index => $arg) {
-            if (!self::isProperty(self::root($arg->value), $name)) {
+            if (!$isTarget(self::root($arg->value))) {
                 continue;
             }
-            if (!$call instanceof Expr\FuncCall || !$call->name instanceof Name || !\function_exists($call->name->getLast())) {
+            if (!$call instanceof Expr\FuncCall || !$call->name instanceof Name || \count($call->name->getParts()) !== 1 || !\function_exists($call->name->getLast())) {
                 return true;
             }
             $function = new ReflectionFunction($call->name->getLast());
@@ -135,14 +145,31 @@ final class PrivateProperty
             if (!$param->var instanceof Expr\Variable || $param->var->name !== $variable->name || $param->type === null || $param->variadic || $param->byRef) {
                 continue;
             }
-            $isOnlyRead = (new NodeFinder())->findFirst($method->stmts ?? [], static fn (Node $node): bool => ($node instanceof Expr\Assign || $node instanceof Expr\AssignOp || $node instanceof Expr\AssignRef)
-                && $node->var instanceof Expr\Variable && $node->var->name === $variable->name) === null;
+            $isOnlyRead = (new NodeFinder())->findFirst($method->stmts ?? [], static fn (Node $node): bool => self::mayChange($node, (string) $variable->name)) === null;
             $isNullable = $param->default instanceof Expr\ConstFetch && $param->default->name->toLowerString() === 'null';
 
             return !$isOnlyRead ? null : ($isNullable && ($param->type instanceof Identifier || $param->type instanceof Name) ? new Node\NullableType($param->type) : $param->type);
         }
 
         return null;
+    }
+
+    /**
+     * True if the node gives the variable another value or could do so.
+     */
+    private static function mayChange(Node $node, string $variable): bool
+    {
+        $contains = static fn (?Node $part): bool => $part !== null && (new NodeFinder())->findFirst([$part], static fn (Node $child): bool => $child instanceof Expr\Variable && $child->name === $variable) !== null;
+
+        return match (true) {
+            $node instanceof Expr\Assign, $node instanceof Expr\AssignOp, $node instanceof Expr\PreInc, $node instanceof Expr\PreDec, $node instanceof Expr\PostInc, $node instanceof Expr\PostDec => $contains($node->var),
+            $node instanceof Expr\AssignRef => $contains($node->var) || $contains($node->expr),
+            $node instanceof Stmt\Foreach_ => $contains($node->valueVar) || $contains($node->keyVar),
+            $node instanceof Stmt\Unset_ => array_filter($node->vars, $contains) !== [],
+            $node instanceof Node\ArrayItem, $node instanceof Node\ClosureUse => $node->byRef && $contains($node instanceof Node\ArrayItem ? $node->value : $node->var),
+            $node instanceof Expr\CallLike => self::mayTakeReference($node, static fn (Node $value): bool => $value instanceof Expr\Variable && $value->name === $variable),
+            default => false,
+        };
     }
 
     private static function root(Node $node): Node
@@ -156,6 +183,7 @@ final class PrivateProperty
 
     private static function isProperty(Node $node, string $name): bool
     {
-        return $node instanceof Expr\PropertyFetch && $node->name instanceof Identifier && $node->name->toString() === $name;
+        // "$this->$key" may be any property
+        return $node instanceof Expr\PropertyFetch && (!$node->name instanceof Identifier || $node->name->toString() === $name);
     }
 }

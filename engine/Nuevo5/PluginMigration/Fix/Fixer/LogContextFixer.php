@@ -40,7 +40,7 @@ final class LogContextFixer implements Fixer
             public function leaveNode(Node $node): null
             {
                 if (!($node instanceof Expr\MethodCall || $node instanceof Expr\NullsafeMethodCall) || !$node->name instanceof Identifier
-                    || !\in_array($node->name->toLowerString(), LogContextFixer::METHODS, true) || !$this->onFindingLine($node)) {
+                    || !\in_array($node->name->toLowerString(), LogContextFixer::METHODS, true) || !$this->isReportedReceiver($node, $node->var)) {
                     return null;
                 }
                 $arg = $node->args[1] ?? null;

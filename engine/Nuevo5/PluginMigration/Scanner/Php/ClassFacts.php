@@ -49,13 +49,13 @@ final class ClassFacts
 
     /**
      * Names of the undeclared properties that the class writes: "$this->name = …". Only for classes without parent, traits
-     * and __set(), because these may declare or handle the property.
+     * and __set(), because these may declare or handle the property; a readonly class cannot allow such properties.
      *
      * @return list<string>
      */
     public static function undeclaredProperties(Stmt\Class_ $class): array
     {
-        if ($class->name === null || $class->extends !== null || $class->getTraitUses() !== [] || $class->getMethod('__set') !== null) {
+        if ($class->name === null || $class->isReadonly() || $class->extends !== null || $class->getTraitUses() !== [] || $class->getMethod('__set') !== null) {
             return [];
         }
         foreach ($class->attrGroups as $group) {

@@ -194,6 +194,9 @@ final class RuleVisitor extends NodeVisitorAbstract
         if ($node instanceof Stmt\Catch_) {
             $this->types->catch($node);
         }
+        if ($node instanceof Stmt\Foreach_) {
+            $this->types->forget($node->keyVar, $node->valueVar);
+        }
         if ($node instanceof Stmt\Expression) {
             $this->discardedCall = DiscardedCall::of($node);
         }
@@ -213,7 +216,7 @@ final class RuleVisitor extends NodeVisitorAbstract
         };
 
         foreach ($this->classNamesOf($node) as $name) {
-            $this->checkClassReference($name, self::referenceContext($node));
+            $this->checkClassReference($name, $node instanceof Stmt\Class_ && $name === $node->extends ? 'extends' : self::referenceContext($node));
         }
         $this->checkInstalledClasses($node);
         $this->checkAttributeType($node);
@@ -301,7 +304,7 @@ final class RuleVisitor extends NodeVisitorAbstract
                 $canonical = $method;
             }
             $service = isset($matcher['argStringIn']) ? self::argValue($node->getRawArgs(), (int) $matcher['argStringIn']['index']) : null;
-            $argument = empty($matcher['receiverArgument']) ? null : ReceiverName::of($node->var);
+            $argument = empty($matcher['receiverArgument']) ? null : ReceiverName::orOther($node->var);
             $this->hit($entry['rule'], $node, $canonical, $service instanceof String_ ? $service->value : $argument);
         }
         foreach ($this->matchers['closure_argument'] ?? [] as $entry) {
@@ -432,7 +435,7 @@ final class RuleVisitor extends NodeVisitorAbstract
             if (self::listed('__invoke', array_diff((array) $matcher['methods'], ['*'])) !== null
                 && $this->receiverMatches($callee, $matcher['receiver'] ?? null, false, '__invoke')
                 && $this->argumentsMatch($node->getRawArgs(), $matcher)) {
-                $this->hit($entry['rule'], $node, '__invoke');
+                $this->hit($entry['rule'], $node, '__invoke', empty($matcher['receiverArgument']) ? null : ReceiverName::orOther($callee));
             }
         }
     }
@@ -577,7 +580,7 @@ final class RuleVisitor extends NodeVisitorAbstract
     {
         foreach ($this->matchers['csrf_whitelist'] ?? [] as $entry) {
             foreach ((new NodeFinder())->findInstanceOf($node->stmts ?? [], Node\ArrayItem::class) as $item) {
-                if ($item->value instanceof String_ && preg_match((string) $entry['matcher']['pattern'], $item->value->value)) {
+                if ($item->value instanceof String_ && !$item->key instanceof String_ && preg_match((string) $entry['matcher']['pattern'], $item->value->value)) {
                     $this->hit($entry['rule'], $item, $item->value->value);
                 }
             }
@@ -729,7 +732,7 @@ final class RuleVisitor extends NodeVisitorAbstract
         }
         foreach ($this->matchers['class_reference'] ?? [] as $entry) {
             $contexts = $entry['matcher']['contexts'] ?? null;
-            if (\is_array($contexts) && !\in_array($context, $contexts, true)) {
+            if (\is_array($contexts) && !\in_array($context, $contexts, true) && !(\in_array($context, ['extends', 'static'], true) && \in_array('code', $contexts, true))) {
                 continue;
             }
             $listed = self::referenced($class, $entry['matcher']);
@@ -742,8 +745,8 @@ final class RuleVisitor extends NodeVisitorAbstract
     }
 
     /**
-     * How a node uses a class name: "import", "catch", "instanceof", "type" (declaration), "new" or "code" (static access,
-     * inheritance, traits).
+     * How a node uses a class name: "import", "catch", "instanceof", "type" (declaration), "new" or "code" (constants,
+     * interfaces, traits). "extends" (parent class) and "static" (static call) belong to "code" as well.
      */
     private static function referenceContext(Node $node): string
     {
@@ -752,6 +755,7 @@ final class RuleVisitor extends NodeVisitorAbstract
             $node instanceof Stmt\Catch_ => 'catch',
             $node instanceof Expr\Instanceof_ => 'instanceof',
             $node instanceof Expr\New_ => 'new',
+            $node instanceof Expr\StaticCall => 'static',
             $node instanceof Node\Param, $node instanceof Stmt\Property, $node instanceof Node\FunctionLike => 'type',
             default => 'code',
         };

@@ -377,7 +377,30 @@ final class ValueTypes
             }
         }
 
-        return self::one($this->types->resolve($expr)) ?? $this->privateProperty($class, $name);
+        $known = $this->types->resolve($expr);
+        if ($known === null) {
+            return $this->privateProperty($class, $name);
+        }
+
+        return self::mayBeNull($class, $name) ? [$known, 'null'] : [$known];
+    }
+
+    /**
+     * True if the docblock of an untyped property names null ("?Foo") or if the class sets the property to null.
+     */
+    private static function mayBeNull(Stmt\ClassLike $class, string $name): bool
+    {
+        foreach ($class->getProperties() as $property) {
+            foreach ($property->props as $item) {
+                if ($item->name->toString() === $name && preg_match('/@var\s+\?/', (string) $property->getDocComment()?->getText()) === 1) {
+                    return true;
+                }
+            }
+        }
+
+        return (new NodeFinder())->findFirst($class->getMethods(), static fn (Node $node): bool => $node instanceof Expr\Assign && $node->var instanceof Expr\PropertyFetch
+            && $node->var->name instanceof Identifier && $node->var->name->toString() === $name
+            && $node->expr instanceof Expr\ConstFetch && $node->expr->name->toLowerString() === 'null') !== null;
     }
 
     /**

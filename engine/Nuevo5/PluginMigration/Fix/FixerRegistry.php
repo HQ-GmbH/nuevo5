@@ -32,7 +32,6 @@ use Nuevo5\PluginMigration\Fix\Fixer\DoctrineCacheFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\DriverConnectionFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\DynamicPropertiesFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\EncodingFunctionFixer;
-use Nuevo5\PluginMigration\Fix\Fixer\EventArgsEntityFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\ExtendedTypeFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\Fixer;
 use Nuevo5\PluginMigration\Fix\Fixer\GetClassFixer;
@@ -46,6 +45,7 @@ use Nuevo5\PluginMigration\Fix\Fixer\ProcessorCallFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\ProcessStringFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\PublicServiceFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\QueryBuilderValueFixer;
+use Nuevo5\PluginMigration\Fix\Fixer\ReceiverRenameFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\RenameFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\RequiredParameterFixer;
 use Nuevo5\PluginMigration\Fix\Fixer\ReturnTypeFixer;
@@ -112,7 +112,7 @@ final class FixerRegistry
             'processor-call' => new ProcessorCallFixer(),
             'dynamic-properties' => new DynamicPropertiesFixer(),
             'symfony-class' => new ClassRenameFixer(self::SYMFONY_CLASSES),
-            'exception-event' => new RenameFixer(['getException' => 'getThrowable', 'setException' => 'setThrowable']),
+            'exception-event' => new ReceiverRenameFixer(['getexception' => 'getThrowable', 'setexception' => 'setThrowable']),
             'dbal-type-constant' => new RenameFixer([], ['Doctrine\DBAL\Types\Type' => array_map(
                 static fn (string $constant): array => ['Doctrine\DBAL\Types\Types', $constant],
                 self::DBAL_TYPE_CONSTANTS
@@ -123,7 +123,7 @@ final class FixerRegistry
             'deprecated-service' => new DeprecatedServiceFixer(),
             'inner-block' => new InnerBlockFixer(),
             'doctrine-cache' => new DoctrineCacheFixer(),
-            'event-args-entity' => new EventArgsEntityFixer(),
+            'event-args-entity' => new ReceiverRenameFixer(['getentity' => 'getObject', 'getentitymanager' => 'getObjectManager']),
             'attribute-type' => new AttributeTypeFixer(),
             'driver-connection' => new DriverConnectionFixer(),
             'main-request' => new RenameFixer(

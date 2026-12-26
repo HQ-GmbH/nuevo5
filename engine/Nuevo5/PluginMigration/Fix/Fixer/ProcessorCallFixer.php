@@ -38,15 +38,16 @@ final class ProcessorCallFixer implements Fixer
         return new class($lines) extends LineVisitor {
             public function leaveNode(Node $node): ?Node
             {
-                if (!$this->onFindingLine($node)) {
+                $processor = match (true) {
+                    $node instanceof Expr\MethodCall && $node->name instanceof Identifier && $node->name->toLowerString() === '__invoke' => $node->var,
+                    $node instanceof Expr\FuncCall && $node->name instanceof Expr => $node->name,
+                    default => null,
+                };
+                if ($processor === null || !($node instanceof Expr\CallLike) || !$this->isReportedReceiver($node, $processor) || \count($node->getRawArgs()) !== 1 || !$node->getRawArgs()[0] instanceof Arg) {
                     return null;
                 }
-                $isCall = ($node instanceof Expr\MethodCall && $node->name instanceof Identifier && $node->name->toLowerString() === '__invoke')
-                    || ($node instanceof Expr\FuncCall && !$node->name instanceof Name);
-                if (!$isCall || \count($node->args) !== 1 || !$node->args[0] instanceof Arg) {
-                    return null;
-                }
-                $node->args[0]->value = new Expr\StaticCall(new Name\FullyQualified(LogRecordFactory::class), 'fromArray', [new Arg($node->args[0]->value)]);
+                $record = $node->getRawArgs()[0];
+                $record->value = new Expr\StaticCall(new Name\FullyQualified(LogRecordFactory::class), 'fromArray', [new Arg($record->value)]);
                 ++$this->changes;
 
                 return new Expr\MethodCall($node, 'toArray');

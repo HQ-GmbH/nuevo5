@@ -228,9 +228,11 @@ $rules = [
         'match' => [
             ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\Driver\ResultStatement'], 'prefixes' => ['Doctrine\DBAL\ForwardCompatibility\\', 'Doctrine\DBAL\Event\\']],
             ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\DBALException'], 'contexts' => ['code']],
+            ['type' => 'class_reference', 'classes' => ['Doctrine\DBAL\Exception'], 'contexts' => ['extends', 'static']],
         ],
         'details' => [
             'Doctrine\DBAL\DBALException' => 'eine Klasse aus Doctrine\DBAL\Exception\ oder eine eigene Ausnahme (Doctrine\DBAL\Exception ist ein Interface)',
+            'Doctrine\DBAL\Exception' => 'ein Interface seit DBAL 4: eigene Klasse von \RuntimeException ableiten und das Interface mit implements nennen, statische Aufrufe wie notSupported() durch eine eigene Ausnahme ersetzen',
             'Doctrine\DBAL\Driver\ResultStatement' => 'Doctrine\DBAL\Result',
         ],
     ],
@@ -619,7 +621,7 @@ $rules = [
         'hint' => 'Die Methoden heißen seit Symfony 5 `getThrowable()` und `setThrowable()`. Das Tool benennt sie um. Der Wert kann auch ein `\Error` sein: Eigene Methoden, die ihn bekommen, sollten `\Throwable` annehmen statt `\Exception`.',
         'fix' => ['fixer' => 'exception-event'],
         'match' => [
-            ['type' => 'method_call', 'methods' => ['getException', 'setException'], 'receiver' => ['Symfony\Component\HttpKernel\Event\GetResponseForExceptionEvent', 'Symfony\Component\HttpKernel\Event\ExceptionEvent'], 'unknownReceiver' => false],
+            ['type' => 'method_call', 'methods' => ['getException', 'setException'], 'receiver' => ['Symfony\Component\HttpKernel\Event\GetResponseForExceptionEvent', 'Symfony\Component\HttpKernel\Event\ExceptionEvent'], 'unknownReceiver' => false, 'receiverArgument' => true],
         ],
         'details' => ['getException' => 'getThrowable()', 'setException' => 'setThrowable()'],
     ],
@@ -1129,7 +1131,7 @@ $rules = [
         'hint' => 'Die Prozessoren von Monolog 3 (`WebProcessor`, `IntrospectionProcessor`, `UidProcessor` …) nehmen nur ein `Monolog\LogRecord` an und geben eines zurück; ein Array endet mit einem TypeError. Das Tool wandelt das Array mit `\Nuevo5\Components\Log\LogRecordFactory::fromArray()` um und das Ergebnis mit `->toArray()` zurück; Einträge, die ein `LogRecord` nicht kennt, fehlen darin. Einfacher ist es, den Prozessor mit `pushProcessor()` am Logger anzumelden.',
         'fix' => ['fixer' => 'processor-call'],
         'match' => [
-            ['type' => 'method_call', 'methods' => ['__invoke'], 'receiver' => ['Monolog\Processor\ProcessorInterface'], 'argKind' => ['index' => 0, 'kind' => 'array_value']],
+            ['type' => 'method_call', 'methods' => ['__invoke'], 'receiver' => ['Monolog\Processor\ProcessorInterface'], 'argKind' => ['index' => 0, 'kind' => 'array_value'], 'receiverArgument' => true],
         ],
         'details' => ['__invoke' => '__invoke(Monolog\LogRecord $record): Monolog\LogRecord'],
     ],
@@ -1142,7 +1144,7 @@ $rules = [
         'hint' => 'Der Kontext ist ein Array. Mit einer Ausnahme an seiner Stelle endet die Meldung mit einem `TypeError`, und die eigentliche Ursache steht nicht im Log. Das Tool schreibt `[\'exception\' => $e]`, wie es PSR-3 vorsieht.',
         'fix' => ['fixer' => 'log-context'],
         'match' => [
-            ['type' => 'method_call', 'methods' => LogContextFixer::METHODS, 'receiver' => ['Psr\Log\LoggerInterface', 'Monolog\Logger', 'Shopware\Components\Logger'], 'unknownReceiver' => false, 'argKind' => ['index' => 1, 'kind' => 'throwable']],
+            ['type' => 'method_call', 'methods' => LogContextFixer::METHODS, 'receiver' => ['Psr\Log\LoggerInterface', 'Monolog\Logger', 'Shopware\Components\Logger'], 'unknownReceiver' => false, 'argKind' => ['index' => 1, 'kind' => 'throwable'], 'receiverArgument' => true],
         ],
     ],
     'monolog-level-api' => [
@@ -1324,7 +1326,7 @@ $rules = [
         'anchor' => 'plugin-backend-rechte',
         'hint' => 'Die Aktion steht in `getWhitelistedCSRFActions()` und ändert dem Namen nach etwas: Eine fremde Seite kann sie im Browser eines angemeldeten Benutzers auslösen. Aus der Liste nehmen; Aufrufe mit `Ext.Ajax` und Ext-JS-Stores senden das Token von selbst, ein Link hängt `__csrf_token` an (`Ext.CSRFService.getToken()`). Nur Aufrufe von außen, die sich anders ausweisen (z. B. mit einer Signatur), dürfen darin stehen.',
         'match' => [
-            ['type' => 'csrf_whitelist', 'pattern' => '/^(?:save|create|update|delete|remove|add|set|insert|edit|import|clear|reset|send|activate|deactivate|enable|disable|install|uninstall|cancel|refund|capture|copy|move|change|store|write|book)/i'],
+            ['type' => 'csrf_whitelist', 'pattern' => '/^(?i:save|create|update|delete|remove|add|set|insert|edit|import|clear|reset|send|activate|deactivate|enable|disable|install|uninstall|cancel|refund|capture|copy|move|change|store|write|book)(?![a-z])/'],
         ],
     ],
     'nuevo5-document-link' => [
