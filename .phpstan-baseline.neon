@@ -27733,24 +27733,6 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/ExtJs.php
 
 		-
-			rawMessage: 'Call to function is_array() with null will always evaluate to false.'
-			identifier: function.impossibleType
-			count: 1
-			path: engine/Shopware/Controllers/Backend/FirstRunWizard.php
-
-		-
-			rawMessage: 'Cannot call method getId() on Shopware\Bundle\PluginInstallerBundle\Struct\LocaleStruct|null.'
-			identifier: method.nonObject
-			count: 1
-			path: engine/Shopware/Controllers/Backend/FirstRunWizard.php
-
-		-
-			rawMessage: 'Method Shopware_Controllers_Backend_FirstRunWizard::getCurrentLocale() never returns Shopware\Bundle\PluginInstallerBundle\Struct\LocaleStruct so it can be removed from the return type.'
-			identifier: return.unusedType
-			count: 1
-			path: engine/Shopware/Controllers/Backend/FirstRunWizard.php
-
-		-
 			rawMessage: 'Method Shopware_Controllers_Backend_FirstRunWizard::loginAction() has no return type specified.'
 			identifier: missingType.return
 			count: 1
@@ -27769,12 +27751,6 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/FirstRunWizard.php
 
 		-
-			rawMessage: Offset mixed on null on left side of ?? does not exist.
-			identifier: nullCoalesce.offset
-			count: 1
-			path: engine/Shopware/Controllers/Backend/FirstRunWizard.php
-
-		-
 			rawMessage: 'Parameter #1 $template of method Shopware\Components\Theme\Service::getConfig() expects Shopware\Models\Shop\Template, Shopware\Models\Shop\Template|null given.'
 			identifier: argument.type
 			count: 1
@@ -27783,12 +27759,6 @@ parameters:
 		-
 			rawMessage: 'Parameter #1 $template of method Shopware\Components\Theme\Service::saveConfig() expects Shopware\Models\Shop\Template, Shopware\Models\Shop\Template|null given.'
 			identifier: argument.type
-			count: 1
-			path: engine/Shopware/Controllers/Backend/FirstRunWizard.php
-
-		-
-			rawMessage: 'Variable $locales in empty() is never defined.'
-			identifier: empty.variable
 			count: 1
 			path: engine/Shopware/Controllers/Backend/FirstRunWizard.php
 
@@ -28093,12 +28063,6 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/ManualSorting.php
 
 		-
-			rawMessage: 'Cannot call method getThumbnailSize() on Shopware\Models\Media\Settings|null.'
-			identifier: method.nonObject
-			count: 2
-			path: engine/Shopware/Controllers/Backend/MediaManager.php
-
-		-
 			rawMessage: 'Method Shopware_Controllers_Backend_MediaManager::filterAlbums() has parameter $albums with no value type specified in iterable type array.'
 			identifier: missingType.iterableValue
 			count: 1
@@ -28319,12 +28283,6 @@ parameters:
 			identifier: assign.overwritten
 			count: 1
 			path: engine/Shopware/Controllers/Backend/Newsletter.php
-
-		-
-			rawMessage: Access to an undefined property Shopware\Models\Newsletter\Newsletter::$toArray.
-			identifier: property.notFound
-			count: 1
-			path: engine/Shopware/Controllers/Backend/NewsletterManager.php
 
 		-
 			rawMessage: Foreach key variable $key is never read.
