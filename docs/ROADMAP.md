@@ -338,7 +338,7 @@ Anbindungen an ERP- und Warenwirtschaftssysteme gehören nicht in den Kern. Sie 
 - **Eigene Nummern für Stornorechnungen:** immer, nicht nur bei eingeschalteter E-Rechnung.
 - **Protokoll je Beleg:** wer ihn wann erstellt, versendet und exportiert hat, mit eigener, langer Aufbewahrung unabhängig vom Backend-Protokoll.
 - **Muster für die Verfahrensdokumentation** (Entwurf 27.12.2026): [`handbuch/verfahrensdokumentation-muster.md`](./handbuch/verfahrensdokumentation-muster.md) mit den Abläufen des Shops und Lücken für die eigenen Angaben.
-- **E-Rechnungen im DATEV-Export:** Eigenständige XML-Originale, etwa XRechnungen, werden mit ausgegeben. Ob das Belegpaket von DATEV sie aufnimmt, ist zu verifizieren; sonst als eigene ZIP-Datei.
+- **E-Rechnungen im DATEV-Export:** Eigenständige XML-Originale, etwa XRechnungen, werden mit ausgegeben. Vorgesehen ist das Belegpaket, mit der XML-Datei statt eines PDFs im Eintrag der `document.xml`. Vor der Umsetzung wird das an der Beschreibung von DATEV und mit einem echten Upload geprüft (zu verifizieren); sonst als eigene ZIP-Datei. ZUGFeRD-PDFs enthalten die XML bereits.
 - **Zu verifizieren mit einer Steuerberatung:** ob dieser Umfang reicht, ob Stornorechnungen eigene Nummern brauchen und ob das Muster vollständig ist. Ob ein Betrieb die GoBD einhält, hängt auch von seinen Abläufen und seinem Archiv ab.
 
 ## Regel-Engine – Konzept
