@@ -1719,6 +1719,12 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - „Seite nicht gefunden“ hat immer `noindex`, auch wenn dort die Startseite oder eine Landingpage erscheint. Die Einstellung für den HTTP-Status gilt weiter.
 - Links zur ersten Seite haben kein `?p=1`. Bei Kategorien mit Einkaufswelt bleibt es: Ohne den Parameter erscheint dort die Einkaufswelt, mit ihm die Artikelliste.
 
+### Verfahrensdokumentation
+
+- Was: Muster für die Beschreibung, wie im Shop Belege entstehen, korrigiert, übergeben und aufbewahrt werden: [`verfahrensdokumentation-muster.md`](./verfahrensdokumentation-muster.md).
+- So geht es: kopieren, Angaben in eckigen Klammern ausfüllen, Unpassendes streichen, von der Steuerberatung prüfen lassen.
+- Wichtig: Das Muster allein macht einen Betrieb nicht GoBD-konform. Belege gehören zusätzlich in ein unveränderbares Archiv.
+
 ---
 
 ## 2. Plugin-Anbieter
