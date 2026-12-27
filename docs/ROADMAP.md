@@ -1,6 +1,6 @@
 # Roadmap
 
-Stand: 26.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reihenfolge. Sie sagt weder Zeitpunkte noch Umfang zu. Größen sind relative Einschätzungen (S < M < L < XL). Was nicht belegt ist, ist als „zu verifizieren“ markiert.
+Stand: 27.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reihenfolge. Sie sagt weder Zeitpunkte noch Umfang zu. Größen sind relative Einschätzungen (S < M < L < XL). Was nicht belegt ist, ist als „zu verifizieren“ markiert.
 
 *Non-binding roadmap: planned work and order, no commitment regarding timing or scope. English summary at the end.*
 
@@ -56,7 +56,7 @@ Stand: offen · in Arbeit seit TT.MM.JJJJ (bei Teilschritten: in Arbeit (D2a) se
 
 Das neue Backend kann beginnen, sobald Symfony 7.4 steht (Admin-API), und parallel zu Schritt 6 und 7 laufen. Die übrigen rechtlichen Pflichten (Phase R) laufen parallel. Große Brüche (D6) und die Abschaltung des Ext-JS-Backends (C5) folgen in einer späteren Major-Version.
 
-**Zum ersten Release gehören außerdem** der Umstiegs-Check mit Anleitung (✓ erledigt am 13.12.2026) und das Plugin-Migrationstool (✓ erledigt am 26.12.2026 bis auf die Verarbeitung im Hintergrund, M1c4), siehe Grundsatz unten, sowie der nuevo5-Store mit dem optionalen Plugin „nuevo5-Store-Anbindung“ (Lizenzprüfung) und Verkauf kostenpflichtiger Plugins (entschieden am 13.12.2026, offen; spätestens mit Release 1.0, entschieden am 20.12.2026), siehe „nuevo5-Store“ unten. Ebenfalls zum ersten Release (entschieden am 19.12.2026): **Import und Update von Artikeln aus Tabellen (CSV, XLSX)** (in Arbeit seit 20.12.2026) und ein **DATEV-kompatibler Export** der Belege (in Arbeit seit 20.12.2026), beide im Kern, nach dem Artikelmodul (C3c), siehe „Import und Export von Artikeln“ und „DATEV-Export“ unten. Seit 27.12.2026 gehört auch der **Ausbau der Produktexporte für Google Shopping und Preisportale** dazu (offen), siehe „Produktexporte“ unten.
+**Zum ersten Release gehören außerdem** der Umstiegs-Check mit Anleitung (✓ erledigt am 13.12.2026) und das Plugin-Migrationstool (✓ erledigt am 26.12.2026 bis auf die Verarbeitung im Hintergrund, M1c4), siehe Grundsatz unten, sowie der nuevo5-Store mit dem optionalen Plugin „nuevo5-Store-Anbindung“ (Lizenzprüfung) und Verkauf kostenpflichtiger Plugins (entschieden am 13.12.2026, offen; spätestens mit Release 1.0, entschieden am 20.12.2026), siehe „nuevo5-Store“ unten. Ebenfalls zum ersten Release (entschieden am 19.12.2026): **Import und Update von Artikeln aus Tabellen (CSV, XLSX)** (in Arbeit seit 20.12.2026) und ein **DATEV-kompatibler Export** der Belege (in Arbeit seit 20.12.2026), beide im Kern, nach dem Artikelmodul (C3c), siehe „Import und Export von Artikeln“ und „DATEV-Export“ unten. Seit 27.12.2026 gehört auch der **Ausbau der Produktexporte für Google Shopping und Preisportale** dazu (offen), siehe „Produktexporte“ unten. Ebenfalls seit 27.12.2026: **unveränderbare Belege in beiden Backends** mit Protokoll je Beleg und einem Muster für die Verfahrensdokumentation (in Arbeit), siehe „Unveränderbare Belege“ unten.
 
 ### Software-Updates aus dem Backend
 
@@ -330,6 +330,17 @@ Anbindungen an ERP- und Warenwirtschaftssysteme gehören nicht in den Kern. Sie 
 - **Zusammenhang:** gleiche Beleg- und Steuerlogik wie die E-Rechnung (R3), Bestellungen mit Belegen werden nicht gelöscht (C3b1); Export wiederholbar, bereits exportierte Zeiträume werden angezeigt.
 - **Grenzen:** keine Finanzbuchhaltung im Shop, keine direkte Übertragung an DATEV (Schnittstelle frühestens später, eigene Entscheidung); Zahlungen und Verrechnung mit Zahlungsanbietern sind nicht Teil der ersten Stufe. Das ist keine Steuerberatung; die Kontenzuordnung legt die Betreiberin bzw. der Betreiber mit der Steuerberatung fest.
 
+## Unveränderbare Belege und Verfahrensdokumentation – zum ersten Release
+
+**Entschieden am 27.12.2026:** Rechnungen, Gutschriften und Stornorechnungen bleiben in beiden Backends so, wie sie erstellt wurden. Stand: in Arbeit; das Muster für die Verfahrensdokumentation liegt als Entwurf vor, die übrigen Punkte sind offen. Das neue Backend schützt Belege bereits, das bekannte Backend erst nach dem endgültigen DATEV-Export.
+
+- **Schutz im bekannten Backend:** Belege lassen sich auch dort von Anfang an weder löschen noch überschreiben, Bestellungen mit Belegen nicht löschen. Lieferscheine sind ausgenommen. Vorher wird geprüft, welche anderen Wege Belege ändern (REST-API, Plugins).
+- **Eigene Nummern für Stornorechnungen:** immer, nicht nur bei eingeschalteter E-Rechnung.
+- **Protokoll je Beleg:** wer ihn wann erstellt, versendet und exportiert hat, mit eigener, langer Aufbewahrung unabhängig vom Backend-Protokoll.
+- **Muster für die Verfahrensdokumentation** (Entwurf 27.12.2026): [`handbuch/verfahrensdokumentation-muster.md`](./handbuch/verfahrensdokumentation-muster.md) mit den Abläufen des Shops und Lücken für die eigenen Angaben.
+- **E-Rechnungen im DATEV-Export:** Eigenständige XML-Originale, etwa XRechnungen, werden mit ausgegeben. Ob das Belegpaket von DATEV sie aufnimmt, ist zu verifizieren; sonst als eigene ZIP-Datei.
+- **Zu verifizieren mit einer Steuerberatung:** ob dieser Umfang reicht, ob Stornorechnungen eigene Nummern brauchen und ob das Muster vollständig ist. Ob ein Betrieb die GoBD einhält, hängt auch von seinen Abläufen und seinem Archiv ab.
+
 ## Regel-Engine – Konzept
 
 **Entschieden am 19.12.2026:** als Konzept aufgenommen; Umsetzung und Zeitpunkt werden gesondert entschieden. Stand: offen.
@@ -525,5 +536,6 @@ Termine laut php.net, gelesen am 11.12.2026.
 - **Plugin SDK (C4, in progress since 23.12.2026):** pages, menu entries and permissions, tabs, cards and actions, list columns, dashboard tiles, system checks, shopping world elements, events after saving, incoming and outgoing webhooks, services for the order status and the stock, example plugins, templates and a guide (`docs/plugins/`) are in place since 24.12.2026. From release 1.0 we aim for at most one change per year that affects plugins, announced in advance; this is a goal, not a guarantee.
 - **Store models (decided 23.12.2026):** vendors choose purchase, rental or both per plugin; a purchased plugin keeps running after its update period and never blocks shop updates; catalogue, free plugins and sales start together.
 - **Product exports for Google Shopping and price comparison sites (first release, decided 27.12.2026, open):** the Google templates get sale price, item group, unit price and manufacturer details (GPSR) as far as Google's specification has fields for them, and a selectable shipping country instead of fixed Germany. The templates for price comparison sites are checked; outdated ones are dropped for new installations only. Templates changed by the operator and existing exports stay as they are.
+- **Unchangeable documents (first release, decided 27.12.2026, in progress):** invoices, credit notes and cancellation invoices can be neither deleted nor overwritten in both backends (the new backend already protects them, the familiar one only after the final DATEV export). In addition numbers of their own for all cancellation invoices, a log per document, XML originals of e-invoices in the DATEV export and a German template for the procedural documentation (draft available).
 - **Shipping plugin `nuevo5-shipping` (after the first release, decided 24.12.2026, open):** separate optional plugin with direct connections to DHL, Deutsche Post, Hermes, DPD, UPS and GLS, each switched on individually; shipping from Germany and Austria and customs data for shipments to Switzerland in the first version.
 - **Phase E:** open-source ERP plugin (stock, purchasing, picking, returns, invoices, DATEV export), after the core updates.

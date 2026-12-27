@@ -4,6 +4,8 @@ Der DATEV-Export gibt Rechnungen, Gutschriften und Stornorechnungen eines Zeitra
 
 **Alle Konten sind Vorschläge:** Die Vorbelegung folgt dem DATEV-Standardkontenrahmen 2026. Bitte stimme die Konten mit deiner Buchhaltung bzw. Steuerberatung ab; die Einstellungsseite weist oben darauf hin. Keine Steuerberatung.
 
+Ein Muster für die Beschreibung deiner Abläufe: [Verfahrensdokumentation](./verfahrensdokumentation-muster.md).
+
 ## Kurz
 
 1. **Einschalten:** Neues Backend → „DATEV-Einstellungen“ → Allgemein → „DATEV-Export eingeschaltet“. Standard ist aus.
@@ -148,6 +150,8 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
 - **Nicht genutzt:** `processID` und `repository`. Mit `processID` 1 landen die Bilder im Posteingang von Belege online; dort kann DATEV Buchungsdaten vorschlagen, und neben dem Buchungsstapel würde doppelt gebucht. Mit 2 braucht es einen Ablageort des Mandanten, und die Bilder werden festgeschrieben. Ohne beides liegen die Bilder unter ihrer GUID für den Beleglink bereit. Wer einen festen Ablageort möchte, klärt das mit der Steuerberatung.
 - **Prüfung gegen das XML-Schema:** Die document.xml ist gegen `Document_v060.xsd` geprüft (Stand der Schema-Dateien: Download „XSD“ auf der Seite „XML-Schnittstelle online“, gelesen am 20.12.2026). Das Schema liegt nicht im Repository: Die Nutzungsbedingungen des DATEV Developer Portals erlauben die Weitergabe der Portalinhalte nicht. Der Test prüft gegen das Schema, wenn `DATEV_XSD_DIR` auf ein Verzeichnis mit den Schema-Dateien zeigt; sonst wird er übersprungen.
 - **Quelle:** DATEV Developer Portal, „XML-Schnittstelle online“, Abschnitte Document-Package und document.xml (developer.datev.de, gelesen am 20.12.2026).
+
+**E-Rechnungen:** Das Belegpaket enthält nur PDF-Dateien. Eine XML, die im PDF steckt (ZUGFeRD), ist damit enthalten. Eigenständige XML-Dateien, zum Beispiel XRechnungen, lädst du einzeln aus dem Shop herunter und archivierst sie selbst; die XML ist das Original.
 
 ## Festschreibung
 
