@@ -23,10 +23,11 @@ export function plainText(value: unknown): string {
     .replace(/<br\s*\/?>/gi, ' ')
     .replace(/<[^>]*>/g, '')
     .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
+    // last, otherwise "&amp;lt;" would become "<"
+    .replace(/&amp;/g, '&')
     .replace(/\s+/g, ' ')
     .trim();
 

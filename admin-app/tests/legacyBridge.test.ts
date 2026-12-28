@@ -33,6 +33,7 @@ describe('plainText', () => {
     expect(plainText('<b>Artikel</b> &amp; Varianten<br/>gespeichert')).toBe('Artikel & Varianten gespeichert');
     expect(plainText('<img src=x onerror=alert(1)>Text')).toBe('Text');
     expect(plainText(42)).toBe('');
+    expect(plainText('Kategorie &amp;lt;Neu&amp;gt;')).toBe('Kategorie &lt;Neu&gt;');
   });
 
   it('shortens long texts', () => {

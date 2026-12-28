@@ -1591,7 +1591,7 @@
                         return '';
                     }
 
-                    labelText = $label.html() + ' ' + $label.next('[data-date-range-input]').attr('data-display-value');
+                    labelText = $label.html() + ' ' + $('<span>').text($label.next('[data-date-range-input]').attr('data-display-value') || '').html();
                 } else if ($label.find('img').length) {
                     labelText = $('<span>').text($label.find('img').attr('alt') || '').html();
                 } else if ($label.closest(this.opts.filterComponentSelector).is('[data-filter-type="radio"]')) {
