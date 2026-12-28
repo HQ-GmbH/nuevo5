@@ -117,6 +117,25 @@ final class SettingsFieldFactory
     }
 
     /**
+     * Field of an element of a plugin (config.xml), with the lists behind the store names the core knows, e.g. the order
+     * states.
+     *
+     * @param Element $element
+     *
+     * @return array{field: array<string, mixed>}|array{unsupported: array{name: string, label: string, reason: string}}
+     */
+    public function map(array $element, string $language): array
+    {
+        $options = $element['options'];
+        // Another "valueField" stores something else than the id of the list
+        if (\is_string($options['store'] ?? null) && ($options['valueField'] ?? 'id') === 'id') {
+            $element['options'] = $this->resolveStore($options, $language);
+        }
+
+        return ConfigFieldMapper::map($element, $language);
+    }
+
+    /**
      * @param array<mixed> $options of the element
      */
     public static function isHidden(array $options): bool

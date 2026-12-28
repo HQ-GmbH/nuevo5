@@ -50,7 +50,8 @@ final class CoreOptionSource implements SettingsOptionSource
             'cornerposition' => $this->cornerPositions(),
             'pagenotfounddestinationoptions' => $this->pageNotFoundDestinations(),
             'passwordencoder' => $this->passwordEncoders($language),
-            'paymentstatus' => $this->paymentStates(),
+            'orderstatus' => $this->states('state', 'backend/static/order_status'),
+            'paymentstatus' => $this->states('payment', 'backend/static/payment_status'),
             'productboxlayout' => $this->productBoxLayouts(),
             default => null,
         };
@@ -135,13 +136,17 @@ final class CoreOptionSource implements SettingsOptionSource
     }
 
     /**
+     * Order or payment states of the shop, own ones included.
+     *
+     * @param 'state'|'payment' $group
+     *
      * @return list<array{0: int, 1: string}>
      */
-    private function paymentStates(): array
+    private function states(string $group, string $namespace): array
     {
         $choices = [];
-        foreach ($this->connection->fetchAllAssociative("SELECT id, name, description FROM s_core_states WHERE `group` = 'payment' ORDER BY position, id") as $row) {
-            $choices[] = [(int) $row['id'], $this->text('backend/static/payment_status', (string) $row['name'], (string) ($row['description'] ?? $row['name']))];
+        foreach ($this->connection->fetchAllAssociative('SELECT id, name, description FROM s_core_states WHERE `group` = ? ORDER BY position, id', [$group]) as $row) {
+            $choices[] = [(int) $row['id'], $this->text($namespace, (string) $row['name'], (string) ($row['description'] ?? $row['name']))];
         }
 
         return $choices;

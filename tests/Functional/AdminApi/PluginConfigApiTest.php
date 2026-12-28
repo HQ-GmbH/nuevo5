@@ -277,6 +277,39 @@ class PluginConfigApiTest extends TestCase
         static::assertSame(['on' => false, 'own' => true], $this->stored());
     }
 
+    /**
+     * Lists behind the store names of the Ext JS backend: the states of the shop with their ids.
+     */
+    public function testOrderAndPaymentStatesCanBeChosen(): void
+    {
+        $formId = (int) $this->connection->fetchOne('SELECT id FROM s_core_config_forms WHERE name = ?', [self::PLUGIN]);
+        $this->insertElement($formId, 'paidState', 'combo', 'Paid', 'i:1;', false, 1, ['store' => 'Shopware.apps.Base.store.OrderStatus']);
+        $this->insertElement($formId, 'openState', 'select', 'Open', 'N;', false, 1, ['store' => 'base.PaymentStatus']);
+        $this->insertElement($formId, 'byName', 'combo', 'By name', 'N;', false, 1, ['store' => 'base.OrderStatus', 'valueField' => 'name']);
+        $this->connection->insert('s_core_states', ['id' => 990, 'name' => 'n5_packed', 'description' => 'Packed', 'position' => 990, '`group`' => 'state', 'mail' => 0]);
+
+        $writing = ['HTTP_X_CSRF_TOKEN' => $this->login()];
+        $cookies = $this->sessionCookie();
+        $path = '/v1/plugins/' . self::PLUGIN . '/config';
+        $data = $this->decode($this->request('GET', $path, $cookies));
+        static::assertSame(['byName'], array_column($data['unsupported'], 'name'), 'only the ids are known');
+        $fields = array_column($data['fields'], null, 'name');
+        static::assertSame(['select', 1], [$fields['paidState']['type'], $fields['paidState']['value']]);
+        $states = array_column($fields['paidState']['options'], 'label', 'value');
+        $ids = array_map(intval(...), $this->connection->fetchFirstColumn("SELECT id FROM s_core_states WHERE `group` = 'state' ORDER BY position, id"));
+        static::assertSame($ids, array_keys($states));
+        static::assertSame('Packed', $states[990]);
+        static::assertNotSame('in_process', $states[1]);
+        static::assertArrayHasKey(12, array_column($fields['openState']['options'], 'label', 'value'));
+
+        $response = $this->request('PUT', $path, $cookies, $writing, ['values' => ['paidState' => 990, 'openState' => 18]]);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        static::assertSame(['paidState' => 990, 'openState' => 18], $this->stored());
+
+        $response = $this->request('PUT', $path, $cookies, $writing, ['values' => ['paidState' => 12]]);
+        static::assertSame([['field' => 'paidState', 'code' => 'option']], $this->decode($response)['errors'] ?? null);
+    }
+
     public function testHiddenSettingsAreNotShown(): void
     {
         $writing = ['HTTP_X_CSRF_TOKEN' => $this->login()];

@@ -26,10 +26,12 @@ use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\PluginConfig\PluginConfigService;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\AdminApi\Settings\SettingsFieldFactory;
 use Nuevo5\AdminApi\Settings\SettingsStore;
 use Nuevo5\Components\Config\CredentialRights;
 use Nuevo5\Components\Config\SecretSetting;
 use Shopware\Models\Shop\Locale;
+use Shopware_Components_Snippet_Manager;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -49,7 +51,7 @@ final class PluginConfigController
      */
     private const GLOBAL_SHOP_ID = 1;
 
-    public function __construct(private readonly PluginConfigService $service, private readonly RecordFieldChecker $recordChecker, private readonly SettingsStore $store, private readonly CredentialRights $credentials)
+    public function __construct(private readonly PluginConfigService $service, private readonly RecordFieldChecker $recordChecker, private readonly SettingsStore $store, private readonly CredentialRights $credentials, private readonly SettingsFieldFactory $fields, private readonly Shopware_Components_Snippet_Manager $snippets)
     {
     }
 
@@ -59,7 +61,7 @@ final class PluginConfigController
     #[AdminRoute(path: '/plugins/configurable', methods: ['GET'], name: 'plugin_config.list', acl: 'config:read')]
     public function list(Request $request, AdminApiContext $context): array
     {
-        return ['items' => $this->service->listConfigurable(self::language($context))];
+        return ['items' => $this->service->listConfigurable($this->language($context))];
     }
 
     /**
@@ -68,7 +70,7 @@ final class PluginConfigController
     #[AdminRoute(path: '/plugins/{name}/config', methods: ['GET'], name: 'plugin_config.read', acl: 'config:read', query: ['shopId'])]
     public function read(Request $request, AdminApiContext $context): array
     {
-        $language = self::language($context);
+        $language = $this->language($context);
         $plugin = $this->plugin($request, $language);
 
         return $this->present($plugin, $this->shopId($request), $language, $context);
@@ -80,7 +82,7 @@ final class PluginConfigController
     #[AdminRoute(path: '/plugins/{name}/config', methods: ['PUT'], name: 'plugin_config.update', acl: 'config:update', query: ['shopId'])]
     public function update(Request $request, AdminApiContext $context): array
     {
-        $language = self::language($context);
+        $language = $this->language($context);
         $plugin = $this->plugin($request, $language);
         $shopId = $this->shopId($request);
         $body = JsonBody::decode($request);
@@ -93,7 +95,7 @@ final class PluginConfigController
         $defaults = [];
         $elements = $this->service->elements($plugin['formId'], $language);
         foreach ($elements as $element) {
-            $mapped = SecretSetting::isHidden($element['options']) ? [] : ConfigFieldMapper::map($element, $language);
+            $mapped = SecretSetting::isHidden($element['options']) ? [] : $this->fields->map($element, $language);
             $fields[$element['name']] = $mapped['field'] ?? null;
             $defaults[$element['name']] = $element['value'];
         }
@@ -194,7 +196,7 @@ final class PluginConfigController
             if (SecretSetting::isHidden($element['options'])) {
                 continue;
             }
-            $mapped = ConfigFieldMapper::map($element, $language);
+            $mapped = $this->fields->map($element, $language);
             if (!isset($mapped['field'])) {
                 $unsupported[] = $mapped['unsupported'];
                 continue;
@@ -266,10 +268,15 @@ final class PluginConfigController
         throw ProblemException::badRequest('"shopId" must be the id of a shop.');
     }
 
-    private static function language(AdminApiContext $context): string
+    private function language(AdminApiContext $context): string
     {
         $locale = $context->getIdentity()->locale ?? null;
+        if (!$locale instanceof Locale) {
+            return 'en_GB';
+        }
+        // For the names in the selection lists
+        $this->snippets->setLocale($locale);
 
-        return $locale instanceof Locale ? $locale->getLocale() : 'en_GB';
+        return $locale->getLocale();
     }
 }
