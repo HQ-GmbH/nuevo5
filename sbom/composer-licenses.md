@@ -58,7 +58,7 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `maennchen/zipstream-php` | 3.2.2 | MIT |
 | `markbaker/complex` | 3.0.2 | MIT |
 | `markbaker/matrix` | 3.0.1 | MIT |
-| `masterminds/html5` | 2.13.0 | MIT |
+| `masterminds/html5` | 2.13.1 | MIT |
 | `matthiasmullie/minify` | 1.3.76 | MIT |
 | `matthiasmullie/path-converter` | 1.1.3 | MIT |
 | `monolog/monolog` | 3.13.0 | MIT |

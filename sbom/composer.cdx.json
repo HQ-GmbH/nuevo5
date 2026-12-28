@@ -1263,10 +1263,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/masterminds/html5@2.13.0",
+            "bom-ref": "pkg:composer/masterminds/html5@2.13.1",
             "name": "masterminds/html5",
-            "version": "2.13.0",
-            "purl": "pkg:composer/masterminds/html5@2.13.0",
+            "version": "2.13.1",
+            "purl": "pkg:composer/masterminds/html5@2.13.1",
             "licenses": [
                 {
                     "license": {
@@ -1278,7 +1278,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/Masterminds/html5-php.git",
-                    "comment": "reference a0d4fa584963d60c6abef6606e1f11ad91df07fd"
+                    "comment": "reference 9ee45debb39abe8b56c581c6f2d3e41e330ef4b1"
                 },
                 {
                     "type": "website",
