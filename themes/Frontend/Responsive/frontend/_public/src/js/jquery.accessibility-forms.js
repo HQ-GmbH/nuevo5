@@ -128,7 +128,7 @@
     }
 
     // Capture phase: "invalid" does not bubble. The text at the checkbox replaces the balloon of the browser, which would
-    // cover it; without the balloon the browser does not set the focus either.
+    // cover it; without the balloon the browser neither sets the focus nor scrolls to the field.
     document.addEventListener('invalid', function (event) {
         var field = event.target;
 
@@ -138,6 +138,7 @@
 
             if (field.form.querySelector('input:invalid, select:invalid, textarea:invalid') === field) {
                 field.focus({ preventScroll: true });
+                window.scroll(0, $(field).offset().top - (window.innerHeight / 2));
             }
         }
     }, true);
