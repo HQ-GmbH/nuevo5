@@ -21,6 +21,7 @@ import { useShellNavigation, withArea } from '../components/shell/shellNavigatio
 import { useRecordTabs } from '../composables/useRecordTabs';
 import { useShops } from '../composables/useShops';
 import { type AdminConfig, legacyBackendUrl } from '../config';
+import { focusIfLost } from '../focus';
 import { pageIsDirty } from '../dirtyPages';
 import { extensionPages } from '../extensions/registry';
 import { extensions, hasNotice } from '../extensions/state';
@@ -42,6 +43,7 @@ import { isRecordPage, useOpenTabsStore } from '../stores/openTabs';
 import { useSessionStore } from '../stores/session';
 import { flushUserSettings, leaveUserSettings } from '../stores/userSettings';
 import { applyTheme } from '../theme';
+import { wholeWindow } from '../wholeWindow';
 
 // only when they are needed
 const PasswordPrompt = sharedComponent(() => import('../components/PasswordPrompt.vue'));
@@ -254,7 +256,15 @@ onErrorCaptured((error, _instance, info) => {
   return true;
 });
 
-const showTabs = computed(() => !mobile.value && openRecords.value.length > 0);
+/** A page such as a designer uses the room of the menu and of the open records */
+const whole = computed(() => !mobile.value && wholeWindow.value !== null);
+// the link that opened such a page may be in the menu or among the open records
+watch(whole, (value) => {
+  if (value && document.activeElement !== document.body) {
+    void focusIfLost(() => document.getElementById('main'));
+  }
+});
+const showTabs = computed(() => !mobile.value && !whole.value && openRecords.value.length > 0);
 const mainStyle = computed(() => ({ '--shell-tabs': showTabs.value ? '44px' : '0px', '--shell-bottom': mobile.value ? '72px' : '0px' }));
 
 async function logout(): Promise<void> {
@@ -285,7 +295,7 @@ async function logout(): Promise<void> {
     @clear-caches="askToClearCaches()"
     @logout="logout"
   />
-  <v-navigation-drawer v-if="!mobile" permanent :width="overlay || !docked ? 96 : 332" class="shell-drawer" tag="div">
+  <v-navigation-drawer v-if="!mobile && !whole" permanent :width="overlay || !docked ? 96 : 332" class="shell-drawer" tag="div">
     <MainNav
       v-model:docked="docked"
       :areas="areas"
@@ -300,7 +310,7 @@ async function logout(): Promise<void> {
   <v-main id="main-area" class="shell-main" :style="mainStyle">
     <OpenTabs v-if="showTabs" :tabs="openRecords" :active="route.path" :dirty="pageIsDirty" @close="closeTab" />
     <ExtensionNotice v-if="hasNotice" />
-    <div id="main" tabindex="-1" class="shell-page" :class="{ 'shell-page--fluid': fluid && failure === null, 'shell-page--legacy': route.name === 'legacy', 'shell-page--record': recordPage }">
+    <div id="main" tabindex="-1" class="shell-page" :class="{ 'shell-page--fluid': fluid && failure === null, 'shell-page--legacy': route.name === 'legacy', 'shell-page--record': recordPage, 'shell-page--whole': whole }">
       <ErrorPage v-if="failure === 404" :status="404" :title="t('errorPage.recordTitle')" :text="t('errorPage.recordText')">
         <v-btn v-if="overview !== null" variant="outlined" :active="false" :to="overview">{{ t('errorPage.list') }}</v-btn>
       </ErrorPage>
@@ -361,6 +371,9 @@ async function logout(): Promise<void> {
 }
 .shell-page--legacy {
   padding: 0;
+}
+.shell-page--whole {
+  padding: 4px 16px 24px;
 }
 .shell-page:focus {
   outline: none;

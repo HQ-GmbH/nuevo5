@@ -20,6 +20,7 @@ Die Oberfläche:
 | Datei | Aufgabe |
 |---|---|
 | `useDesigner.ts` | Zustand der Seite: Laden, Ansichten, Aktionen mit Rückfragen, Verlauf, Speichern, Entwurf für die [Vorschau](./emotion-preview.md) (`emotionDesignerPage.test.ts`) |
+| `useWorkspace.ts` | große Ansicht und die Spalten neben dem Raster (`emotion-workspace.test.ts`) |
 | `useElementTexts.ts` | Art, Kurztext, Bild und Warnungen je Element; Namen von Datensätzen und Dateien gesammelt nachgeladen |
 | `EmotionDesignerPage.vue` | Kopf, Meldungen, Ansichten, Spalten, Dialoge, Tasten außerhalb des Rasters |
 | `DesignerGrid.vue`, `DesignerTable.vue` | Raster und gleichwertige Tabelle, unter 600 px als Karten |
@@ -77,6 +78,8 @@ Hinweise des Servers (`warnings`) stehen nach dem Speichern in der Meldung und n
 - Mit dem Finger verschieben nur die Griffe, damit sich die Seite über dem Raster scrollen lässt.
 - Inhalte der Elemente erscheinen nur als Text, nie als HTML. Ohne Text steht der Dateiname des Bildes da; ist die Datei nicht zu finden, ein Platzhalter.
 - Eingaben im Formular wirken sofort auf Raster und Verlauf. „Abbrechen“ stellt den Stand beim Öffnen wieder her, „Übernehmen“ prüft die Pflichtfelder und schließt.
+- **Große Ansicht:** Ab 760 Pixeln Fensterbreite öffnet sich der Designer ohne Menü und offene Vorgänge ([`useWholeWindow`](shell.md#ganzes-fenster)). „Navigation einblenden“ stellt die normale Ansicht her. Die Werkzeuge stehen nebeneinander, soweit der Platz reicht, „Elemente“ und „Eigenschaften“ klappen die Spalten neben dem Raster ein und aus. Die Wahl bleibt im Browser gespeichert (`localStorage`).
+- In der großen Ansicht erscheint die Spalte „Eigenschaften“ erst, wenn ein Element gewählt ist, und zwar 500 ms danach und nie, während die Maus ein Element hält: Käme sie mit dem ersten Klick, träfe der zweite eines Doppelklicks eine andere Stelle. Eingeklappt öffnen Doppelklick und Eingabetaste sie für dieses Mal. Ein Klick neben die Elemente hebt die Auswahl auf.
 - Sind neben dem Menü 1100 Pixel frei, steht das Formular neben dem Raster, sonst in einem Dialog. Solange ein Dialog darüber offen ist, wechselt die Anordnung nicht (`useSteady.ts`), sonst gingen dessen Eingaben beim Drehen des Tablets verloren.
 - Ist die Meldung nach dem Speichern aus dem Bild gescrollt oder vom Formular verdeckt, erscheint sie zusätzlich unten rechts. Nach „Als Kopie speichern“ und „Neu laden“ steht der Tastaturfokus auf der Meldung oder der Überschrift, weil die Schaltfläche weg ist. Liegt ein Dialog über der Seite, etwa eine Übersetzung, wirken die Tastenkürzel des Designers nicht.
 - Das allgemeine Formular zeigt Felder mit Beschreibung über `ConfigForm`. Listen (`json`) ohne eigenes Formular, Felder ohne Beschreibung und nicht lesbare Werte stehen als Text darunter. Nicht lesbare Werte, Felder ohne Beschreibung und Einträge, deren Inhaltstyp es nicht mehr gibt, stehen auch unter eigenen Formularen, die sie deshalb nicht behandeln müssen. Einen nicht lesbaren Wert ersetzt nur „Wert ersetzen“. Ist das Plugin eines Elements nicht aktiv, sind seine Werte nur lesbar; Lage und CSS-Klasse bleiben änderbar. Elemente, deren Pflichtfeld sich hier nicht ausfüllen lässt, sind in der Bausteinliste gesperrt.

@@ -39,6 +39,14 @@ export default {
         separate: 'getrennt',
         unused: 'Auf diesem Gerät nicht sichtbar. Die Geräte wählst du in den Einstellungen der Einkaufswelt.',
       },
+      large: {
+        on: 'Große Ansicht',
+        off: 'Navigation einblenden',
+        library: 'Elemente',
+        properties: 'Eigenschaften',
+        connected: 'Gilt auch für {n} weitere Ansicht | Gilt auch für {n} weitere Ansichten',
+        separate: 'Gilt nur für diese Ansicht',
+      },
       display: { label: 'Darstellung', grid: 'Raster', table: 'Tabelle' },
       connect: {
         label: 'Änderungen gelten auch für',
@@ -366,6 +374,14 @@ export default {
         connected: 'connected',
         separate: 'separate',
         unused: 'Not visible on this device. You choose the devices in the settings of the shopping world.',
+      },
+      large: {
+        on: 'Large view',
+        off: 'Show navigation',
+        library: 'Elements',
+        properties: 'Properties',
+        connected: 'Also applies to {n} more view | Also applies to {n} more views',
+        separate: 'Applies to this view only',
       },
       display: { label: 'Display', grid: 'Grid', table: 'Table' },
       connect: {

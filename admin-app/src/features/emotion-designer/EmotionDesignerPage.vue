@@ -4,7 +4,7 @@
 -->
 <script setup lang="ts">
 // Designer of a shopping world: kinds of elements, grid or table, form of the chosen element (docs/backend/emotion-designer.md)
-import { mdiDotsVertical, mdiRedo, mdiUndo } from '@mdi/js';
+import { mdiArrowExpandHorizontal, mdiChevronDown, mdiChevronUp, mdiDockLeft, mdiDockRight, mdiDotsVertical, mdiMenu, mdiRedo, mdiUndo } from '@mdi/js';
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -20,6 +20,7 @@ import { formatDateTime } from '../../format';
 import { findMenuItemByController, recordFromQuery } from '../../legacy';
 import { missingRecord } from '../../missingRecord';
 import { useSessionStore } from '../../stores/session';
+import { useWholeWindow } from '../../wholeWindow';
 import DesignerAutofill from '../emotion-autofill/DesignerAutofill.vue';
 import { useGridAutofill } from '../emotion-autofill/useGridAutofill';
 import EmotionPages from '../emotions/EmotionPages.vue';
@@ -49,6 +50,7 @@ import { type Alias, DEVICES, VIEWS } from './types';
 import { useDesigner } from './useDesigner';
 import { useElementTexts } from './useElementTexts';
 import { useSteady } from './useSteady';
+import { useWorkspace } from './useWorkspace';
 import ViewConnections from './ViewConnections.vue';
 
 const ChoosePresetDialog = defineAsyncComponent(() => import('../emotion-transfer/ChoosePresetDialog.vue'));
@@ -214,6 +216,33 @@ const table = ref<InstanceType<typeof DesignerTable> | null>(null);
 const elementLibrary = ref<InstanceType<typeof ElementLibrary> | null>(null);
 const form = ref<InstanceType<typeof ElementForm> | null>(null);
 const formOpen = ref(false);
+const { possible: largePossible, large, showLibrary, showProperties, propertiesOn, toggleLarge, toggleLibrary, toggleProperties } = useWorkspace({ width: () => width.value, selected: () => selected.value, formOpen, dragging: () => grid.value?.dragging() ?? false });
+// an error has no button to bring the menu back
+useWholeWindow(() => large.value && loadError.value === null);
+/** Height of the head, which stays in view: with a long name or in a small window it has more lines */
+const head = ref<{ $el: HTMLElement } | null>(null);
+const headHeight = ref(84);
+watch(head, (value, _before, onCleanup) => {
+  if (value !== null) {
+    const observer = new ResizeObserver(() => { headHeight.value = value.$el.offsetHeight; });
+    observer.observe(value.$el);
+    onCleanup(() => observer.disconnect());
+  }
+});
+/** Which other views a change applies to; one line of its own, opened from the tools of the large view */
+const connectionsOpen = ref(false);
+const libraryButton = ref<{ $el: HTMLElement } | null>(null);
+const besideGrid = computed(() => display.value === 'grid' && canArrange.value && showLibrary.value);
+/** The normal view has fixed columns, see the styles */
+const columns = computed(() => (large.value ? { gridTemplateColumns: [...(besideGrid.value ? ['168px'] : []), 'minmax(0, 1fr)', ...(wide.value && current.value !== null && showProperties.value ? ['340px'] : [])].join(' ') } : undefined));
+
+function focusLibrary(): void {
+  if (elementLibrary.value !== null) {
+    elementLibrary.value.focus();
+  } else {
+    libraryButton.value?.$el.focus();
+  }
+}
 /** The form as a dialog, on narrow windows */
 const formDialog = computed({ get: () => formOpen.value && !wide.value, set: (value) => { formOpen.value = value; } });
 returnFocus(formDialog);
@@ -253,11 +282,22 @@ async function edit(key: string, field: string | null = null): Promise<void> {
 /** The dialog takes the focus itself while it opens */
 let pendingField: string | null = null;
 
+/** Elements that are hidden in this view, below the grid */
+const hiddenList = ref<HTMLElement | null>(null);
+
 async function closeForm(): Promise<void> {
   const key = selected.value;
   formOpen.value = false;
-  if (wide.value && key !== null) {
-    await (display.value === 'grid' && current.value?.views[view.value].visible ? grid.value?.focusElement(key) : table.value?.focusRow(key));
+  if (!wide.value || key === null) {
+    return;
+  }
+  if (display.value === 'table') {
+    await table.value?.focusRow(key);
+  } else if (current.value?.views[view.value].visible) {
+    await grid.value?.focusElement(key);
+  } else {
+    await nextTick();
+    hiddenList.value?.querySelector<HTMLElement>(`[data-hidden="${key}"]`)?.focus();
   }
 }
 
@@ -429,11 +469,22 @@ onBeforeUnmount(() => {
   clearTimeout(announcing);
 });
 
+/** In the large view a click beside the elements gives their column back to the grid */
+function clearSelection(): void {
+  if (large.value) {
+    selected.value = null;
+  }
+}
+
 const stepText = (step: { key: string; values?: Readonly<Record<string, string | number>> } | null): string => (step === null ? '' : t(step.key, step.values ?? {}));
+const steps = computed(() => [
+  { key: 'undo', icon: mdiUndo, disabled: undoStep.value === null, text: undoStep.value === null ? t('designer.undo') : t('designer.undoStep', { step: stepText(undoStep.value) }), run: designer.undoStepBack },
+  { key: 'redo', icon: mdiRedo, disabled: redoStep.value === null, text: redoStep.value === null ? t('designer.redo') : t('designer.redoStep', { step: stepText(redoStep.value) }), run: designer.redoStepAgain },
+]);
 </script>
 
 <template>
-  <div class="designer pa-4">
+  <div class="designer" :class="large ? 'designer--large' : 'pa-4'" :style="{ '--designer-head': `${headHeight}px` }">
     <p class="designer__live" aria-live="polite">{{ announcement }}</p>
 
     <template v-if="loading">
@@ -457,8 +508,9 @@ const stepText = (step: { key: string; values?: Readonly<Record<string, string |
     </template>
 
     <template v-else>
-      <PageHeader :title="emotion.settings.name || t('designer.title')" :subtitle="subtitle" :part="t('emotionHints.pages.designer')" preview :preview-label="t('page.newView')" :classic-to="classicTo">
+      <PageHeader ref="head" :title="emotion.settings.name || t('designer.title')" :subtitle="subtitle" :part="t('emotionHints.pages.designer')" preview :preview-label="t('page.newView')" :classic-to="classicTo">
         <template #actions>
+          <v-btn v-if="largePossible" variant="text" :prepend-icon="large ? mdiMenu : mdiArrowExpandHorizontal" @click="toggleLarge">{{ t(large ? 'designer.large.off' : 'designer.large.on') }}</v-btn>
           <v-btn variant="text" :to="{ name: 'emotions' }">{{ t('emotions.settings.all') }}</v-btn>
           <PreviewButton v-if="canEdit" :id="emotion.id" :name="emotion.settings.name" :changed="dirty" :devices="emotion.settings.devices" :streams="emotion.settings.customerStreamIds.length > 0" :create="preview" :disabled="saving" />
           <v-menu>
@@ -477,7 +529,13 @@ const stepText = (step: { key: string; values?: Readonly<Record<string, string |
           <v-btn v-if="canEdit" color="primary" variant="flat" :loading="saving" @click="save()">{{ t('designer.save.save') }}</v-btn>
         </template>
       </PageHeader>
-      <EmotionPages :id="emotion.id" current="designer" />
+      <div class="designer__pages">
+        <EmotionPages :id="emotion.id" current="designer" />
+        <div v-if="large" class="designer__bar designer__panels">
+          <v-btn v-if="display === 'grid' && canArrange" ref="libraryButton" :variant="showLibrary ? 'tonal' : 'outlined'" :prepend-icon="mdiDockLeft" :aria-pressed="showLibrary" @click="toggleLibrary">{{ t('designer.large.library') }}</v-btn>
+          <v-btn v-if="wide" :variant="propertiesOn ? 'tonal' : 'outlined'" :prepend-icon="mdiDockRight" :aria-pressed="propertiesOn" @click="toggleProperties">{{ t('designer.large.properties') }}</v-btn>
+        </div>
+      </div>
 
       <div ref="messages" tabindex="-1" class="designer__messages">
         <v-alert v-if="conflict" type="warning" variant="tonal" class="mb-3" role="alert" :title="conflictTime ? t('designer.conflict.titleTime', { time: formatDateTime(conflictTime, locale) }) : t('designer.conflict.title')">
@@ -505,25 +563,30 @@ const stepText = (step: { key: string; values?: Readonly<Record<string, string |
         <v-alert v-else-if="!canArrange" type="info" color="primary" variant="tonal" density="compact" class="mb-3" :title="layout.mode === 'masonry' ? t('designer.foreignMode.oldTitle') : t('designer.foreignMode.title', { mode: layout.mode })">{{ t(layout.mode === 'masonry' ? 'designer.foreignMode.old' : 'designer.foreignMode.text') }}</v-alert>
       </div>
 
-      <div class="designer__bar">
-        <v-select v-if="narrow" :model-value="view" :items="viewItems" :label="t('designer.view.label')" hide-details class="designer__view" @update:model-value="(value: Alias) => designer.setView(value)" />
-        <nav v-else :aria-label="t('designer.view.label')" class="designer__pills">
-          <v-btn v-for="entry in [...VIEWS].reverse()" :key="entry" :variant="view === entry ? 'flat' : 'outlined'" :color="view === entry ? 'primary' : undefined" :aria-current="view === entry ? 'true' : undefined" @click="designer.setView(entry)">{{ t(`designer.view.${entry}`) }}</v-btn>
-        </nav>
-        <nav :aria-label="t('designer.display.label')" class="designer__pills">
-          <v-btn v-for="entry in (['grid', 'table'] as const)" :key="entry" :variant="display === entry ? 'flat' : 'outlined'" :color="display === entry ? 'primary' : undefined" :aria-current="display === entry ? 'true' : undefined" @click="setDisplay(entry)">{{ t(`designer.display.${entry}`) }}</v-btn>
-        </nav>
-      </div>
-      <p v-if="viewUnused" class="text-body-2 mb-2">{{ t('designer.view.unused') }}</p>
-      <ViewConnections :designer="designer" />
-      <div v-if="canEdit" class="designer__bar">
-        <v-btn variant="outlined" :prepend-icon="mdiUndo" :disabled="undoStep === null" @click="designer.undoStepBack()">{{ undoStep === null ? t('designer.undo') : t('designer.undoStep', { step: stepText(undoStep) }) }}</v-btn>
-        <v-btn variant="outlined" :prepend-icon="mdiRedo" :disabled="redoStep === null" @click="designer.redoStepAgain()">{{ redoStep === null ? t('designer.redo') : t('designer.redoStep', { step: stepText(redoStep) }) }}</v-btn>
-        <v-btn v-if="display === 'grid'" variant="text" @click="helpOpen = true">{{ t('designer.keys.open') }}</v-btn>
+      <div class="designer__tools">
+        <div class="designer__bar">
+          <v-select v-if="narrow" :model-value="view" :items="viewItems" :label="t('designer.view.label')" hide-details class="designer__view" @update:model-value="(value: Alias) => designer.setView(value)" />
+          <nav v-else :aria-label="t('designer.view.label')" class="designer__pills">
+            <v-btn v-for="entry in [...VIEWS].reverse()" :key="entry" :variant="view === entry ? 'flat' : 'outlined'" :color="view === entry ? 'primary' : undefined" :aria-current="view === entry ? 'true' : undefined" @click="designer.setView(entry)">{{ t(`designer.view.${entry}`) }}</v-btn>
+          </nav>
+          <nav :aria-label="t('designer.display.label')" class="designer__pills">
+            <v-btn v-for="entry in (['grid', 'table'] as const)" :key="entry" :variant="display === entry ? 'flat' : 'outlined'" :color="display === entry ? 'primary' : undefined" :aria-current="display === entry ? 'true' : undefined" @click="setDisplay(entry)">{{ t(`designer.display.${entry}`) }}</v-btn>
+          </nav>
+        </div>
+        <p v-if="viewUnused" class="designer__line text-body-2 mb-2">{{ t('designer.view.unused') }}</p>
+        <v-btn v-if="large" variant="text" :append-icon="connectionsOpen ? mdiChevronUp : mdiChevronDown" :aria-expanded="connectionsOpen" @click="connectionsOpen = !connectionsOpen">{{ views.length > 1 ? t('designer.large.connected', views.length - 1) : t('designer.large.separate') }}</v-btn>
+        <ViewConnections v-if="!large || connectionsOpen" class="designer__line" :designer="designer" />
+        <div v-if="canEdit" class="designer__bar">
+          <v-btn v-for="{ key, icon, disabled, text, run } in steps" :key="key" variant="outlined" :prepend-icon="large ? undefined : icon" :disabled="disabled" :aria-label="large ? text : undefined" :title="large ? text : undefined" @click="run">
+            <v-icon v-if="large" :icon="icon" aria-hidden="true" />
+            <template v-else>{{ text }}</template>
+          </v-btn>
+          <v-btn v-if="display === 'grid'" variant="text" @click="helpOpen = true">{{ t('designer.keys.open') }}</v-btn>
+        </div>
       </div>
 
-      <div class="designer__columns" :class="{ 'designer__columns--grid': wide && display === 'grid', 'designer__columns--table': wide && display === 'table' }">
-        <section v-if="display === 'grid' && canArrange" aria-labelledby="designer-library">
+      <div class="designer__columns" :class="{ 'designer__columns--grid': wide && !large && display === 'grid', 'designer__columns--table': wide && !large && display === 'table' }" :style="columns">
+        <section v-if="besideGrid" class="designer__side" aria-labelledby="designer-library">
           <h2 id="designer-library" class="mb-2">{{ t('designer.library.title') }}</h2>
           <ElementLibrary ref="elementLibrary" :items="library" :disabled="!canArrange" draggable @add="addFromLibrary" @grab="(event, component) => grid?.startNew(event, component)" />
         </section>
@@ -544,7 +607,7 @@ const stepText = (step: { key: string; values?: Readonly<Record<string, string |
 
           <v-btn v-else-if="layout.elements.length === 0 && canArrange && canCreate" class="mb-3" variant="outlined" :loading="inserting" @click="chooseOpen = true">{{ t('emotionTransfer.choose.open') }}</v-btn>
 
-          <DesignerGrid v-if="display === 'grid'" ref="grid" :designer="designer" :texts="texts" :warnings="warnings" :label="label" :overlays="overlays" @edit="(key) => edit(key)" @announce="announce" @save="save()" @focus-library="elementLibrary?.focus()">
+          <DesignerGrid v-if="display === 'grid'" ref="grid" :designer="designer" :texts="texts" :warnings="warnings" :label="label" :overlays="overlays" :row-height="large ? 112 : undefined" @edit="(key) => edit(key)" @announce="announce" @save="save()" @focus-library="focusLibrary" @clear="clearSelection">
             <template v-if="emotion.autofill?.active" #autofill><DesignerAutofill :emotion="emotion" :filling="filling" display="grid" /></template>
           </DesignerGrid>
           <DesignerTable v-else ref="table" :designer="designer" :texts="texts" :warnings="warnings" :label="label" :library="library" :narrow="narrow" :overlays="overlays" @edit="(key) => edit(key)" @position="openPosition">
@@ -559,12 +622,12 @@ const stepText = (step: { key: string; values?: Readonly<Record<string, string |
 
           <section v-if="display === 'grid' && hiddenHere.length > 0" class="mt-6" aria-labelledby="designer-hidden">
             <h2 id="designer-hidden" class="mb-2">{{ t('designer.hidden.title') }}</h2>
-            <ul class="designer__hidden">
+            <ul ref="hiddenList" class="designer__hidden">
               <li v-for="{ key, shown } in hiddenHere" :key="key">
                 <span>{{ label(key) }}<template v-if="shown.length > 0">, {{ t('designer.hidden.only', { views: designer.viewNames(shown) }) }}</template></span>
                 <span class="d-flex flex-wrap">
                   <v-btn v-if="canArrange" variant="text" color="primary" :aria-label="t('designer.hidden.showOne', { name: label(key) })" @click="showHidden(key)">{{ t('designer.action.show') }}</v-btn>
-                  <v-btn variant="text" :aria-label="t('designer.table.editOne', { name: label(key) })" @click="edit(key)">{{ t('designer.table.edit') }}</v-btn>
+                  <v-btn variant="text" :data-hidden="key" :aria-label="t('designer.table.editOne', { name: label(key) })" @click="edit(key)">{{ t('designer.table.edit') }}</v-btn>
                 </span>
               </li>
             </ul>
@@ -576,7 +639,7 @@ const stepText = (step: { key: string; values?: Readonly<Record<string, string |
           </details>
         </section>
 
-        <section v-if="current && currentText && selected !== null" aria-labelledby="designer-element" class="designer__element">
+        <section v-if="current && currentText && selected !== null && (!wide || showProperties)" aria-labelledby="designer-element" class="designer__element" :class="wide ? 'designer__side' : 'designer__below'">
           <h2 id="designer-element" class="mb-2">{{ wide ? currentText.kind : label(selected) }}</h2>
           <p class="text-body-2">{{ currentPlace }}</p>
           <div class="designer__bar my-3">
@@ -592,7 +655,7 @@ const stepText = (step: { key: string; values?: Readonly<Record<string, string |
           <v-alert v-if="currentText.inactive" type="warning" variant="tonal" density="compact" class="mb-3">{{ t('designer.form.inactive') }}</v-alert>
           <ElementForm v-if="wide" ref="form" :designer="designer" :element-key="selected" :label="label(selected)" :readonly="!canEdit" :classic-to="classicTo" @close="closeForm" />
         </section>
-        <section v-else-if="wide" class="designer__element">
+        <section v-else-if="wide && !large" class="designer__element">
           <p class="text-medium-emphasis">{{ t('designer.chooseElement') }}</p>
         </section>
       </div>
@@ -677,6 +740,50 @@ const stepText = (step: { key: string; values?: Readonly<Record<string, string |
   .designer :deep(.v-btn) {
     min-height: 44px;
   }
+}
+/* large view: all tools in one line, as far as they fit */
+.designer--large .designer__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+.designer--large .designer__tools nav + nav {
+  margin-inline-start: 16px;
+}
+.designer--large .designer__pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+.designer--large .designer__pages > * {
+  margin-bottom: 0 !important;
+}
+.designer--large .designer__tools .designer__bar {
+  margin-bottom: 0;
+}
+.designer--large .designer__line {
+  flex: 1 0 100%;
+  order: 1;
+  margin-bottom: 0 !important;
+}
+.designer__panels {
+  margin-inline-start: auto;
+}
+.designer--large .designer__below {
+  grid-column: 1 / -1;
+}
+/* the columns beside a long grid stay in view and scroll on their own */
+.designer--large .designer__side {
+  --designer-top: calc(var(--v-layout-top, 56px) + var(--designer-head));
+  position: sticky;
+  top: var(--designer-top);
+  max-height: calc(100vh - var(--designer-top) - 8px);
+  padding: 4px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 .designer__columns {
   display: grid;

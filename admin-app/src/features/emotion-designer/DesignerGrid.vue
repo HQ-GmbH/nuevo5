@@ -24,6 +24,8 @@ const props = defineProps<{
   warnings: (key: string) => string[];
   label: (key: string) => string;
   overlays?: readonly GridOverlay[];
+  /** Height of a row in pixels */
+  rowHeight?: number;
 }>();
 const emit = defineEmits<{
   /** Open the form; with the focus in its first field */
@@ -32,6 +34,8 @@ const emit = defineEmits<{
   save: [];
   /** Nothing is left to focus here */
   focusLibrary: [];
+  /** Click beside the elements */
+  clear: [];
 }>();
 const { t } = useI18n();
 const { layout, view, views, selected, canArrange, canEdit } = props.designer;
@@ -235,6 +239,12 @@ function onFocusOut(event: FocusEvent): void {
 
 // Mouse and touch
 
+function onFrameClick(event: MouseEvent): void {
+  if (event.target instanceof Element && event.target.closest('[data-key]') === null) {
+    emit('clear');
+  }
+}
+
 interface Cells { left: number; top: number; width: number; height: number }
 
 /** Place and size of the first cell on the screen; all cells are equal. */
@@ -307,6 +317,8 @@ function track(event: PointerEvent, moved: (event: PointerEvent) => void, done: 
     stopTracking = null;
   };
 }
+/** From pressing the button until it is released */
+const dragging = (): boolean => stopTracking !== null;
 onBeforeUnmount(() => stopTracking?.());
 
 function show(next: Omit<Target, 'refusal'>): void {
@@ -407,7 +419,7 @@ function select(key: string): void {
   selected.value = key;
 }
 
-defineExpose({ focusElement, startNew, removeAndFocus });
+defineExpose({ focusElement, startNew, removeAndFocus, dragging });
 </script>
 
 <template>
@@ -424,9 +436,10 @@ defineExpose({ focusElement, startNew, removeAndFocus });
         :role="order.length > 0 ? 'listbox' : undefined"
         :aria-label="order.length > 0 ? t('designer.grid.label', { view: t(`designer.view.${view}`) }) : undefined"
         :aria-describedby="order.length > 0 ? 'designer-grid-hint' : undefined"
-        :style="{ gridTemplateColumns: `28px repeat(${layout.cols}, minmax(56px, 1fr))`, gridTemplateRows: `20px repeat(${Math.max(layout.rows, target?.rect.endRow ?? 0, overlayRows)}, 88px)` }"
+        :style="{ gridTemplateColumns: `28px repeat(${layout.cols}, minmax(56px, 1fr))`, gridTemplateRows: `20px repeat(${Math.max(layout.rows, target?.rect.endRow ?? 0, overlayRows)}, ${rowHeight ?? 88}px)` }"
         @keydown="onKey"
         @focusout="onFocusOut"
+        @click="onFrameClick"
       >
         <span v-for="col in layout.cols" :key="`c${col}`" class="designer-grid__number" :style="{ gridRow: 1, gridColumn: col + 1 }" aria-hidden="true">{{ col }}</span>
         <template v-for="row in layout.rows" :key="`r${row}`">
