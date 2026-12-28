@@ -1579,6 +1579,8 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Einstellungen: Zuordnung, Zeitsteuerung, Zielgruppe, Geräte, Template und Freitextfelder. Aufbau und Spalten stellst du unter „Gestaltung“ ein.
 - „Der Shop zeigt sie niemandem“: Es ist eine leere Auswahl von Customer Streams gespeichert. „Für alle sichtbar machen“ behebt das; ist die Einkaufswelt aktiv, kann sie danach sofort im Shop erscheinen.
 - Templates: Name und Datei im Theme unter `widgets/emotion`. Löschen geht nur, wenn keine Einkaufswelt das Template verwendet.
+- Große Ansicht: „Gestaltung“ öffnet sich ohne Menü, damit viel Platz für die Einkaufswelt bleibt. Mit „Navigation einblenden“ kommt das Menü zurück, mit „Große Ansicht“ verschwindet es wieder. Dein Browser merkt sich die Wahl.
+- Spalten: „Elemente“ und „Eigenschaften“ klappen die Spalten links und rechts ein und aus. Die Eigenschaften erscheinen, sobald du ein Element anklickst. Klickst du daneben, gehört der Platz wieder der Einkaufswelt. Ein Doppelklick auf ein Element öffnet die Eigenschaften immer.
 
 ### Einkaufswelten: Vorschau
 
