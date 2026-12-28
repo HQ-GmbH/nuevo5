@@ -9,6 +9,8 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- **Plugin-Einstellungen: Bestell- und Zahlungsstatus auswählen** (2026-12-28; `engine/Nuevo5/AdminApi/Settings/CoreOptionSource.php`, `engine/Nuevo5/AdminApi/Settings/SettingsFieldFactory.php`, `engine/Nuevo5/AdminApi/Controller/PluginConfigController.php`): Felder eines Plugins mit der Liste der Bestell- oder Zahlungsstatus lassen sich jetzt im neuen Backend bearbeiten. Zur Wahl stehen alle Status des Shops, auch eigene.
+  *Plugin settings: fields with the list of order or payment states can be edited in the new backend, own states of the shop included.*
 - **Muster für die Verfahrensdokumentation** (2026-12-27; neu `docs/handbuch/verfahrensdokumentation-muster.md`; `docs/handbuch/datev-export.md`): Vorlage zum Ausfüllen für den Bereich Onlineshop, von der Bestellung bis zur Aufbewahrung der Belege. Entwurf, von einer Steuerberatung noch nicht geprüft.
   *Template in German for the procedural documentation required by the GoBD (draft).*
 - **Name der Seite als Überschrift (H1), wenn eine fehlt** (2026-12-26; neu `_sql/migrations/3340-page-headline.php`, `themes/Frontend/Bare/frontend/_includes/page-headline.tpl`; `engine/Nuevo5/AdminApi/Settings/CoreFormTexts.php`, `themes/Frontend/Bare/frontend/{home/index,campaign/index,listing/index,listing/customer_stream/layout,blog/listing}.tpl`): Einstellung für Startseite, Landingpages, Blog-Übersichten und Kategorien ohne eigene Überschrift. Neue Installationen: an, vorhandene Shops: aus.
