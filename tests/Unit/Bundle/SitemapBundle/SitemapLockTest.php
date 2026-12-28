@@ -27,8 +27,6 @@
 
 namespace Shopware\Tests\Unit\Bundle\SitemapBundle;
 
-use DateTime;
-use DateTimeZone;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\SitemapBundle\Service\SitemapLock;
 use Shopware\Bundle\StoreFrontBundle\Service\Core\CoreCache;
@@ -52,16 +50,15 @@ class SitemapLockTest extends TestCase
 
         $this->lifeTime = 3600;
 
-        $data = sprintf('Locked: %s', (new DateTime('NOW', new DateTimeZone('UTC')))->format(DateTime::ATOM));
-
         $this->cacheMock = $this->createMock(\Shopware\Bundle\StoreFrontBundle\Service\Core\CoreCache::class);
 
         $this->cacheMock->method('fetch')
             ->with('sitemap-exporter-running-1')
             ->willReturn(false);
 
+        // The value contains the current time, which may be a second later than here
         $this->cacheMock->method('save')
-            ->with('sitemap-exporter-running-1', $data, $this->lifeTime)
+            ->with('sitemap-exporter-running-1', static::stringStartsWith('Locked: '), $this->lifeTime)
             ->willReturn(false);
     }
 

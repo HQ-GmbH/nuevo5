@@ -74,7 +74,8 @@
     }
 
     /**
-     * Element the error text follows: the frame of a select, the label of a checkbox, the group of a date.
+     * Element the error text follows: the frame of a select, the label of a checkbox, the group of a date. In the
+     * consents of the checkout checkbox and label are in two columns.
      */
     function getErrorAnchor($field) {
         var $group = $field.closest('.register--birthdate, .profile--birthdate'),
@@ -82,6 +83,16 @@
 
         if ($group.length) {
             return $group.children().last();
+        }
+
+        if ($field.closest('.row--tos').length) {
+            $label = $field.closest('.row--tos').find('label').filter(function () {
+                return this.htmlFor === $field.attr('id');
+            });
+
+            if ($label.length) {
+                return $label.last();
+            }
         }
 
         if ($field.is('[type="checkbox"], [type="radio"]')) {
@@ -94,6 +105,48 @@
             ? $field.closest('.select-field, .js--fancy-select, .flatpickr-wrapper').last()
             : $field;
     }
+
+    /**
+     * Marks a consent of the checkout (terms, services, digital goods) that was not given, or removes the mark.
+     */
+    function markConsent(field, isInvalid) {
+        var $field = $(field),
+            $row = $field.closest('.row--tos');
+
+        $row.toggleClass('has--error', isInvalid);
+        $row.find('label').toggleClass('has--error', isInvalid);
+
+        if (isInvalid) {
+            $.a11y.setFieldError($field, $.a11y.snippet('checkboxRequired', 'Please tick this box to continue.'));
+        } else {
+            $.a11y.clearFieldError($field);
+        }
+    }
+
+    function isConsent(field) {
+        return $(field).is('#confirm--form .row--tos input[type="checkbox"]');
+    }
+
+    // Capture phase: "invalid" does not bubble. The text at the checkbox replaces the balloon of the browser, which would
+    // cover it; without the balloon the browser does not set the focus either.
+    document.addEventListener('invalid', function (event) {
+        var field = event.target;
+
+        if (isConsent(field)) {
+            event.preventDefault();
+            markConsent(field, true);
+
+            if (field.form.querySelector('input:invalid, select:invalid, textarea:invalid') === field) {
+                field.focus({ preventScroll: true });
+            }
+        }
+    }, true);
+
+    document.addEventListener('change', function (event) {
+        if (isConsent(event.target) && event.target.checked) {
+            markConsent(event.target, false);
+        }
+    });
 
     $.extend($.a11y, {
 

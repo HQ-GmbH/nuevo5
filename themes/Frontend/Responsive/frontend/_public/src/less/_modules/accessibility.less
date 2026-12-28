@@ -124,6 +124,25 @@ textarea[aria-invalid="true"] {
     border-width: 2px;
 }
 
+// Consents of the checkout that were not given: the whole row and the checkbox itself, browsers do not colour its border.
+.row--tos.has--error {
+    .unitize-padding(8, 10);
+    border: 1px solid @highlight-error;
+    background: fade(@highlight-error, 6%);
+
+    label.has--error {
+        background: none;
+    }
+
+    .field--error {
+        .unitize-margin(4, 0, 0, 0);
+    }
+}
+
+.row--tos input[type="checkbox"][aria-invalid="true"] {
+    box-shadow: 0 0 0 2px @highlight-error;
+}
+
 .error-summary {
     display: block;
 }

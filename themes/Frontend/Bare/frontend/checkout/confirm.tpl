@@ -111,7 +111,7 @@
 
                             {* Terms of service *}
                             {block name='frontend_checkout_confirm_agb'}
-                                <li class="block-group row--tos">
+                                <li class="block-group row--tos{if $sAGBError} has--error{/if}">
                                     {* Terms of service checkbox *}
                                     {block name='frontend_checkout_confirm_agb_checkbox'}
                                         <span class="block column--checkbox">
@@ -140,7 +140,7 @@
                                 {* Service articles *}
                                 {block name='frontend_checkout_confirm_service'}
                                     {if $hasServiceArticles}
-                                        <li class="block-group row--tos">
+                                        <li class="block-group row--tos{if $agreementErrors && $agreementErrors.serviceError} has--error{/if}">
 
                                             {* Service articles checkbox *}
                                             {block name='frontend_checkout_confirm_service_checkbox'}
@@ -168,7 +168,7 @@
                                 {* ESD articles *}
                                 {block name='frontend_checkout_confirm_esd'}
                                     {if $hasEsdArticles}
-                                        <li class="block-group row--tos">
+                                        <li class="block-group row--tos{if $agreementErrors && $agreementErrors.esdError} has--error{/if}">
 
                                             {* ESD articles checkbox *}
                                             {block name='frontend_checkout_confirm_esd_checkbox'}
