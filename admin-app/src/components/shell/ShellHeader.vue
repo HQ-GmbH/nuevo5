@@ -3,9 +3,9 @@
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
 <script setup lang="ts">
-// Header: brand, search, new records, caches, shop, help and account. On phones only the title of the page with the way
-// back; the rest is in the menu page (MobileMenu.vue).
-import { mdiArrowLeft, mdiHelpCircleOutline, mdiMagnify, mdiOpenInNew, mdiPlus } from '@mdi/js';
+// Header: brand, search, new records, caches, shop, classic backend, help and account. On phones only the title of the
+// page with the way back and the classic backend; the rest is in the menu page (MobileNav.vue).
+import { mdiArrowLeft, mdiHelpCircleOutline, mdiMagnify, mdiOpenInNew, mdiPlus, mdiSwapHorizontal } from '@mdi/js';
 import { useI18n } from 'vue-i18n';
 import type { RouteLocationRaw } from 'vue-router';
 import BrandSignet from '../BrandSignet.vue';
@@ -25,6 +25,8 @@ defineProps<{
   canClearCaches: boolean;
   shops: readonly ShopLink[];
   help: readonly HelpItem[];
+  /** Address of the classic backend */
+  classic: string;
 }>();
 const emit = defineEmits<{ search: []; clearCaches: []; logout: [] }>();
 const { t } = useI18n();
@@ -41,6 +43,7 @@ const { t } = useI18n();
           <BrandSignet :size="28" outline /><span>nuevo<span class="shell-header__five">5</span></span>
         </router-link>
         <span v-if="!back && shops[0]" class="shell-header__shop">{{ shops[0].name }}</span>
+        <v-btn :href="classic" target="_blank" rel="noopener" :icon="mdiSwapHorizontal" variant="text" class="shell-header__classic" :aria-label="t('shell.classicBackend')" :title="t('shell.classicBackend')" />
       </template>
       <template v-else>
         <router-link :to="{ name: 'home' }" class="shell-header__brand" :class="{ 'shell-header__brand--wide': !narrow }" :aria-label="t('shell.home')">
@@ -76,6 +79,8 @@ const { t } = useI18n();
               </div>
             </v-list>
           </v-menu>
+          <v-btn v-if="narrow" :href="classic" target="_blank" rel="noopener" :icon="mdiSwapHorizontal" variant="text" density="comfortable" :aria-label="t('shell.classicBackend')" :title="t('shell.classicBackend')" />
+          <v-btn v-else :href="classic" target="_blank" rel="noopener" variant="text" :prepend-icon="mdiSwapHorizontal" class="shell-header__plain" :title="t('shell.newTab')">{{ t('shell.classicBackend') }}</v-btn>
           <v-menu location="bottom end">
             <template #activator="{ props: activator }">
               <v-btn v-bind="activator" :icon="mdiHelpCircleOutline" variant="text" density="comfortable" :aria-label="t('shell.help')" :title="t('shell.help')" />
@@ -197,6 +202,14 @@ const { t } = useI18n();
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.shell-header__classic {
+  flex: none;
+  margin-inline: auto -12px;
+}
+.shell-header__title ~ .shell-header__classic,
+.shell-header__shop ~ .shell-header__classic {
+  margin-inline-start: 0;
 }
 .shell-header__back {
   display: grid;

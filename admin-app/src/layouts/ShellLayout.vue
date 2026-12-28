@@ -148,7 +148,6 @@ const help = computed<HelpItem[]>(() => [
   { key: 'shortcuts', label: t('shell.shortcuts'), run: showShortcuts },
   // help pages of plugins
   ...navigation.value.help.map((entry) => ({ key: entry.key, label: entry.label, to: entryRoute(entry) as RouteLocationRaw })),
-  { key: 'classic', label: t('shell.classicBackend'), href: legacyBackendUrl(config) },
   { key: 'about', label: t('about.open'), run: () => { aboutOpen.value = true; } },
 ]);
 
@@ -291,6 +290,7 @@ async function logout(): Promise<void> {
     :can-clear-caches="canClearCaches"
     :shops="storefronts"
     :help="help"
+    :classic="legacyBackendUrl(config)"
     @search="openSearch"
     @clear-caches="askToClearCaches()"
     @logout="logout"
