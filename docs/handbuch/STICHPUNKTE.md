@@ -3685,5 +3685,5 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 
 - Eine `config.xml` kennt keine Überschriften. Plugins behelfen sich mit einem Element vom Typ `button` ohne Funktion, dessen Beschriftung eine Linie enthält, z. B. `--- Zugangsdaten ---`. Das neue Backend macht daraus eine Gruppe mit allen Feldern bis zur nächsten Überschrift.
 - Erkannt werden mindestens zwei Linienzeichen (`-`, `–`, `—`, `=`, `_`, `*`, `#`, `~`) vor und hinter dem Text. Eine Linie ohne Text wird weggelassen.
-- Bis zu vier Gruppen sind alle offen. Bei mehr sind nur die erste und die offen, die ein Pflichtfeld oder einen eigenen Wert des Shops enthalten.
+- Bis zu vier Gruppen sind alle offen. Bei mehr sind nur die erste, die letzte und die offen, die ein Pflichtfeld oder einen eigenen Wert des Shops enthalten. Die letzte Gruppe reicht bis zum Ende des Formulars; gliedere deshalb auch die Felder dahinter.
 - Schaltflächen mit eigener Funktion gibt es weiter nur im klassischen Backend.

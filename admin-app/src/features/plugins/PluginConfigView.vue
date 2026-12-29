@@ -89,10 +89,13 @@ async function save(): Promise<void> {
   saving.value = true;
   message.value = null;
   try {
-    apply(await session.api().put<PluginConfig>(
+    // a group that was open stays open, also without the value that opened it
+    const open = new Set(config.value.groups.filter((group) => !group.collapsed).map((group) => group.name));
+    const data = await session.api().put<PluginConfig>(
       `/plugins/${encodeURIComponent(config.value.plugin.name)}/config?shopId=${config.value.shopId}`,
       { values: changes.value },
-    ));
+    );
+    apply({ ...data, groups: data.groups.map((group) => ({ ...group, collapsed: group.collapsed && !open.has(group.name) })) });
     message.value = { type: 'success', text: t('pluginConfig.saved') };
   } catch (error) {
     if (error instanceof ApiError && error.problem.status === 422) {

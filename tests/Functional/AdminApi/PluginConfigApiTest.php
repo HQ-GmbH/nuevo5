@@ -141,8 +141,10 @@ class PluginConfigApiTest extends TestCase
         $this->insertElement($formId, 'fiveHeading', 'button', '--- five ---', null, false, 1, []);
         $five = $this->insertElement($formId, 'fiveKey', 'text', 'Key', null, false, 1, []);
         $this->connection->insert('s_core_config_values', ['element_id' => $five, 'shop_id' => 1, 'value' => serialize('own')]);
+        $this->insertElement($formId, 'sixHeading', 'button', '--- six ---', null, false, 1, []);
+        $this->insertElement($formId, 'sixKey', 'text', 'Key', null, false, 1, []);
         $groups = $this->decode($this->request('GET', $path, $cookies))['groups'];
-        static::assertSame(['one' => false, 'two' => true, 'three' => false, 'four' => true, 'five' => false], array_column($groups, 'collapsed', 'label'), 'first, required and own value are open');
+        static::assertSame(['one' => false, 'two' => true, 'three' => false, 'four' => true, 'five' => false, 'six' => false], array_column($groups, 'collapsed', 'label'), 'first, required, own value and last are open');
     }
 
     public function testPluginListFollowsTheListSchema(): void

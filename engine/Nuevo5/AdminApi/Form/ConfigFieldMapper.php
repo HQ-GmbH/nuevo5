@@ -222,10 +222,13 @@ final class ConfigFieldMapper
      * in its label ("--- Orders ---"). Returns the text without the line, '' for a line without text and null if the
      * element is no heading.
      *
-     * @param array{type: string, label: string, ...} $element
+     * @param array{type: string, label: string, options?: array<string, mixed>, ...} $element
      */
     public static function heading(array $element): ?string
     {
+        if (array_intersect_key($element['options'] ?? [], ['handler' => true, 'listeners' => true]) !== []) {
+            return null;
+        }
         $label = self::plainText($element['label']) ?? '';
         if (strtolower($element['type']) !== 'button' || preg_match('/^[-–—=_*#~]{2,}(?:(.*[^-–—=_*#~\\s].*?)[-–—=_*#~]{2,})?$/Dsu', $label, $match) !== 1) {
             return null;

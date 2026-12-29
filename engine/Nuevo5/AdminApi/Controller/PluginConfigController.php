@@ -186,7 +186,8 @@ final class PluginConfigController
     }
 
     /**
-     * Groups with fields. A long form opens only the first group and those with a required field or a value of their own.
+     * Groups with fields. A long form opens only the first group, the last one (nothing marks its end, so it may have more
+     * than its heading says) and those with a required field or a value of their own.
      *
      * @param array<string, string>      $headings by name
      * @param list<array<string, mixed>> $fields
@@ -200,7 +201,7 @@ final class PluginConfigController
             return self::groupList($headings, array_fill_keys(array_keys($headings), true));
         }
 
-        $open = [array_key_first($headings) => true];
+        $open = [array_key_first($headings) => true, array_key_last($headings) => true];
         foreach ($fields as $field) {
             if (isset($field['group']) && ($field['required'] || !$field['inherited'])) {
                 $open[$field['group']] = true;

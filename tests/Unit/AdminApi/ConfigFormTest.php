@@ -208,6 +208,7 @@ class ConfigFormTest extends TestCase
     public function testHeadings(string $type, string $label, ?string $expected): void
     {
         static::assertSame($expected, ConfigFieldMapper::heading(['type' => $type, 'label' => $label]));
+        static::assertNull(ConfigFieldMapper::heading(['type' => $type, 'label' => $label, 'options' => ['handler' => 'function () {}']]), 'a button that does something');
     }
 
     /**
