@@ -51,6 +51,11 @@ final class PluginConfigController
      */
     private const GLOBAL_SHOP_ID = 1;
 
+    /**
+     * Up to this number of groups all are open
+     */
+    private const OPEN_GROUPS = 4;
+
     public function __construct(private readonly PluginConfigService $service, private readonly RecordFieldChecker $recordChecker, private readonly SettingsStore $store, private readonly CredentialRights $credentials, private readonly SettingsFieldFactory $fields, private readonly Shopware_Components_Snippet_Manager $snippets)
     {
     }
@@ -181,6 +186,47 @@ final class PluginConfigController
     }
 
     /**
+     * Groups with fields. A long form opens only the first group and those with a required field or a value of their own.
+     *
+     * @param array<string, string>      $headings by name
+     * @param list<array<string, mixed>> $fields
+     *
+     * @return list<array{name: string, label: string, help: null, collapsed: bool}>
+     */
+    private static function groups(array $headings, array $fields): array
+    {
+        $headings = array_intersect_key($headings, array_flip(array_column($fields, 'group')));
+        if (\count($headings) <= self::OPEN_GROUPS) {
+            return self::groupList($headings, array_fill_keys(array_keys($headings), true));
+        }
+
+        $open = [array_key_first($headings) => true];
+        foreach ($fields as $field) {
+            if (isset($field['group']) && ($field['required'] || !$field['inherited'])) {
+                $open[$field['group']] = true;
+            }
+        }
+
+        return self::groupList($headings, $open);
+    }
+
+    /**
+     * @param array<string, string> $headings by name
+     * @param array<string, true>   $open
+     *
+     * @return list<array{name: string, label: string, help: null, collapsed: bool}>
+     */
+    private static function groupList(array $headings, array $open): array
+    {
+        $groups = [];
+        foreach ($headings as $name => $label) {
+            $groups[] = ['name' => (string) $name, 'label' => $label, 'help' => null, 'collapsed' => !isset($open[$name])];
+        }
+
+        return $groups;
+    }
+
+    /**
      * @param array{id: int, name: string, label: string, formId: int, formName: string, description: string|null} $plugin
      *
      * @return array<string, mixed>
@@ -192,8 +238,18 @@ final class PluginConfigController
 
         $fields = [];
         $unsupported = [];
+        $headings = [];
+        $group = null;
         foreach ($this->service->elements($plugin['formId'], $language) as $element) {
             if (SecretSetting::isHidden($element['options'])) {
+                continue;
+            }
+            $heading = ConfigFieldMapper::heading($element);
+            if ($heading !== null) {
+                if ($heading !== '') {
+                    $group = $element['name'];
+                    $headings[$group] = $heading;
+                }
                 continue;
             }
             $mapped = $this->fields->map($element, $language);
@@ -215,6 +271,9 @@ final class PluginConfigController
             if (!$this->credentials->mayChange($context, $plugin['name'], $element['name'], $element['type'], $element['options'])) {
                 $field['readOnly'] = $field['forbidden'] = true;
             }
+            if ($group !== null) {
+                $field['group'] = $group;
+            }
             $fields[] = ConfigValueFormat::keepStoredOption($field);
         }
 
@@ -223,6 +282,7 @@ final class PluginConfigController
             'shopId' => $shopId,
             'shops' => $this->service->shops(),
             'fields' => $fields,
+            'groups' => self::groups($headings, $fields),
             'unsupported' => $unsupported,
         ];
     }

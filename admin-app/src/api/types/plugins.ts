@@ -1,7 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import type { CacheName } from './caches';
-import type { ConfigField } from './common';
+import type { ConfigField, FieldGroup } from './common';
 
 /** Answer of GET/PUT /v1/plugins/{name}/config (schema PluginConfig). */
 export interface PluginConfig {
@@ -9,6 +9,8 @@ export interface PluginConfig {
   shopId: number;
   shops: Array<{ id: number; name: string; default: boolean; mainId: number | null }>;
   fields: ConfigField[];
+  /** Headings of the form */
+  groups: FieldGroup[];
   unsupported: Array<{ name: string; label: string; reason: 'type' | 'extjs' }>;
 }
 

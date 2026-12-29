@@ -189,6 +189,28 @@ class ConfigFormTest extends TestCase
     }
 
     /**
+     * @return iterable<string, array{0: string, 1: string, 2: string|null}>
+     */
+    public static function headings(): iterable
+    {
+        yield 'with a line' => ['button', '--- Zugangsdaten: Allgemein ---', 'Zugangsdaten: Allgemein'];
+        yield 'long line' => ['button', str_repeat('-', 87) . ' E-Mails ' . str_repeat('-', 87), 'E-Mails'];
+        yield 'other characters' => ['Button', ' == <b>Apple Pay</b> == ', 'Apple Pay'];
+        yield 'dash' => ['button', '—— Größe & Farbe ——', 'Größe & Farbe'];
+        yield 'only a line' => ['button', '----------', ''];
+        yield 'button with a function' => ['button', '>> Benutzeranleitung öffnen', null];
+        yield 'line on one side' => ['button', '-- Test', null];
+        yield 'no text' => ['button', '', null];
+        yield 'other element' => ['text', '--- Text ---', null];
+    }
+
+    #[DataProvider('headings')]
+    public function testHeadings(string $type, string $label, ?string $expected): void
+    {
+        static::assertSame($expected, ConfigFieldMapper::heading(['type' => $type, 'label' => $label]));
+    }
+
+    /**
      * @return iterable<string, array{0: array<string, mixed>, 1: string}>
      */
     public static function unsupportedElements(): iterable

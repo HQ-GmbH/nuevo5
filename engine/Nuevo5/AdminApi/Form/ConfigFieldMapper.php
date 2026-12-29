@@ -218,6 +218,23 @@ final class ConfigFieldMapper
     }
 
     /**
+     * Heading of the elements that follow. config.xml has none, so plugins use a button without function and draw a line
+     * in its label ("--- Orders ---"). Returns the text without the line, '' for a line without text and null if the
+     * element is no heading.
+     *
+     * @param array{type: string, label: string, ...} $element
+     */
+    public static function heading(array $element): ?string
+    {
+        $label = self::plainText($element['label']) ?? '';
+        if (strtolower($element['type']) !== 'button' || preg_match('/^[-–—=_*#~]{2,}(?:(.*[^-–—=_*#~\\s].*?)[-–—=_*#~]{2,})?$/Dsu', $label, $match) !== 1) {
+            return null;
+        }
+
+        return trim($match[1] ?? '');
+    }
+
+    /**
      * Properties of a field that selects media.
      *
      * @param 'image'|'video'|'any' $accept

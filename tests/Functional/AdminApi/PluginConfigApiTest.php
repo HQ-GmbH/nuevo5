@@ -113,6 +113,38 @@ class PluginConfigApiTest extends TestCase
         static::assertSame(401, $this->request('GET', '/v1/plugins/' . self::PLUGIN . '/config')->getStatusCode());
     }
 
+    public function testButtonsWithALineAreHeadings(): void
+    {
+        $this->login();
+        $cookies = $this->sessionCookie();
+        $path = '/v1/plugins/' . self::PLUGIN . '/config';
+
+        static::assertSame([], $this->decode($this->request('GET', $path, $cookies))['groups']);
+
+        $formId = (int) $this->connection->fetchOne('SELECT id FROM s_core_config_forms WHERE name = ?', [self::PLUGIN]);
+        foreach (['one', 'two', 'three', 'four'] as $name) {
+            $this->insertElement($formId, $name . 'Heading', 'button', '--- ' . $name . ' ---', null, false, 1, []);
+            $this->insertElement($formId, $name . 'Key', 'text', 'Key', null, $name === 'three', 1, []);
+        }
+        $this->insertElement($formId, 'line', 'button', '----------', null, false, 1, []);
+        $this->insertElement($formId, 'test', 'button', 'Test', null, false, 1, ['handler' => 'function () {}']);
+        $this->insertElement($formId, 'emptyHeading', 'button', '--- empty ---', null, false, 1, []);
+
+        $data = $this->decode($this->request('GET', $path, $cookies));
+        static::assertSame(['one' => false, 'two' => false, 'three' => false, 'four' => false], array_column($data['groups'], 'collapsed', 'label'), 'a short form is open');
+        static::assertSame(['test'], array_column($data['unsupported'], 'name'), 'headings are no missing functions');
+        $fields = array_column($data['fields'], null, 'name');
+        static::assertArrayNotHasKey('group', $fields['apiUrl']);
+        static::assertSame('oneHeading', $fields['oneKey']['group']);
+        static::assertSame('fourHeading', $fields['fourKey']['group']);
+
+        $this->insertElement($formId, 'fiveHeading', 'button', '--- five ---', null, false, 1, []);
+        $five = $this->insertElement($formId, 'fiveKey', 'text', 'Key', null, false, 1, []);
+        $this->connection->insert('s_core_config_values', ['element_id' => $five, 'shop_id' => 1, 'value' => serialize('own')]);
+        $groups = $this->decode($this->request('GET', $path, $cookies))['groups'];
+        static::assertSame(['one' => false, 'two' => true, 'three' => false, 'four' => true, 'five' => false], array_column($groups, 'collapsed', 'label'), 'first, required and own value are open');
+    }
+
     public function testPluginListFollowsTheListSchema(): void
     {
         $this->login();
