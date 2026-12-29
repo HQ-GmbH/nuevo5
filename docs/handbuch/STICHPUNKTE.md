@@ -3680,3 +3680,10 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - `$sCategoryContent.firstPageParams`: Parameter der ersten Seite einer Kategorie oder eines Herstellers für `{url params=…}`; `sPage` ist nur mit Einkaufswelt enthalten.
 - Der Link zur ersten Seite trägt `data-first-page-link="true"` statt `data-action-link="true"`. Eine ältere Kopie von `jquery.listing-actions.js` in einem Theme folgt ihm als gewöhnlichem Link, gewählte Filter gehen dabei verloren.
 - Überschrift: `{include file="frontend/_includes/page-headline.tpl" headline=$name}`. Blöcke `frontend_home_index_headline`, `frontend_listing_index_headline`, `frontend_blog_listing_headline`.
+
+### Überschriften in der Plugin-Konfiguration
+
+- Eine `config.xml` kennt keine Überschriften. Plugins behelfen sich mit einem Element vom Typ `button` ohne Funktion, dessen Beschriftung eine Linie enthält, z. B. `--- Zugangsdaten ---`. Das neue Backend macht daraus eine Gruppe mit allen Feldern bis zur nächsten Überschrift.
+- Erkannt werden mindestens zwei Linienzeichen (`-`, `–`, `—`, `=`, `_`, `*`, `#`, `~`) vor und hinter dem Text. Eine Linie ohne Text wird weggelassen.
+- Bis zu vier Gruppen sind alle offen. Bei mehr sind nur die erste und die offen, die ein Pflichtfeld oder einen eigenen Wert des Shops enthalten.
+- Schaltflächen mit eigener Funktion gibt es weiter nur im klassischen Backend.

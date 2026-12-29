@@ -29205,7 +29205,7 @@ components:
         changed: {type: string}
     PluginConfig:
       type: object
-      required: [plugin, shopId, shops, fields, unsupported]
+      required: [plugin, shopId, shops, fields, groups, unsupported]
       properties:
         plugin:
           type: object
@@ -29228,6 +29228,10 @@ components:
         fields:
           type: array
           items: {$ref: '#/components/schemas/ConfigField'}
+        groups:
+          type: array
+          description: 'Headings of the form: buttons whose label is a line with text ("--- Orders ---"); empty groups are left out'
+          items: {$ref: '#/components/schemas/FieldGroup'}
         unsupported:
           type: array
           description: Elements that only the Ext JS backend can show (compatibility mode)
