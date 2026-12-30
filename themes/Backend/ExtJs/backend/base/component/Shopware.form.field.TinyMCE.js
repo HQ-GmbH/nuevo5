@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-30; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Base
  * @subpackage Component
@@ -374,7 +377,7 @@ Ext.define('Shopware.form.field.TinyMCE', {
 
             // Support for the `emptyText` property
             if((!me.value || !me.value.length) && me.emptyText && me.emptyText.length) {
-                me.tinymce.setContent(me.emptyText);
+                me.tinymce.setContent(me.cleanEditorHtml(me.emptyText));
                 me.hasPlaceholder = true;
 
                 tinymce.dom.Event.add(el, 'focus', function() {
@@ -394,7 +397,7 @@ Ext.define('Shopware.form.field.TinyMCE', {
 
                 value = Ext.util.Format.stripTags(value);
                 if(me.hasPlaceholder && !value.length || (value == me.emptyText)) {
-                    me.tinymce.setContent(me.emptyText);
+                    me.tinymce.setContent(me.cleanEditorHtml(me.emptyText));
                 }
             });
 
@@ -585,7 +588,7 @@ Ext.define('Shopware.form.field.TinyMCE', {
                 if (Ext.isFunction(callback)) {
                     callback(html);
                 } else {
-                    me.tinymce.setContent(html);
+                    me.tinymce.setContent(me.cleanEditorHtml(html));
                 }
             }
         });
@@ -602,6 +605,99 @@ Ext.define('Shopware.form.field.TinyMCE', {
 
     DOMElementsToHTMLBlob: function(elements) {
         return elements.body.innerHTML;
+    },
+
+    /**
+     * Prepares HTML for the editor, which shows it as a live document: scripts, event attributes and
+     * addresses that run code are removed. The HTML is parsed in a separate document that runs nothing.
+     * Everything else (tables, images, styles, links, Smarty tags) stays as it is.
+     *
+     * @param { String } html
+     * @returns { String }
+     */
+    cleanEditorHtml: function(html) {
+        var me = this, content;
+
+        if (typeof html !== 'string' || html.indexOf('<') === -1) {
+            return html;
+        }
+
+        // With the body tag, style elements at the beginning stay in the body
+        content = me.HTMLBlobToDomElements('<body>' + html);
+        me.cleanEditorNodes(content.body);
+
+        return me.DOMElementsToHTMLBlob(content);
+    },
+
+    /**
+     * @private
+     * @param { Element|DocumentFragment } root
+     */
+    cleanEditorNodes: function(root) {
+        var me = this,
+            // TinyMCE does not know svg and math and would only keep parts of them
+            removed = ['script', 'applet', 'base', 'svg', 'math'],
+            // Their content is text here, but could become elements in the editor
+            textOnly = ['iframe', 'noembed', 'noframes', 'xmp', 'plaintext'];
+
+        Ext.Array.each(Array.prototype.slice.call(root.querySelectorAll('*')), function(element) {
+            var name = element.nodeName.toLowerCase();
+
+            if (!element.parentNode) {
+                return;
+            }
+
+            if (removed.indexOf(name) !== -1 || !/^[a-z][\w:.\-]*$/.test(name) ||
+                (name === 'meta' && element.hasAttribute('http-equiv')) ||
+                (name === 'noscript' && /<\/noscript/i.test(element.innerHTML))) {
+                element.parentNode.removeChild(element);
+                return;
+            }
+
+            if (textOnly.indexOf(name) !== -1 && element.textContent.indexOf('<') !== -1) {
+                element.textContent = '';
+            }
+
+            if (name === 'template' && element.content) {
+                me.cleanEditorNodes(element.content);
+            }
+
+            Ext.Array.each(Array.prototype.slice.call(element.attributes), function(attribute) {
+                if (!me.isEditorAttributeAllowed(name, attribute)) {
+                    element.removeAttributeNode(attribute);
+                }
+            });
+        });
+    },
+
+    /**
+     * @private
+     * @param { String } elementName
+     * @param { Attr } attribute
+     * @returns { Boolean }
+     */
+    isEditorAttributeAllowed: function(elementName, attribute) {
+        // TinyMCE keeps copies of some attributes with this prefix and restores them from there
+        var name = attribute.name.toLowerCase().replace(/^data-mce-/, ''),
+            // Browsers skip control characters and spaces in the scheme of an address
+            address = attribute.value.replace(/[\u0000-\u0020]/g, '').toLowerCase(),
+            addresses = ['href', 'xlink:href', 'src', 'action', 'formaction', 'data', 'code', 'codebase', 'background', 'poster'],
+            media = ['img', 'input', 'source', 'video', 'audio', 'track'];
+
+        // The second part are names that the parser of TinyMCE would split into several attributes
+        if (/^on/.test(name) || /["'<]|[^\w:\-]on/.test(name) || name === 'srcdoc') {
+            return false;
+        }
+
+        if (addresses.indexOf(name) === -1 && !(elementName === 'param' && name === 'value')) {
+            return true;
+        }
+
+        if (/^(javascript|vbscript|livescript):/.test(address)) {
+            return false;
+        }
+
+        return !/^data:/.test(address) || media.indexOf(elementName) !== -1 || /^data:image\/(png|jpe?g|gif|webp)[;,]/.test(address);
     },
 
     /**
@@ -704,7 +800,8 @@ Ext.define('Shopware.form.field.TinyMCE', {
             value = me.replaceSmartyPluginWithImagePaths(value);
 
             me.replacePlaceholderWithImage(value, function (value) {
-                value = value === null || value === undefined ? '' : value;
+                // The textarea is the source for TinyMCE when the editor starts, so it gets the cleaned value, too
+                value = value === null || value === undefined ? '' : me.cleanEditorHtml(value);
                 me.setRawValue(me.valueToRaw(value));
                 me.mixins.field.setValue.call(me, value);
 
@@ -778,7 +875,7 @@ Ext.define('Shopware.form.field.TinyMCE', {
         value = me.replaceSmartyPluginWithImagePaths(value);
         me.replacePlaceholderWithImage(value);
 
-        me.tinymce.setContent(value === null || value === undefined ? '' : value);
+        me.tinymce.setContent(value === null || value === undefined ? '' : me.cleanEditorHtml(value));
         me.tinymce.startContent = me.tinymce.getContent({ format: 'raw' });
 
         me.replacePlaceholderWithImage(value);

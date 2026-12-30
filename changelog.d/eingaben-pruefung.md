@@ -7,3 +7,5 @@
   *Classic backend: help texts of the media selection and the color field are handled like those of all other fields.*
 - **Installation: Datenbanknamen als Text angezeigt** (2026-12-30; `recovery/install/assets/javascript/jquery.installer.js`): Die Auswahlliste der Datenbanken zeigt auch Namen mit Sonderzeichen richtig an.
   *Installer: the list of databases shows names with special characters correctly.*
+- **Klassisches Backend: Inhalte werden vor dem Anzeigen im Texteditor bereinigt** (2026-12-30; `themes/Backend/ExtJs/backend/base/component/Shopware.form.field.TinyMCE.js`): Der Editor übernimmt keine Skripte und keine Attribute mit Skriptcode (z. B. `onclick`) mehr. Öffnest Du einen solchen Inhalt und speicherst ihn, fehlen sie danach auch im gespeicherten Text. Tabellen, Bilder, Stile, Links, eingebettete Videos und Smarty-Platzhalter bleiben unverändert.
+  *Classic backend: content is cleaned before it is shown in the text editor. Scripts and attributes with script code (e.g. `onclick`) are dropped, also from the saved text once you open and save it; tables, images, styles, links, embedded videos and Smarty tags stay as they are.*
