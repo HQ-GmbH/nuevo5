@@ -312,6 +312,8 @@ $app->map('/database-configuration/', function () use ($app, $container, $menuHe
     $connectionInfo->port = $databaseParameters['port'];
     $connectionInfo->databaseName = $databaseParameters['database'];
     $connectionInfo->password = $databaseParameters['password'];
+    // nuevo5: the socket was asked for but not used
+    $connectionInfo->socket = $databaseParameters['socket'];
 
     try {
         $databaseFactory = new DatabaseFactory();
