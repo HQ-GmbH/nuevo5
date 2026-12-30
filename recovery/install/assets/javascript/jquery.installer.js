@@ -1,25 +1,13 @@
 ;
+/*
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-30; see CHANGELOG.md and the Git history for details.
+ */
 /**
  * Plugin to check the database configuration and automatically display the available database tables
  */
 (function ($, window, document, undefined) {
     "use strict";
-
-    /**
-     * Formats a string and replaces the placeholders.
-     *
-     * @example format('<div class="%0"'>%1</div>, [value for %0], [value for %1], ...)
-     *
-     * @param {String} str
-     * @param {Mixed}
-     * @returns {String}
-     */
-    var format = function (str) {
-        for (var i = 1; i < arguments.length; i++) {
-            str = str.replace('%' + (i - 1), arguments[i]);
-        }
-        return str;
-    };
 
     var pluginName = 'ajaxDatabaseSelection',
             defaults = {
@@ -71,28 +59,19 @@
 
         select = $('<select>', {
             'name': fieldName,
-            'class': 'js--database-selection',
-            'html': opts.join('')
-        });
+            'class': 'js--database-selection'
+        }).append(opts);
 
         me.$el.replaceWith(select);
         select.trigger('focus');
     };
 
     Plugin.prototype.createSelectOptions = function (data, oldValue) {
-        var me = this,
-                opts = [];
+        return $.map(data, function (item) {
+            var isSelected = oldValue === item.value;
 
-        $.each(data, function (i, item) {
-            if (oldValue === item.value) {
-                opts.push(format('<option selected value="%0">%1</option>', item.value, item.display));
-            } else {
-                opts.push(format('<option value="%0">%1</option>', item.value, item.display));
-            }
-
+            return new Option(item.display, item.value, isSelected, isSelected);
         });
-
-        return opts;
     };
 
     $.fn[pluginName] = function (options) {
