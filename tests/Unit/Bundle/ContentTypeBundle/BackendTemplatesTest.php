@@ -21,6 +21,7 @@ namespace Shopware\Tests\Unit\Bundle\ContentTypeBundle;
 use Enlight_Template_Manager;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Shopware\Bundle\ContentTypeBundle\Structs\Type;
 use Shopware\Components\Template\Security;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -77,6 +78,16 @@ class BackendTemplatesTest extends TestCase
         }
     }
 
+    public function testTitleOfTheWindowsKeepsItsCharacters(): void
+    {
+        $type = (new Type())->setName('Rock\'n\'Roll "live" \\ Größe')->setInternalName('test');
+        foreach (['view/list/window.js', 'view/detail/window.js'] as $file) {
+            $code = $this->render($file, ['type' => $type]);
+
+            static::assertStringContainsString('title: \'Rock\\\'n\\\'Roll \\"live\\" \\\\ Größe\',', $code);
+        }
+    }
+
     /**
      * @param array<string, mixed> $variables
      */
@@ -88,6 +99,7 @@ class BackendTemplatesTest extends TestCase
         $engine->enableSecurity(new Security($engine, ['php_modifiers' => ['json_encode'], 'php_functions' => ['json_encode']]));
         $engine->registerPhpFunctionsAsModifiers(['json_encode']);
         $engine->registerPlugin('function', 'acl_is_allowed', static fn (): bool => true);
+        $engine->registerPlugin('modifier', 'snippet', static fn (string $text): string => $text);
         $engine->assign(['controllerName' => 'CustomTest'] + $variables);
 
         return (string) $engine->fetch('backend/content_type/' . $file);
