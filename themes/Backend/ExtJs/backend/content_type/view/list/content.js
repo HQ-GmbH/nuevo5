@@ -60,5 +60,19 @@ Ext.define('Shopware.apps.{$controllerName}.view.list.Content', {
             columns: {$listColumns|json_encode:$smarty.const.JSON_HEX_TAG}
         }
     },
+
+    /**
+     * Column headers may be formatted, but contain no scripts.
+     * @returns { Object }
+     */
+    createColumn: function () {
+        var column = this.callParent(arguments);
+
+        if (column) {
+            column.header = Ext.String.simpleHtml(column.header);
+        }
+
+        return column;
+    }
 });
 // {/block}

@@ -45,6 +45,20 @@ Ext.define('Shopware.apps.{$controllerName}.view.detail.Content', {
     },
 
     /**
+     * Labels may be formatted, but contain no scripts.
+     * @returns { Object }
+     */
+    createModelField: function () {
+        var field = this.callParent(arguments);
+
+        if (field) {
+            field.fieldLabel = Ext.String.simpleHtml(field.fieldLabel);
+        }
+
+        return field;
+    },
+
+    /**
      * Fix datetime field issue
      * @returns { Object }
      */
