@@ -62,7 +62,7 @@ Zahlungen testest Du nur mit einem Testzugang des Anbieters.
 
 ## Neue Testversion einspielen
 
-Sichere Dateien und Datenbank. Entpacke das Paket ohne `-installation` im Namen über die Dateien des Shops, rufe `/recovery/update/` auf und lösche am Ende den Ordner `update-assets`. Einen Weg zurück auf eine ältere Testversion gibt es nur über Deine Sicherung.
+Sichere Dateien und Datenbank. Entpacke das Paket ohne `-installation` im Namen über die Dateien des Shops, rufe `/recovery/update/` auf und folge den Schritten. Der Zugangscode, nach dem die Seite fragt, steht in der Datei `update-assets/access-code.php`. Lösche am Ende den Ordner `update-assets`. Einen Weg zurück auf eine ältere Testversion gibt es nur über Deine Sicherung.
 
 Welche Version läuft, steht im neuen Backend auf der Seite „Updates“ und in der Systeminfo unter „Versionen“, im klassischen Backend unter „?“ › „Über nuevo5“. Dort steht auch 5.7.20: Das ist die Version, auf der nuevo5 beruht. Plugins prüfen diese Nummer.
 
@@ -96,7 +96,7 @@ Fragen gehören in die [Discussions](https://github.com/HQ-GmbH/nuevo5/discussio
 - **Requirements:** PHP 8.3 to 8.5 (8.4 recommended), MySQL 8.0 or MariaDB 10.6 or later, a separate test domain with its own empty database.
 - **New shop:** create an empty database, unpack `nuevo5-1.0.0-beta.1-installation.zip` and open `/recovery/install/`, or run `php recovery/install/index.php`.
 - **Migration from Shopware 5.7.20:** only with a **copy** of your shop, using `nuevo5-umstieg.php` and `nuevo5-1.0.0-beta.1.zip` ([guide, German with English summary](./handbuch/umstieg-von-shopware-5.md)). The assistant makes a backup first and can restore it.
-- **Next test version:** make a backup, unpack the package without `-installation` over the shop, open `/recovery/update/`, then delete `update-assets`.
+- **Next test version:** make a backup, unpack the package without `-installation` over the shop, open `/recovery/update/` (the access code is in `update-assets/access-code.php`), then delete `update-assets`.
 - **Version:** shown in the new backend under “Updates” and in the system information, in the classic backend under “?”. The number 5.7.20 next to it is the version nuevo5 is based on; plugins check it.
 - **Known gaps:** no nuevo5 Store yet; many areas of the new backend are still a preview; many Shopware 5 plugins have to be adapted; the migration has not yet been tried with a large real shop or on ordinary shared hosting; extended product export templates come later; the DATEV export, accessibility and search engine checks are still in progress; known issues of bundled libraries are listed in [`SECURITY.md`](../SECURITY.md), section 7.1.
 - **Report bugs** as a [GitHub issue](https://github.com/HQ-GmbH/nuevo5/issues), without any credentials or customer data. Report security vulnerabilities only in private, see [`SECURITY.md`](../SECURITY.md).

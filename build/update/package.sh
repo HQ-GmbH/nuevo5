@@ -6,13 +6,14 @@
 #
 # An earlier version is the vendor directory of Shopware 5.7.20 ("composer install --no-dev" of the first commit of this
 # repository), always needed, or the directory of an unpacked package of nuevo5, one for each version that can be
-# updated. The updater removes the files of theirs that are gone. A version like 1.0.0-beta.1 is a pre-release. Needs a clone with the whole history without local changes, PHP 8.3 (PHP_BIN), Composer, Node.js and zip.
+# updated. The updater removes the files of theirs that are gone. A version like 1.0.0-beta.1 is a pre-release.
+# Needs a clone with the whole history without local changes, PHP 8.3 (PHP_BIN), Composer, Node.js and zip.
 # Builds from the commit that is checked out, in a temporary directory; nothing in the clone is changed.
 # Without network: COMPOSER_DISABLE_NETWORK=1 npm_config_offline=true, with filled caches of Composer and npm.
 set -euo pipefail
 umask 022
 
-[ $# -eq 3 ] || { sed -n '2,16p' "$0"; exit 2; }
+[ $# -eq 3 ] || { sed -n '2,12p' "$0"; exit 2; }
 version=$1
 IFS=: read -r -a earlier <<< "$2"
 mkdir -p "$3"
