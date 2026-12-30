@@ -95,7 +95,7 @@ class BackendTemplatesTest extends TestCase
     {
         $engine = new Enlight_Template_Manager();
         $engine->setCompileDir($this->compileDirectory);
-        $engine->setTemplateDir(\dirname(__DIR__, 4) . '/themes/Backend/ExtJs');
+        $engine->setTemplateDir(__DIR__ . '/../../../../themes/Backend/ExtJs');
         $engine->enableSecurity(new Security($engine, ['php_modifiers' => ['json_encode'], 'php_functions' => ['json_encode']]));
         $engine->registerPhpFunctionsAsModifiers(['json_encode']);
         $engine->registerPlugin('function', 'acl_is_allowed', static fn (): bool => true);

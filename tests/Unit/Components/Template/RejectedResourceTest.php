@@ -118,7 +118,7 @@ class RejectedResourceTest extends TestCase
     public function testRegisteredResourceMayHaveTheNameOfAWrapper(): void
     {
         $engine = $this->engine(true);
-        $engine->registerResource(self::WRAPPER, new class extends Smarty_Resource_Custom {
+        $engine->registerResource(self::WRAPPER, new class() extends Smarty_Resource_Custom {
             /**
              * @param string      $name
              * @param string|null $source
