@@ -117,6 +117,15 @@ Schrift: `admin-app/src/assets/fonts/SpaceGrotesk-wght.woff2` (Space Grotesk, ©
 | `vuetify` | 4.4.1 | MIT |  |
 | `w3c-keyname` | 2.2.8 | MIT |  |
 
+## 1f. Übernommener Quelltext in einzelnen Dateien
+
+| Datei | Komponente | Version | Lizenz | Quelle der Angabe | Bemerkung |
+|---|---|---|---|---|---|
+| `engine/Shopware/Components/DependencyInjection/LegacyPhpDumper.php` | Teile aus Symfony DependencyInjection (`Dumper/PhpDumper.php`), © Fabien Potencier | 4.4 (laut `docs/handbuch/STICHPUNKTE.md`) | MIT | Autorenangaben im Dateikopf der Klasse (Fabien Potencier, Johannes M. Schmitt), gleich mit `PhpDumper.php` aus `symfony/dependency-injection`; Lizenztext in `vendor/symfony/dependency-injection/LICENSE` | Aus Shopware 5.7.20, dort und in nuevo5 geändert (Vermerk im Dateikopf); die Änderungen stehen unter der Lizenz des Kerns |
+| `themes/Frontend/Responsive/frontend/_public/src/js/jquery.plugin-base.js` (Anfang der Datei) | Tiny Pub/Sub, © 2014 „Cowboy“ Ben Alman | 0.7.0 (2013-01-29) | MIT | Hinweis im Quelltext („Licensed MIT“), Quelle dort: `github.com/cowboy/jquery-tiny-pubsub` | Der übrige Inhalt der Datei gehört zum Theme (Abschnitt 1a) |
+
+Allgemeiner Text der MIT-Lizenz: [`LICENSES/MIT.txt`](./LICENSES/MIT.txt).
+
 ## 2. Frontend-Bibliotheken im Theme `Responsive` (`themes/Frontend/Responsive/frontend/_public/vendors`)
 
 Die Dateien werden mit `grunt` aus den in `themes/Frontend/Responsive/package.json` genannten Paketen kopiert. Lizenzangaben, die nicht im Verzeichnis selbst stehen, stammen aus dem Original-Repository bzw. Paket der jeweiligen Version.
