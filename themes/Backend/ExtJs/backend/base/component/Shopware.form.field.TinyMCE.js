@@ -689,6 +689,11 @@ Ext.define('Shopware.form.field.TinyMCE', {
             return false;
         }
 
+        // Internal data of TinyMCE plugins, never part of a saved text
+        if (attribute.name.toLowerCase() === 'data-mce-json') {
+            return false;
+        }
+
         if (addresses.indexOf(name) === -1 && !(elementName === 'param' && name === 'value')) {
             return true;
         }
