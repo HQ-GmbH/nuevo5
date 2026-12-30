@@ -71,7 +71,7 @@ Welche Version läuft, steht im neuen Backend auf der Seite „Updates“ und in
 Stand der [Roadmap](./ROADMAP.md) und der [Featureliste](../FEATURELISTE.md) vom 30.12.2026:
 
 - **nuevo5-Store:** noch nicht enthalten. Plugins installierst Du als ZIP-Datei.
-- **Neues Backend:** Viele Bereiche sind noch als „Vorschau“ gekennzeichnet. Was dort fehlt, erledigst Du im klassischen Backend.
+- **Neues Backend:** Einstellungen, Plugins, Eigenschaften, Freitextfelder und Inhaltstypen sind noch als „Vorschau“ gekennzeichnet. Was dort fehlt, erledigst Du im klassischen Backend.
 - **Plugins für Shopware 5:** Viele müssen erst angepasst werden. Dabei hilft das Werkzeug „Plugin anpassen“; verschlüsselte Plugins kann es nicht ändern.
 - **Umstieg:** geprüft an Probeshops. Mit einem großen echten Shop und auf gewöhnlichem Webhosting steht die Probe noch aus.
 - **Produktexporte:** Der Ausbau der Vorlagen für Google Shopping und Preisportale kommt später.
@@ -98,5 +98,5 @@ Fragen gehören in die [Discussions](https://github.com/HQ-GmbH/nuevo5/discussio
 - **Migration from Shopware 5.7.20:** only with a **copy** of your shop, using `nuevo5-umstieg.php` and `nuevo5-1.0.0-beta.1.zip` ([guide, German with English summary](./handbuch/umstieg-von-shopware-5.md)). The assistant makes a backup first and can restore it.
 - **Next test version:** make a backup, unpack the package without `-installation` over the shop, open `/recovery/update/` (the access code is in `update-assets/access-code.php`), then delete `update-assets`.
 - **Version:** shown in the new backend under “Updates” and in the system information, in the classic backend under “?”. The number 5.7.20 next to it is the version nuevo5 is based on; plugins check it.
-- **Known gaps:** no nuevo5 Store yet; many areas of the new backend are still a preview; many Shopware 5 plugins have to be adapted; the migration has not yet been tried with a large real shop or on ordinary shared hosting; extended product export templates come later; the DATEV export, accessibility and search engine checks are still in progress; known issues of bundled libraries are listed in [`SECURITY.md`](../SECURITY.md), section 7.1.
+- **Known gaps:** no nuevo5 Store yet; in the new backend settings, plugins, properties, free text fields and content types are still a preview; many Shopware 5 plugins have to be adapted; the migration has not yet been tried with a large real shop or on ordinary shared hosting; extended product export templates come later; the DATEV export, accessibility and search engine checks are still in progress; known issues of bundled libraries are listed in [`SECURITY.md`](../SECURITY.md), section 7.1.
 - **Report bugs** as a [GitHub issue](https://github.com/HQ-GmbH/nuevo5/issues), without any credentials or customer data. Report security vulnerabilities only in private, see [`SECURITY.md`](../SECURITY.md).
