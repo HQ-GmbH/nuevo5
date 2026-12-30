@@ -114,6 +114,13 @@ final class SecurityChecks implements SystemCheckProvider
                 yield CheckFinding::of('open', Severity::Warning);
             }
         });
+        yield $this->check('rest-api-digest', function (): iterable {
+            // The REST API knows no shop: value of the first one, else the default
+            $value = $this->connection->fetchOne("SELECT COALESCE(v.value, e.value) FROM s_core_config_elements e LEFT JOIN s_core_config_values v ON v.element_id = e.id AND v.shop_id = 1 WHERE e.name = 'nuevo5RestApiDigest'");
+            if (\is_string($value) && @unserialize($value, ['allowed_classes' => false])) {
+                yield CheckFinding::of('on', Severity::Hint);
+            }
+        });
     }
 
     /**

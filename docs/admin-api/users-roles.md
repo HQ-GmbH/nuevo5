@@ -46,7 +46,7 @@ Recht `usermanager` / `update`. Beendet die Sperre nach falschen Anmeldungen. An
 
 ## `POST /v1/users/{id}/api-key` – API-Schlüssel anlegen
 
-Recht `usermanager` / `update`. Zugang zur bisherigen REST-API (`/api`) mit den Rechten der Rolle. Ersetzt einen vorhandenen Schlüssel sofort. Antwort `201` mit `apiKey` (nur dieses eine Mal). Für die Admin-API sind [Zugangsschlüssel](./integration-tokens.md) gedacht.
+Recht `usermanager` / `update`. Zugang zur bisherigen REST-API (`/api`) mit den Rechten der Rolle, Anmeldung mit Basic (Benutzername und API-Schlüssel) über HTTPS; Digest nur, wenn es in den Einstellungen erlaubt ist. Ersetzt einen vorhandenen Schlüssel sofort. Antwort `201` mit `apiKey` (nur dieses eine Mal). Für die Admin-API sind [Zugangsschlüssel](./integration-tokens.md) gedacht.
 
 ## `DELETE /v1/users/{id}/api-key` – API-Zugang beenden
 

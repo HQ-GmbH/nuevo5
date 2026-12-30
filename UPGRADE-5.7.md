@@ -13,6 +13,10 @@ _Added by the nuevo5 project (HQ GmbH and contributors), not part of the origina
 * Several condition, facet and sorting handlers in `Shopware\Bundle\SearchBundleES` need `Shopware\Bundle\SearchBundleES\VariantListing` in the constructor. This only concerns extensions that create or extend these classes themselves; own handlers and mappings work as before.
 * Variants without a row in `s_articles_attributes` are no longer indexed, the database search does not find them either.
 
+### REST API
+
+* New installations accept only HTTP Basic (user name and API key); use it over HTTPS. The new basic setting `nuevo5RestApiDigest` (Backend > "Allow Digest sign-in to the REST API") switches HTTP Digest on. Shops that already have a user with an API key keep Digest switched on after the update. Basic works as before.
+
 ## 5.7.20
 
 [View all changes from v5.7.19...v5.7.20](https://github.com/shopware5/shopware/compare/v5.7.19...v5.7.20)

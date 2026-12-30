@@ -172,6 +172,18 @@ class SettingsApiTest extends TestCase
         static::assertSame([['field' => 'lastarticles_time', 'code' => 'scope']], $this->save('LastArticles', $languageShop, ['lastarticles_time' => 3], 422)['errors']);
     }
 
+    public function testDigestSignInToTheRestApiCanBeSwitched(): void
+    {
+        $this->signIn();
+        foreach ([true, false] as $isOn) {
+            $this->save('Auth', 1, ['nuevo5RestApiDigest' => $isOn]);
+            $field = $this->field('Auth', 'nuevo5RestApiDigest', 1);
+            static::assertSame([$isOn, 'api'], [$field['value'], $field['group']]);
+            $check = $this->requestJson(200, 'POST', '/v1/system-checks/check', ['keys' => ['rest-api-digest']])['data'][0];
+            static::assertSame($isOn ? ['on'] : [], array_column($check['details'], 'code'));
+        }
+    }
+
     public function testInvalidValues(): void
     {
         $this->signIn();

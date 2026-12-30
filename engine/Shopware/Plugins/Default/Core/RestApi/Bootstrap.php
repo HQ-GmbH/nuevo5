@@ -169,8 +169,9 @@ class Shopware_Plugins_Core_RestApi_Bootstrap extends Shopware_Components_Plugin
             return;
         }
 
+        $isDigestOn = (bool) $this->get('config')->get('nuevo5RestApiDigest');
         $adapter = new Zend_Auth_Adapter_Http([
-            'accept_schemes' => 'basic digest',
+            'accept_schemes' => $isDigestOn ? 'basic digest' : 'basic',
             'realm' => 'Shopware REST-API',
             'digest_domains' => '/',
             'nonce_timeout' => 3600,
@@ -182,11 +183,13 @@ class Shopware_Plugins_Core_RestApi_Bootstrap extends Shopware_Components_Plugin
             )
         );
 
-        $adapter->setDigestResolver(
-            new StaticResolver(
-                $this->get(ModelManager::class)
-            )
-        );
+        if ($isDigestOn) {
+            $adapter->setDigestResolver(
+                new StaticResolver(
+                    $this->get(ModelManager::class)
+                )
+            );
+        }
 
         $adapter->setRequest($this->request);
         $adapter->setResponse($this->response);

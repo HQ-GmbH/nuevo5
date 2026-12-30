@@ -98,6 +98,7 @@ const PAGES: Record<string, PageLink> = {
   'maintenance-mode': { to: { name: 'settings-form', params: { name: 'Service' } }, right: ['config', 'read'] },
   'webserver-paths': { to: { name: 'system-info' }, right: ['systeminfo', 'read'] },
   'cron-url': { to: { name: 'settings-form', params: { name: 'CronSecurity' } }, right: ['config', 'read'] },
+  'rest-api-digest': { to: { name: 'settings-form', params: { name: 'Auth' } }, right: ['config', 'read'] },
   'article-gpsr': { to: { name: 'gpsr' }, right: ['article', 'read'] },
   'category-index': { to: { name: 'maintenance-runs' }, right: ['performance', 'read'] },
   'support-php': { to: { name: 'system-info', query: { tab: 'libraries' } }, right: ['systeminfo', 'read'] },

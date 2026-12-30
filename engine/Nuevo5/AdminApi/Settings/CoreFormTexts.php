@@ -139,6 +139,7 @@ final class CoreFormTexts
                 'login' => ['label' => ['Anmeldung und Sprachen', 'Sign-in and languages']],
                 'classic' => ['label' => ['Klassisches Backend', 'Classic backend']],
                 'news' => ['label' => ['Nachrichten', 'News']],
+                'api' => ['label' => ['REST-API', 'REST API']],
             ],
             'fields' => [
                 'backendTimeout' => ['group' => 'login', 'label' => ['Automatisch abmelden nach', 'Sign out automatically after'], 'help' => ['Zeit ohne Aktivität. Kürzer ist sicherer.', 'Time without activity. Shorter is safer.']],
@@ -148,6 +149,7 @@ final class CoreFormTexts
                 'backendMenuOnHover' => ['group' => 'classic'],
                 'growlMessageDisplayPosition' => ['group' => 'classic', 'label' => ['Position der Benachrichtigungen', 'Position of the notifications']],
                 'nuevo5NewsFetch' => ['group' => 'news'],
+                'nuevo5RestApiDigest' => ['group' => 'api', 'label' => ['Digest-Anmeldung an der REST-API erlauben', 'Allow Digest sign-in to the REST API'], 'help' => ['Nur einschalten, wenn ein angebundenes Programm sich sonst nicht anmelden kann, denn Digest nutzt ein veraltetes Verfahren (MD5). Empfohlen ist die Anmeldung mit Basic über HTTPS; sie funktioniert immer. Benutzername und API-Schlüssel bleiben gleich.', 'Switch this on only if a connected program cannot sign in otherwise, because Digest uses an outdated method (MD5). Recommended is Basic over HTTPS, which always works. User name and API key stay the same.'], 'confirm' => ['Digest nutzt ein veraltetes Verfahren. Schalte es nur ein, wenn ein angebundenes Programm sich mit Basic nicht anmelden kann.', 'Digest uses an outdated method. Switch it on only if a connected program cannot sign in with Basic.'], 'confirmValue' => true],
             ],
         ],
         'Passwörter' => [

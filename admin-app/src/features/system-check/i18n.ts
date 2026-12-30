@@ -563,6 +563,14 @@ export default {
             open: 'Jeder kann die Cronjobs über das Internet starten.',
           },
         },
+        'rest-api-digest': {
+          title: 'Anmeldung an der REST-API',
+          meaning: 'Angebundene Programme, etwa eine Warenwirtschaft, melden sich mit Basic oder Digest an. Digest nutzt ein veraltetes Verfahren (MD5).',
+          advice: 'Frage den Anbieter deiner angebundenen Programme, ob sie Basic über HTTPS nutzen können. Stelle sie um und schalte Digest dann in den Einstellungen aus.',
+          finding: {
+            on: 'Die Digest-Anmeldung ist eingeschaltet.',
+          },
+        },
         'article-main-variant': {
           title: 'Hauptvariante der Artikel',
           meaning: 'Jeder Artikel braucht eine aktive Hauptvariante. Fehlt sie, fehlt der Artikel im ganzen Shop.',
@@ -1385,6 +1393,14 @@ export default {
           advice: 'Set a key in the basic settings, even if you do not use the address.',
           finding: {
             open: 'Anyone can start the cron jobs through the internet.',
+          },
+        },
+        'rest-api-digest': {
+          title: 'Sign-in to the REST API',
+          meaning: 'Connected programs, for example an ERP system, sign in with Basic or Digest. Digest uses an outdated method (MD5).',
+          advice: 'Ask the vendor of your connected programs whether they can use Basic over HTTPS. Change them, then switch Digest off in the settings.',
+          finding: {
+            on: 'The Digest sign-in is switched on.',
           },
         },
         'article-main-variant': {
