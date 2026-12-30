@@ -25,8 +25,9 @@ use SensitiveParameter;
  *
  * It is read as text: a changed file is valid at once, whatever OPcache does. As a PHP file it shows nothing if a web
  * server delivers it. Whoever reads config.php must be able to read it, and nobody else: it gets the same owner, group
- * and rights to read; if that is not possible, nothing is written. If config.php is readable for all users of the server,
- * the key file is not, unless the web server or the console could then not read it any more.
+ * and rights to read. If that is not possible, only its owner may read it, or nothing is written if somebody else needs it.
+ * If config.php is readable for all users of the server, the key file is not, unless the web server or the console could
+ * then not read it any more.
  */
 final class SecretKeyFile
 {
@@ -195,7 +196,11 @@ final class SecretKeyFile
             // Readable for all: then neither owner nor group matter
             $mode = $this->isEnough($file, $mode) ? $mode : 0644;
         } elseif (@fileowner($file) !== $owner || (($mode & 0040) !== 0 && @filegroup($file) !== $group)) {
-            throw new SecretKeyException('The shop could not read the key file: run the command as the user who owns config.php.');
+            // Never open it to another group: its owner alone, if nobody else needs it
+            $mode = 0600;
+            if (!$this->isEnough($file, $mode) || $this->mayGroupWrite((int) $group)) {
+                throw new SecretKeyException('The shop could not read the key file: run the command as the user who owns config.php.');
+            }
         }
         if (!@chmod($file, $mode)) {
             throw new SecretKeyException('The rights of the key file cannot be set.');
@@ -245,6 +250,22 @@ final class SecretKeyFile
         }
 
         return true;
+    }
+
+    /**
+     * Whether the group of config.php may write where the web server writes. On the console that means the web server may
+     * be in this group although it has not left any files yet. The web server itself knows who it is.
+     */
+    private function mayGroupWrite(int $group): bool
+    {
+        foreach (\PHP_SAPI === 'cli' ? self::RUNTIME : [] as $directory) {
+            $path = $this->rootDir . '/' . $directory;
+            if (is_dir($path) && @filegroup($path) === $group && ((int) @fileperms($path) & 0020) !== 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static function userId(): ?int

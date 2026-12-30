@@ -126,6 +126,48 @@ class SecretKeysTest extends TestCase
         static::assertSame($expected, [fileperms($file->path()) & 0777, (int) $file->isTooOpen()]);
     }
 
+    /**
+     * config.php and the directory of the cache belong to users and groups this process cannot give files to.
+     *
+     * @param array{0: int, 1: bool, 2: bool}      $config rights, owned by this user, group of this user
+     * @param array{0: int, 1: bool, 2: bool}|null $cache  the same for var/cache
+     * @param int|null                             $rights of the key file; null: it is not written
+     */
+    #[TestWith([[0640, true, false], null, 0600])]
+    #[TestWith([[0640, true, false], [0755, true, false], 0600])]
+    #[TestWith([[0600, true, false], [0755, true, false], 0600])]
+    #[TestWith([[0640, true, false], [0755, false, false], null])]
+    #[TestWith([[0640, true, false], [0777, true, true], null])]
+    #[TestWith([[0640, true, false], [0775, true, false], null])]
+    #[TestWith([[0640, false, false], null, null])]
+    #[TestWith([[0600, false, true], null, null])]
+    public function testOnlyTheOwnerReadsTheKeysIfTheGroupCannotBeTaken(array $config, ?array $cache, ?int $rights): void
+    {
+        if (!\function_exists('posix_geteuid') || posix_geteuid() === 0) {
+            static::markTestSkipped('Needs a user who cannot give files away.');
+        }
+        OwnedFiles::$files = array_filter(['config.php' => $config, 'var/cache' => $cache]);
+        stream_wrapper_register('n5owned', OwnedFiles::class);
+        try {
+            $path = $this->directory . '/config_secrets.php';
+            $file = new SecretKeyFile('n5owned://shop', 'testing', $path);
+            if ($rights === null) {
+                try {
+                    $file->write(SecretKeyRing::create(SecretKey::generate()));
+                    static::fail('Somebody who needs the keys could not read them');
+                } catch (SecretKeyException) {
+                    static::assertSame([$this->directory . '/config.php'], glob($this->directory . '/{,.}*.php', \GLOB_BRACE));
+                }
+
+                return;
+            }
+            $file->write(SecretKeyRing::create(SecretKey::generate()));
+            static::assertSame([$rights, SecretKeyFile::OK, false], [fileperms($path) & 0777, $file->state(), $file->isTooOpen()]);
+        } finally {
+            stream_wrapper_unregister('n5owned');
+        }
+    }
+
     public function testAFileThatIsTooOpenIsRestricted(): void
     {
         if (\DIRECTORY_SEPARATOR === '\\') {
