@@ -29,6 +29,8 @@ namespace Shopware\Tests\Unit\Plugin\Frontend\InputFilter;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
+use ReflectionProperty;
 use Shopware_Plugins_Frontend_InputFilter_Bootstrap;
 use voku\helper\AntiXSS;
 
@@ -162,6 +164,90 @@ class FilterTest extends TestCase
     }
 
     /**
+     * @return array<string, array{string, string, string}>
+     */
+    public static function encodedBracketsProvider(): array
+    {
+        // input, result with strip_tags, result without strip_tags
+        return [
+            'less than' => ['a < b', 'a < b', 'a < b'],
+            'greater than' => ['5 > 3', '5 > 3', '5 > 3'],
+            'encoded less than' => ['a &lt; b', 'a < b', 'a < b'],
+            'encoded greater than' => ['5 &gt; 3', '5 > 3', '5 > 3'],
+            'several brackets' => ['1 < 2 < 3', '1 < 2 < 3', '1 < 2 < 3'],
+            'ampersand' => ['Müller & Söhne', 'Müller & Söhne', 'Müller & Söhne'],
+            'encoded ampersand' => ['Müller &amp; Söhne', 'Müller &amp; Söhne', 'Müller &amp; Söhne'],
+            'several lines' => ["Hallo,\n\n> Zitat\n1 < 2\nGruß", "Hallo,\n\n> Zitat\n1 < 2\nGruß", "Hallo,\n\n> Zitat\n1 < 2\nGruß"],
+            'simple tag' => ['ein <b>Wort</b>', 'ein Wort', 'ein <b>Wort</b>'],
+            'encoded simple tag' => ['ein &lt;b&gt;Wort&lt;/b&gt;', 'ein Wort', 'ein <b>Wort</b>'],
+            'nested encoded tag' => ['&lt;&lt;b&gt;i&gt;Wort', 'Wort', '<&lt;b>i>Wort'],
+            'tag which is not allowed' => ['<form action="/x">Wort</form>', 'Wort', '&lt;form action="/x">Wort&lt;/form>'],
+            'encoded tag which is not allowed' => ['&lt;form action="/x"&gt;Wort&lt;/form&gt;', 'Wort', '&lt;form action="/x">Wort&lt;/form>'],
+            'tag without an end which is not allowed' => ['&lt;form action="/x"', '', '&lt;form action="/x"'],
+        ];
+    }
+
+    #[DataProvider('encodedBracketsProvider')]
+    public function testEncodedBrackets(string $input, string $withStripTags, string $withoutStripTags): void
+    {
+        static::assertSame($withStripTags, Shopware_Plugins_Frontend_InputFilter_Bootstrap::filterValue($input, '/(?!x)x/'));
+        static::assertSame($withoutStripTags, Shopware_Plugins_Frontend_InputFilter_Bootstrap::filterValue($input, '/(?!x)x/', false));
+    }
+
+    public function testAllowedTagsApplyToNestedArrays(): void
+    {
+        $input = ['a' => '<form id="x">Wort</form>', 'b' => ['c' => ['d' => '<form id="x">Wort</form>']]];
+
+        static::assertSame(
+            $input,
+            Shopware_Plugins_Frontend_InputFilter_Bootstrap::filterArrayValue($input, '/(?!x)x/', false, ['form'])
+        );
+    }
+
+    /**
+     * The result for a password must stay as it is, also for the nested names of the forms. Otherwise customers
+     * could not log in any more.
+     */
+    #[DataProvider('passwordProvider')]
+    public function testPasswordsKeepTheirResult(string $password): void
+    {
+        $clean = static fn (string $value): string => str_replace(['&lt;', '&gt;'], ['<', '>'], (new AntiXSS())->xss_clean($value));
+        $filterArray = new ReflectionMethod(Shopware_Plugins_Frontend_InputFilter_Bootstrap::class, 'filterArray');
+        $names = ['password', 'passwordConfirmation', 'currentPassword'];
+        $form = ['personal' => ['password' => $password, 'passwordConfirmation' => $password, 'firstname' => $password]];
+
+        foreach ([[true, $clean(strip_tags($password))], [false, $clean($password)]] as [$stripTags, $expected]) {
+            $result = $filterArray->invoke(null, $form, '/(?!x)x/', $stripTags, [], [], $names);
+            static::assertSame($expected, $result['personal']['password']);
+            static::assertSame($expected, $result['personal']['passwordConfirmation']);
+            static::assertSame(
+                Shopware_Plugins_Frontend_InputFilter_Bootstrap::filterValue($password, '/(?!x)x/', $stripTags),
+                $result['personal']['firstname']
+            );
+
+            $result = $filterArray->invoke(null, ['new' => $password], '/(?!x)x/', $stripTags, [], [], $names, true);
+            static::assertSame($expected, $result['new']);
+        }
+    }
+
+    /**
+     * @return array<array{string}>
+     */
+    public static function passwordProvider(): array
+    {
+        return [
+            ['geheim123'],
+            ['0'],
+            ['a<b>c'],
+            ['a&lt;b&gt;c'],
+            ['&lt;form&gt;1'],
+            ['<form>1'],
+            ['1<2<3 & "x"'],
+            ['ü%26&amp;lt;$'],
+        ];
+    }
+
+    /**
      * One filter cleans all values of a request: neither an attack nor other allowed tags before may change a result.
      */
     public function testResultDoesNotDependOnEarlierValues(): void
@@ -175,7 +261,10 @@ class FilterTest extends TestCase
                 $fresh = new AntiXSS();
                 $fresh->removeEvilAttributes($attributes);
                 $fresh->removeEvilHtmlTags($tags);
-                $cases[] = [$value, $tags, $attributes, str_replace(['&lt;', '&gt;'], ['<', '>'], $fresh->xss_clean($value))];
+                (new ReflectionProperty(Shopware_Plugins_Frontend_InputFilter_Bootstrap::class, 'antiXss'))->setValue(null, [
+                    serialize([$tags, $attributes]) => $fresh,
+                ]);
+                $cases[] = [$value, $tags, $attributes, Shopware_Plugins_Frontend_InputFilter_Bootstrap::filterValue($value, '/(?!x)x/', false, $tags, $attributes)];
             }
         }
 
@@ -272,7 +361,7 @@ class FilterTest extends TestCase
             ],
             [
                 'input' => '"%26%2362%26%2360img/src%26%2361x%20onerror%26%2361alert()%26%2362',
-                'expected' => '"><img/>',
+                'expected' => '">',
             ],
         ];
     }

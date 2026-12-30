@@ -36,6 +36,11 @@ class Shopware_Plugins_Frontend_InputFilter_Bootstrap extends Shopware_Component
     public const ALLOWED_HTML_TAGS_KEY = 'allowedHtmlTags';
 
     /**
+     * The forms also send these fields nested, for example "register[personal][password]"
+     */
+    private const PASSWORD_FIELDS = ['password', 'passwordConfirmation', 'currentPassword'];
+
+    /**
      * @var string
      */
     public $sqlRegex = 's_core_|s_order_|s_user|benchmark.*\(|(?:insert|replace).+into|update.+set|(?:delete|select).+from|(?:alter|rename|create|drop|truncate).+(?:database|table|procedure)|union.+select|prepare.+from.+execute|select.+into\s+(outfile|dumpfile)';
@@ -177,10 +182,13 @@ class Shopware_Plugins_Frontend_InputFilter_Bootstrap extends Shopware_Component
 
         $stripTagsWhiteList = \array_key_exists($route, $this->stripTagsWhiteList) ? $this->stripTagsWhiteList[$route] : [];
         $allowanceList = \array_key_exists($route, $this->allowanceList) ? $this->allowanceList[$route] : [];
+        $passwordFields = $stripTagsWhiteList === [] ? [] : self::PASSWORD_FIELDS;
         foreach ($process as $key => $val) {
             foreach ($val as $k => $v) {
                 unset($process[$key][$k]);
-                $stripTags = \in_array($k, $stripTagsWhiteList) ? false : $stripTagsConf;
+                $isWhiteListed = \in_array($k, $stripTagsWhiteList);
+                $stripTags = $isWhiteListed ? false : $stripTagsConf;
+                $isPassword = $isWhiteListed || \in_array($k, $passwordFields, true);
                 $allowedHtmlTags = \array_key_exists($k, $allowanceList) ? $allowanceList[$k][self::ALLOWED_HTML_TAGS_KEY] : [];
                 $allowedAttributes = \array_key_exists($k, $allowanceList) ? $allowanceList[$k][self::ALLOWED_ATTRIBUTES_KEY] : [];
 
@@ -195,12 +203,14 @@ class Shopware_Plugins_Frontend_InputFilter_Bootstrap extends Shopware_Component
                 }
 
                 if (\is_array($v)) {
-                    $process[$key][$filteredKey] = self::filterArrayValue($v, $regex, $stripTags, $allowedHtmlTags, $allowedAttributes);
+                    $process[$key][$filteredKey] = self::filterArray($v, $regex, (bool) $stripTags, $allowedHtmlTags, $allowedAttributes, $passwordFields, $isPassword);
                     continue;
                 }
 
                 if (\is_string($v)) {
-                    $process[$key][$filteredKey] = self::filterValue($v, $regex, $stripTags, $allowedHtmlTags, $allowedAttributes);
+                    $process[$key][$filteredKey] = $isPassword
+                        ? self::filterPassword($v, $regex, (bool) $stripTags, $allowedHtmlTags, $allowedAttributes)
+                        : self::filterValue($v, $regex, $stripTags, $allowedHtmlTags, $allowedAttributes);
                     continue;
                 }
 
@@ -233,17 +243,43 @@ class Shopware_Plugins_Frontend_InputFilter_Bootstrap extends Shopware_Component
             return $value;
         }
 
-        if ($stripTags) {
-            $value = strip_tags($value);
-        }
-
-        if (preg_match($regex, $value)) {
+        $cleaned = self::cleanValue($value, $regex, (bool) $stripTags, $allowedHtmlTags, $allowedAttributes);
+        if ($cleaned === null) {
             return null;
         }
 
-        $value = self::getAntiXss($allowedHtmlTags, $allowedAttributes)->xss_clean($value);
+        $decoded = self::decodeAngleBrackets($cleaned);
+        if (!str_contains($decoded, '<')) {
+            return $decoded;
+        }
 
-        return \str_replace(['&lt;', '&gt;'], ['<', '>'], $value);
+        if ($stripTags) {
+            // Removing one tag can join the text around it to another one
+            do {
+                $previous = $decoded;
+                $decoded = strip_tags($previous);
+            } while ($decoded !== $previous);
+
+            return $decoded;
+        }
+
+        if ($decoded === $cleaned) {
+            return $decoded;
+        }
+
+        // AntiXSS also encodes the bracket of a tag without an end ("<foo"). That one may be decoded again, if the
+        // complete tag is allowed.
+        $antiXss = self::getAntiXss($allowedHtmlTags, $allowedAttributes);
+        if ($antiXss->xss_clean($decoded) === $decoded || $antiXss->xss_clean($decoded . '>') === $decoded . '>') {
+            return $decoded;
+        }
+
+        // Without any tag only the brackets which cannot begin one are decoded ("1 < 2 < 3"), the others stay encoded
+        if (preg_match('#<[a-z/!?]#i', $cleaned)) {
+            return $cleaned;
+        }
+
+        return preg_replace('#&lt;(?![a-z/!?])#i', '<', str_replace('&gt;', '>', $cleaned)) ?? $cleaned;
     }
 
     /**
@@ -254,6 +290,29 @@ class Shopware_Plugins_Frontend_InputFilter_Bootstrap extends Shopware_Component
      * @return array<string|int, mixed>|null
      */
     public static function filterArrayValue(array $value, string $regex, bool $stripTags = true, array $allowedHtmlTags = [], array $allowedAttributes = []): ?array
+    {
+        return self::filterArray($value, $regex, $stripTags, $allowedHtmlTags, $allowedAttributes);
+    }
+
+    public function getCapabilities()
+    {
+        return [
+            'install' => false,
+            'enable' => true,
+            'update' => true,
+        ];
+    }
+
+    /**
+     * @param array<string|int, mixed> $value
+     * @param array<string>            $allowedHtmlTags
+     * @param array<string>            $allowedAttributes
+     * @param array<string>            $passwordFields    names of nested fields to filter as password
+     * @param bool                     $isPassword        filters all values as password
+     *
+     * @return array<string|int, mixed>
+     */
+    private static function filterArray(array $value, string $regex, bool $stripTags, array $allowedHtmlTags, array $allowedAttributes, array $passwordFields = [], bool $isPassword = false): array
     {
         $newReturn = [];
         foreach ($value as $valueKey => $valueValue) {
@@ -268,13 +327,16 @@ class Shopware_Plugins_Frontend_InputFilter_Bootstrap extends Shopware_Component
             }
 
             $filteredValue = $valueValue;
+            $isPasswordValue = $isPassword || \in_array($valueKey, $passwordFields, true);
 
             if (\is_array($valueValue)) {
-                $filteredValue = self::filterArrayValue($valueValue, $regex, $stripTags);
+                $filteredValue = self::filterArray($valueValue, $regex, $stripTags, $allowedHtmlTags, $allowedAttributes, $passwordFields, $isPasswordValue);
             }
 
             if (\is_string($valueValue)) {
-                $filteredValue = self::filterValue($valueValue, $regex, $stripTags, $allowedHtmlTags, $allowedAttributes);
+                $filteredValue = $isPasswordValue
+                    ? self::filterPassword($valueValue, $regex, $stripTags, $allowedHtmlTags, $allowedAttributes)
+                    : self::filterValue($valueValue, $regex, $stripTags, $allowedHtmlTags, $allowedAttributes);
             }
 
             $newReturn[$filteredKey] = $filteredValue;
@@ -283,13 +345,44 @@ class Shopware_Plugins_Frontend_InputFilter_Bootstrap extends Shopware_Component
         return $newReturn;
     }
 
-    public function getCapabilities()
+    /**
+     * Existing password hashes were made from exactly this result: any change here locks customers out.
+     * Passwords are never displayed, so the decoded brackets do no harm.
+     *
+     * @param array<string> $allowedHtmlTags
+     * @param array<string> $allowedAttributes
+     */
+    private static function filterPassword(string $value, string $regex, bool $stripTags, array $allowedHtmlTags, array $allowedAttributes): ?string
     {
-        return [
-            'install' => false,
-            'enable' => true,
-            'update' => true,
-        ];
+        if (empty($value)) {
+            return $value;
+        }
+
+        $cleaned = self::cleanValue($value, $regex, $stripTags, $allowedHtmlTags, $allowedAttributes);
+
+        return $cleaned === null ? null : self::decodeAngleBrackets($cleaned);
+    }
+
+    /**
+     * @param array<string> $allowedHtmlTags
+     * @param array<string> $allowedAttributes
+     */
+    private static function cleanValue(string $value, string $regex, bool $stripTags, array $allowedHtmlTags, array $allowedAttributes): ?string
+    {
+        if ($stripTags) {
+            $value = strip_tags($value);
+        }
+
+        if (preg_match($regex, $value)) {
+            return null;
+        }
+
+        return self::getAntiXss($allowedHtmlTags, $allowedAttributes)->xss_clean($value);
+    }
+
+    private static function decodeAngleBrackets(string $value): string
+    {
+        return str_replace(['&lt;', '&gt;'], ['<', '>'], $value);
     }
 
     /**
