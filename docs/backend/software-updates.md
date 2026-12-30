@@ -56,6 +56,7 @@ Nur `https`, ohne Zugangsdaten und Parameter, Dateiname endet auf `.json`. Das P
 - Der Shop prüft die Unterschrift bei jeder Benutzung neu, auch die der gespeicherten Beschreibung.
 - Er merkt sich die höchste Version und das neueste Erstelldatum, die er gesehen hat. Älteres lehnt er ab (`rollback`), Abgelaufenes ebenso (`expired`).
 - `created` ist das Datum der Beschreibung und wird beim Erneuern neu gesetzt. `released` ist der Tag der Veröffentlichung, bleibt dabei gleich und steht auf der Seite. Fehlt es, gilt `created`.
+- Vorabversionen (`1.0.0-beta.1`, `-rc.1`) bietet die Suche nur Shops an, die selbst eine Vorabversion haben. Für alle anderen gilt: kein Update, und die Vorabversion zählt nicht als höchste gesehene Version. Mehr: [`../../build/update/README.md`](../../build/update/README.md), Abschnitt „Vorabversionen“.
 - Unbekannte Felder werden ignoriert. Wer die Bedeutung eines Felds ändert, erhöht `UpdateManifest::FORMAT`.
 
 ## Regeln für das Paket

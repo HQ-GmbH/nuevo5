@@ -30,6 +30,7 @@ Stand: 28.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reih
 **Beta vor dem Release Candidate** (entschieden am 27.12.2026, Stand: offen): Eine öffentliche Beta von 1.0.0 ist für die Woche ab 18.01.2027 geplant. Sie ist zum Testen gedacht, nicht für den Produktivbetrieb.
 
 - **Vorher fertig:** Paket mit Versionsnummer und Lizenznachweisen, Probe mit genau diesem Paket (Neuinstallation, Umstieg von Shopware 5.7.20 mit Rückweg, Update auf eine weitere Testversion), Hinweise für Tester mit bekannten Lücken und einem Weg für Rückmeldungen (siehe „Freiwillige Rückmeldung zum Umstieg“ unten).
+- **Umgesetzt** (30.12.2026): Paket mit Versionsnummer, Lizenztexten und eigenem Archiv für neue Shops, Hinweise für Tester in [`BETA.md`](./BETA.md).
 - **Veröffentlichung:** Die Pakete liegen in den Releases des Projekts auf GitHub, die Beta ist dort als Vorabversion gekennzeichnet.
 - **Noch nicht enthalten:** nuevo5-Store und der Ausbau der Produktexporte.
 - Der Termin verschiebt sich, wenn die Probe mit dem Paket noch Fehler zeigt. Der Release Candidate bleibt im ersten Quartal 2027.
@@ -66,7 +67,8 @@ Entschieden am 22.12.2026, in Arbeit seit 23.12.2026, zum ersten Release. Betrei
 - **Zustimmung:** Suche nach Updates und Einspielen sind aus, bis der Betreiber sie einschaltet. Vor dem Einspielen bestätigt er eine Sicherung.
 - **Umgesetzt** (23.12.2026): Suche, Herunterladen, Prüfung der Signatur, Voraussetzungen, Übergabe an den Updater und das Werkzeug zum Signieren, siehe [`backend/software-updates.md`](./backend/software-updates.md). Zwei Schlüsselplätze für den Schlüsselwechsel. Gesperrt, solange kein öffentlicher Schlüssel im Code steht.
 - **Ablageort** (entschieden am 27.12.2026, Umsetzung offen): Die Pakete liegen in den Releases des Projekts auf GitHub.
-- **Offen:** Erzeugen und Verwahren des Schlüssels, Versionsnummer von nuevo5 beim Releasebau, Probe mit einem echten Release-Paket.
+- **Umgesetzt** (30.12.2026): Versionsnummer beim Bau des Pakets, Vorabversionen nur für Shops mit einer Vorabversion.
+- **Offen:** Erzeugen und Verwahren des Schlüssels, Adresse der Beschreibung, Probe mit einem unterschriebenen Release-Paket.
 - Der Weg über Paket und Updater von Hand bleibt.
 
 ### SEO und Performance vor dem Release

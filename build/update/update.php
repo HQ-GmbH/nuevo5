@@ -224,6 +224,9 @@ function sign(string $package, string $descriptionFile, string $keyFile, string 
     $checked = UpdateManifest::fromJson($manifest);
     PackageContents::check($package, $checked->version, $checked->files, $checked->unpackedSize);
     printf("Version %s, %d files, %.1f MB, valid until %s\n", $checked->version, $files, $checked->size / 1048576, $expires);
+    if (Nuevo5Version::isPreRelease($checked->version)) {
+        echo 'Pre-release: only shops that already run a pre-release get it. Do not put it at the address of the stable versions.', PHP_EOL;
+    }
     writeOutput($output, SignedManifest::create($manifest, openKey($keyFile)));
 }
 

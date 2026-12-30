@@ -2,22 +2,45 @@
 
 ## Paket bauen
 
-`package.sh` baut aus dem ausgecheckten Commit das Paket für Umstieg und Updates, dazu den Umstiegs-Assistenten und die Prüfsummen. Es braucht einen vollständigen Klon ohne eigene Änderungen, PHP 8.3 (`PHP_BIN`), Composer, Node.js und `zip`. Im Klon ändert es nichts.
+`package.sh` baut aus dem ausgecheckten Commit das Paket für Umstieg und Updates und das Paket für neue Shops, dazu den Umstiegs-Assistenten und die Prüfsummen. Es braucht einen vollständigen Klon ohne eigene Änderungen, PHP 8.3 (`PHP_BIN`), Composer, Node.js und `zip`. Im Klon ändert es nichts.
 
 ```bash
-bash build/update/package.sh 1.0.0 /pfad/zum/vendor-des-vorgaengers /pfad/zur/ausgabe
+# erstes Paket
+bash build/update/package.sh 1.0.0-beta.1 /pfad/shopware-5.7.20/vendor /pfad/zur/ausgabe
+# jedes weitere: zusätzlich die entpackten Pakete der früheren Versionen
+bash build/update/package.sh 1.0.0-beta.2 /pfad/shopware-5.7.20/vendor:/pfad/nuevo5-1.0.0-beta.1 /pfad/zur/ausgabe
 ```
 
-Der Vorgänger des ersten Releases ist Shopware 5.7.20: `composer install --no-dev` im ersten Commit dieses Repositorys. Aus dem Vergleich entsteht die Liste der Dateien, die der Updater entfernt. Ohne Netz geht der Bau mit gefüllten Zwischenspeichern: `COMPOSER_DISABLE_NETWORK=1 npm_config_offline=true`.
+Der zweite Wert nennt, durch Doppelpunkte getrennt, die früheren Versionen: immer das Verzeichnis `vendor` von Shopware 5.7.20 (`composer install --no-dev` im ersten Commit dieses Repositorys), dazu jedes entpackte Paket von nuevo5, das sich aktualisieren lassen soll. Aus dem Vergleich entsteht die Liste der Dateien, die der Updater entfernt. Ohne Netz geht der Bau mit gefüllten Zwischenspeichern: `COMPOSER_DISABLE_NETWORK=1 npm_config_offline=true`.
 
 Heraus kommen, für dieselbe Download-Seite:
 
 | Datei | Wofür |
 |---|---|
 | `nuevo5-<Version>.zip` | Paket für Umstieg und Update |
+| `nuevo5-<Version>-installation.zip` | Paket für neue Shops, mit den Texten für den Installer und ohne die Dateien des Updaters (`update-assets/` würde die Wartungsseite zeigen) |
 | `nuevo5-umstieg.php` | Umstiegs-Assistent, [Anleitung](../../docs/handbuch/umstieg-von-shopware-5.md) |
 | `nuevo5-umstiegs-check.php` | Prüfung allein, für die Konsole |
 | `nuevo5-<Version>.sha256` | Prüfsummen; der Assistent zeigt die des Pakets zum Vergleich an |
+
+Das Skript trägt drei Angaben ein:
+
+| Wo | Wert | Wofür |
+|---|---|---|
+| `Nuevo5Version.php`, `update-assets/version`, `recovery/install/data/version` | Version von nuevo5, z. B. `1.0.0-beta.1` | Anzeige und Vergleich bei Updates |
+| `engine/Shopware/Kernel.php`, `version` | immer `5.7.20`, ohne Zusatz in `version_text` | Prüfungen der Plugins (`compatibility` in `plugin.xml`, `assertMinimumVersion()`) |
+| `engine/Shopware/Kernel.php`, `revision` | Zeit des Commits, z. B. `202701181200` | eigener Cache je Version, Adressen der Skripte im klassischen Backend |
+
+Dazu kommen `THIRD-PARTY-LICENSES.txt` und die Prüfsummen der Programmdateien (`Files.md5sums`), mit denen der Shop vor einem Update geänderte Dateien findet.
+
+## Vorabversionen
+
+Eine Version mit `-alpha.N`, `-beta.N` oder `-rc.N` ist eine Vorabversion. Die Reihenfolge ist `1.0.0-beta.1`, `1.0.0-beta.2`, `1.0.0-rc.1`, `1.0.0`.
+
+- Auf GitHub das Häkchen „Set as a pre-release“ setzen. Eine Adresse mit `releases/latest/` führt dann weiter zur letzten stabilen Version.
+- Shops mit einer stabilen Version bekommen eine Vorabversion nie angeboten, auch wenn sie versehentlich unter der Adresse der stabilen Versionen liegt. Das prüft der Shop selbst (`SoftwareUpdates`). Shops mit einer Vorabversion bekommen die nächste und danach die stabile.
+- Trotzdem gehören Vorabversionen unter eine eigene Adresse (`nuevo5_update.url` in `engine/Shopware/Configs/Default.php`), sonst sehen Shops mit einer stabilen Version solange kein Update. Erscheint die stabile Version, kommt sie unter beide Adressen.
+- `minimumVersion` von `1.0.0` muss `1.0.0-beta.1` sein, damit sich die Testshops aktualisieren lassen: `1.0.0-beta.1` ist kleiner als `1.0.0`.
 
 Vorher müssen die Daten im Umstiegs-Check stimmen. Hat sich an den Regeln des Werkzeugs „Plugin anpassen“ etwas geändert, schreibt `php build/umstiegs-check/generate.php` sie neu; `UmstiegsCheckTest` meldet das. Die Prüfsummen von Shopware 5.7.20 ändern sich nicht.
 

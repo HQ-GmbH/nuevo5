@@ -36,6 +36,8 @@ Jedes Release dieses Projekts bekommt einen Nachweis über die enthaltene Softwa
 - [ ] `php .github/scripts/check-theme-javascript.php <entpacktes Archiv>` ist grün: Zu jedem Skript des Themes liegt eine minimierte Kopie bei, die zur Quelle im Archiv passt. `build/update/update.php sign` prüft dasselbe und unterschreibt sonst nicht.
 - [ ] Das Archiv enthält `license.txt`, die Lizenzdateien unter `LICENSES/` (u. a. die nuevo5-Plugin-Erlaubnis), `README.md`, `CHANGELOG.md`, `THIRD-PARTY-NOTICES.md` (siehe `.gitattributes`), `THIRD-PARTY-LICENSES.txt`, die Lizenzdateien unter `engine/Library/*/` und `vendor/*/*/`.
 
+- [ ] Neuinstallation aus `nuevo5-<Version>-installation.zip` geprüft, im Browser und auf der Konsole, mit MySQL und MariaDB: Shop, neues und klassisches Backend öffnen sich, alle Migrationen sind eingetragen.
+
 ## 2a. Update-Paket: gelöschte Dateien entfernen
 
 Bei einem Update entfernt der Updater (`recovery/update`) Dateien, die nicht mehr zum Release gehören, nur über die Liste `update-assets/cleanup.txt` im Update-Paket (`recovery/update/src/CleanupFilesFinder.php`). Fehlt die Liste, bleiben gelöschte Dateien in bestehenden Installationen liegen, ohne Fehlermeldung. Das betrifft z. B. `engine/Library/ExtJs/ext-all-dev.js` (Lizenzkopf der kommerziellen Lizenz) und die entfernten Schriften.
@@ -56,6 +58,8 @@ Damit Shops das Release aus dem Backend einspielen können ([`backend/software-u
 
 - [ ] Vor dem ersten Release: Schlüssel offline erzeugt und verwahrt, öffentlicher Schlüssel in `engine/Nuevo5/Components/Update/UpdateKeys.php`, Adresse der Beschreibung in `engine/Shopware/Configs/Default.php` (`nuevo5_update.url`).
 - [ ] Im Release-Archiv steht statt `___NUEVO5_VERSION___` in `engine/Nuevo5/Components/Update/Nuevo5Version.php` die Version von nuevo5. Der Platzhalter im Repository bleibt.
+- [ ] Ebenso trägt `package.sh` in `engine/Shopware/Kernel.php` die Version ein, die Plugins prüfen (`5.7.20`, nicht die von nuevo5), dazu die Revision, und in `recovery/install/data/version` die Version von nuevo5. `bin/console --version`, Installer, Updater und die Seite „Updates“ nennen die Version von nuevo5.
+- [ ] Ab dem zweiten Paket: alle früheren Versionen als zweiter Wert an `package.sh` übergeben, auch das `vendor` von Shopware 5.7.20.
 - [ ] Das Paket enthält oben die Dateien des Shops und `update-assets/` mit `version`, `cleanup.txt` und allen Migrationen aus `_sql/migrations/` als `migrations/`, aber keine Daten von Betreibern (das Werkzeug prüft es).
 - [ ] `php build/update/update.php sign …` auf dem Rechner mit dem Schlüssel ausgeführt, danach `verify` mit dem öffentlichen Schlüssel aus dem Code ohne Fehler.
 - [ ] In einem Testshop mit dem Vorgänger-Release aus dem Backend aktualisiert, danach Shop und Backend geprüft.
@@ -68,6 +72,14 @@ Damit Shops das Release aus dem Backend einspielen können ([`backend/software-u
 - [ ] Neuinstallation im Browser und auf der Konsole: Ein danach gespeichertes SMTP-Passwort steht verschlüsselt in der Datenbank.
 - [ ] Die Hinweise zum Release nennen `config_secrets.php` als Teil der Sicherung, getrennt von der Datenbank.
 - [ ] Termin notiert, bis wann die Beschreibung erneuert sein muss (`renew`), falls bis dahin kein neues Release erscheint.
+
+## 2c. Vorabversion (Beta, Release Candidate)
+
+- [ ] Version mit Zusatz, z. B. `1.0.0-beta.1`; auf GitHub als „Pre-release“ gekennzeichnet, nicht als „Latest“.
+- [ ] Beschreibung (`update.json`) nur unter der Adresse für Vorabversionen, nie unter der für stabile ([Vorabversionen](../build/update/README.md#vorabversionen)). Ohne Schlüssel im Code gibt es keine Beschreibung; Tester spielen Updates von Hand ein.
+- [ ] Update von der vorigen Vorabversion geprüft.
+- [ ] [`BETA.md`](./BETA.md) passt zur Version, die Liste der Lücken ist aktuell. Hinweise „noch kein Release“ in `README.md`, `SECURITY.md`, `docs/SYSTEMANFORDERUNGEN.md` und im Handbuch zum Umstieg angepasst.
+- [ ] Beim ersten stabilen Release: `minimumVersion` ist die erste Beta; ein Shop mit der letzten Vorabversion wurde darauf aktualisiert.
 
 ## 3. Nachweise am Release ablegen
 

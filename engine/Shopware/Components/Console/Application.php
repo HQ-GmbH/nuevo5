@@ -38,6 +38,7 @@ use Nuevo5\Commands\PluginRescueCommand;
 use Nuevo5\Components\Console\EntityManagerHelper;
 use Nuevo5\Components\Plugin\PluginNotLoadableError;
 use Nuevo5\Components\Plugin\PluginOfError;
+use Nuevo5\Components\Update\Nuevo5Version;
 use Shopware\Components\DependencyInjection\ContainerAwareInterface;
 use Shopware\Components\Logger;
 use Shopware\Components\Model\ModelManager;
@@ -69,7 +70,8 @@ class Application extends BaseApplication
     {
         $this->kernel = $kernel;
 
-        parent::__construct('nuevo5', $kernel->getRelease()['version'] . ' - /' . $kernel->getEnvironment() . ($kernel->isDebug() ? '/debug' : ''));
+        // nuevo5: its own version, a development version shows the placeholder of the kernel
+        parent::__construct('nuevo5', (Nuevo5Version::installed() ?? $kernel->getRelease()['version']) . ' - /' . $kernel->getEnvironment() . ($kernel->isDebug() ? '/debug' : ''));
 
         $this->getDefinition()->addOption(new InputOption('--process-isolation', null, InputOption::VALUE_NONE, 'Launch commands from shell as a separate process.'));
         $this->getDefinition()->addOption(new InputOption('--env', '-e', InputOption::VALUE_REQUIRED, 'The Environment name.', $kernel->getEnvironment()));
