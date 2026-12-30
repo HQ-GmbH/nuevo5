@@ -4,7 +4,7 @@
 >
 > ***Never report security vulnerabilities publicly** (no issues, discussions or pull requests). Report them privately to **[security@hqgmbh.de](mailto:security@hqgmbh.de)** or via [GitHub Private Vulnerability Reporting](https://github.com/HQ-GmbH/nuevo5/security/advisories/new). Reports in English are welcome. A short English summary of this policy is at the end.*
 
-Stand: 12.12.2026 · Verantwortlich: Projektleitung (Mathias Goldhan, HQ GmbH, GitHub `hqgmbh`)
+Stand: 30.12.2026 · Security-Team: Mathias Goldhan (Projektleitung) und Daniel Vogel (Vertretung), beide HQ GmbH; GitHub `hqgmbh`
 
 Dieses Dokument ist die dokumentierte Cybersicherheitsstrategie des Projekts im Sinne von Art. 24 Abs. 1 der Verordnung (EU) 2024/2847 (Cyber Resilience Act, CRA). Es beschreibt, wie Schwachstellen gemeldet, bewertet, behoben und veröffentlicht werden und wie das Projekt sicher entwickelt wird.
 
@@ -46,7 +46,7 @@ Sicherheitsupdates erscheinen für alle gleichzeitig und kostenlos im öffentlic
 ## 3. Schwachstellen melden
 
 **Wege:**
-1. **GitHub Private Vulnerability Reporting:** [Meldung anlegen](https://github.com/HQ-GmbH/nuevo5/security/advisories/new). Verfügbar, sobald das Repository öffentlich ist.
+1. **GitHub Private Vulnerability Reporting:** [Meldung anlegen](https://github.com/HQ-GmbH/nuevo5/security/advisories/new).
 2. **E-Mail:** [security@hqgmbh.de](mailto:security@hqgmbh.de).
 
 **Inhalt der Meldung:**
@@ -103,28 +103,70 @@ Die Meldepflichten nach Art. 14 CRA gelten für **Hersteller seit dem 11.09.2026
 | Meldung mit Einzelheiten und Abhilfe | 72 Stunden (Art. 14 Abs. 2 b) | 72 Stunden (Art. 14 Abs. 4 b) |
 | Abschlussbericht | 14 Tage, nachdem eine Korrektur verfügbar ist (Art. 14 Abs. 2 c) | 1 Monat nach der Meldung (Art. 14 Abs. 4 c) |
 
-Zuständig ist die Projektleitung; bei Abwesenheit vertritt sie eine von ihr benannte Person der HQ GmbH. Betroffene Nutzer werden zusätzlich nach Abschnitt 5 informiert. Freiwillige Meldungen nach Art. 15 CRA, z. B. zu Schwachstellen in Abhängigkeiten, sind möglich.
+Zuständig ist die Projektleitung (Mathias Goldhan); bei Abwesenheit vertritt sie Daniel Vogel, HQ GmbH. Betroffene Nutzer werden zusätzlich nach Abschnitt 5 informiert. Freiwillige Meldungen nach Art. 15 CRA, z. B. zu Schwachstellen in Abhängigkeiten, sind möglich.
 
 ## 7. Abhängigkeiten und Upstream
 
 - **Shopware 5 Upstream** wird von der shopware AG nicht mehr gepflegt. Schwachstellen im Kern beheben wir in diesem Projekt.
 - **Composer-Abhängigkeiten:** `composer audit` läuft in der CI bei jedem Push und Pull Request. Gefundene Sicherheitslücken werden bewertet und durch Aktualisierung, Ersatz oder Abschwächung behoben; die derzeit bekannten stehen in Abschnitt 7.1. Zusätzlich prüft der Workflow „Abhängigkeiten prüfen“ jede Woche alle Sperrdateien, auch die npm-Werkzeuge der Themes, damit neue Hinweise ohne Änderung am Code auffallen. Die Stückliste der Abhängigkeiten liegt als SBOM unter [`sbom/`](./sbom/) (CycloneDX), die Lizenzprüfung unter [`.github/license-policy.json`](./.github/license-policy.json).
-- **Eingebettete Bibliotheken** (`engine/Library`, Theme-Bibliotheken) sind in [`THIRD-PARTY-NOTICES.md`](./THIRD-PARTY-NOTICES.md) erfasst.
+- **Eingebettete Bibliotheken** (`engine/Library`, Theme-Bibliotheken) sind in [`THIRD-PARTY-NOTICES.md`](./THIRD-PARTY-NOTICES.md) erfasst. Bekannte Hinweise dazu prüfen wir vor jedem Release von Hand (Abschnitt 7.1).
 - Schwachstellen in fremden Bibliotheken melden wir vertraulich an deren Maintainer, bevor wir Details veröffentlichen.
 
-### 7.1 Bekannte Schwachstellen in Abhängigkeiten (Stand 14.12.2026)
+### 7.1 Bekannte Schwachstellen in Abhängigkeiten (Stand 30.12.2026)
+
+**Paketabhängigkeiten: keine offenen Hinweise.** Die Prüfung aller Sperrdateien vom 30.12.2026 meldet mit `composer audit` und `npm audit` keine Schwachstelle. Alle 149 bisherigen Dependabot-Warnungen sind geschlossen und am 30.12.2026 mit den Versionen in den Sperrdateien nachgerechnet: Bei 147 liegt die eingesetzte Version außerhalb des betroffenen Bereichs, bei 2 ist das Paket entfallen. Damit ist die Frage der Ausnutzbarkeit für diese Hinweise erledigt.
+
+| Datei | Dependabot-Warnungen seit Beginn | offen |
+|---|---|---|
+| `composer.lock` | 42 | 0 |
+| `themes/package-lock.json` | 57 | 0 |
+| `themes/Frontend/Responsive/package-lock.json` | 48 | 0 |
+| `vendor-bin/cs-fixer/composer.lock` | 2 | 0 |
+| `recovery/common/composer.lock`, `admin-app/package-lock.json`, `tests/accessibility/package-lock.json` | 0 | 0 |
+
+`composer audit` nennt zwei aufgegebene Pakete ohne bekannte Schwachstelle in der eingesetzten Version: `doctrine/annotations` und `doctrine/cache`.
+
+**Eingebettete Bibliotheken: am Code geprüft.** Bibliotheken, die als Dateien im Repository liegen, erfasst kein Prüfwerkzeug für Pakete. Sie wurden am 30.12.2026 von Hand gegen die veröffentlichten Hinweise (GitHub Advisory Database, teilweise NVD und Herstellerangaben) geprüft und ein zweites Mal unabhängig gegengeprüft. Geprüft wurde durch Lesen des Codes, nicht durch Angriffsversuche. Einstufung:
+
+- **nicht betroffen:** Version oder betroffene Funktion ist nicht vorhanden.
+- **nicht erreichbar:** Der Code ist vorhanden, nuevo5 lädt oder nutzt ihn nicht.
+- **eingeschränkt:** nur für angemeldete Backend-Benutzer mit passendem Recht oder unter den genannten Bedingungen von Bedeutung.
+
+| Bibliothek | Verwendung | Hinweise | Einstufung |
+|---|---|---|---|
+| jQuery 3.6.0 | Storefront | CVE-2020-11022, CVE-2020-11023, CVE-2019-11358, CVE-2015-9251, CVE-2020-7656, CVE-2012-6708 | nicht betroffen (behoben bis 3.5.0) |
+| flatpickr 2.6.3, Modernizr 3.12.0, picturefill 3.0.2, Raphaël 2.1.0, jquery.transit 0.9.12, jquery.event.move und .swipe, Tiny Pub/Sub 0.7.0, Polyfills, Normalize, PocketGrid | Storefront | keine gefunden | – |
+| jQuery 1.10.1 | nur Installer und Updater | CVE-2020-11023 | eingeschränkt: Installer nur bis zum Abschluss der Installation, Updater nur während eines Updates und mit Zugangscode; Voraussetzung wäre ein Datenbankserver mit manipulierten Daten |
+| jQuery 1.10.1 | wie oben | CVE-2019-11358, CVE-2015-9251 | nicht erreichbar |
+| jQuery 1.10.1 | wie oben | CVE-2020-11022, CVE-2020-7656, CVE-2012-6708, CVE-2011-4969 | nicht betroffen |
+| Ext JS 4.1.1 | klassisches Backend | CVE-2018-8046 | eingeschränkt: Tooltips zeigen Text als HTML; kein Weg ohne Backend-Anmeldung gefunden. Plugins mit eigenen Ext-JS-Modulen müssen Werte in Tooltips selbst maskieren. |
+| Ext JS 4.1.1 | klassisches Backend | CVE-2007-6758, CVE-2007-2285 | nicht betroffen (Beispieldateien nicht enthalten) |
+| Ace Editor 1.4.3 | klassisches Backend | keine gefunden; ältere Bibliotheken in seinen Zusatzdateien (lodash 3.7 und 3.10, XML-Parser) | nicht erreichbar |
+| TinyMCE 3.5.12 | klassisches Backend | CVE-2026-47762, CVE-2026-47759, CVE-2024-38357, CVE-2024-29203, CVE-2024-29881, CVE-2023-48219, CVE-2023-45818, CVE-2024-21910, CVE-2024-21908, CVE-2024-21911, CVE-2020-12648, CVE-2020-17480, CVE-2019-1010091, GHSA-5vm8-hhgr-jcjp | eingeschränkt, siehe unten |
+| TinyMCE 3.5.12 | klassisches Backend | CVE-2026-47761, CVE-2024-38356, CVE-2022-23494, CVE-2012-4230, CVE-2013-2204 | nicht erreichbar (Plugins und Optionen nicht in Gebrauch) |
+| TinyMCE 3.5.12 | klassisches Backend | CVE-2026-116675, CVE-2026-47760, CVE-2023-45819, CVE-2012-6112, GHSA-h96f-fc7c-9r55, GHSA-hr8p-3p6h-9fw3, GHSA-4fq4-f4jg-3vmx, GHSA-4pv6-c8h9-q8v6 | nicht betroffen |
+| Eingebettete Teile von Zend Framework 1 (`engine/Library/Zend`: Auth, Cache, Locale, Mail), Enlight, DejaVu | Server | CVE-2015-5723, CVE-2016-10034 und die übrigen Hinweise zu diesen Klassen | nicht betroffen |
+| Geänderte Klassen aus Doctrine und Symfony (`engine/Library/Doctrine`, `LegacyPhpDumper.php`) | Server | CVE-2015-5723, CVE-2019-10910 | nicht betroffen |
+
+**TinyMCE 3.5.12:** Der Editor wird vom Hersteller seit Langem nicht mehr gepflegt. nuevo5 lädt ihn nur im klassischen Backend nach der Anmeldung, nicht im Shop und nicht im neuen Backend, das einen anderen Editor nutzt. Er ist kein Schutzfilter: Die als „eingeschränkt“ eingestuften Hinweise setzen HTML voraus, das ein angemeldeter Benutzer mit Schreibrecht hinterlegt oder einfügt. HTML-Tags werden bei Eingaben im Shop entfernt. Eigene E-Mail-Vorlagen sollen Angaben von Kunden mit `|escape` ausgeben; die Systemprüfung „Kundendaten in E-Mail-Vorlagen“ nennt fehlende Stellen. Mit dem klassischen Backend entfällt auch der Editor.
+
+**Grenzen der Prüfung:** Plugins Dritter sind nicht geprüft. Hinweise, deren Bewertung oder Behebung noch läuft, stehen nach der Regel in Abschnitt 4 („Vertraulichkeit“) erst nach der Behebung hier. Die Prüfung der eingebetteten Bibliotheken wird vor jedem Release wiederholt.
+
+#### Verlauf bis 15.12.2026
+
+Zahlen und Tabellen in diesem Teil geben den damaligen Stand wieder.
 
 **Sicherheitsupdates innerhalb der Hauptversion (12.12.2026, Roadmap Phase A, Schritt 2 des ersten Releases):** Alle Abhängigkeiten mit einer Korrektur in der bereits genutzten Hauptversion sind angehoben, soweit das ohne Hauptversionssprung geht, auch bei indirekten Abhängigkeiten. Die Sperrdatei ist für PHP 8.2 aufgelöst, wie die CI prüft. `composer.json` nennt weiter PHP 7.4 bis 8.2; die Angabe stellt Phase B um. Seitdem verlangen `laminas/laminas-code` 4.11.0 (eine der beiden in `composer.json` erlaubten Versionen; die CI hat sie schon bisher vor der Installation eingespielt) PHP 8.1 oder 8.2 und das Entwicklungswerkzeug `myclabs/deep-copy` 1.14 PHP 8.0. Eine Installation unter PHP 7.4 oder 8.0 ist damit nicht mehr möglich. Was danach offen bleibt, steht in den Tabellen mit Grund und Zielphase; bei den behobenen Paketen ist die frühere Angabe „Behebung Phase B“ erledigt. **Nachtrag (12.12.2026, Phase B, B2):** `composer.json` verlangt jetzt PHP 8.3 bis 8.5, die Sperrdatei ist für PHP 8.3 aufgelöst (`config.platform.php`).
 
-**Phase B, Schritt B7, Teil 1 (13.12.2026):** HTTP-Client und Medienspeicher sind auf dem neuesten Stand ihrer Hauptversion, soweit das ohne weiteren Hauptversionssprung und ohne neue Pakete geht: `guzzlehttp/guzzle` 7.9.3 → 7.18.0 mit `guzzlehttp/promises` 1.5.3 → 2.6.2 (Hauptversionssprung einer Unterabhängigkeit, in der Roadmap so vorgesehen), `aws/aws-sdk-php` 3.337.3 → 3.365.0, `google/cloud-storage` 1.31.2 → 1.38.0, `google/cloud-core` 1.51.2 → 1.53.1, `google/auth` 1.28.0 → 1.37.2, `firebase/php-jwt` 6.5.0 → 6.11.1 (Liste in `CHANGELOG.md`). `composer audit --locked`: 38 → 24 Hinweise, davon Laufzeit 32 → 18 (0 kritisch, 5 hoch, 7 mittel, 6 niedrig) und unverändert 6 Entwicklung; Dependabot für `composer.lock` 27 → 18 (davon 5 in Entwicklungspaketen; nachgerechnet aus den Versionsbereichen der Warnungen, zu verifizieren nach dem Merge). Alle Guzzle-Hinweise sind behoben.
+**Phase B, Schritt B7, Teil 1 (13.12.2026):** HTTP-Client und Medienspeicher sind auf dem neuesten Stand ihrer Hauptversion, soweit das ohne weiteren Hauptversionssprung und ohne neue Pakete geht: `guzzlehttp/guzzle` 7.9.3 → 7.18.0 mit `guzzlehttp/promises` 1.5.3 → 2.6.2 (Hauptversionssprung einer Unterabhängigkeit, in der Roadmap so vorgesehen), `aws/aws-sdk-php` 3.337.3 → 3.365.0, `google/cloud-storage` 1.31.2 → 1.38.0, `google/cloud-core` 1.51.2 → 1.53.1, `google/auth` 1.28.0 → 1.37.2, `firebase/php-jwt` 6.5.0 → 6.11.1 (Liste in `CHANGELOG.md`). `composer audit --locked`: 38 → 24 Hinweise, davon Laufzeit 32 → 18 (0 kritisch, 5 hoch, 7 mittel, 6 niedrig) und unverändert 6 Entwicklung; Dependabot für `composer.lock` 27 → 18 (davon 5 in Entwicklungspaketen; nachgerechnet aus den Versionsbereichen der Warnungen). Alle Guzzle-Hinweise sind behoben.
 
 | Bereich | Werkzeug | vorher | nachher |
 |---|---|---|---|
 | `composer.lock` | `composer audit --locked` (Datenbank von Packagist) | 56 Hinweise: 49 Laufzeit (1 kritisch, 10 hoch, 28 mittel, 10 niedrig), 7 Entwicklung | 38 Hinweise: 32 Laufzeit (0 kritisch, 6 hoch, 17 mittel, 9 niedrig), 6 Entwicklung |
-| `composer.lock` | Dependabot-Warnungen (GitHub) | 42 | 27 (nachgerechnet aus den Versionsbereichen der Warnungen, zu verifizieren nach dem Merge) |
+| `composer.lock` | Dependabot-Warnungen (GitHub) | 42 | 27 (nachgerechnet aus den Versionsbereichen der Warnungen) |
 | `vendor-bin/cs-fixer/composer.lock` | `composer audit` / Dependabot | 3 / 2 | 0 / 0 |
-| `themes/package-lock.json` | Dependabot | 30 | 4 (nachgerechnet, zu verifizieren nach dem Merge) |
-| `themes/Frontend/Responsive/package-lock.json` | Dependabot | 30 | 6 (nachgerechnet, zu verifizieren nach dem Merge) |
+| `themes/package-lock.json` | Dependabot | 30 | 4 (nachgerechnet) |
+| `themes/Frontend/Responsive/package-lock.json` | Dependabot | 30 | 6 (nachgerechnet) |
 
 `recovery/common/composer.lock` hat keine Funde. Die vollständige Liste zeigt der CI-Job „Composer-Audit (Bericht)“ bei jedem Lauf.
 
@@ -132,9 +174,7 @@ Zuständig ist die Projektleitung; bei Abwesenheit vertritt sie eine von ihr ben
 
 **npm (nur Werkzeuge zum Bauen und Testen, nicht ausgeliefert):** `npm audit fix` ohne `--force`; in `themes/package.json` zusätzlich `overrides` für `lodash` 4.18 und `js-yaml` 4.3 (innerhalb der Hauptversion; `load-grunt-config` legt beide auf eine feste ältere Version fest). An Shopbesucher ausgeliefert werden aus npm nur die Bibliotheken unter `themes/Frontend/Responsive/frontend/_public/vendors/` (jQuery, flatpickr, picturefill, jquery.event.*, jquery.transit, Modernizr-Build, Normalize, PocketGrid, Open Sans). Sie sind im Repository eingecheckt, keine Warnung betrifft sie, und ihre Versionen bleiben unverändert; ein Testlauf von `grunt` im Theme `Responsive` erzeugt dieselben Dateien.
 
-**Erreichbarkeit:** Ob und wie eine Lücke in einem nuevo5-Shop ausnutzbar ist, ist für keinen Fund geprüft (**zu verifizieren**). Die Spalte „Verwendung“ nennt nur, wo das Paket laut Code eingebunden ist.
-
-**Phase D, Schritt D2a (13.12.2026, in Arbeit):** Symfony 4.4 → 5.4 LTS, auch in `recovery/common`, und damit `aws/aws-sdk-php` 3.365.0 → 3.413.2 (Versionen mit Fix verlangen `symfony/filesystem` ab 5.4.45). `composer audit --locked`: 24 → 2 Hinweise (Laufzeit 18 → 2, Entwicklung 6 → 0); behoben sind alle Hinweise zu `symfony/http-foundation`, `symfony/http-kernel`, `symfony/expression-language`, `symfony/process`, `symfony/validator`, `symfony/config`, `symfony/yaml`, `symfony/dom-crawler` und zum AWS SDK. `recovery/common/composer.lock` hat weiter keine Funde. Dependabot nach dem Merge zu verifizieren. Liste der Paketversionen in `CHANGELOG.md`.
+**Phase D, Schritt D2a (13.12.2026, in Arbeit):** Symfony 4.4 → 5.4 LTS, auch in `recovery/common`, und damit `aws/aws-sdk-php` 3.365.0 → 3.413.2 (Versionen mit Fix verlangen `symfony/filesystem` ab 5.4.45). `composer audit --locked`: 24 → 2 Hinweise (Laufzeit 18 → 2, Entwicklung 6 → 0); behoben sind alle Hinweise zu `symfony/http-foundation`, `symfony/http-kernel`, `symfony/expression-language`, `symfony/process`, `symfony/validator`, `symfony/config`, `symfony/yaml`, `symfony/dom-crawler` und zum AWS SDK. `recovery/common/composer.lock` hat weiter keine Funde. Liste der Paketversionen in `CHANGELOG.md`.
 
 **Phase D, Schritt D2b (13.12.2026, in Arbeit):** Symfony 5.4 → 6.4 LTS, auch in `recovery/common`. Wegen `symfony/serializer` 6.4 ersetzt `handcraftedinthealps/elasticsearch-dsl` 7.5.0 (MIT, gleicher Namensraum `ONGR\ElasticsearchDSL`, laut `composer.json` des Pakets Ersatz für `ongr/elasticsearch-dsl`) `ongr/elasticsearch-dsl` 7.2.2, das `symfony/serializer` ^5.0 verlangt. `composer audit --locked`: unverändert 2 Hinweise (`firebase/php-jwt`, `league/flysystem`, je 1 niedrig); `recovery/common/composer.lock` ohne Funde. Die Hinweise zu `symfony/serializer`, die in 6.4.51 behoben sind, betreffen die eingesetzte 6.4.52 nicht.
 
@@ -148,23 +188,18 @@ Verbleibende Funde in `composer.lock`: keine (Stand 14.12.2026, nach D5f).
 
 **npm-Werkzeuge (15.12.2026):** `overrides` in den beiden `package.json` heben die Unterabhängigkeiten mit bekannten Lücken an: `gruntify-eslint` nutzt das ohnehin installierte ESLint 7 statt ESLint 5 (damit entfallen `flatted` 2.0.2 und `tmp` 0.0.33), Modernizr nutzt `markdown-it` 14.3.4 mit `linkify-it` 5.0.4. Dependabot-Warnungen 10 → 2 (nachgerechnet mit `npm audit`).
 
-Verbleibende Dependabot-Warnungen der npm-Werkzeuge (nur Bauen und Testen der Themes, nicht ausgeliefert):
-
-| Datei | Paket | Version | Warnungen (Schwere) | Fix | Behebung |
-|---|---|---|---|---|---|
-| `themes/package-lock.json` | `glob` | 7.1.7 | 1 mittel | 14.0.6 (über Grunt, ESLint und `load-grunt-config`) | nur mit erneuerter Werkzeugkette der Themes: `glob` hat seit Version 9 eine andere Schnittstelle, die `rimraf` 2/3 nicht nutzen kann |
-| `themes/Frontend/Responsive/package-lock.json` | `glob` | 7.x | 1 mittel | 14.0.6 (über Grunt, Modernizr und Jest 28) | wie oben |
+Die danach noch offenen zwei Warnungen zu `glob` sind seit dem 20.12.2026 behoben.
 
 Das aufgegebene Paket `symfony/debug` (Nachfolger `symfony/error-handler`) ist seit D2a (13.12.2026) nicht mehr in der Sperrdatei; der Kern verweist seit Phase B, Schritt B6 nicht mehr darauf. `composer audit` meldet noch zwei aufgegebene Pakete: `doctrine/annotations` (seit D1b nur noch für das Lesen von Plugin-Modellen mit Docblock-Annotationen, siehe `docs/handbuch/STICHPUNKTE.md`, „Doctrine ORM 3 / DBAL 4: Änderungen für Plugins“) und `doctrine/cache` (Doctrine, Phase D). `doctrine/common` ist seit D1b (13.12.2026) nicht mehr in der Sperrdatei, das Entwicklungspaket `behat/transliterator` seit D2c.
 
 ## 8. Sichere Entwicklung
 
-- **Änderungen nur per Pull Request** mit Review; zusammengeführt wird erst bei grüner CI ([CONTRIBUTING.md](./CONTRIBUTING.md), Abschnitt 3).
+- **Änderungen nur per Pull Request**; zusammengeführt wird erst, wenn die CI für genau diesen Stand grün ist. Beiträge Dritter prüft vorher eine Maintainerin oder ein Maintainer im Review ([CONTRIBUTING.md](./CONTRIBUTING.md), Abschnitt 3).
 - **CI:** PHP-Lint für alle unterstützten PHP-Versionen, PHPStan, Code-Stil, Unit- und Functional-Tests, Referenz-Testset mit Bestellprozess, Prüfung der Lizenzköpfe, der Fremdlizenzen und der SBOM.
 - **Keine Verbindungen nach außen ohne Grund:** Update-Prüfung, Plugin-Store, News-Feed und Tracking der shopware AG sind abgeschaltet; neue Verbindungen zu Dritten brauchen eine dokumentierte Entscheidung. Einzige Verbindung im Standard ist der News-Feed von nuevo5.de für das Dashboard: höchstens alle 8 Stunden, ohne Kennungen, abschaltbar; die Einträge werden als Text angezeigt und nur Links auf nuevo5.de und das Projekt-Repository übernommen.
 - **Keine Geheimnisse im Repository**, keine personenbezogenen Daten in Code, Logs, Issues oder Pull Requests ([CONTRIBUTING.md](./CONTRIBUTING.md), Abschnitt 7).
 - **Herkunft von Beiträgen** per Developer Certificate of Origin (`git commit -s`).
-- **Zugänge:** Schreibrechte nur für Maintainer. Sobald das Repository öffentlich ist, werden Secret Scanning, Push Protection, Dependabot-Warnungen, Private Vulnerability Reporting und Regeln für den Branch `main` aktiviert.
+- **Zugänge:** Schreibrechte nur für Maintainer. Secret Scanning, Push Protection, Code Scanning, Dependabot-Warnungen und Private Vulnerability Reporting sind eingeschaltet.
 
 ## 9. Zusammenarbeit mit Behörden
 
@@ -178,10 +213,11 @@ Die Software wird unentgeltlich bereitgestellt; für Haftung und Gewährleistung
 
 ## English summary
 
-- **Report privately** to [security@hqgmbh.de](mailto:security@hqgmbh.de) or via [GitHub Private Vulnerability Reporting](https://github.com/HQ-GmbH/nuevo5/security/advisories/new) (available once the repository is public). Never use public issues or pull requests. Do not include credentials or personal data; test only on your own installations.
+- **Report privately** to [security@hqgmbh.de](mailto:security@hqgmbh.de) or via [GitHub Private Vulnerability Reporting](https://github.com/HQ-GmbH/nuevo5/security/advisories/new). Never use public issues or pull requests. Do not include credentials or personal data; test only on your own installations.
+- **Security team:** Mathias Goldhan (project lead) and Daniel Vogel (deputy), both HQ GmbH.
 - **Targets (best effort):** acknowledgement within 3 business days, assessment within 10 business days, fixes for critical issues as fast as possible (target 14 days), high 30 days, medium 90 days. Coordinated disclosure, at the latest 90 days after the report unless agreed otherwise.
 - **Publication:** GitHub Security Advisory (machine-readable via the GitHub API), CVE where appropriate, entry in `CHANGELOG.md`; reporters are credited on request.
 - **Role under the EU Cyber Resilience Act:** In the project's assessment, HQ GmbH acts as open-source software steward (Art. 3(14), Art. 24 CRA); this classification is well arguable but not guaranteed. Reporting obligations under Art. 14 apply to manufacturers since 11 September 2026 and to stewards (Art. 24(3)) only from 11 December 2027; until then, reports are voluntary (Art. 15). From then on, actively exploited vulnerabilities and severe incidents affecting the project's development infrastructure are reported via ENISA's single reporting platform (early warning within 24 hours, notification within 72 hours, final report as required by Art. 14 CRA).
 - **Supported versions (target, best effort, once releases exist):** bug fixes and security fixes for the latest minor release of the current major version; security fixes only for the latest minor release of the previous major version for 12 months after the new major version is released; nothing for older versions. Supported PHP versions are those with upstream security support at release time; a PHP version is dropped at the earliest in the next minor release after its end of life, announced at least 6 months in advance. End of support for a release line is announced at least 6 months in advance. `main` is a development branch.
-- **Known vulnerabilities in dependencies (section 7.1):** on 12.12.2026 all dependencies with a fix inside their current major version were updated, as far as possible without a major version jump and roadmap phase A. `composer audit --locked` now reports 38 advisories (before: 56), 32 of them in runtime dependencies (0 critical, 6 high, 17 medium, 9 low). The lock file is now resolved for PHP 8.2 (as tested in CI); `composer.json` still states PHP 7.4–8.2 until phase B. Since step B2 (12 December 2026), `composer.json` requires PHP 8.3–8.5 and the lock file is resolved for PHP 8.3. In step B7, part 1 (13 December 2026), Guzzle (7.18.0, with `guzzlehttp/promises` 2), the AWS SDK (3.365.0) and the Google Cloud Storage packages were updated within their major versions: 24 advisories remain (18 runtime), none for Guzzle. In step D2a (13 December 2026, in progress), Symfony was upgraded from 4.4 to 5.4 LTS (including `recovery/common`) and the AWS SDK to 3.413.2: 2 advisories remain (both low, `firebase/php-jwt` and `league/flysystem`), none for Symfony or the AWS SDK. In step D5d (14 December 2026), Flysystem was upgraded from 1.1 to 3.36.0, which fixes the `league/flysystem` advisory: 1 advisory remains (`firebase/php-jwt`, low). In step D5f (14 December 2026), `google/auth` 1.56.0 with `firebase/php-jwt` 7.3.0 fixes it: `composer audit --locked` reports no advisories. Remaining: other major version changes in phase D; npm build tools of the themes (not shipped to shop visitors) with a renewed tool chain. Exploitability in a shop has not been verified. nuevo5 is a pre-release and not intended for production use.
+- **Known vulnerabilities in dependencies (section 7.1):** as of 30 December 2026, no advisories are open for the packages in any lock file; all 149 former Dependabot alerts are closed and were rechecked against the locked versions. Libraries embedded as files (such as TinyMCE, Ext JS and jQuery) were checked against the published advisories by reading the code: some advisories for the unmaintained editor TinyMCE 3.5.12 and for Ext JS 4.1.1 in the classic backend are rated as limited, because they require a logged-in backend user with the matching right. Third-party plugins were not checked. Advisories whose assessment or fix is still in progress are published here after the fix. nuevo5 is a pre-release and not intended for production use.
 - **Liability and warranty:** provided free of charge; see the section "Legal notices" in the README (including sections 15 and 16 of the AGPLv3).

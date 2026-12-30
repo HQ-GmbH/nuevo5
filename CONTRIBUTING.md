@@ -45,6 +45,8 @@ Diese Regeln gelten **für alle, die an diesem Repository arbeiten**, intern wie
   - Nirgends im Repository und auf GitHub Werbung oder Hinweise auf solche Werkzeuge: nicht in Commits, Commit-Texten, Branch-Namen, PR-Titeln und -Beschreibungen, Kommentaren, Dateien und Dateinamen. Geprüft vom Workflow „Herkunft“ (`.github/workflows/provenance.yml`, `.github/scripts/check-provenance.sh`).
 - **Nie direkt auf `main` arbeiten.** Jede Arbeit läuft auf einem Branch (`feature/…`, `fix/…`, `docs/…`, `ci/…`) mit **sofort geöffnetem Draft-PR**.
 - **Zwischenstände pushen**, damit jederzeit jemand anderes übernehmen kann.
+- **Tests zu neuen Funktionen:** Größere neue Funktionen bekommen im selben PR automatische Tests, der Server-Teil unter `tests/` (PHPUnit), das neue Backend unter `admin-app/tests/`. Fehlerkorrekturen bekommen einen Test, der den Fehler ohne die Korrektur zeigt, soweit das mit vertretbarem Aufwand geht. Fehlt ein Test, steht der Grund im PR. Für Sicherheitslücken gilt zusätzlich Abschnitt 7.
+  *Major new functionality needs automated tests in the same pull request; bug fixes get a regression test where reasonable.*
 - **Mergen nur bei grüner CI** (`.github/workflows/ci.yml`). Befunde werden behoben, nicht unterdrückt. Gemergt wird per Merge-Commit `Merge PR #<n>: …`.
 - **Commit-Nachrichten:** Deutsch, im Präsens, mit Betreffzeile von höchstens 72 Zeichen. Code-Kommentare auf Englisch.
 

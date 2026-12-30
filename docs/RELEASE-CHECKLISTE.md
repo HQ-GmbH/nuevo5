@@ -7,6 +7,7 @@ Jedes Release dieses Projekts bekommt einen Nachweis über die enthaltene Softwa
 ## 1. Vor dem Release
 
 - [ ] `php .github/scripts/sbom.php check` ist grün (läuft auch in der CI): Alle Laufzeit-Abhängigkeiten haben eine erlaubte Lizenz laut [`.github/license-policy.json`](../.github/license-policy.json), und `sbom/` passt zu `composer.lock`.
+- [ ] Sicherheitshinweise: Workflow „Abhängigkeiten prüfen“ ist grün; die eingebetteten Bibliotheken sind von Hand gegen neue Hinweise geprüft und [`SECURITY.md`](../SECURITY.md), Abschnitt 7.1, ist aktuell.
 - [ ] Ausnahmen in `.github/license-policy.json` sind noch gültig und begründet (derzeit keine).
 - [ ] `bash .github/scripts/check-third-party-notices.sh` ist grün: Jede eingebettete Bibliothek steht in `THIRD-PARTY-NOTICES.md`.
 - [ ] `composer.json`: `"license": "AGPL-3.0-only"`, kein `repositories`-Eintrag auf private Server, Shopware-Store oder lokale Archive, keine kommerziellen Pakete der shopware AG.

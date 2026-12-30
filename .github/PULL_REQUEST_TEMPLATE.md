@@ -26,4 +26,5 @@ Keine Zugangsdaten, personenbezogenen oder vertraulichen Informationen in Titel,
 - [ ] Fremdcode nur mit zulässiger Lizenz, dokumentiert in Datei und `THIRD-PARTY-NOTICES.md` (6)
 - [ ] alle Commits mit `Signed-off-by` (DCO, Abschnitt 8)
 - [ ] keine internen oder vertraulichen Informationen (7)
+- [ ] automatische Tests zu neuen Funktionen und Fehlerkorrekturen (oder Grund genannt) (3)
 - [ ] CI grün
