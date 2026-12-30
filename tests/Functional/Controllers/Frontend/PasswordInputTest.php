@@ -21,6 +21,8 @@ namespace Shopware\Tests\Functional\Controllers\Frontend;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionProperty;
+use Shopware\Bundle\AccountBundle\Constraint\CurrentPasswordValidator;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\CustomerLoginTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
@@ -43,6 +45,11 @@ class PasswordInputTest extends Enlight_Components_Test_Controller_TestCase
         parent::setUp();
         $this->connection = $this->getContainer()->get(Connection::class);
         $this->setConfig('accountPasswordCheck', true);
+        // Other tests replace the session, the validator keeps the first one it got
+        (new ReflectionProperty(CurrentPasswordValidator::class, 'session'))->setValue(
+            $this->getContainer()->get('shopware_account.constraint.current_password_validator'),
+            $this->getContainer()->get('session')
+        );
     }
 
     protected function tearDown(): void
