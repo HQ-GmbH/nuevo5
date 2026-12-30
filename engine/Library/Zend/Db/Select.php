@@ -24,6 +24,7 @@
  * Bridge for plugins: order() and group() accept simple SQL function calls
  * given as strings again, as in Zend Framework 1.12 and Shopware 5.7.20,
  * report a deprecation and accept only allowed functions (_isLegacyStringExpression()).
+ * Column strings are taken as an expression only if they are one complete call (_isSingleExpression()).
  */
 
 
@@ -111,6 +112,12 @@ class Zend_Db_Select
      * strings never accepts (subqueries, UNION, delays, file access).
      */
     public const REGEX_BRIDGE_FORBIDDEN = '/\b(SELECT|UNION|SLEEP|BENCHMARK|LOAD_FILE|INTO|OUTFILE|DUMPFILE|GET_LOCK)\b/i';
+
+    /**
+     * nuevo5: reserved words that start a query or a clause; the bridge does not
+     * accept them outside of quoted texts and names.
+     */
+    public const REGEX_BRIDGE_RESERVED = '/(?<!\.)\b(TABLE|VALUES|WITH|PROCEDURE)\b/i';
 
     /**
      * nuevo5: SQL functions the bridge accepts in a function call given as a
@@ -894,6 +901,8 @@ class Zend_Db_Select
      * with allowBridgeFunctions()), and it rejects what only serves an
      * injection: several statements, comments, subqueries and UNION, server
      * variables, and the functions that delay the query or read and write files.
+     * The string must be one single call; functions with a quoted name or a
+     * schema name are stored functions and need a Zend_Db_Expr.
      *
      * @param  string $spec The string passed to order() or group(), without direction.
      * @return bool
@@ -912,12 +921,16 @@ class Zend_Db_Select
             return false;
         }
 
-        // Function names outside of quoted texts (a backslash was rejected above, so quotes cannot be escaped)
-        $code = (string) preg_replace('/\'[^\']*\'|"[^"]*"/', "''", $spec);
-        if (substr_count($code, "'") % 2 !== 0 || substr_count($code, '"') % 2 !== 0) {
+        $code = self::_maskQuoted($spec);
+        if ($code === null
+            || !preg_match(self::REGEX_COLUMN_EXPR_ORDER, $code)
+            || preg_match(self::REGEX_BRIDGE_RESERVED, $code)
+        ) {
             return false;
         }
-        preg_match_all('/([A-Za-z_][A-Za-z0-9_$]*)\s*\(/', $code, $matches);
+
+        // Whatever stands directly before a parenthesis: function name, also with schema, quotes or other characters
+        preg_match_all('/([\w$.`\x80-\xff]+)\s*\(/', $code, $matches);
         $allowed = array_flip(self::getBridgeFunctions());
         foreach ($matches[1] as $function) {
             if (!isset($allowed[strtoupper($function)])) {
@@ -926,6 +939,46 @@ class Zend_Db_Select
         }
 
         return true;
+    }
+
+    /**
+     * nuevo5: replaces quoted texts and quoted names by empty ones, so that only
+     * the SQL code itself is examined.
+     *
+     * @param  string $sql
+     * @return string|null Null if a quote is not closed.
+     */
+    protected static function _maskQuoted($sql)
+    {
+        $code = preg_replace_callback(
+            '/\'(?:[^\'\\\\]|\\\\.)*+\'|"(?:[^"\\\\]|\\\\.)*+"|`[^`]*+`/s',
+            static function (array $match) {
+                return $match[0][0] === '`' ? '``' : "''";
+            },
+            $sql
+        );
+        if ($code === null || strpbrk(str_replace(["''", '``'], '', $code), '\'"`') !== false) {
+            return null;
+        }
+
+        return $code;
+    }
+
+    /**
+     * nuevo5: whether a column string that looks like an SQL function call is one
+     * complete call, without comments and without a second statement.
+     *
+     * @param  string $spec  The column without alias.
+     * @param  string $regex The function-call detection pattern.
+     * @return bool
+     */
+    protected static function _isSingleExpression($spec, $regex)
+    {
+        $code = self::_maskQuoted($spec);
+
+        return $code !== null
+            && !preg_match('~[;#\x00]|/\*|--(?:\s|$)~', $code)
+            && preg_match($regex, $code) === 1;
     }
 
     /**
@@ -1267,7 +1320,7 @@ class Zend_Db_Select
                     $alias = $m[2];
                 }
                 // Check for columns that look like functions and convert to Zend_Db_Expr
-                if (preg_match($this->_regexColumnExpr, (string) $col)) {
+                if (preg_match($this->_regexColumnExpr, (string) $col) && self::_isSingleExpression($col, $this->_regexColumnExpr)) {
                     $col = new Zend_Db_Expr($col);
                 } elseif (preg_match('/(.+)\.(.+)/', $col, $m)) {
                     $currentCorrelationName = $m[1];

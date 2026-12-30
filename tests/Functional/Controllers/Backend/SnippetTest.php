@@ -19,6 +19,7 @@ namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Tests\Functional\Traits\ClassicBackendTrait;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
@@ -39,5 +40,40 @@ class SnippetTest extends Enlight_Components_Test_Controller_TestCase
 
         static::assertTrue($result['success']);
         static::assertEquals(['value' => 'neu', 'dirty' => 1], $connection->fetchAssociative('SELECT value, dirty FROM s_core_snippets WHERE id = ?', [$id]));
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     */
+    #[DataProvider('listParameterProvider')]
+    public function testListAcceptsOnlyKnownSorting(array $params, string $firstName): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        foreach (['a' => 'zwei', 'b' => 'eins'] as $name => $value) {
+            $connection->insert('s_core_snippets', ['namespace' => 'test/liste/' . $name, 'name' => $name, 'shopID' => 1, 'localeID' => 1, 'value' => $value, 'dirty' => 0, 'created' => '2026-01-01', 'updated' => '2026-01-01']);
+        }
+
+        $result = $this->callBackend('snippet/getSnippets', $params + ['namespace' => 'test/liste', 'localeId' => 1, 'shopId' => 1]);
+
+        static::assertTrue($result['success']);
+        static::assertEquals(2, $result['total']);
+        static::assertSame($firstName, $result['data'][0]['name']);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function listParameterProvider(): iterable
+    {
+        yield 'no parameters' => [[], 'a'];
+        yield 'known column' => [['sort' => [['property' => 'value', 'direction' => 'ASC']]], 'b'];
+        yield 'descending' => [['sort' => [['property' => 'name', 'direction' => 'desc']]], 'b'];
+        yield 'column of the result only' => [['sort' => [['property' => 'defaultValue', 'direction' => 'ASC']]], 'b'];
+        yield 'as JSON' => [['sort' => '[{"property":"value","direction":"ASC"}]', 'filter' => '[{"property":"search","value":"test/liste"}]'], 'b'];
+        yield 'unknown column' => [['sort' => [['property' => 'created', 'direction' => 'DESC']]], 'a'];
+        yield 'unknown direction' => [['sort' => [['property' => 'name', 'direction' => 'down']]], 'a'];
+        yield 'missing direction' => [['sort' => [['property' => 'value']]], 'b'];
+        yield 'no lists' => [['sort' => '"name"', 'filter' => '1'], 'a'];
+        yield 'incomplete entries' => [['sort' => ['property' => 'name'], 'filter' => ['x', ['property' => 'search'], ['value' => 'x']]], 'a'];
     }
 }

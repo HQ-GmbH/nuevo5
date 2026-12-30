@@ -31,6 +31,11 @@ use Shopware\Models\Snippet\Snippet;
 class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_ExtJs
 {
     /**
+     * Columns of the result of getSnippetsAction() the list can be sorted by
+     */
+    private const SORT_COLUMNS = ['id', 'namespace', 'name', 'value', 'defaultValue', 'shopId', 'localeId'];
+
+    /**
      * @var string path to temporary uploaded file for import
      */
     protected $uploadedFilePath;
@@ -122,17 +127,8 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
         $shopId = (int) $this->Request()->getParam('shopId');
         $namespace = $this->Request()->getParam('namespace');
         $name = $this->Request()->getParam('name');
-        $filterParams = $this->Request()->getParam('filter');
-
-        $order = $this->Request()->getParam('sort', []);
-        if (!empty($order)) {
-            $order = array_pop($order);
-        }
-
-        $filters = [];
-        foreach ($filterParams as $singleFilter) {
-            $filters[$singleFilter['property']] = $singleFilter['value'];
-        }
+        $order = $this->getSnippetOrder($this->Request()->getParam('sort'));
+        $filters = $this->getSnippetFilters($this->Request()->getParam('filter'));
 
         $secondStmt = $this->database
             ->select()
@@ -217,12 +213,7 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
 
         $selectUnion = $this->database->select()->union(['(' . $stmt . ')', '(' . $secondStmt . ')'], Zend_Db_Select::SQL_UNION_ALL);
 
-        if (!empty($order)) {
-            $selectUnion->order($order['property'] . ' ' . $order['direction']);
-        } else {
-            $selectUnion->order('namespace');
-        }
-
+        $selectUnion->order($order);
         $selectUnion->limit($limit, $start);
 
         $countStmt = clone $selectUnion;
@@ -995,5 +986,42 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
         }
 
         return true;
+    }
+
+    /**
+     * Returns the sorting for the list; unknown columns and directions fall back to the default
+     *
+     * @param mixed $sort
+     */
+    private function getSnippetOrder($sort): string
+    {
+        $sorter = \is_array($sort) ? end($sort) : null;
+        if (!\is_array($sorter) || !\in_array($sorter['property'] ?? null, self::SORT_COLUMNS, true)) {
+            return 'namespace ASC';
+        }
+
+        $direction = $sorter['direction'] ?? null;
+        $isDescending = \is_string($direction) && strtoupper($direction) === 'DESC';
+
+        return $sorter['property'] . ($isDescending ? ' DESC' : ' ASC');
+    }
+
+    /**
+     * Returns the values of the filters by their property; incomplete filters are ignored
+     *
+     * @param mixed $filterParams
+     *
+     * @return array<string, scalar>
+     */
+    private function getSnippetFilters($filterParams): array
+    {
+        $filters = [];
+        foreach (\is_array($filterParams) ? $filterParams : [] as $filter) {
+            if (\is_array($filter) && \is_string($filter['property'] ?? null) && \is_scalar($filter['value'] ?? null)) {
+                $filters[$filter['property']] = $filter['value'];
+            }
+        }
+
+        return $filters;
     }
 }

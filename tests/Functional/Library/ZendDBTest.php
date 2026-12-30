@@ -96,6 +96,8 @@ class ZendDBTest extends TestCase
             'FIELD() with direction' => ['FIELD(id, 2, 1) DESC', 'ORDER BY FIELD(id, 2, 1) DESC'],
             'COALESCE() with two columns' => ['COALESCE(main_id, id) DESC', 'ORDER BY COALESCE(main_id, id) DESC'],
             'nested calls' => ['IF(ISNULL(main_id), 0, 1)', 'ORDER BY IF(ISNULL(main_id), 0, 1) ASC'],
+            'reserved word and quote in a text' => ["FIELD(name, 'with', 'a''b') DESC", "ORDER BY FIELD(name, 'with', 'a''b') DESC"],
+            'quoted column names' => ['COALESCE(`main_id`, `s_core_shops`.`id`)', 'ORDER BY COALESCE(`main_id`, `s_core_shops`.`id`) ASC'],
         ];
     }
 
@@ -164,6 +166,10 @@ class ZendDBTest extends TestCase
             'function not in the list' => ['EXTRACTVALUE(1, CONCAT(0x7e, id))'],
             'nested function not in the list' => ['IF(MD5(id) = 1, 0, 1)'],
             'unbalanced quote' => ["FIELD(id, 'a', ')"],
+            'function with a quoted schema name' => ['IF(`shop`.ABS(id) = 1, 0, 1)'],
+            'function with a schema name' => ['IF(shop.ABS(id) = 1, 0, 1)'],
+            'table as a query' => ['COALESCE(TABLE s_core_shops)'],
+            'more than one call' => ["FIELD(id, 'a('), FIELD(id, 'b)')"],
         ];
     }
 
@@ -220,6 +226,26 @@ class ZendDBTest extends TestCase
         $select = $db->select()->from('s_core_shops', ['id'])->order('IF(1, id, 2); DROP TABLE s_core_shops');
         static::assertStringContainsString('ORDER BY `IF(1, id, 2); DROP TABLE s_core_shops` ASC', (string) $select);
         static::assertSame($before, $this->bridgeUses());
+    }
+
+    public function testSelectColumnsAcceptOnlyOneCompleteCall(): void
+    {
+        $db = $this->getContainer()->get('db');
+
+        $select = $db->select()->from('s_core_shops', [
+            'number' => 'COUNT(*)',
+            "CONCAT('(', MAX(name), ')', '; # --') as label",
+            '(SELECT 1) as one',
+        ]);
+        static::assertStringContainsString('COUNT(*) AS `number`', (string) $select);
+        static::assertStringContainsString("CONCAT('(', MAX(name), ')', '; # --') AS `label`", (string) $select);
+        static::assertStringContainsString('(SELECT 1) AS `one`', (string) $select);
+        static::assertIsArray($db->fetchRow($select));
+
+        foreach (['MAX(id /* x */)', 'MAX(id; id)', "CONCAT(name, '('), CONCAT(name, ')')"] as $column) {
+            $select = $db->select()->from('s_core_shops', [$column]);
+            static::assertStringContainsString('`' . $column . '`', (string) $select);
+        }
     }
 
     /**
