@@ -30,6 +30,7 @@ namespace Shopware\Recovery\Install;
 use Pimple\Container;
 use Pimple\ServiceProviderInterface;
 use RuntimeException;
+use Shopware\Components\Migrations\Manager;
 use Shopware\Components\Theme\Installer;
 use Shopware\Kernel;
 use Shopware\Recovery\Common\DumpIterator;
@@ -39,6 +40,7 @@ use Shopware\Recovery\Common\Service\UniqueIdGenerator;
 use Shopware\Recovery\Common\Service\UniqueIdPersister;
 use Shopware\Recovery\Common\SystemLocker;
 use Shopware\Recovery\Install\Service\ConfigWriter;
+use Shopware\Recovery\Install\Service\DatabaseMigrations;
 use Shopware\Recovery\Install\Service\DatabaseService;
 use Shopware\Recovery\Install\Service\LicenseInstaller;
 use Shopware\Recovery\Install\Service\LocalLicenseUnpackService;
@@ -98,10 +100,15 @@ class ContainerProvider implements ServiceProviderInterface
 
         // dump class contains state so we define it as factory here
         $container['database.dump_iterator'] = $container->factory(function ($c) {
-            $dumpFile = __DIR__ . '/../data/sql/install.sql';
+            // nuevo5: the migrations follow in their own step ('database.migrations')
+            $dumpFile = SW_PATH . '/_sql/install/latest.sql';
 
             return new DumpIterator($dumpFile);
         });
+
+        $container['database.migrations'] = function ($c) {
+            return new DatabaseMigrations($c['db'], new Manager($c['db'], SW_PATH . '/_sql/migrations'));
+        };
 
         // dump class contains state so we define it as factory here
         $container['database.dump_iterator_en_gb'] = $container->factory(function ($c) {

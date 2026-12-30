@@ -122,6 +122,10 @@
             counterText: shopwareTranslations.counterTextMigrations
         },
         {
+            requestUrl: 'applyMigrations',
+            counterText: shopwareTranslations.counterTextMigrations
+        },
+        {
             requestUrl: 'importSnippets',
             counterText: shopwareTranslations.counterTextSnippets,
             finalFcnt: function () {
@@ -131,7 +135,7 @@
                 $('.progress .progress-bar, .install-buttons').width("100%");
                 $('#start-ajax, .counter-numbers').hide();
                 $(window).unbind('beforeunload');
-                refreshCounterText(2, shopwareTranslations.updateSuccess, false);
+                refreshCounterText(configLen, shopwareTranslations.updateSuccess, false);
                 backButtonBlocked = false;
             }
         }

@@ -39,6 +39,7 @@ use Shopware\Recovery\Install\DatabaseInteractor;
 use Shopware\Recovery\Install\Service\AdminService;
 use Shopware\Recovery\Install\Service\ConfigWriter;
 use Shopware\Recovery\Install\Service\CurrencyService;
+use Shopware\Recovery\Install\Service\DatabaseMigrations;
 use Shopware\Recovery\Install\Service\DatabaseService;
 use Shopware\Recovery\Install\Service\LicenseInstaller;
 use Shopware\Recovery\Install\Service\LicenseUnpackService;
@@ -130,6 +131,7 @@ class InstallCommand extends Command
 
         if (!$skipImport) {
             $this->importDatabase();
+            $this->applyMigrations();
             $this->importSnippets();
         }
 
@@ -676,6 +678,23 @@ EOT;
         /** @var DumpIterator $dump */
         $dump = $this->getContainer()->offsetGet('database.dump_iterator');
         $this->dumpProgress($conn, $dump);
+    }
+
+    private function applyMigrations(): void
+    {
+        $this->IOHelper->writeln('<info>=== Update Database ===</info>');
+
+        /** @var DatabaseMigrations $migrations */
+        $migrations = $this->getContainer()->offsetGet('database.migrations');
+
+        $progress = $this->IOHelper->createProgressBar($migrations->count());
+        $progress->setRedrawFrequency(20);
+        $progress->start();
+        $migrations->run(null, static function () use ($progress): void {
+            $progress->advance();
+        });
+        $progress->finish();
+        $this->IOHelper->writeln('');
     }
 
     private function importSnippets()

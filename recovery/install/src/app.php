@@ -576,6 +576,34 @@ EOD;
     ];
 
     $response->body(json_encode($data));
+})->via('GET', 'POST')->name('importDatabase');
+
+$app->map('/database-import/applyMigrations', function () use ($app, $container) {
+    $response = $app->response();
+    $response->header('Content-Type', 'application/json');
+    $response->status(200);
+
+    $offset = (int) $app->request()->get('offset', 0);
+    try {
+        /** @var \Shopware\Recovery\Install\Service\DatabaseMigrations $migrations */
+        $migrations = $container->offsetGet('database.migrations');
+        $offset += $migrations->run(3.0);
+        $left = $migrations->count();
+        $data = [
+            'valid' => $left > 0,
+            'offset' => $offset,
+            'totalCount' => $offset + $left,
+            'success' => true,
+        ];
+    } catch (\Exception $e) {
+        $data = [
+            'success' => false,
+            'offset' => $offset,
+            'errorMsg' => $e->getMessage(),
+        ];
+    }
+
+    $response->body(json_encode($data));
 })->via('GET', 'POST')->name('applyMigrations');
 
 $app->map('/database-import/importSnippets', function () use ($app, $container) {
