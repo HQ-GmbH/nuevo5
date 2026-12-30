@@ -33,6 +33,8 @@ Das Skript trägt drei Angaben ein:
 
 Dazu kommen `THIRD-PARTY-LICENSES.txt` und die Prüfsummen der Programmdateien (`Files.md5sums`), mit denen der Shop vor einem Update geänderte Dateien findet.
 
+Vor dem Bau müssen die Daten im Umstiegs-Check stimmen. Hat sich an den Regeln des Werkzeugs „Plugin anpassen“ etwas geändert, schreibt `php build/umstiegs-check/generate.php` sie neu; `UmstiegsCheckTest` meldet das. Die Prüfsummen von Shopware 5.7.20 ändern sich nicht.
+
 ## Vorabversionen
 
 Eine Version mit `-alpha.N`, `-beta.N` oder `-rc.N` ist eine Vorabversion. Die Reihenfolge ist `1.0.0-beta.1`, `1.0.0-beta.2`, `1.0.0-rc.1`, `1.0.0`.
@@ -41,8 +43,6 @@ Eine Version mit `-alpha.N`, `-beta.N` oder `-rc.N` ist eine Vorabversion. Die R
 - Shops mit einer stabilen Version bekommen eine Vorabversion nie angeboten, auch wenn sie versehentlich unter der Adresse der stabilen Versionen liegt. Das prüft der Shop selbst (`SoftwareUpdates`). Shops mit einer Vorabversion bekommen die nächste und danach die stabile.
 - Trotzdem gehören Vorabversionen unter eine eigene Adresse (`nuevo5_update.url` in `engine/Shopware/Configs/Default.php`), sonst sehen Shops mit einer stabilen Version solange kein Update. Erscheint die stabile Version, kommt sie unter beide Adressen.
 - `minimumVersion` von `1.0.0` muss `1.0.0-beta.1` sein, damit sich die Testshops aktualisieren lassen: `1.0.0-beta.1` ist kleiner als `1.0.0`.
-
-Vorher müssen die Daten im Umstiegs-Check stimmen. Hat sich an den Regeln des Werkzeugs „Plugin anpassen“ etwas geändert, schreibt `php build/umstiegs-check/generate.php` sie neu; `UmstiegsCheckTest` meldet das. Die Prüfsummen von Shopware 5.7.20 ändern sich nicht.
 
 ## Unterschreiben
 
