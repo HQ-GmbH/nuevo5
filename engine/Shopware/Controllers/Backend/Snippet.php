@@ -990,10 +990,8 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
 
     /**
      * Returns the sorting for the list; unknown columns and directions fall back to the default
-     *
-     * @param mixed $sort
      */
-    private function getSnippetOrder($sort): string
+    private function getSnippetOrder(mixed $sort): string
     {
         $sorter = \is_array($sort) ? end($sort) : null;
         if (!\is_array($sorter) || !\in_array($sorter['property'] ?? null, self::SORT_COLUMNS, true)) {
@@ -1009,11 +1007,9 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
     /**
      * Returns the values of the filters by their property; incomplete filters are ignored
      *
-     * @param mixed $filterParams
-     *
      * @return array<string, scalar>
      */
-    private function getSnippetFilters($filterParams): array
+    private function getSnippetFilters(mixed $filterParams): array
     {
         $filters = [];
         foreach (\is_array($filterParams) ? $filterParams : [] as $filter) {

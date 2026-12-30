@@ -71,7 +71,7 @@ class BackendScriptsTest extends Enlight_Components_Test_Controller_TestCase
             'text: Ext.String.simpleHtml(text),',
             'text: Ext.String.simpleHtml(me.helpText),',
             'me.tinymce.setContent(me.cleanEditorHtml(html));',
-            "if (/^on/.test(name) || ",
+            'if (/^on/.test(name) || ',
         ] as $expected) {
             static::assertStringContainsString($expected, $body);
         }
