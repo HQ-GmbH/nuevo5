@@ -3697,3 +3697,9 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Erkannt werden mindestens zwei Linienzeichen (`-`, `–`, `—`, `=`, `_`, `*`, `#`, `~`) vor und hinter dem Text. Eine Linie ohne Text wird weggelassen.
 - Bis zu vier Gruppen sind alle offen. Bei mehr sind nur die erste, die letzte und die offen, die ein Pflichtfeld oder einen eigenen Wert des Shops enthalten. Die letzte Gruppe reicht bis zum Ende des Formulars; gliedere deshalb auch die Felder dahinter.
 - Schaltflächen mit eigener Funktion gibt es weiter nur im klassischen Backend.
+
+### Pakete und Vorabversionen
+
+- Zwei Versionen: die von nuevo5 (`Nuevo5Version`, Anzeige und Updates) und die der Plugins (`shopware.release.version`, immer 5.7.20). Im Repository stehen Platzhalter, `build/update/package.sh` ersetzt sie.
+- Vorabversionen (`-alpha.N`, `-beta.N`, `-rc.N`) bietet die Suche nur Shops an, die selbst eine haben. Eine Einstellung dafür gibt es nicht.
+- Anleitung: [`build/update/README.md`](../../build/update/README.md), Hinweise für Tester: [`docs/BETA.md`](../BETA.md).
