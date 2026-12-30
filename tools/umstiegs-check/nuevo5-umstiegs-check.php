@@ -1591,7 +1591,7 @@ final class Redactor
      */
     public function __construct(array $db)
     {
-        foreach (['password', 'username', 'host', 'dbname', 'unix_socket'] as $key) {
+        foreach (['password', 'username', 'host', 'dbname', 'socket', 'unix_socket'] as $key) {
             if (isset($db[$key]) && \is_scalar($db[$key]) && (string) $db[$key] !== '') {
                 $this->secrets[] = (string) $db[$key];
             }
@@ -1943,8 +1943,10 @@ final class Checker
         if (!empty($db['port'])) {
             $dsn .= ';port=' . (int) $db['port'];
         }
-        if (!empty($db['unix_socket'])) {
-            $dsn .= ';unix_socket=' . $db['unix_socket'];
+        // The shop itself calls it "socket"
+        $socket = !empty($db['socket']) ? $db['socket'] : ($db['unix_socket'] ?? '');
+        if ($socket !== '') {
+            $dsn .= ';unix_socket=' . $socket;
         }
         $dsn .= ';dbname=' . ($db['dbname'] ?? '') . ';charset=utf8mb4';
 

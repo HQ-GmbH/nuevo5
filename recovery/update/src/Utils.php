@@ -200,6 +200,31 @@ class Utils
     }
 
     /**
+     * nuevo5: The shop and the installer call the socket "socket"; without it the updater would connect to
+     * the default database server of the machine instead of the one the shop uses.
+     *
+     * @param array<string, string|int|null> $dbConfig
+     */
+    public static function getDsn(array $dbConfig): string
+    {
+        $dsn = [
+            'host=' . ($dbConfig['host'] ?? 'localhost'),
+            'dbname=' . $dbConfig['dbname'],
+        ];
+        if (isset($dbConfig['port'])) {
+            $dsn[] = 'port=' . $dbConfig['port'];
+        }
+        foreach (['socket', 'unix_socket'] as $key) {
+            if (!empty($dbConfig[$key])) {
+                $dsn[] = 'unix_socket=' . $dbConfig[$key];
+                break;
+            }
+        }
+
+        return 'mysql:' . implode(';', $dsn);
+    }
+
+    /**
      * @param string $shopPath
      *
      * @return PDO
@@ -213,22 +238,7 @@ class Utils
         }
 
         $dbConfig = $config['db'];
-        if (!isset($dbConfig['host'])) {
-            $dbConfig['host'] = 'localhost';
-        }
-
-        $dsn = [];
-        $dsn[] = 'host=' . $dbConfig['host'];
-        $dsn[] = 'dbname=' . $dbConfig['dbname'];
-
-        if (isset($dbConfig['port'])) {
-            $dsn[] = 'port=' . $dbConfig['port'];
-        }
-        if (isset($dbConfig['unix_socket'])) {
-            $dsn[] = 'unix_socket=' . $dbConfig['unix_socket'];
-        }
-
-        $dsn = 'mysql:' . implode(';', $dsn);
+        $dsn = self::getDsn($dbConfig);
 
         try {
             $conn = new PDO(

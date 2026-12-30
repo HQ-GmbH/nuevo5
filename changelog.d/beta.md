@@ -19,6 +19,8 @@
   *Plugins see version 5.7.20 in packages: the build enters it in the kernel. Before, the placeholder stayed and version checks of plugins could fail.*
 - **Gelöschte Dateien ab dem zweiten Paket** (2026-12-31; `build/update/package.sh`): Die Liste für den Updater berücksichtigt mehrere frühere Versionen, damit Umstieg und Update aus demselben Paket aufräumen.
   *The list of deleted files covers several earlier versions, so that migration and update clean up with the same package.*
+- **Updater und Umstieg mit Datenbank-Socket** (2026-12-31; `recovery/update/src/Utils.php`, `tools/umstieg/nuevo5-umstieg.php`, `tools/umstiegs-check/nuevo5-umstiegs-check.php`): Steht in `config.php` ein `socket`, wie ihn der Installer einträgt, verbinden sie sich darüber. Vorher sprachen sie den Standard-Datenbankserver der Maschine an, und das Update brach mit einer Fehlermeldung ab.
+  *If `config.php` contains a `socket`, as written by the installer, the updater and the migration tools now use it. Before, they contacted the default database server of the machine and the update stopped with an error.*
 - **Plugin-Konfiguration auf dem Handy** (2026-12-31; `admin-app/src/features/plugins/PluginConfigView.vue`, `i18n.ts`): Der Knopf zum klassischen Backend ist nicht mehr abgeschnitten.
   *Plugin configuration on phones: the button that opens the classic backend is no longer cut off.*
 

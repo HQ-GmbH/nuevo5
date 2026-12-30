@@ -441,7 +441,9 @@ final class Database
         $this->config = $db;
         $dsn = 'mysql:host=' . (!empty($db['host']) ? $db['host'] : 'localhost');
         $dsn .= !empty($db['port']) ? ';port=' . (int) $db['port'] : '';
-        $dsn .= !empty($db['unix_socket']) ? ';unix_socket=' . $db['unix_socket'] : '';
+        // The shop itself calls it "socket"
+        $socket = !empty($db['socket']) ? $db['socket'] : ($db['unix_socket'] ?? '');
+        $dsn .= $socket !== '' ? ';unix_socket=' . $socket : '';
         $dsn .= ';dbname=' . ($db['dbname'] ?? '') . ';charset=utf8mb4';
         try {
             $this->pdo = new PDO($dsn, (string) ($db['username'] ?? ''), (string) ($db['password'] ?? ''), [
