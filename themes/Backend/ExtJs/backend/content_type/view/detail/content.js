@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-30; see CHANGELOG.md and the Git history for details.
  */
 
 // {block name="backend/content_type/view/detail/content"}
@@ -36,7 +39,7 @@ Ext.define('Shopware.apps.{$controllerName}.view.detail.Content', {
     configure: function() {
         return {
             controller: '{$controllerName}',
-            fieldSets: JSON.parse('{$detailFields|json_encode}'),
+            fieldSets: {$detailFields|json_encode:$smarty.const.JSON_HEX_TAG},
             splitFields: false
         }
     },
