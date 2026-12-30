@@ -171,8 +171,9 @@ onMounted(async () => {
       <p>{{ t('pluginConfig.unsupported') }} {{ config.unsupported.map((element) => element.label).join(', ') }}</p>
       <v-btn
         v-if="pluginManagerEntry"
-        variant="text"
-        class="mt-2 px-0"
+        variant="tonal"
+        size="small"
+        class="mt-2"
         :to="{ name: 'legacy', params: { id: String(pluginManagerEntry.id) } }"
       >
         {{ t('pluginConfig.openClassic') }}
