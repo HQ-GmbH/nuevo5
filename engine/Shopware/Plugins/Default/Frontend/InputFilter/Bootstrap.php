@@ -36,7 +36,8 @@ class Shopware_Plugins_Frontend_InputFilter_Bootstrap extends Shopware_Component
     public const ALLOWED_HTML_TAGS_KEY = 'allowedHtmlTags';
 
     /**
-     * The forms also send these fields nested, for example "register[personal][password]"
+     * The forms also send these fields nested, for example "register[personal][password]". On the routes of
+     * $stripTagsWhiteList they are filtered at every depth like the password of the login.
      */
     private const PASSWORD_FIELDS = ['password', 'passwordConfirmation', 'currentPassword'];
 
@@ -186,9 +187,8 @@ class Shopware_Plugins_Frontend_InputFilter_Bootstrap extends Shopware_Component
         foreach ($process as $key => $val) {
             foreach ($val as $k => $v) {
                 unset($process[$key][$k]);
-                $isWhiteListed = \in_array($k, $stripTagsWhiteList);
-                $stripTags = $isWhiteListed ? false : $stripTagsConf;
-                $isPassword = $isWhiteListed || \in_array($k, $passwordFields, true);
+                $isPassword = \in_array($k, $stripTagsWhiteList) || \in_array($k, $passwordFields, true);
+                $stripTags = $isPassword ? false : $stripTagsConf;
                 $allowedHtmlTags = \array_key_exists($k, $allowanceList) ? $allowanceList[$k][self::ALLOWED_HTML_TAGS_KEY] : [];
                 $allowedAttributes = \array_key_exists($k, $allowanceList) ? $allowanceList[$k][self::ALLOWED_ATTRIBUTES_KEY] : [];
 
@@ -209,7 +209,7 @@ class Shopware_Plugins_Frontend_InputFilter_Bootstrap extends Shopware_Component
 
                 if (\is_string($v)) {
                     $process[$key][$filteredKey] = $isPassword
-                        ? self::filterPassword($v, $regex, (bool) $stripTags, $allowedHtmlTags, $allowedAttributes)
+                        ? self::filterPassword($v, $regex, $allowedHtmlTags, $allowedAttributes)
                         : self::filterValue($v, $regex, $stripTags, $allowedHtmlTags, $allowedAttributes);
                     continue;
                 }
@@ -335,7 +335,7 @@ class Shopware_Plugins_Frontend_InputFilter_Bootstrap extends Shopware_Component
 
             if (\is_string($valueValue)) {
                 $filteredValue = $isPasswordValue
-                    ? self::filterPassword($valueValue, $regex, $stripTags, $allowedHtmlTags, $allowedAttributes)
+                    ? self::filterPassword($valueValue, $regex, $allowedHtmlTags, $allowedAttributes)
                     : self::filterValue($valueValue, $regex, $stripTags, $allowedHtmlTags, $allowedAttributes);
             }
 
@@ -347,18 +347,19 @@ class Shopware_Plugins_Frontend_InputFilter_Bootstrap extends Shopware_Component
 
     /**
      * Existing password hashes were made from exactly this result: any change here locks customers out.
+     * Tags stay in the password, otherwise the forms would shorten it, but the login would not.
      * Passwords are never displayed, so the decoded brackets do no harm.
      *
      * @param array<string> $allowedHtmlTags
      * @param array<string> $allowedAttributes
      */
-    private static function filterPassword(string $value, string $regex, bool $stripTags, array $allowedHtmlTags, array $allowedAttributes): ?string
+    private static function filterPassword(string $value, string $regex, array $allowedHtmlTags, array $allowedAttributes): ?string
     {
         if (empty($value)) {
             return $value;
         }
 
-        $cleaned = self::cleanValue($value, $regex, $stripTags, $allowedHtmlTags, $allowedAttributes);
+        $cleaned = self::cleanValue($value, $regex, false, $allowedHtmlTags, $allowedAttributes);
 
         return $cleaned === null ? null : self::decodeAngleBrackets($cleaned);
     }

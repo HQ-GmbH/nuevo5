@@ -216,7 +216,8 @@ class FilterTest extends TestCase
         $names = ['password', 'passwordConfirmation', 'currentPassword'];
         $form = ['personal' => ['password' => $password, 'passwordConfirmation' => $password, 'firstname' => $password]];
 
-        foreach ([[true, $clean(strip_tags($password))], [false, $clean($password)]] as [$stripTags, $expected]) {
+        $expected = $clean($password);
+        foreach ([true, false] as $stripTags) {
             $result = $filterArray->invoke(null, $form, '/(?!x)x/', $stripTags, [], [], $names);
             static::assertSame($expected, $result['personal']['password']);
             static::assertSame($expected, $result['personal']['passwordConfirmation']);
