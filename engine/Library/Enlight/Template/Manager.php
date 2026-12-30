@@ -138,6 +138,8 @@ class Enlight_Template_Manager extends Smarty
         // Resources for the template inheritance of Enlight (extendsTemplate() and extendsBlock())
         $this->registerResource(\Nuevo5\Components\Template\ExtendsChildResource::TYPE, new \Nuevo5\Components\Template\ExtendsChildResource());
         $this->registerResource(\Nuevo5\Components\Template\ExtendsBlockResource::TYPE, new \Nuevo5\Components\Template\ExtendsBlockResource());
+        // Templates never come from PHP stream wrappers, see also loadPlugin()
+        $this->registerResource(\Nuevo5\Components\Template\RejectedResource::STREAM, new \Nuevo5\Components\Template\RejectedResource());
         $this->ext->_codeFrame = new \Nuevo5\Components\Template\CodeFrame();
         $this->registerFilter(Smarty::FILTER_PRE, [self::class, 'prefilterCompatibility'], 'enlight_compatibility');
         $this->registerFilter(Smarty::FILTER_POST, [self::class, 'postfilterCompatibility'], 'enlight_compatibility');
@@ -386,6 +388,32 @@ class Enlight_Template_Manager extends Smarty
         }
 
         return $folders;
+    }
+
+    /**
+     * Smarty looks for a plugin with an unknown resource type before it uses the PHP stream wrapper of that name. No
+     * wrapper may supply templates, also without a security policy; plugins register an own resource with
+     * registerResource().
+     *
+     * @param string $plugin_name
+     * @param bool   $check
+     *
+     * @throws SmartyException
+     *
+     * @return string|bool
+     */
+    public function loadPlugin($plugin_name, $check = true)
+    {
+        $result = parent::loadPlugin($plugin_name, $check);
+        $prefix = 'smarty_resource_';
+        if ($result === false && strncasecmp($plugin_name, $prefix, \strlen($prefix)) === 0) {
+            $type = strtolower(substr($plugin_name, \strlen($prefix)));
+            if (\in_array($type, array_map('strtolower', stream_get_wrappers()), true)) {
+                throw \Nuevo5\Components\Template\RejectedResource::exception($type);
+            }
+        }
+
+        return $result;
     }
 
     /**

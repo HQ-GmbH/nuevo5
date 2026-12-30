@@ -22,7 +22,9 @@ use Doctrine\DBAL\Connection;
 use Enlight_Template_Manager;
 use Nuevo5\Components\Config\SecretSettingNames;
 use Nuevo5\Components\Form\FormErrorText;
+use Nuevo5\Components\Mail\MailTemplateEngine;
 use Nuevo5\Components\Template\StoredTemplates;
+use Nuevo5\Components\Template\StorefrontTexts;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
@@ -67,6 +69,27 @@ class StoredTemplatesTest extends TestCase
     {
         $this->expectException(SmartyException::class);
         StoredTemplates::fetch($this->engine, '{constant("PHP_VERSION")}');
+    }
+
+    public function testTemplatesComeFromNoStream(): void
+    {
+        $this->engine->assign('name', 'Erika');
+        $mail = MailTemplateEngine::create($this->engine);
+        $renderers = [
+            'mail' => static fn (string $text): string => (string) $mail->fetch('string:' . $text),
+            'stored text' => fn (string $text): string => StoredTemplates::fetch($this->engine, $text),
+            'text on a page' => fn (string $text): string => StorefrontTexts::fetch($this->engine, $text),
+        ];
+        foreach ($renderers as $place => $render) {
+            static::assertSame('Hallo Erika', $render('Hallo {include file="string:{$name}"}'), $place);
+            $message = '';
+            try {
+                $render('{include file="stream:name"}');
+            } catch (SmartyException $exception) {
+                $message = $exception->getMessage();
+            }
+            static::assertStringContainsString('Template resource type "stream" is not allowed', $message, $place);
+        }
     }
 
     public function testTheShopItselfKeepsItsRules(): void
