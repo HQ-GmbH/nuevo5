@@ -1727,6 +1727,16 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - So geht es: kopieren, Angaben in eckigen Klammern ausfüllen, Unpassendes streichen, von der Steuerberatung prüfen lassen.
 - Wichtig: Das Muster allein macht einen Betrieb nicht GoBD-konform. Belege gehören zusätzlich in ein unveränderbares Archiv.
 
+### REST-API: Anmeldung
+
+<a id="rest-api-anmeldung"></a>
+- Was: Angebundene Programme melden sich mit Benutzername und API-Schlüssel an der REST-API (`/api`) an. Basic funktioniert immer. Digest ist ein älteres Verfahren (MD5) und lässt sich ein- und ausschalten.
+- Empfehlung: nur Basic, und nur über HTTPS.
+- Wo: neues Backend → Einstellungen → Backend → „Digest-Anmeldung an der REST-API erlauben“, im klassischen Backend Grundeinstellungen → System → Backend. Gilt für alle Shops.
+- Voreinstellung: aus bei neuen Installationen. Hat ein vorhandener Shop beim Update oder Umstieg schon einen Benutzer mit API-Schlüssel, bleibt Digest an, sonst ist es aus.
+- Digest ausschalten: erst beim Anbieter jedes angebundenen Programms nachfragen, ob es Basic nutzt, dann umstellen und ausschalten. Meldet ein Programm danach den Status 401, Digest wieder einschalten.
+- Die Systemprüfung zeigt einen Hinweis, solange Digest an ist.
+
 ---
 
 ## 2. Plugin-Anbieter

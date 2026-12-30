@@ -226,6 +226,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Kennwörter für andere Dienste verschlüsselt gespeichert, mit Befehlen für Schlüsselwechsel und Rückweg; Plugins auf Wunsch des Herstellers | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-25 | [Gespeicherte Kennwörter](docs/handbuch/gespeicherte-kennwoerter.md) |
 | Eigenes Recht für Zugangsdaten von Plugins, in beiden Backends und der Admin-API, auch bei ausgeschaltetem Plugin | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-26 | [Sicherheit in Plugins](docs/plugins/sicherheit.md#eigenes-recht-für-zugangsdaten) |
 | Verschlüsselte Werte in eigenen Tabellen von Plugins: Schlüsselwechsel und Rückweg ohne Datenverlust | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-26 | [Geheimnisse](docs/plugins/geheimnisse.md) |
+| Digest-Anmeldung an der REST-API abschaltbar, bei neuen Installationen aus; Hinweis in der Systemprüfung | umgesetzt | Betreiber | 2026-12-30 | [REST-API: Anmeldung](docs/handbuch/STICHPUNKTE.md#rest-api-anmeldung) |
 
 Die abgeschalteten Verbindungen (Store, Update, Tracking) stehen im Bereich „Verbindungen nach außen und Datenschutz“.
 
