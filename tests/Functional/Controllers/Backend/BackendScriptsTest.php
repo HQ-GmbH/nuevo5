@@ -68,6 +68,8 @@ class BackendScriptsTest extends Enlight_Components_Test_Controller_TestCase
             'Ext.override(Ext.form.FieldSet, {',
             '{metaDescription:plainText}',
             "Ext.String.simpleHtml(attribute.get('label'))",
+            'text: Ext.String.simpleHtml(text),',
+            'text: Ext.String.simpleHtml(me.helpText),',
         ] as $expected) {
             static::assertStringContainsString($expected, $body);
         }

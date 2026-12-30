@@ -114,7 +114,7 @@ Ext.define('Shopware.form.field.MediaGrid', {
                 target: icon.el,
                 cls: Ext.baseCSSPrefix + 'form-tooltip',
                 title: '',
-                text: text,
+                text: Ext.String.simpleHtml(text),
                 width: 225,
                 anchorToTarget: true,
                 anchor: 'right',
