@@ -31,7 +31,7 @@ Vergleicht die Dateien mit den Prüfsummen des Veröffentlichungspakets. `availa
 
 ## `GET /v1/system/versions` – Versionen
 
-`base` ist die Version, auf der der Shop beruht, `revision` der Stand des Pakets oder `null`. Dazu PHP, Datenbank und alle Plugins.
+`version` ist die Version von nuevo5 oder `null` bei einem Entwicklungsstand, `base` die Version, auf der der Shop beruht, `revision` der Stand des Pakets oder `null`. Dazu PHP, Datenbank und alle Plugins.
 
 ## `GET /v1/system/libraries` – Bibliotheken
 

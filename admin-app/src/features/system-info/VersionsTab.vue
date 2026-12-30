@@ -28,6 +28,8 @@ const plugins = computed(() => {
       <v-card-title tag="h2">{{ t('systemInfo.versions.shop') }}</v-card-title>
       <v-card-text>
         <dl class="values">
+          <dt>nuevo5</dt>
+          <dd>{{ data.version ?? t('systemInfo.versions.development') }}</dd>
           <dt>{{ t('systemInfo.versions.base') }}</dt>
           <dd>{{ data.base }}</dd>
           <template v-if="data.revision">

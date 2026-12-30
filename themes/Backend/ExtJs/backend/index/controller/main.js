@@ -588,7 +588,7 @@ createShopwareVersionMessage = function() {
             // offer according to section 13. The former edition branch (editions under the proprietary license of
             // shopware AG) does not apply to this modified version.
             html: '<p>' +
-                    '<strong>nuevo5</strong>' +
+                    '<strong>nuevo5{if $NUEVO5_VERSION} {$NUEVO5_VERSION}{/if}</strong>' +
                     '<span>Modified version of Shopware {$SHOPWARE_VERSION} {$SHOPWARE_VERSION_TEXT}, Build Rev {$SHOPWARE_REVISION}</span></p>' +
                     '<p><strong>License</strong><span>GNU Affero General Public License, version 3 (AGPL-3.0-only), with an additional permission for plugins under section 7. See the file license.txt or <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">gnu.org/licenses/agpl-3.0</a>.</span></p>' +
                     '<p><strong>No warranty</strong><span>This program is distributed WITHOUT ANY WARRANTY, to the extent permitted by applicable law; see sections 15 and 16 of the license. No support is included.</span></p>' +

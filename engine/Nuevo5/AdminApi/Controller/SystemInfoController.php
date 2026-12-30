@@ -26,6 +26,7 @@ use Nuevo5\AdminApi\SystemInfo\LibraryList;
 use Nuevo5\AdminApi\SystemInfo\PhpInformation;
 use Nuevo5\AdminApi\SystemInfo\ServerRequirements;
 use Nuevo5\AdminApi\SystemInfo\SupportEnd;
+use Nuevo5\Components\Update\Nuevo5Version;
 use Nuevo5\Components\Webserver\WebserverProtectionCheck;
 use Shopware\Bundle\MediaBundle\OptimizerServiceInterface;
 use Shopware\Components\Check\MySQLVersionExtractor;
@@ -103,7 +104,7 @@ final class SystemInfoController
     }
 
     /**
-     * @return array{base: string, revision: string|null, php: string, database: array{name: string, version: string}, plugins: list<array{name: string, label: string, namespace: string, source: string, version: string, active: bool, installed: bool}>}
+     * @return array{version: string|null, base: string, revision: string|null, php: string, database: array{name: string, version: string}, plugins: list<array{name: string, label: string, namespace: string, source: string, version: string, active: bool, installed: bool}>}
      */
     #[AdminRoute(path: '/system/versions', methods: ['GET'], name: 'system.versions', acl: 'systeminfo:read')]
     public function versions(Request $request, AdminApiContext $context): array
@@ -112,6 +113,8 @@ final class SystemInfoController
         $plugins = $this->connection->fetchAllAssociative('SELECT name, label, namespace, source, version, active, installation_date FROM s_core_plugins ORDER BY label, name');
 
         return [
+            // null: a development version
+            'version' => Nuevo5Version::installed(),
             // Version of the release this project is based on
             'base' => (string) $this->config->get('Version'),
             // The placeholder is only replaced in release packages

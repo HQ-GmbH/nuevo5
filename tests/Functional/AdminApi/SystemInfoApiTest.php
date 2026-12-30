@@ -49,6 +49,7 @@ class SystemInfoApiTest extends TestCase
         $versions = $this->requestJson(200, 'GET', '/v1/system/versions');
         static::assertSame(PHP_VERSION, $versions['php']);
         static::assertNull($versions['revision']);
+        static::assertNull($versions['version']);
         static::assertContains('CronBirthday', array_column($versions['plugins'], 'name'));
 
         static::assertNotEmpty($this->requestJson(200, 'GET', '/v1/system/optimizers')['data']);

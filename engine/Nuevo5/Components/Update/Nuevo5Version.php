@@ -39,4 +39,12 @@ final class Nuevo5Version
     {
         return self::isValid($version) ? $version : null;
     }
+
+    /**
+     * Versions for testing: 1.0.0-beta.1 comes before 1.0.0-beta.2, 1.0.0-rc.1 and 1.0.0.
+     */
+    public static function isPreRelease(string $version): bool
+    {
+        return self::isValid($version) && str_contains($version, '-');
+    }
 }

@@ -126,6 +126,31 @@ class SoftwareUpdatesTest extends TestCase
         static::assertNull($this->updates('1.2.0')->available(new DateTimeImmutable()));
     }
 
+    public function testAStableShopIsNeverOfferedAPreRelease(): void
+    {
+        $now = new DateTimeImmutable();
+        $this->world->publish(UpdateWorld::files('1.2.0-beta.1'), ['version' => '1.2.0-beta.1']);
+        static::assertSame(SoftwareUpdates::CURRENT, $this->updates()->search($now));
+        static::assertNull($this->updates()->available($now));
+
+        // It does not get in the way of the next stable version, although that one is lower
+        static::assertNull($this->settings->read()['highestVersion']);
+        $this->world->publish(UpdateWorld::files('1.1.1'), ['version' => '1.1.1']);
+        static::assertSame(SoftwareUpdates::AVAILABLE, $this->updates()->search($now));
+        static::assertSame('1.1.1', $this->updates()->available($now)?->version);
+    }
+
+    public function testABetaGetsTheNextBetaAndTheRelease(): void
+    {
+        $now = new DateTimeImmutable();
+        foreach (['1.0.0-beta.1' => '1.0.0-beta.2', '1.0.0-beta.2' => '1.0.0-rc.1', '1.0.0-rc.1' => '1.0.0'] as $installed => $next) {
+            $this->world->publish(UpdateWorld::files($next), ['version' => $next, 'minimumVersion' => '1.0.0-beta.1']);
+            static::assertSame(SoftwareUpdates::AVAILABLE, $this->updates($installed)->search($now));
+            static::assertSame($next, $this->updates($installed)->available($now)?->version);
+            static::assertSame(SoftwareUpdates::CURRENT, $this->updates($next)->search($now));
+        }
+    }
+
     public function testRefusesOlderAndExpiredDescriptions(): void
     {
         $now = new DateTimeImmutable();

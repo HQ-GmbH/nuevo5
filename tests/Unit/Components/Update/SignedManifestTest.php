@@ -167,6 +167,20 @@ class SignedManifestTest extends TestCase
     }
 
     /**
+     * The way of a shop from the first beta to later releases, as the search and the checks compare versions.
+     */
+    public function testPreReleasesComeBeforeTheirRelease(): void
+    {
+        $order = ['0.9.9', '1.0.0-alpha.1', '1.0.0-beta.1', '1.0.0-beta.2', '1.0.0-beta.10', '1.0.0-rc.1', '1.0.0', '1.0.1-beta.1', '1.0.1'];
+        for ($i = 1; $i < \count($order); ++$i) {
+            static::assertTrue(Nuevo5Version::isValid($order[$i]), $order[$i]);
+            static::assertTrue(version_compare($order[$i - 1], $order[$i], '<'), $order[$i]);
+            static::assertSame(str_contains($order[$i], '-'), Nuevo5Version::isPreRelease($order[$i]), $order[$i]);
+        }
+        static::assertFalse(Nuevo5Version::isPreRelease(Nuevo5Version::VERSION));
+    }
+
+    /**
      * @param callable(): mixed $call
      */
     private function reason(callable $call): ?string

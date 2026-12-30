@@ -49,6 +49,8 @@ export interface SystemIntegrity {
 }
 
 export interface SystemVersions {
+  /** null: a development version */
+  version: string | null;
   base: string;
   revision: string | null;
   php: string;

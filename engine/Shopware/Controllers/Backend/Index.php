@@ -27,6 +27,7 @@
 
 use Nuevo5\AdminApi\Legacy\EmbeddedModuleResolver;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\Components\Update\Nuevo5Version;
 use Shopware\Components\CSRFWhitelistAware;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\ShopwareReleaseStruct;
@@ -172,6 +173,7 @@ class Shopware_Controllers_Backend_Index extends Enlight_Controller_Action imple
 
         $shopwareRelease = $this->container->get('shopware.release');
 
+        $this->View()->assign('NUEVO5_VERSION', Nuevo5Version::installed());
         $this->View()->assign('SHOPWARE_VERSION', $shopwareRelease->getVersion());
         $this->View()->assign('SHOPWARE_VERSION_TEXT', $shopwareRelease->getVersionText());
         $this->View()->assign('SHOPWARE_REVISION', $shopwareRelease->getRevision());
@@ -254,6 +256,7 @@ class Shopware_Controllers_Backend_Index extends Enlight_Controller_Action imple
         /** @var ShopwareReleaseStruct $shopwareRelease */
         $shopwareRelease = $this->container->get('shopware.release');
 
+        $this->View()->assign('NUEVO5_VERSION', Nuevo5Version::installed());
         $this->View()->assign('SHOPWARE_VERSION', $shopwareRelease->getVersion());
         $this->View()->assign('SHOPWARE_VERSION_TEXT', $shopwareRelease->getVersionText());
         $this->View()->assign('SHOPWARE_REVISION', $shopwareRelease->getRevision());

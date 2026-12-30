@@ -115,6 +115,7 @@ export default {
       },
       versions: {
         shop: 'Shop und Server',
+        development: 'Entwicklungsversion',
         base: 'Beruht auf Version',
         revision: 'Stand',
         php: 'PHP',
@@ -693,6 +694,7 @@ export default {
       },
       versions: {
         shop: 'Shop and server',
+        development: 'Development version',
         base: 'Based on version',
         revision: 'Revision',
         php: 'PHP',

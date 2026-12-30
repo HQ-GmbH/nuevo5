@@ -658,8 +658,9 @@ components:
               problem: {type: string, enum: [changed, missing]}
     SystemVersions:
       type: object
-      required: [base, revision, php, database, plugins]
+      required: [version, base, revision, php, database, plugins]
       properties:
+        version: {type: [string, 'null'], description: 'Version of nuevo5, null for a development version'}
         base: {type: string, description: 'Version of the release the shop is based on'}
         revision: {type: [string, 'null']}
         php: {type: string}

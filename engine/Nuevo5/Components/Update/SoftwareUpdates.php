@@ -92,10 +92,11 @@ class SoftwareUpdates
             $envelope = $this->source->manifest();
             $manifest = SignedManifest::open($envelope, $this->keys);
             $this->assertUsable($manifest, $this->settings->read(), $now);
-            $isNewer = version_compare($manifest->version, (string) $this->installed, '>');
-            $result = $isNewer ? self::AVAILABLE : self::CURRENT;
-            $values = [
-                'manifest' => $isNewer ? $envelope : null,
+            $isOffered = $this->isOffered($manifest);
+            $result = $isOffered ? self::AVAILABLE : self::CURRENT;
+            // A pre-release that is not offered must not become the highest version: later stable ones would be "older"
+            $values = $this->isForeignPreRelease($manifest) ? ['manifest' => null] : [
+                'manifest' => $isOffered ? $envelope : null,
                 'highest_version' => $manifest->version,
                 'highest_created' => self::stored($manifest->created),
             ];
@@ -125,7 +126,7 @@ class SoftwareUpdates
             return null;
         }
 
-        return version_compare($manifest->version, (string) $this->installed, '>') ? $manifest : null;
+        return $this->isOffered($manifest) ? $manifest : null;
     }
 
     /**
@@ -146,6 +147,20 @@ class SoftwareUpdates
         if ($checksum !== null && $this->settings->isFinished($this->installed, $checksum)) {
             $this->removePackage();
         }
+    }
+
+    private function isOffered(UpdateManifest $manifest): bool
+    {
+        return version_compare($manifest->version, (string) $this->installed, '>') && !$this->isForeignPreRelease($manifest);
+    }
+
+    /**
+     * A shop with a stable version never gets a beta or release candidate, even if one is published at the wrong address.
+     * A shop that already runs a pre-release gets the next one and the stable version.
+     */
+    private function isForeignPreRelease(UpdateManifest $manifest): bool
+    {
+        return Nuevo5Version::isPreRelease($manifest->version) && !Nuevo5Version::isPreRelease((string) $this->installed);
     }
 
     /**
