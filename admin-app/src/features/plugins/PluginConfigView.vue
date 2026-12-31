@@ -121,7 +121,6 @@ function toggleReset(name: string): void {
 }
 
 function choosePlugin(name: string | null): void {
-  shopId.value = null;
   void router.push(name ? { name: 'plugin-config', params: { name } } : { name: 'plugin-config' });
 }
 
@@ -133,7 +132,11 @@ function chooseShop(id: number): void {
   void loadConfig();
 }
 
-watch(() => props.name, loadConfig);
+// not before: with unsaved input the user may stay with the present plugin and its shop
+watch(() => props.name, () => {
+  shopId.value = null;
+  void loadConfig();
+});
 onMounted(async () => {
   await Promise.all([loadPlugins(), loadConfig()]);
 });
