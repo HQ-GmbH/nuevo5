@@ -21,6 +21,8 @@ const pages = computed(() => pagesOf(props.plugin, session.canAny));
 /** Without a page the role may open, an element stays one of the classic backend */
 const settings = computed(() => props.unsupported.map((setting) => ({
   ...setting,
+  // many plugins mark their buttons with ">>"
+  label: setting.label.replace(/^[\s>»]+/, '') || setting.name,
   target: pages.value.find((page) => setting.page !== null && page.key === `${page.owner.prefix}.${setting.page}`) ?? null,
 })));
 const replaced = computed(() => settings.value.flatMap(({ name, label, target }) => (target === null ? [] : [{ name, label, target }])));
@@ -38,7 +40,7 @@ const classic = computed(() => {
       <PluginPageLinks :plugin="plugin" />
       <template v-if="replaced.length > 0">
         <p class="mt-3">{{ t('pluginConfig.replaced') }}</p>
-        <ul class="ms-5">
+        <ul class="replaced">
           <li v-for="setting in replaced" :key="setting.name">
             <router-link :to="{ name: setting.target.route }">{{ setting.label }}</router-link> ({{ t(setting.target.title.key, setting.target.title.values) }})
           </li>
@@ -60,5 +62,8 @@ const classic = computed(() => {
 .more {
   max-width: 960px;
   overflow-wrap: anywhere;
+}
+.replaced {
+  padding-inline-start: 20px;
 }
 </style>

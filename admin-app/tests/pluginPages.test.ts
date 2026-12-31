@@ -37,7 +37,7 @@ function draw(view: typeof PluginMore | typeof PluginPageLinks, props: { plugin:
   return answer;
 }
 
-const button = (name: string, target: string | null = null): UnsupportedSetting => ({ name, label: `Button ${name}`, reason: 'type', page: target });
+const button = (name: string, target: string | null = null): UnsupportedSetting => ({ name, label: `>> Button ${name}`, reason: 'type', page: target });
 const setup = { name: 'ext.acme-pay.setup' };
 let rights: string[];
 
