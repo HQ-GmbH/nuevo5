@@ -19,11 +19,14 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\AdminApi;
 
 use Closure;
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\ListExport\ListExportRuns;
 use Nuevo5\AdminApi\Order\CancelledOrderContact;
 use PHPUnit\Framework\TestCase;
+use Shopware\Components\Model\ModelManager;
 use Shopware\Components\ShopRegistrationServiceInterface;
+use Shopware\Models\Mail\Mail;
 use Shopware\Models\Shop\Shop;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -314,6 +317,23 @@ class CancelledOrderApiTest extends TestCase
         static::assertSame(1, $this->reserved($voucher));
     }
 
+    public function testPreviewNamesTheEndOfTheVoucherAndReportsFixedDetails(): void
+    {
+        $this->signIn();
+        $end = new DateTimeImmutable('+3 weeks');
+        $voucher = $this->voucher(['N5-H'], ['valid_to' => $end->format('Y-m-d')]);
+        $path = '/v1/orders/cancelled/' . $this->order() . '/contact/preview';
+        $body = ['type' => 'voucher', 'voucherId' => $voucher];
+
+        $this->voucherMail('Bis {$sVouchervalidto|date_format:"%d.%m.%Y"}: {$sVouchervalue} %');
+        $preview = $this->requestJson(200, 'POST', $path, $body);
+        static::assertStringContainsString('Bis ' . $end->format('d.m.Y') . ': 15 %', $preview['text']);
+        static::assertSame([], $preview['fixedDetails']);
+
+        $this->voucherMail('Der Gutschein über 5 € ist 2 Monate gültig.');
+        static::assertSame(['5 €', '2 Monate'], $this->requestJson(200, 'POST', $path, $body)['fixedDetails']);
+    }
+
     public function testRefusedMailCanBeSentAgain(): void
     {
         $this->signIn();
@@ -495,5 +515,14 @@ class CancelledOrderApiTest extends TestCase
     private function sent(): array
     {
         return $this->transport->sent ?? [];
+    }
+
+    private function voucherMail(string $text): void
+    {
+        $this->connection->executeStatement("UPDATE s_core_config_mails SET content = ?, contentHTML = ? WHERE name = 'sCANCELEDVOUCHER'", [$text, '<p>' . $text . '</p>']);
+        $models = $this->getContainer()->get(ModelManager::class);
+        $mail = $models->getRepository(Mail::class)->findOneBy(['name' => 'sCANCELEDVOUCHER']);
+        static::assertInstanceOf(Mail::class, $mail);
+        $models->refresh($mail);
     }
 }

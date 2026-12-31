@@ -5559,7 +5559,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [to, shopId, subject, fromMail, fromName, text, html, hiddenSettings, translatedFields, error]
+                required: [to, shopId, subject, fromMail, fromName, text, html, hiddenSettings, translatedFields, error, fixedDetails]
                 properties:
                   to: {type: string}
                   shopId: {type: integer}
@@ -5570,6 +5570,7 @@ paths:
                   html: {type: [string, 'null'], description: 'null for templates without HTML'}
                   hiddenSettings: {type: array, items: {type: string}}
                   translatedFields: {type: array, items: {type: string}}
+                  fixedDetails: {type: array, items: {type: string}, description: 'amounts, periods and dates written out in the template, which do not follow the chosen voucher'}
                   error:
                     description: 'mistake in the template; the texts are null then'
                     oneOf:

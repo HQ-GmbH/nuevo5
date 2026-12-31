@@ -41,6 +41,7 @@ use Shopware\Recovery\Install\Service\CurrencyService;
 use Shopware\Recovery\Install\Service\DatabaseService;
 use Shopware\Recovery\Install\Service\ExistingShop;
 use Shopware\Recovery\Install\Service\LocaleSettingsService;
+use Shopware\Recovery\Install\Service\RequiredFields;
 use Shopware\Recovery\Install\Service\ShopService;
 use Shopware\Recovery\Install\Service\ThemeService;
 use Shopware\Recovery\Install\Service\TranslationService;
@@ -397,30 +398,33 @@ $app->map('/configuration/', function () use ($app, $translationService, $contai
 
     if ($app->request()->isPost()) {
         $adminUser = new \Shopware\Recovery\Install\Struct\AdminUser([
-            'email' => $_SESSION['parameters']['c_config_admin_email'],
-            'username' => $_SESSION['parameters']['c_config_admin_username'],
-            'name' => $_SESSION['parameters']['c_config_admin_name'],
-            'password' => $_SESSION['parameters']['c_config_admin_password'],
+            'email' => $_SESSION['parameters']['c_config_admin_email'] ?? '',
+            'username' => $_SESSION['parameters']['c_config_admin_username'] ?? '',
+            'name' => $_SESSION['parameters']['c_config_admin_name'] ?? '',
+            'password' => $_SESSION['parameters']['c_config_admin_password'] ?? '',
             'locale' => localeForLanguage($_SESSION['language']),
         ]);
 
         $shop = new \Shopware\Recovery\Install\Struct\Shop([
-            'name' => $_SESSION['parameters']['c_config_shopName'],
-            'locale' => $_SESSION['parameters']['c_config_shop_language'],
-            'currency' => $_SESSION['parameters']['c_config_shop_currency'],
-            'email' => $_SESSION['parameters']['c_config_mail'],
+            'name' => $_SESSION['parameters']['c_config_shopName'] ?? '',
+            'locale' => $_SESSION['parameters']['c_config_shop_language'] ?? '',
+            'currency' => $_SESSION['parameters']['c_config_shop_currency'] ?? '',
+            'email' => $_SESSION['parameters']['c_config_mail'] ?? '',
             'host' => $_SERVER['HTTP_HOST'],
             'basePath' => str_replace('/recovery/install/index.php', '', $_SERVER['SCRIPT_NAME']),
         ]);
-        $locale = $_SESSION['parameters']['c_config_shop_language'] ?: 'de_DE';
+        $locale = $shop->locale ?: 'de_DE';
 
         $shopService = new ShopService($db, $container['uniqueid.generator']);
         $currencyService = new CurrencyService($db);
         $adminService = new AdminService($db);
         $localeSettingsService = new LocaleSettingsService($db, $container);
 
-        $hasErrors = false;
+        $hasErrors = RequiredFields::missingForAdmin($adminUser) !== [] || RequiredFields::missingForShop($shop) !== [];
         try {
+            if ($hasErrors) {
+                throw new \RuntimeException($translationService->t('error_required_fields'));
+            }
             AdminPassword::check($adminUser->password, $translationService->t('configuration_admin_password_length'));
             $adminService->createAdmin($adminUser);
             $adminService->addWidgets($adminUser);

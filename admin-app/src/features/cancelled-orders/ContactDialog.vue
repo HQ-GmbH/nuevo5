@@ -156,6 +156,10 @@ async function send(): Promise<void> {
               <dt>{{ t('cancelledOrders.contact.from') }}</dt><dd>{{ preview.fromName }} &lt;{{ preview.fromMail }}&gt;</dd>
               <dt>{{ t('cancelledOrders.contact.subject') }}</dt><dd>{{ preview.subject }}</dd>
             </dl>
+            <v-alert v-if="preview.fixedDetails.length > 0" type="warning" variant="tonal" density="compact" class="mb-3">
+              {{ t(`cancelledOrders.contact.fixed.${type}`, { details: preview.fixedDetails.join(', ') }) }}
+              <router-link v-if="session.can('mail', 'read')" :to="{ name: 'mail-templates' }">{{ t('cancelledOrders.contact.openTemplates') }}</router-link>
+            </v-alert>
             <p v-if="type === 'voucher'" class="mb-2 text-body-2">{{ t('cancelledOrders.contact.exampleCode') }}</p>
             <SandboxPreview v-if="preview.html !== null" :html="preview.html" :title="t('cancelledOrders.contact.preview')" :height="300" :devices="false" />
             <pre v-else class="plain" tabindex="0" role="region" :aria-label="t('cancelledOrders.contact.preview')">{{ preview.text }}</pre>

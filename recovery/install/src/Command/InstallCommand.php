@@ -32,6 +32,7 @@ use PDO;
 use PDOException;
 use Pimple\Container;
 use RuntimeException;
+use SensitiveParameter;
 use Shopware\Recovery\Common\DumpIterator;
 use Shopware\Recovery\Common\IOHelper;
 use Shopware\Recovery\Install\DatabaseFactory;
@@ -46,6 +47,7 @@ use Shopware\Recovery\Install\Service\DatabaseService;
 use Shopware\Recovery\Install\Service\LicenseInstaller;
 use Shopware\Recovery\Install\Service\LicenseUnpackService;
 use Shopware\Recovery\Install\Service\LocaleSettingsService;
+use Shopware\Recovery\Install\Service\RequiredFields;
 use Shopware\Recovery\Install\Service\ShopService;
 use Shopware\Recovery\Install\Service\ThemeService;
 use Shopware\Recovery\Install\Service\WebserverCheck;
@@ -101,9 +103,9 @@ class InstallCommand extends Command
             $this->getHelper('question')
         );
 
-        if (!$this->IOHelper->isInteractive() && !$input->getOption('skip-admin-creation')) {
-            // Before anything is written
-            AdminPassword::check($input->getOption('admin-password'), 'The option --admin-password needs at least %s characters.');
+        if (!$this->IOHelper->isInteractive()) {
+            // Before anything is written: without questions there is nobody to ask for what is missing
+            $this->checkRequiredOptions($input);
         }
 
         /** @var Container $container */
@@ -295,19 +297,10 @@ class InstallCommand extends Command
         $this->IOHelper->cls();
         $this->IOHelper->writeln('<info>=== Admin Information ===</info>');
 
-        $question = new Question('Admin username (demo): ', 'demo');
-        $adminUsername = $this->IOHelper->ask($question);
-
-        $question = new Question('Admin full name (Demo-Admin): ', 'Demo-Admin');
-        $adminName = $this->IOHelper->ask($question);
-
-        $question = new Question('Admin email (your.email@shop.com): ', 'your.email@shop.com');
-        $adminEmail = $this->IOHelper->ask($question);
-
-        $question = new Question(sprintf('Admin password (at least %d characters, not shown): ', AdminPassword::MIN_LENGTH), $adminUser->password);
-        $question->setHidden(true);
-        $question->setValidator(static fn (mixed $answer): string => AdminPassword::check($answer));
-        $adminPassword = $this->IOHelper->ask($question);
+        $adminUsername = $this->askRequired('Admin username', $adminUser->username);
+        $adminName = $this->askRequired('Admin full name', $adminUser->name);
+        $adminEmail = $this->askRequired('Admin email', $adminUser->email);
+        $adminPassword = $this->askPassword($adminUser->password);
 
         $adminLocale = $this->askForAdminLocale(Locale::getValidLocales());
 
@@ -335,8 +328,8 @@ class InstallCommand extends Command
         $shop->locale = $this->askForShopShopLocale(Locale::getValidLocales(), $shop->locale);
         $shop->host = $this->IOHelper->ask(sprintf('Shop host (%s): ', $shop->host), $shop->host);
         $shop->basePath = $this->IOHelper->ask(sprintf('Shop base path (%s): ', $shop->basePath), $shop->basePath);
-        $shop->name = $this->IOHelper->ask(sprintf('Shop name (%s): ', $shop->name), $shop->name);
-        $shop->email = $this->IOHelper->ask(sprintf('Shop email (%s): ', $shop->email), $shop->email);
+        $shop->name = $this->askRequired('Shop name', $shop->name);
+        $shop->email = $this->askRequired('Shop email', $shop->email);
 
         $question = new ChoiceQuestion(
             sprintf('Shop currency (%s): ', $shop->currency),
@@ -599,15 +592,13 @@ class InstallCommand extends Command
                 'shop-name',
                 null,
                 InputOption::VALUE_REQUIRED,
-                'Shop name',
-                'Demo shop'
+                'Shop name'
             )
             ->addOption(
                 'shop-email',
                 null,
                 InputOption::VALUE_REQUIRED,
-                'Shop email address',
-                'your.email@shop.com'
+                'Shop email address'
             )
             ->addOption(
                 'shop-currency',
@@ -659,6 +650,60 @@ class InstallCommand extends Command
                 'Administrator name'
             )
         ;
+    }
+
+    /**
+     * Asks until something is entered. Only a value of the command line is suggested.
+     */
+    private function askRequired(string $label, ?string $given): string
+    {
+        $given = trim((string) $given) === '' ? null : $given;
+        $question = new Question($given === null ? $label . ': ' : sprintf('%s (%s): ', $label, $given), $given);
+        $question->setValidator(static function ($answer): string {
+            if (trim((string) $answer) === '') {
+                throw new RuntimeException('Please enter a value.');
+            }
+
+            return (string) $answer;
+        });
+
+        return (string) $this->IOHelper->ask($question);
+    }
+
+    /**
+     * Asks until the password is long enough, without showing it. Only the password of the command line is a default.
+     */
+    private function askPassword(#[SensitiveParameter] ?string $given): string
+    {
+        $given = trim((string) $given) === '' ? null : $given;
+        $question = new Question(sprintf(
+            'Admin password (at least %d characters, not shown%s): ',
+            AdminPassword::MIN_LENGTH,
+            $given === null ? '' : '; empty: as given with --admin-password'
+        ), $given);
+        $question->setHidden(true);
+        $question->setValidator(static fn (#[SensitiveParameter] mixed $answer): string => AdminPassword::check($answer));
+
+        return (string) $this->IOHelper->ask($question);
+    }
+
+    private function checkRequiredOptions(InputInterface $input): void
+    {
+        $missing = array_map(
+            static fn (string $field): string => '--shop-' . $field,
+            RequiredFields::missingForShop($this->getShopInfoFromArgs($input, new Shop()))
+        );
+        if (!$input->getOption('skip-admin-creation')) {
+            foreach (RequiredFields::missingForAdmin($this->getAdminInfoFromArgs($input, new AdminUser())) as $field) {
+                $missing[] = '--admin-' . $field;
+            }
+        }
+        if ($missing !== []) {
+            throw new RuntimeException('Please provide these options: ' . implode(', ', $missing));
+        }
+        if (!$input->getOption('skip-admin-creation')) {
+            AdminPassword::check($input->getOption('admin-password'), 'The option --admin-password needs at least %s characters.');
+        }
     }
 
     /**

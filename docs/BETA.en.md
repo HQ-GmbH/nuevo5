@@ -52,7 +52,7 @@ On the console, in the directory of the shop (the database must already exist):
 php recovery/install/index.php
 ```
 
-The installer asks for everything it needs.
+The installer asks for everything it needs. It does not suggest a shop name, email addresses, a user name or a password. With `--no-interaction` these details must be given as options, otherwise it stops before it changes anything.
 
 ## Testing the migration with a copy
 

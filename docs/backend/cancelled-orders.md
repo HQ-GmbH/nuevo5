@@ -40,6 +40,8 @@ Shops sind wie in den Auswertungen Sprachshops. Warenkörbe speichern keinen Sho
 ## E-Mails an den Kunden
 
 - Vorlagen `sCANCELEDQUESTION` und `sCANCELEDVOUCHER` in der Sprache des Shops, änderbar unter E-Mail-Vorlagen. Empfänger ist nur die Adresse des Kundenkontos.
+- Die Gutschein-E-Mail nennt Wert und Enddatum des gewählten Gutscheins (`sVouchervalue`, `sVouchervalidto`); ohne Enddatum entfällt der Halbsatz. Das gilt für neue Installationen (Migration 3347, für englische Shops `recovery/install/data/sql/en.sql`). Bestehende Shops behalten ihre Vorlage mit „2 Monate“; dort ersetzt `{$sVouchervalidto|date_format:"%d.%m.%Y"}` die feste Frist.
+- Stehen Beträge, Fristen oder Daten fest im Text der Vorlage, nennt sie der Dialog vor dem Senden (`FixedVoucherDetails`, Feld `fixedDetails` der Vorschau). Geprüft wird der gespeicherte Text in der Sprache des Shops, nicht Kopf und Fuß aus den Grundeinstellungen. Die mitgelieferte Rückfrage verspricht weiter fest „5,00 €“, darauf weist der Dialog ebenfalls hin.
 - Solche E-Mails gelten in der Regel als Werbung und brauchen eine Einwilligung. Der Shop kennt sie nicht sicher, deshalb bestätigt sie der Benutzer vor jedem Senden. Das ist keine Rechtsberatung.
 - Kein doppelter Versand: Die Kennzeichnung im Kommentar wird vor dem Senden gespeichert, während die Bestellung gesperrt ist. Lehnt der Mailserver ab, kommt der alte Kommentar zurück. Bricht der Server genau dazwischen ab, gilt die E-Mail als gesendet.
 - Der Code gehört ab dem Senden dem Kunden. Ein nicht eingelöster Code desselben Gutscheins wird wiederverwendet, auch für eine andere abgebrochene Bestellung.

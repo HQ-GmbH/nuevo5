@@ -107,6 +107,22 @@ class MailTemplateRenderer
     }
 
     /**
+     * Subject and texts as they are stored for the shop, with its translation and before variables are filled in.
+     *
+     * @return list<string>
+     */
+    public function sources(Mail $mail, Shop $shop): array
+    {
+        $texts = $this->translations($shop, (int) $mail->getId()) + [
+            'subject' => (string) $mail->getSubject(),
+            'content' => (string) $mail->getContent(),
+            'contentHtml' => (string) $mail->getContentHtml(),
+        ];
+
+        return [$texts['subject'], $texts['content'], ...($mail->isHtml() ? [$texts['contentHtml']] : [])];
+    }
+
+    /**
      * Checks syntax and commands with the rules the shop makes the mail with, so that only what fails there is reported.
      *
      * @param array<string, string> $values text by field
@@ -176,12 +192,27 @@ class MailTemplateRenderer
      */
     private function translatedFields(Shop $shop, int $id): array
     {
+        return array_keys($this->translations($shop, $id));
+    }
+
+    /**
+     * @return array<string, string> translated texts by field
+     */
+    private function translations(Shop $shop, int $id): array
+    {
         $fallback = $shop->getFallback();
         $translation = $fallback !== null
             ? $this->translation->readWithFallback($shop->getId(), $fallback->getId(), 'config_mails', $id)
             : $this->translation->read($shop->getId(), 'config_mails', $id);
 
-        return array_values(array_filter(MailStringCompiler::FIELDS, static fn (string $field): bool => !empty($translation[$field])));
+        $texts = [];
+        foreach (MailStringCompiler::FIELDS as $field) {
+            if (!empty($translation[$field])) {
+                $texts[$field] = (string) $translation[$field];
+            }
+        }
+
+        return $texts;
     }
 
     /**

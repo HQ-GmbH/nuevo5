@@ -44,7 +44,7 @@ Recht `canceledorder` / `update`. Gutscheine mit individuellen Codes, die heute 
 
 ## `POST /v1/orders/cancelled/{id}/contact/preview` – Vorschau der E-Mail
 
-Recht `canceledorder` / `update`. `type` (`question` oder `voucher`), bei `voucher` auch `voucherId`. Antwort mit Empfänger, Absender, Betreff, `text` und `html` in der Sprache des Shops, mit einem Beispielcode. Nichts wird gesendet, gespeichert oder reserviert. Ein Fehler in der Vorlage steht in `error`, die Texte sind dann `null`.
+Recht `canceledorder` / `update`. `type` (`question` oder `voucher`), bei `voucher` auch `voucherId`. Antwort mit Empfänger, Absender, Betreff, `text` und `html` in der Sprache des Shops, mit einem Beispielcode. `fixedDetails` nennt Beträge, Fristen und Daten, die fest im Text der Vorlage stehen und sich nicht nach dem Gutschein richten (höchstens 5). Nichts wird gesendet, gespeichert oder reserviert. Ein Fehler in der Vorlage steht in `error`, die Texte sind dann `null`.
 
 ## `POST /v1/orders/cancelled/{id}/contact` – Rückfrage oder Gutschein senden
 

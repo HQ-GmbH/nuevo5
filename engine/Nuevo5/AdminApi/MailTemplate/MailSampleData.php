@@ -275,7 +275,7 @@ final class MailSampleData
             'sNOSERIALS' => ['sArticleName' => 'Beispielsoftware (Download)', 'sMail' => self::RECIPIENT],
             'sVOUCHER' => ['customer' => 'Max Mustermann', 'user' => 'Erika Beispiel'],
             'sCANCELEDVOUCHER' => [
-                'sVouchercode' => 'MUSTER123', 'sVouchervalue' => 15, 'sVouchervalidto' => null, 'sVouchervalidfrom' => null, 'sVoucherpercental' => 0,
+                'sVouchercode' => 'MUSTER123', 'sVouchervalue' => 15, 'sVouchervalidto' => date('Y-m-d', strtotime('+2 months')), 'sVouchervalidfrom' => null, 'sVoucherpercental' => 0,
             ],
             'sARTICLESTOCK' => [
                 'sData' => ['count' => 2],

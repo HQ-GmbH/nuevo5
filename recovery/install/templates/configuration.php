@@ -1,3 +1,9 @@
+<?php
+/*
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-31; see CHANGELOG.md and the Git history for details.
+ */
+?>
 <?php $app->render('_header.php'); ?>
 
 <h2><?= $t->t('configuration_header'); ?></h2>
@@ -16,7 +22,7 @@
     <p>
         <label for="c_config_shopName"><?= $t->t('configuration_sconfig_name'); ?></label>
         <input type="text"
-               value="<?= isset($parameters['c_config_shopName']) ? $parameters['c_config_shopName'] : 'Demoshop'; ?>"
+               value="<?= isset($parameters['c_config_shopName']) ? $parameters['c_config_shopName'] : ''; ?>"
                name="c_config_shopName"
                id="c_config_shopName"
                required="required"
@@ -30,7 +36,7 @@
     <p>
         <label for="c_config_mail"><?= $t->t('configuration_sconfig_mail'); ?></label>
         <input type="email"
-               value="<?= isset($parameters['c_config_mail']) ? $parameters['c_config_mail'] : 'your.email@shop.com'; ?>"
+               value="<?= isset($parameters['c_config_mail']) ? $parameters['c_config_mail'] : ''; ?>"
                name="c_config_mail"
                id="c_config_mail"
                required="required"/>
@@ -68,7 +74,7 @@
     <p>
         <label for="c_config_admin_name"><?= $t->t('configuration_admin_name'); ?></label>
         <input type="text"
-               value="<?= isset($parameters['c_config_admin_name']) ? $parameters['c_config_admin_name'] : 'Demo-Admin'; ?>"
+               value="<?= isset($parameters['c_config_admin_name']) ? $parameters['c_config_admin_name'] : ''; ?>"
                name="c_config_admin_name"
                id="c_config_admin_name"
                required="required"/>
@@ -77,7 +83,7 @@
     <p>
         <label for="c_config_admin_username"><?= $t->t('configuration_admin_username'); ?></label>
         <input type="text"
-               value="<?= isset($parameters['c_config_admin_username']) ? $parameters['c_config_admin_username'] : 'demo'; ?>"
+               value="<?= isset($parameters['c_config_admin_username']) ? $parameters['c_config_admin_username'] : ''; ?>"
                name="c_config_admin_username"
                id="c_config_admin_username"
                required="required"/>
@@ -86,7 +92,7 @@
     <p>
         <label for="c_config_admin_email"><?= $t->t('configuration_admin_mail'); ?></label>
         <input type="email"
-               value="<?= isset($parameters['c_config_admin_email']) ? $parameters['c_config_admin_email'] : 'demo@demo.de'; ?>"
+               value="<?= isset($parameters['c_config_admin_email']) ? $parameters['c_config_admin_email'] : ''; ?>"
                name="c_config_admin_email"
                id="c_config_admin_email"
                required="required"/>

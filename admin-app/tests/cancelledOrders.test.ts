@@ -4,7 +4,7 @@
 // components of Vuetify, dialogs are used through the state of setup().
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { type Component, type ComponentInternalInstance, createRenderer, createSSRApp, defineComponent, h, nextTick, ssrContextKey } from 'vue';
+import { type Component, type ComponentInternalInstance, type VNode, createRenderer, createSSRApp, defineComponent, h, nextTick, ssrContextKey } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router';
 import { type AdminApiClient, ApiError, type Problem } from '../src/api/client';
@@ -51,16 +51,16 @@ function mount<T>(component: Component, props: Record<string, unknown>): T {
 const plain = (tag: string): Component => defineComponent((_, { slots }) => () => h(tag, [slots.prepend?.(), slots.default?.(), slots.append?.()]));
 function router(): ReturnType<typeof createRouter> {
   const page = (path: string, name: string): { path: string; name: string; component: Component } => ({ path, name, component: plain('div') });
-  return createRouter({ history: createMemoryHistory(), routes: [...module.routes, page('/orders/:id', 'order'), page('/customers/:id', 'customer'), page('/articles/:id', 'article'), page('/vouchers', 'vouchers'), page('/legacy/:id', 'legacy')] });
+  return createRouter({ history: createMemoryHistory(), routes: [...module.routes, page('/orders/:id', 'order'), page('/customers/:id', 'customer'), page('/articles/:id', 'article'), page('/vouchers', 'vouchers'), page('/mail-templates', 'mail-templates'), page('/legacy/:id', 'legacy')] });
 }
 
-async function page(path: string): Promise<string> {
+async function page(path: string, content: () => VNode = () => h(RouterView)): Promise<string> {
   const pages = router();
   await pages.push(path);
-  const app = createSSRApp({ render: () => h(RouterView) });
+  const app = createSSRApp({ render: content });
   // The page asks the server while it is set up; the answer is there before it is rendered
   app.mixin({ serverPrefetch: () => new Promise((resolve) => setTimeout(resolve)) });
-  for (const [name, tag] of Object.entries({ VCard: 'div', VCardTitle: 'h2', VCardText: 'div', VAlert: 'div', VBtn: 'button', VBtnToggle: 'div', VSelect: 'select', VTextField: 'input', VMenu: 'div', VList: 'ul', VListItem: 'li', VSpacer: 'i', VProgressLinear: 'progress', VIcon: 'i', VChip: 'i', VTable: 'table', VTabs: 'div', VTab: 'button', VDataTableServer: 'table' })) {
+  for (const [name, tag] of Object.entries({ VCard: 'div', VCardTitle: 'h2', VCardText: 'div', VCardActions: 'div', VCheckbox: 'input', VAlert: 'div', VBtn: 'button', VBtnToggle: 'div', VSelect: 'select', VTextField: 'input', VMenu: 'div', VList: 'ul', VListItem: 'li', VSpacer: 'i', VProgressLinear: 'progress', VIcon: 'i', VChip: 'i', VTable: 'table', VTabs: 'div', VTab: 'button', VDataTableServer: 'table' })) {
     app.component(name, plain(tag));
   }
   // Closed dialogs show nothing
@@ -76,7 +76,7 @@ const order = (changes: Partial<CancelledOrderDetail> = {}): CancelledOrderDetai
   possibleContacts: ['question', 'voucher'], otherContactedOrders: 0, ...changes,
 });
 const voucher = (changes: Partial<ContactVoucher> = {}): ContactVoucher => ({ id: 4, name: 'Comeback', value: 10, percental: true, minimumCharge: 0, validFrom: null, validTo: null, free: true, ...changes });
-const mail = { to: 'max@example.org', subject: 'Ihre Bestellung', fromMail: 'shop@example.org', fromName: 'Shop', text: 'Hallo', html: null, error: null };
+const mail = { to: 'max@example.org', subject: 'Ihre Bestellung', fromMail: 'shop@example.org', fromName: 'Shop', text: 'Hallo', html: null, error: null, fixedDetails: [] as string[] };
 const refused = (status: number, code?: string): ApiError => new ApiError({ type: 'about:blank', title: '', status, code });
 const settled = async (): Promise<void> => {
   for (let i = 0; i < 6; i += 1) {
@@ -224,6 +224,18 @@ describe('dialogs', () => {
     post.mockRejectedValue(refused(502, 'send_failed'));
     await dialog.send();
     expect(dialog.problem).toContain('Mailserver');
+  });
+
+  it('points out what the template states whatever voucher is chosen', async () => {
+    const html = (): Promise<string> => page('/vouchers', () => h(ContactDialog, { order: order(), type: 'question', open: true }));
+    expect(await html()).not.toContain('feste Angaben');
+    post.mockResolvedValue({ ...mail, fixedDetails: ['5,00 €', '2 Monate'] });
+    const shown = await html();
+    expect(shown).toContain('feste Angaben: 5,00 €, 2 Monate.');
+    expect(shown).toContain('href="/mail-templates"');
+    rights = (resource) => resource !== 'mail';
+    expect(await html()).not.toContain('href="/mail-templates"');
+    expect(i18n.global.t('cancelledOrders.contact.fixed.voucher', { details: '2 Monate' })).toContain('2 Monate. Sie richten sich nicht nach dem gewählten Gutschein');
   });
 
   it('converts and reports the number', async () => {

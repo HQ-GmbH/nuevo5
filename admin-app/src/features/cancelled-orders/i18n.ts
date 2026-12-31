@@ -74,6 +74,11 @@ const de = {
       noVouchers: 'Es gibt keinen passenden Gutschein. Nötig ist ein gültiger Gutschein mit individuellen Codes, von denen noch einer frei ist.',
       openVouchers: 'Gutscheine öffnen',
       reserved: 'Der Kunde hat von diesem Gutschein schon einen Code, den er nicht eingelöst hat. Er bekommt denselben noch einmal.',
+      fixed: {
+        voucher: 'In der E-Mail-Vorlage stehen feste Angaben: {details}. Sie richten sich nicht nach dem gewählten Gutschein. Prüfe, ob sie stimmen, oder ändere die Vorlage.',
+        question: 'In der E-Mail-Vorlage stehen feste Angaben: {details}. Mit der Rückfrage verschickt der Shop aber keinen Gutschein. Prüfe, ob du das einhältst, oder ändere die Vorlage.',
+      },
+      openTemplates: 'E-Mail-Vorlagen öffnen',
       exampleCode: 'Die Vorschau zeigt einen Beispielcode. Den echten Code vergibt der Shop beim Senden.',
       loading: 'Wird geladen',
       preview: 'Vorschau der E-Mail',
@@ -168,6 +173,11 @@ const en: typeof de = {
       noVouchers: 'There is no suitable voucher. Needed is a valid voucher with individual codes of which one is still free.',
       openVouchers: 'Open vouchers',
       reserved: 'The customer already has a code of this voucher that was not redeemed. The same code is sent again.',
+      fixed: {
+        voucher: 'The e-mail template contains fixed details: {details}. They do not follow the chosen voucher. Check whether they are correct or change the template.',
+        question: 'The e-mail template contains fixed details: {details}. The shop does not send a voucher with the question, though. Check whether you will keep this promise or change the template.',
+      },
+      openTemplates: 'Open e-mail templates',
       exampleCode: 'The preview shows an example code. The shop assigns the real code when sending.',
       loading: 'Loading',
       preview: 'Preview of the e-mail',

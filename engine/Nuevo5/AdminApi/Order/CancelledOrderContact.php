@@ -172,7 +172,8 @@ class CancelledOrderContact
     }
 
     /**
-     * The mail with an example code. Nothing is sent, saved or reserved.
+     * The mail with an example code. Nothing is sent, saved or reserved. "fixedDetails" are amounts, periods and dates the
+     * template states whatever voucher is chosen.
      *
      * @param Voucher|null $voucher
      *
@@ -181,9 +182,10 @@ class CancelledOrderContact
     public function preview(string $type, int $shopId, ?array $voucher): array
     {
         $stored = $this->template($type);
-        $rendered = $this->renderer->render($stored, [], $this->shop($shopId)->getId(), false, self::context($voucher, 'XXXXXXXX'));
+        $shop = $this->shop($shopId);
+        $rendered = $this->renderer->render($stored, [], $shop->getId(), false, self::context($voucher, 'XXXXXXXX'));
 
-        return $rendered->toArray();
+        return $rendered->toArray() + ['fixedDetails' => FixedVoucherDetails::find($this->renderer->sources($stored, $shop))];
     }
 
     /**

@@ -1,6 +1,6 @@
 # Fehlende Bilder
 
-Modul `missing-images` des neuen Backends. Endpunkte: [`../admin-api/missing-images.md`](../admin-api/missing-images.md). Seite: `/missing-images`, erreichbar über die Systemprüfung, Reiter „Shopdaten“. Das klassische Backend hat dafür nichts.
+Modul `missing-images` des neuen Backends. Endpunkte: [`../admin-api/missing-images.md`](../admin-api/missing-images.md). Seite: `/missing-images`, im Menü unter „Artikel“ für Rollen mit dem Recht `article` `read`, auch erreichbar über die Systemprüfung, Reiter „Shopdaten“. Das klassische Backend hat dafür nichts.
 
 ## Varianten ohne eigenes Bild
 

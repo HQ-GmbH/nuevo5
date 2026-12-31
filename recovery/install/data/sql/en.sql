@@ -640,7 +640,7 @@ WHERE `s_core_config_mails`.`name` = 'sCANCELEDQUESTION';
 
 Hello,
 
-You have recently aborted an order process on {$sShop} - today, we would like to give you a {if $sVoucherpercental == "1"}{$sVouchervalue} %{else}{$sVouchervalue|currency|unescape:"htmlall"}{/if}-voucher - and therefore make it easier for you to decide for an order with {$sShop}. Your voucher is valid for two months and can be redeemed by entering the code "{$sVouchercode}". We would be pleased to accept your order!
+You have recently aborted an order process on {$sShop} - today, we would like to give you a {if $sVoucherpercental == "1"}{$sVouchervalue} %{else}{$sVouchervalue|currency|unescape:"htmlall"}{/if}-voucher - and therefore make it easier for you to decide for an order with {$sShop}. Your voucher {if $sVouchervalidto}is valid until {$sVouchervalidto|date_format:"%d/%m/%Y"} and {/if}can be redeemed by entering the code "{$sVouchercode}". We would be pleased to accept your order!
 
 {include file="string:{config name=emailfooterplain}"}',`contentHTML` = '<div style="font-family:arial; font-size:12px;">
     {include file="string:{config name=emailheaderhtml}"}
@@ -648,7 +648,7 @@ You have recently aborted an order process on {$sShop} - today, we would like to
     <p>
          Hello,<br/>
          <br/>
-         You have recently aborted an order process on {$sShop} - today, we would like to give you a {if $sVoucherpercental == "1"}{$sVouchervalue} %{else}{$sVouchervalue|currency}{/if}-voucher - and therefore make it easier for you to decide for an order with {$sShop}. Your voucher is valid for two months and can be redeemed by entering the code "<strong>{$sVouchercode}</strong>". We would be pleased to accept your order!
+         You have recently aborted an order process on {$sShop} - today, we would like to give you a {if $sVoucherpercental == "1"}{$sVouchervalue} %{else}{$sVouchervalue|currency}{/if}-voucher - and therefore make it easier for you to decide for an order with {$sShop}. Your voucher {if $sVouchervalidto}is valid until {$sVouchervalidto|date_format:"%d/%m/%Y"} and {/if}can be redeemed by entering the code "<strong>{$sVouchercode}</strong>". We would be pleased to accept your order!
     </p>
     {include file="string:{config name=emailfooterhtml}"}
 </div>',`ishtml` = 1,`attachment` = '',`mailtype` = 2,

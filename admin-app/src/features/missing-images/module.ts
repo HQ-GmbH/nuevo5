@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import type { AdminModule } from '../../modules';
 
-// Variants without a picture and pictures without a file (docs/backend/missing-images.md). Opened from the system check.
+// Variants without a picture and pictures without a file (docs/backend/missing-images.md). Menu "Articles", also opened from the system check.
 
 export default {
   routes: [{ path: '/missing-images', name: 'missing-images', component: () => import('./MissingImagesView.vue') }],
   navPages: [
-    { route: 'missing-images', area: 'articles', order: 100, rights: [['article', 'read']], listed: false },
+    { route: 'missing-images', area: 'articles', order: 100, rights: [['article', 'read']] },
   ],
   navTexts: {
     de: { nav: { pages: { 'missing-images': { label: 'Fehlende Bilder', hint: 'Varianten ohne Bild, Bilder ohne Datei' } } } },

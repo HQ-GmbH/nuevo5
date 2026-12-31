@@ -50,7 +50,7 @@ Auf der Konsole, im Verzeichnis des Shops (die Datenbank muss es schon geben):
 php recovery/install/index.php
 ```
 
-Der Installer fragt alles ab, was er braucht.
+Der Installer fragt alles ab, was er braucht. Shopname, E-Mail-Adressen, Benutzername und Passwort schlägt er nicht vor. Mit `--no-interaction` müssen diese Angaben als Optionen dabeistehen, sonst bricht er ab, bevor er etwas ändert.
 
 ## Umstieg an einer Kopie testen
 

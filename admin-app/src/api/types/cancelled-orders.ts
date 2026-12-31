@@ -69,4 +69,6 @@ export interface ContactPreview {
   text: string | null;
   html: string | null;
   error: { message: string } | null;
+  /** Amounts, periods and dates written out in the template; they do not follow the chosen voucher */
+  fixedDetails: string[];
 }

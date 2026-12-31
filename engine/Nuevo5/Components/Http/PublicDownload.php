@@ -208,7 +208,6 @@ final class PublicDownload
         $status = (int) curl_getinfo($handle, \CURLINFO_RESPONSE_CODE);
         $contentType = curl_getinfo($handle, \CURLINFO_CONTENT_TYPE);
         $isConnected = (float) curl_getinfo($handle, \CURLINFO_CONNECT_TIME) > 0;
-        curl_close($handle);
         fclose($file);
 
         if ($tooLarge) {

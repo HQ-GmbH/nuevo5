@@ -142,6 +142,13 @@ describe('main menu', () => {
     expect(keys(build([], false, []))).toEqual({});
   });
 
+  it('lists missing pictures below the articles for roles that may read articles', () => {
+    const listed = (rights: string[]): string[] => buildNavigation([], translate, { admin: false, canAny: (wanted) => wanted.some((right) => rights.includes(right.join('.'))) }).areas
+      .filter((area) => area.id === 'articles').flatMap(listedSections).flatMap((section) => section.entries.map((entry) => entry.key));
+    expect(listed(['article.read'])).toContain('missing-images');
+    expect(listed(['articlelist.read', 'order.read'])).not.toContain('missing-images');
+  });
+
   it('lists hidden pages only on the page of all settings', () => {
     const settings = build(menu()).areas.find((area) => area.id === 'settings');
     expect(settings && listedSections(settings).flatMap((section) => section.entries.map((entry) => entry.key))).not.toContain('roles');
