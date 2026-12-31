@@ -26,6 +26,7 @@ const pages = computed(() => pagesOf(props.plugin, session.canAny));
 <style scoped>
 .links {
   list-style: none;
+  margin: 0;
   padding: 0;
   overflow-wrap: anywhere;
 }
