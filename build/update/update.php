@@ -52,11 +52,18 @@ Usage: php build/update/update.php <command>
   sign <package.zip> <description.json> <key file> [update.json]
                                                  sign a package; writes update.json next to it
   add-signature <update.json> <key file>         add the signature of a second key (change of the key)
-  renew <update.json> <key file> <days>          same package, new dates, signed again
+  renew <update.json> <key file> [days]          same package, new dates, signed again
+  expiry <update.json>...                        days until the descriptions expire; exit code 1 if one has to be renewed
   verify <update.json> <package.zip> <public key>...
                                                  the checks of a shop
 
 TEXT;
+
+/**
+ * How long a signed description is valid at most, and how many days before the end "expiry" asks to renew it.
+ */
+const VALID_DAYS = 90;
+const REMIND_DAYS = 21;
 
 function fail(string $message): never
 {
@@ -185,8 +192,8 @@ function writeOutput(string $file, string $content): void
  */
 function validity(mixed $days): array
 {
-    if (!is_numeric($days) || (int) $days < 1 || (int) $days > 400) {
-        fail('The description must be valid for 1 to 400 days ("validDays").');
+    if (!is_numeric($days) || (int) $days < 1 || (int) $days > VALID_DAYS) {
+        fail(sprintf('The description must be valid for 1 to %d days ("validDays").', VALID_DAYS));
     }
 
     return [gmdate('Y-m-d\TH:i:s\Z'), gmdate('Y-m-d\TH:i:s\Z', time() + (int) $days * 86400)];
@@ -200,7 +207,7 @@ function sign(string $package, string $descriptionFile, string $keyFile, string 
     }
     [$files, $unpacked] = measure($package);
     checkThemeJavascript($package);
-    [$created, $expires] = validity($input['validDays'] ?? null);
+    [$created, $expires] = validity($input['validDays'] ?? VALID_DAYS);
     $manifest = json_encode([
         'format' => UpdateManifest::FORMAT,
         'product' => UpdateManifest::PRODUCT,
@@ -225,7 +232,9 @@ function sign(string $package, string $descriptionFile, string $keyFile, string 
     PackageContents::check($package, $checked->version, $checked->files, $checked->unpackedSize);
     printf("Version %s, %d files, %.1f MB, valid until %s\n", $checked->version, $files, $checked->size / 1048576, $expires);
     if (Nuevo5Version::isPreRelease($checked->version)) {
-        echo 'Pre-release: only shops that already run a pre-release get it. Do not put it at the address of the stable versions.', PHP_EOL;
+        echo 'Pre-release: only for the address of the pre-releases, never for the one of the stable versions.', PHP_EOL;
+    } else {
+        echo 'Stable version: put it at both addresses, so that shops with a pre-release get it as well (unless a higher version is there).', PHP_EOL;
     }
     writeOutput($output, SignedManifest::create($manifest, openKey($keyFile)));
 }
@@ -272,7 +281,7 @@ function measure(string $package): array
     return [\count($files), $bytes];
 }
 
-function renew(string $file, string $keyFile, string $days): void
+function renew(string $file, string $keyFile, string|int $days = VALID_DAYS): void
 {
     [$manifest] = SignedManifest::parse(readInput($file));
     $secret = openKey($keyFile);
@@ -286,6 +295,39 @@ function renew(string $file, string $keyFile, string $days): void
     UpdateManifest::fromJson($renewed);
     writeOutput($file, SignedManifest::create($renewed, $secret));
     echo 'Valid until ', $expires, '. Signatures of other keys are gone; add them again with "add-signature".', PHP_EOL;
+}
+
+/**
+ * Reminder for the publisher, e.g. from a daily cron job with copies of the published files. Needs no key and no network.
+ *
+ * @param list<string> $files
+ */
+function expiry(array $files): void
+{
+    $keys = new UpdateKeys();
+    $now = new DateTimeImmutable();
+    $isDue = false;
+    foreach ($files as $file) {
+        try {
+            $content = is_file($file) ? (string) file_get_contents($file) : throw new UpdateException(UpdateException::INVALID, 'The file cannot be read.');
+            // Before the keys of the project are in the code, only the dates can be read
+            $manifest = $keys->isEmpty() ? UpdateManifest::fromJson(SignedManifest::parse($content)[0]) : SignedManifest::open($content, $keys);
+        } catch (UpdateException $exception) {
+            $isDue = true;
+            printf("PROBLEM  %s: %s\n", $file, $exception->getMessage());
+            continue;
+        }
+        $days = (int) floor(($manifest->expires->getTimestamp() - $now->getTimestamp()) / 86400);
+        $status = $manifest->isExpired($now) ? 'EXPIRED' : ($days <= REMIND_DAYS ? 'RENEW' : 'OK');
+        $isDue = $isDue || $status !== 'OK';
+        printf("%-8s %s: version %s, valid until %s (%d days)\n", $status, $file, $manifest->version, $manifest->expires->format('Y-m-d H:i T'), max(0, $days));
+    }
+    if ($keys->isEmpty()) {
+        echo 'Signatures not checked: there is no public key in UpdateKeys.php yet.', PHP_EOL;
+    }
+    if ($isDue) {
+        fail('Renew these descriptions with "renew" and publish them again (build/update/README.md).');
+    }
 }
 
 /**
@@ -321,7 +363,8 @@ try {
             UpdateManifest::fromJson($manifest);
             writeOutput($file, SignedManifest::create($manifest, openKey($keyFile), $signatures));
         })(...$arguments),
-        $command === 'renew' && $count === 3 => renew(...$arguments),
+        $command === 'renew' && ($count === 2 || $count === 3) => renew(...$arguments),
+        $command === 'expiry' && $count >= 1 => expiry($arguments),
         $command === 'verify' && $count >= 3 => verify($arguments[0], $arguments[1], \array_slice($arguments, 2)),
         default => fail(USAGE),
     };

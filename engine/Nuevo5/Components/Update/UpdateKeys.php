@@ -22,15 +22,20 @@ namespace Nuevo5\Components\Update;
  * the server with the packages must not be able to choose another key. As long as both are empty, nothing can be
  * installed.
  *
- * The second place is for a change of the key: a release announces the next key here, the following releases are
- * signed with it. How to create and keep the keys: build/update/README.md.
+ * There are always two: the main key signs the releases, the backup key is trusted from the beginning. If the main key is
+ * lost or known to others, the next release is signed with the backup key, and every shop accepts it. How to create, keep
+ * and change the keys: build/update/README.md.
  */
 final class UpdateKeys
 {
     /**
-     * Base64 of the 32 bytes.
+     * Main key, base64 of the 32 bytes.
      */
     public const CURRENT = '';
+
+    /**
+     * Backup key; the next main key.
+     */
     public const NEXT = '';
 
     private const BYTES = 32;

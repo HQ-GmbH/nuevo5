@@ -22,7 +22,8 @@ use Shopware\Components\HttpClient\GuzzleFactory;
 use Throwable;
 
 /**
- * Fetches the signed description and the package. The address is only in config.php ('nuevo5_update' => ['url' => …]).
+ * Fetches the signed description and the package. The addresses are only in config.php
+ * ('nuevo5_update' => ['url' => …, 'preReleaseUrl' => …]): one for stable versions, one for betas and release candidates.
  * Requests say nothing about the shop: no version, no domain, no parameters.
  */
 class UpdateSource
@@ -31,7 +32,7 @@ class UpdateSource
     private const BUFFER_BYTES = 262144;
 
     /**
-     * @param array{enabled?: bool, url?: string|null} $options
+     * @param array{enabled?: bool, url?: string|null, preReleaseUrl?: string|null} $options
      */
     public function __construct(
         private readonly GuzzleFactory $guzzleFactory,
@@ -47,17 +48,17 @@ class UpdateSource
         return ($this->options['enabled'] ?? true) !== true;
     }
 
-    public function isConfigured(): bool
+    public function isConfigured(bool $preReleases = false): bool
     {
-        return $this->url() !== null;
+        return $this->url($preReleases) !== null;
     }
 
     /**
      * Name of the server, for the user to see before anything is fetched.
      */
-    public function host(): ?string
+    public function host(bool $preReleases = false): ?string
     {
-        $url = $this->url();
+        $url = $this->url($preReleases);
 
         return $url !== null ? strtolower((string) parse_url($url, \PHP_URL_HOST)) : null;
     }
@@ -65,9 +66,9 @@ class UpdateSource
     /**
      * @throws UpdateException
      */
-    public function manifest(): string
+    public function manifest(bool $preReleases = false): string
     {
-        $url = $this->url() ?? throw new UpdateException(UpdateException::UNREACHABLE, 'No address is configured.');
+        $url = $this->url($preReleases) ?? throw new UpdateException(UpdateException::UNREACHABLE, 'No address is configured.');
         $response = $this->request($url, 20);
         if ($response->getStatusCode() !== 200) {
             throw new UpdateException(UpdateException::UNREACHABLE, sprintf('The server answered with status %d.', $response->getStatusCode()));
@@ -83,9 +84,9 @@ class UpdateSource
      *
      * @return int bytes the file has now
      */
-    public function download(UpdateManifest $manifest, string $file, float $until): int
+    public function download(UpdateManifest $manifest, string $file, float $until, bool $preReleases = false): int
     {
-        $url = $this->url() ?? throw new UpdateException(UpdateException::UNREACHABLE, 'No address is configured.');
+        $url = $this->url($preReleases) ?? throw new UpdateException(UpdateException::UNREACHABLE, 'No address is configured.');
         $url = substr($url, 0, (int) strrpos($url, '/') + 1) . $manifest->package;
         $handle = @fopen($file, 'cb');
         if ($handle === false) {
@@ -122,9 +123,12 @@ class UpdateSource
         return $bytes;
     }
 
-    private function url(): ?string
+    /**
+     * There is no way from one address to the other: a missing one is a reason that is shown.
+     */
+    private function url(bool $preReleases): ?string
     {
-        $url = $this->options['url'] ?? null;
+        $url = $this->options[$preReleases ? 'preReleaseUrl' : 'url'] ?? null;
         $parts = \is_string($url) ? parse_url($url) : false;
         if (!\is_array($parts) || ($parts['scheme'] ?? '') !== 'https' || ($parts['host'] ?? '') === '' || isset($parts['user']) || isset($parts['pass'])
             || isset($parts['query']) || isset($parts['fragment']) || !str_ends_with($parts['path'] ?? '', '.json')

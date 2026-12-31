@@ -8,6 +8,8 @@ export type UpdateCheckKey = 'version' | 'php' | 'database' | 'linked' | 'writab
 
 export interface AvailableUpdate {
   version: string;
+  /** Beta or release candidate */
+  preRelease: boolean;
   security: boolean;
   /** Of the signed description; newer than the release once it was renewed */
   createdAt: string;
@@ -37,10 +39,16 @@ export interface SoftwareUpdateState {
   installedVersion: string | null;
   /** Why updates from the backend are not possible in this shop at all */
   blockers: UpdateBlocker[];
-  /** Server that is asked */
+  /** Server with the stable versions */
   sourceHost: string | null;
+  /** Server with the pre-releases; null: they cannot be chosen */
+  preReleaseHost: string | null;
   enabled: boolean;
   dailySearch: boolean;
+  /** Chosen by the operator */
+  preReleases: boolean;
+  /** The shop asks their server as well: chosen, or a pre-release is installed */
+  usesPreReleases: boolean;
   enabledBy: string | null;
   enabledAt: string | null;
   changed: string;

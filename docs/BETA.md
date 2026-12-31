@@ -77,7 +77,7 @@ Stand der [Roadmap](./ROADMAP.md) und der [Featureliste](../FEATURELISTE.md) vom
 - **Produktexporte:** Der Ausbau der Vorlagen für Google Shopping und Preisportale kommt später.
 - **DATEV-Export:** vorhanden, aber noch in Arbeit. Stimme die Ergebnisse mit Deiner Steuerberatung ab.
 - **Barrierefreiheit und Suchmaschinen:** Vieles ist umgesetzt, Prüfungen von Hand und mit echten Shopdaten laufen noch.
-- **Updates über das Backend:** nur möglich, wenn die Seite „Updates“ sie anbietet. Sonst spielst Du neue Versionen von Hand ein.
+- **Updates über das Backend:** nur möglich, wenn die Seite „Updates“ sie anbietet. Sonst spielst Du neue Versionen von Hand ein. Ein Shop mit einer Testversion bekommt dort weitere Testversionen und die fertige Version angeboten, danach nur noch fertige Versionen. Ein Shop mit einer fertigen Version bekommt Testversionen nur, wenn Du „Auch Vorabversionen anbieten“ einschaltest.
 - **Sicherheit:** Bekannte Punkte in mitgelieferten Bibliotheken stehen in [`SECURITY.md`](../SECURITY.md), Abschnitt 7.1.
 
 ## Fehler melden

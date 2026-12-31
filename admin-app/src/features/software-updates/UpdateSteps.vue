@@ -161,10 +161,12 @@ async function remove(): Promise<void> {
   <v-card variant="outlined" class="mb-4">
     <v-card-title tag="h2" class="text-wrap">
       {{ t('softwareUpdates.step.download', { version: update.version }) }}
+      <v-chip v-if="update.preRelease" color="warning" size="small" label class="ms-2">{{ t('softwareUpdates.preRelease') }}</v-chip>
       <v-chip v-if="update.security" color="error" size="small" label class="ms-2">{{ t('softwareUpdates.security') }}</v-chip>
     </v-card-title>
     <v-card-text>
       <p>{{ t('softwareUpdates.download.facts', { installed: installedVersion ?? '–', released: formatDate(update.releasedAt), size: formatFileSize(update.size) }) }}</p>
+      <p v-if="update.preRelease">{{ t('softwareUpdates.download.preRelease') }}</p>
       <p>{{ t('softwareUpdates.download.signed') }}</p>
       <template v-if="notes">
         <h3 class="mt-4 mb-1">{{ t('softwareUpdates.download.notes') }}</h3>

@@ -32,6 +32,7 @@ use Nuevo5\AdminApi\Routing\AdminPaths;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\PasswordConfirmation;
 use Nuevo5\Components\Dbal\ShopLock;
+use Nuevo5\Components\Update\Nuevo5Version;
 use Nuevo5\Components\Update\SoftwareUpdates;
 use Nuevo5\Components\Update\UpdateChecks;
 use Nuevo5\Components\Update\UpdateException;
@@ -82,7 +83,8 @@ final class SoftwareUpdateController
     }
 
     /**
-     * Switching on allows the shop to ask another server, so it needs the password.
+     * Switching on allows the shop to ask another server, and pre-releases are not for shops with customers, so both need
+     * the password. Switching off never does.
      *
      * @return array<string, mixed>
      */
@@ -90,20 +92,29 @@ final class SoftwareUpdateController
     public function saveSettings(Request $request, AdminApiContext $context): array
     {
         $body = JsonBody::decode($request);
-        if (($body['enabled'] ?? null) === true) {
+        if (($body['enabled'] ?? null) === true || (($body['preReleases'] ?? null) === true && !$this->settings->read()['preReleases'])) {
             $this->password->require($context);
         }
         $this->connection->transactional(function () use ($body, $context): void {
             $stored = $this->settings->read(true);
             $body = ChangeGuard::check(self::fingerprint($stored), $body, 'The settings were changed in the meantime.');
-            $fields = new BodyFields($body, ['enabled', 'dailySearch']);
+            $fields = new BodyFields($body, ['enabled', 'dailySearch', 'preReleases']);
             $enabled = $fields->flag('enabled');
             $dailySearch = $fields->flag('dailySearch');
+            $preReleases = $fields->flag('preReleases');
             $fields->assertValid();
+            $new = ['preReleases' => $preReleases] + $stored;
             if ($enabled && !$stored['enabled']) {
-                $this->assertNotBlocked();
+                $this->assertNotBlocked($new);
             }
-            $values = ['enabled' => (int) $enabled, 'daily_search' => (int) $dailySearch];
+            if ($preReleases && !$stored['preReleases'] && !$this->source->isConfigured(true)) {
+                throw self::conflict('blocked', 'There is no address for pre-releases.', ['blockers' => ['no_source']]);
+            }
+            $values = ['enabled' => (int) $enabled, 'daily_search' => (int) $dailySearch, 'pre_releases' => (int) $preReleases];
+            if ($this->updates->usesPreReleases($new) !== $this->updates->usesPreReleases($stored)) {
+                // The last search has asked other addresses
+                $values += ['manifest' => null, 'pre_manifest' => null, 'searched_at' => null, 'search_result' => null];
+            }
             if ($enabled !== $stored['enabled']) {
                 $values += ['enabled_by' => self::userName($context), 'enabled_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s')];
             }
@@ -142,10 +153,10 @@ final class SoftwareUpdateController
     #[AdminRoute(path: '/software-updates/download', methods: ['POST'], name: 'software_updates.download.step', acl: 'swagupdate:update')]
     public function download(Request $request, AdminApiContext $context): array
     {
-        $manifest = $this->manifest($request);
+        ['manifest' => $manifest, 'preReleases' => $preReleases] = $this->offer($request);
 
-        return $this->locked(function () use ($manifest): array {
-            $bytes = $this->package->download($manifest, self::STEP_SECONDS);
+        return $this->locked(function () use ($manifest, $preReleases): array {
+            $bytes = $this->package->download($manifest, self::STEP_SECONDS, $preReleases);
 
             return ['bytes' => $bytes, 'size' => $manifest->size, 'complete' => $this->package->isDownloaded($manifest)];
         });
@@ -210,9 +221,12 @@ final class SoftwareUpdateController
         return ResponseFactory::noContent();
     }
 
-    private function assertNotBlocked(): void
+    /**
+     * @param Settings|null $settings
+     */
+    private function assertNotBlocked(?array $settings = null): void
     {
-        $blockers = $this->updates->blockers();
+        $blockers = $this->updates->blockers($settings);
         if ($blockers !== []) {
             throw self::conflict('blocked', 'Updates from the backend are not possible in this shop.', ['blockers' => $blockers]);
         }
@@ -226,18 +240,26 @@ final class SoftwareUpdateController
         }
     }
 
-    /**
-     * The update that was found. With a request, it must be the one the user has seen.
-     */
     private function manifest(?Request $request = null): UpdateManifest
     {
+        return $this->offer($request)['manifest'];
+    }
+
+    /**
+     * The update that was found. With a request, it must be the one the user has seen.
+     *
+     * @return array{manifest: UpdateManifest, preReleases: bool}
+     */
+    private function offer(?Request $request = null): array
+    {
         $this->assertEnabled();
-        $manifest = $this->updates->available(new DateTimeImmutable()) ?? throw self::conflict('no_update', 'There is no update, search again.');
+        $offer = $this->updates->offer(new DateTimeImmutable()) ?? throw self::conflict('no_update', 'There is no update, search again.');
+        $manifest = $offer['manifest'];
         if ($request !== null && ($version = JsonBody::string(JsonBody::decode($request), 'version', 40)) !== $manifest->version) {
             throw self::conflict('other_version', sprintf('The update is version %s now, not %s.', $manifest->version, $version));
         }
 
-        return $manifest;
+        return $offer;
     }
 
     /**
@@ -288,7 +310,7 @@ final class SoftwareUpdateController
      */
     private static function fingerprint(array $settings): string
     {
-        return ChangeGuard::fingerprint(['enabled' => $settings['enabled'], 'dailySearch' => $settings['dailySearch']]);
+        return ChangeGuard::fingerprint(['enabled' => $settings['enabled'], 'dailySearch' => $settings['dailySearch'], 'preReleases' => $settings['preReleases']]);
     }
 
     private static function userName(AdminApiContext $context): string
@@ -319,10 +341,13 @@ final class SoftwareUpdateController
 
         return [
             'installedVersion' => $this->updates->installedVersion(),
-            'blockers' => $this->updates->blockers(),
+            'blockers' => $this->updates->blockers($settings),
             'sourceHost' => $this->source->host(),
+            'preReleaseHost' => $this->source->host(true),
             'enabled' => $settings['enabled'],
             'dailySearch' => $settings['dailySearch'],
+            'preReleases' => $settings['preReleases'],
+            'usesPreReleases' => $this->updates->usesPreReleases($settings),
             'enabledBy' => $settings['enabledBy'],
             'enabledAt' => CronStatus::time($settings['enabledAt']),
             'changed' => self::fingerprint($settings),
@@ -331,6 +356,7 @@ final class SoftwareUpdateController
             'running' => $this->package->isRunning(),
             'update' => $manifest !== null ? [
                 'version' => $manifest->version,
+                'preRelease' => Nuevo5Version::isPreRelease($manifest->version),
                 'security' => $manifest->security,
                 'createdAt' => self::local($manifest->created),
                 'releasedAt' => self::local($manifest->released),

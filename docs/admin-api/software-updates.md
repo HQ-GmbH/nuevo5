@@ -12,11 +12,11 @@ Recht `swagupdate` / `read`. Fragt keinen anderen Server. `update` ist das Updat
 
 ## `PUT /v1/software-updates/settings` – ein- und ausschalten
 
-Recht `swagupdate` / `update`; beim Einschalten zusätzlich das bestätigte Passwort (403, `password_required`). Rumpf: `enabled`, `dailySearch`, `changed`, `force`.
+Recht `swagupdate` / `update`; beim Einschalten von Updates oder Vorabversionen zusätzlich das bestätigte Passwort (403, `password_required`). Rumpf: `enabled`, `dailySearch`, `preReleases`, `changed`, `force`. `preReleases` fragt zusätzlich nach Betas und Release Candidates (`preReleaseHost`); fehlt deren Adresse (`preReleaseHost` ist `null`), antwortet der Server mit `blocked`. Ändert sich dadurch `usesPreReleases`, verfällt das bisher gefundene Update.
 
 ## `POST /v1/software-updates/search` – nach Updates suchen
 
-Recht `swagupdate` / `update`. Antwortet mit dem Zustand. Ein Fehlschlag ist kein Fehler der Anfrage, sondern steht in `searchResult`: `unreachable`, `signature`, `invalid`, `expired`, `rollback`; sonst `current` oder `available`.
+Recht `swagupdate` / `update`. Antwortet mit dem Zustand. Ein Fehlschlag ist kein Fehler der Anfrage, sondern steht in `searchResult`: `unreachable`, `signature`, `invalid`, `expired`, `rollback`; sonst `current` oder `available`. Fragt der Shop zwei Adressen (`usesPreReleases`) und scheitert eine davon, kann `update` trotzdem gesetzt sein.
 
 ## `POST /v1/software-updates/check` – Voraussetzungen prüfen
 

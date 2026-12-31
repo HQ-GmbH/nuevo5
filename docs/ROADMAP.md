@@ -69,7 +69,8 @@ Entschieden am 22.12.2026, in Arbeit seit 23.12.2026, zum ersten Release. Betrei
 - **Umgesetzt** (23.12.2026): Suche, Herunterladen, Prüfung der Signatur, Voraussetzungen, Übergabe an den Updater und das Werkzeug zum Signieren, siehe [`backend/software-updates.md`](./backend/software-updates.md). Zwei Schlüsselplätze für den Schlüsselwechsel. Gesperrt, solange kein öffentlicher Schlüssel im Code steht.
 - **Ablageort** (entschieden am 27.12.2026, Umsetzung offen): Die Pakete liegen in den Releases des Projekts auf GitHub.
 - **Umgesetzt** (30.12.2026): Versionsnummer beim Bau des Pakets, Vorabversionen nur für Shops mit einer Vorabversion.
-- **Offen:** Erzeugen und Verwahren des Schlüssels, Adresse der Beschreibung, Probe mit einem unterschriebenen Release-Paket.
+- **Umgesetzt** (entschieden und umgesetzt am 31.12.2026): getrennte Adressen für stabile Versionen und Vorabversionen, Vorabversionen für stabile Shops nur nach bewusster Wahl, Unterschrift 90 Tage gültig mit Erinnerung ab 21 Tagen vorher, von Anfang an Haupt- und Ersatzschlüssel.
+- **Offen:** Erzeugen und Verwahren der beiden Schlüssel, Festlegen der beiden Adressen, Probe mit einem unterschriebenen Release-Paket.
 - Der Weg über Paket und Updater von Hand bleibt.
 
 ### SEO und Performance vor dem Release

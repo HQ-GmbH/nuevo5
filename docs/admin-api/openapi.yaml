@@ -20582,15 +20582,15 @@ paths:
       operationId: software_updates.settings.update
       summary: Switch updates from the backend on or off
       description: >-
-        Needs the privilege swagupdate/update; switching on also needs the confirmed password. 409 with the code blocked if
-        updates are not possible in this shop.
+        Needs the privilege swagupdate/update; switching on updates or pre-releases also needs the confirmed password. 409 with
+        the code blocked if updates are not possible in this shop or there is no address for pre-releases.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
       requestBody:
         required: true
         content:
           application/json:
-            schema: {type: object, required: [enabled, dailySearch, changed], additionalProperties: false, properties: {enabled: {type: boolean}, dailySearch: {type: boolean, description: 'Search once a day with a cron job'}, changed: {type: [string, 'null'], description: 'Value of the last read'}, force: {type: boolean, description: 'Overwrite the change of another user'}}}
+            schema: {type: object, required: [enabled, dailySearch, preReleases, changed], additionalProperties: false, properties: {enabled: {type: boolean}, dailySearch: {type: boolean, description: 'Search once a day with a cron job'}, preReleases: {type: boolean, description: 'Offer betas and release candidates as well'}, changed: {type: [string, 'null'], description: 'Value of the last read'}, force: {type: boolean, description: 'Overwrite the change of another user'}}}
       responses:
         '200':
           description: New state
@@ -31485,16 +31485,19 @@ components:
                 message: {type: [string, 'null']}
     SoftwareUpdateState:
       type: object
-      required: [installedVersion, blockers, sourceHost, enabled, dailySearch, enabledBy, enabledAt, changed, searchedAt, searchResult, running, update, history]
+      required: [installedVersion, blockers, sourceHost, preReleaseHost, enabled, dailySearch, preReleases, usesPreReleases, enabledBy, enabledAt, changed, searchedAt, searchResult, running, update, history]
       properties:
         installedVersion: {type: [string, 'null'], description: 'null: development version'}
         blockers:
           type: array
           description: Why updates are not possible in this shop at all; empty if they are
           items: {enum: [locked, no_key, no_version, no_source, no_sodium, no_zip]}
-        sourceHost: {type: [string, 'null'], description: 'Server that is asked'}
+        sourceHost: {type: [string, 'null'], description: 'Server with the stable versions'}
+        preReleaseHost: {type: [string, 'null'], description: 'Server with the pre-releases; null: they cannot be chosen'}
         enabled: {type: boolean}
         dailySearch: {type: boolean}
+        preReleases: {type: boolean, description: 'The operator has chosen pre-releases'}
+        usesPreReleases: {type: boolean, description: 'The shop also asks the address of the pre-releases: chosen, or one is installed'}
         enabledBy: {type: [string, 'null'], description: 'Who has switched it on or off last'}
         enabledAt: {type: [string, 'null'], format: date-time}
         changed: {type: string}
@@ -31510,9 +31513,10 @@ components:
           oneOf:
             - {type: 'null'}
             - type: object
-              required: [version, security, createdAt, releasedAt, expiresAt, size, notes, downloadedBytes, downloaded, unpacked]
+              required: [version, preRelease, security, createdAt, releasedAt, expiresAt, size, notes, downloadedBytes, downloaded, unpacked]
               properties:
                 version: {type: string, example: 1.2.0}
+                preRelease: {type: boolean, description: 'Beta or release candidate'}
                 security: {type: boolean, description: 'Closes security gaps'}
                 createdAt: {type: string, format: date-time, description: 'Date of the signed description, newer after it was renewed'}
                 releasedAt: {type: string, format: date-time, description: 'Date of the release'}

@@ -38,6 +38,8 @@ final class UpdateWorld
 {
     public const URL = 'https://updates.example/latest/update.json';
 
+    public const PRE_RELEASE_URL = 'https://beta.example/pre/update.json';
+
     public readonly string $root;
 
     /**
@@ -91,7 +93,7 @@ final class UpdateWorld
         return new UpdateKeys([$this->publicKey]);
     }
 
-    public function source(?string $url = self::URL, bool $enabled = true): UpdateSource
+    public function source(?string $url = self::URL, bool $enabled = true, ?string $preReleaseUrl = self::PRE_RELEASE_URL): UpdateSource
     {
         $handler = function (RequestInterface $request, array $options): \GuzzleHttp\Promise\PromiseInterface {
             $this->requests[] = $request;
@@ -115,7 +117,7 @@ final class UpdateWorld
             {
                 return new Client($guzzleConfig + ['handler' => HandlerStack::create($this->handler)]);
             }
-        }, ['enabled' => $enabled, 'url' => $url]);
+        }, ['enabled' => $enabled, 'url' => $url, 'preReleaseUrl' => $preReleaseUrl]);
     }
 
     public function package(?UpdateSource $source = null): UpdatePackage
@@ -187,19 +189,19 @@ final class UpdateWorld
     }
 
     /**
-     * Puts a package and its signed description onto the server.
+     * Puts a package and its signed description onto the server, for stable versions unless $directory says otherwise.
      *
      * @param array<string, string> $files
      * @param array<string, mixed>  $changes of the description
      */
-    public function publish(array $files, array $changes = []): UpdateManifest
+    public function publish(array $files, array $changes = [], string $directory = 'latest'): UpdateManifest
     {
         $package = $this->zip($files);
         $manifest = self::manifest($package, $changes);
-        $this->server = [
-            '/latest/update.json' => SignedManifest::create($manifest, $this->secretKey),
-            '/latest/nuevo5-1.2.0.zip' => $package,
-        ];
+        $this->server = array_merge($this->server, [
+            '/' . $directory . '/update.json' => SignedManifest::create($manifest, $this->secretKey),
+            '/' . $directory . '/nuevo5-1.2.0.zip' => $package,
+        ]);
 
         return UpdateManifest::fromJson($manifest);
     }

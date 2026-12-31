@@ -56,7 +56,7 @@ Bei einem Update entfernt der Updater (`recovery/update`) Dateien, die nicht meh
 
 Damit Shops das Release aus dem Backend einspielen können ([`backend/software-updates.md`](./backend/software-updates.md)). Anleitung des Werkzeugs: [`../build/update/README.md`](../build/update/README.md).
 
-- [ ] Vor dem ersten Release: Schlüssel offline erzeugt und verwahrt, öffentlicher Schlüssel in `engine/Nuevo5/Components/Update/UpdateKeys.php`, Adresse der Beschreibung in `engine/Shopware/Configs/Default.php` (`nuevo5_update.url`).
+- [ ] Vor dem ersten Release: Haupt- und Ersatzschlüssel offline erzeugt, Kopien getrennt bei zwei Personen, beide öffentlichen Schlüssel in `engine/Nuevo5/Components/Update/UpdateKeys.php`, in `engine/Shopware/Configs/Default.php` die Adresse `nuevo5_update.preReleaseUrl` für Vorabversionen und, erst ab der ersten stabilen Version, `nuevo5_update.url`.
 - [ ] Im Release-Archiv steht statt `___NUEVO5_VERSION___` in `engine/Nuevo5/Components/Update/Nuevo5Version.php` die Version von nuevo5. Der Platzhalter im Repository bleibt.
 - [ ] Ebenso trägt `package.sh` in `engine/Shopware/Kernel.php` die Version ein, die Plugins prüfen (`5.7.20`, nicht die von nuevo5), dazu die Revision, und in `recovery/install/data/version` die Version von nuevo5. `bin/console --version`, Installer, Updater und die Seite „Updates“ nennen die Version von nuevo5.
 - [ ] Ab dem zweiten Paket: alle früheren Versionen als zweiter Wert an `package.sh` übergeben, auch das `vendor` von Shopware 5.7.20.
@@ -71,7 +71,8 @@ Damit Shops das Release aus dem Backend einspielen können ([`backend/software-u
   - Hinweise zu Ländern, Zahlungsarten und Shopseiten erscheinen in der Storefront.
 - [ ] Neuinstallation im Browser und auf der Konsole: Ein danach gespeichertes SMTP-Passwort steht verschlüsselt in der Datenbank.
 - [ ] Die Hinweise zum Release nennen `config_secrets.php` als Teil der Sicherung, getrennt von der Datenbank.
-- [ ] Termin notiert, bis wann die Beschreibung erneuert sein muss (`renew`), falls bis dahin kein neues Release erscheint.
+- [ ] Stabile Version: Beschreibung und Paket liegen unter beiden Adressen, zuerst unter der für stabile, unter der für Vorabversionen nur, wenn dort keine höhere Version liegt ([Vorabversionen](../build/update/README.md#vorabversionen)).
+- [ ] Die Beschreibung gilt 90 Tage. Die tägliche Erinnerung (`php build/update/update.php expiry`, [Anleitung](../build/update/README.md#erinnerung)) läuft und prüft beide Adressen.
 
 ## 2c. Vorabversion (Beta, Release Candidate)
 

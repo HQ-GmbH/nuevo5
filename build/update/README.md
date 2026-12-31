@@ -40,8 +40,19 @@ Vor dem Bau müssen die Daten im Umstiegs-Check stimmen. Hat sich an den Regeln 
 Eine Version mit `-alpha.N`, `-beta.N` oder `-rc.N` ist eine Vorabversion. Die Reihenfolge ist `1.0.0-beta.1`, `1.0.0-beta.2`, `1.0.0-rc.1`, `1.0.0`.
 
 - Auf GitHub das Häkchen „Set as a pre-release“ setzen. Eine Adresse mit `releases/latest/` führt dann weiter zur letzten stabilen Version.
-- Shops mit einer stabilen Version bekommen eine Vorabversion nie angeboten, auch wenn sie versehentlich unter der Adresse der stabilen Versionen liegt. Das prüft der Shop selbst (`SoftwareUpdates`). Shops mit einer Vorabversion bekommen die nächste und danach die stabile.
-- Trotzdem gehören Vorabversionen unter eine eigene Adresse (`nuevo5_update.url` in `engine/Shopware/Configs/Default.php`), sonst sehen Shops mit einer stabilen Version solange kein Update. Erscheint die stabile Version, kommt sie unter beide Adressen.
+- Es gibt zwei Adressen in `engine/Shopware/Configs/Default.php` (`nuevo5_update`): `url` für stabile Versionen, `preReleaseUrl` für Vorabversionen.
+
+  | Release | `url` | `preReleaseUrl` |
+  |---|---|---|
+  | Vorabversion | nein | ja |
+  | stabile Version | ja | ja, wenn dort keine höhere Version liegt |
+
+- Shops mit einer stabilen Version fragen nur `url` und bekommen eine Vorabversion nie angeboten, auch wenn sie versehentlich dort liegt. Das prüft der Shop selbst (`SoftwareUpdates`). Ausnahme: Der Betreiber schaltet „Auch Vorabversionen anbieten“ ein.
+- Mit diesem Schalter fragen Shops beide Adressen. Eine neuere stabile Version bieten sie zuerst an, danach die Vorabversion.
+- Shops mit einer Vorabversion fragen `preReleaseUrl` und, wenn eingetragen, `url`. Sie bekommen die nächste und danach die stabile Version. Pakete aus der Zeit vor der ersten stabilen Version kennen `url` nicht, deshalb muss die stabile auch unter `preReleaseUrl` liegen.
+- `url` bleibt `null`, bis es die erste stabile Version gibt. Sonst melden Testshops bei jeder Suche einen Fehler.
+- Eine stabile Version immer zuerst unter `url` ablegen, dann unter `preReleaseUrl`. Shops, die sie unter `preReleaseUrl` gesehen haben, lehnen eine ältere unter `url` ab.
+- Unter `preReleaseUrl` darf die Version nie sinken, sonst lehnen Shops sie als älter ab. Eine Korrektur der stabilen Version (z. B. `1.0.1`) während der Beta von `1.1.0` liegt nur unter `url`; für Shops, die schon die Beta haben, kommt sie als neue Beta (`1.1.0-beta.2`).
 - `minimumVersion` von `1.0.0` muss `1.0.0-beta.1` sein, damit sich die Testshops aktualisieren lassen: `1.0.0-beta.1` ist kleiner als `1.0.0`.
 
 ## Unterschreiben
@@ -59,10 +70,10 @@ php build/update/update.php key /Volumes/SCHLUESSEL/nuevo5-update-1.json
 ```
 
 - Die Datei enthält den privaten Schlüssel, verschlüsselt mit deiner Passphrase (mindestens 16 Zeichen). Das Werkzeug schreibt sie nie in das Repository.
-- Zwei Kopien auf getrennten Datenträgern an verschiedenen Orten aufbewahren, die Passphrase getrennt davon.
+- Von Anfang an gibt es zwei Schlüssel mit verschiedenen Passphrasen: den Hauptschlüssel und den Ersatzschlüssel (gleicher Befehl, andere Datei).
+- Von jedem Schlüssel zwei Kopien auf getrennten Datenträgern bei zwei Personen aufbewahren, die Passphrasen getrennt davon. Haupt- und Ersatzschlüssel nie auf demselben Datenträger.
 - Der private Schlüssel gehört nicht auf einen Webserver, nicht in die CI und nicht zu GitHub.
-- Den angezeigten öffentlichen Schlüssel in `engine/Nuevo5/Components/Update/UpdateKeys.php` bei `CURRENT` eintragen. Der zugehörige Test in `tests/Unit/Components/Update/SignedManifestTest.php` erwartet bis dahin leere Schlüssel und wird mit geändert.
-- Einen zweiten Schlüssel gleich miterzeugen, getrennt verwahren und bei `NEXT` eintragen. Geht der erste verloren oder wird er bekannt, können Shops trotzdem weiter Updates bekommen.
+- Die angezeigten öffentlichen Schlüssel in `engine/Nuevo5/Components/Update/UpdateKeys.php` eintragen: Hauptschlüssel bei `CURRENT`, Ersatzschlüssel bei `NEXT`. Shops nehmen beide an. Es stehen immer beide dort oder keiner; das prüft `tests/Unit/Components/Update/SignedManifestTest.php`. Der Test, der noch leere Schlüssel erwartet, wird dabei mit geändert.
 
 ## Paket unterschreiben
 
@@ -92,18 +103,42 @@ Größe, Prüfsumme, Zahl der Dateien und Daten ergänzt das Werkzeug. Es bricht
 
 ## Beschreibung erneuern
 
-`validDays` begrenzt, wie lange jemand eine veraltete Beschreibung als aktuell ausgeben kann. Läuft sie ab, ohne dass ein neues Release da ist, melden Shops bei der Suche einen Fehler. Deshalb vorher erneuern:
+Eine Unterschrift gilt höchstens 90 Tage (`validDays`, ohne Angabe 90). So lange könnte jemand eine veraltete Beschreibung als aktuell ausgeben. Läuft sie ab, ohne dass ein neues Release da ist, melden Shops bei der Suche einen Fehler. Deshalb vorher erneuern:
 
 ```bash
-php build/update/update.php renew update.json /Volumes/SCHLUESSEL/nuevo5-update-1.json 90
+php build/update/update.php renew update.json /Volumes/SCHLUESSEL/nuevo5-update-1.json
 ```
 
-Das Datum der Veröffentlichung, das Shops anzeigen, bleibt dabei erhalten.
+Das Datum der Veröffentlichung, das Shops anzeigen, bleibt dabei erhalten. Danach die Datei an jeder Adresse ersetzen, an der sie liegt.
+
+### Erinnerung
+
+`expiry` nennt für jede Datei die restlichen Tage. Ab 21 Tagen vor Ablauf, nach Ablauf und bei einer ungültigen Datei endet es mit Code 1. Es braucht weder Schlüssel noch Netz:
+
+```bash
+php build/update/update.php expiry stable/update.json pre-release/update.json
+```
+
+Am besten täglich auf einem eigenen Rechner, mit den veröffentlichten Dateien statt der eigenen Kopien. Cron schickt die Ausgabe per E-Mail an `MAILTO`, hier nur, wenn etwas zu tun ist (`<…>` ersetzen). Der Klon muss auf dem Stand des letzten Release sein, damit er die Schlüssel kennt.
+
+*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+
+```bash
+#!/bin/sh
+# Prints something only if a description has to be renewed or cannot be fetched
+directory=$(mktemp -d) && trap 'rm -rf "$directory"' EXIT && cd "$directory" || exit 1
+curl -fsSL -o stable.json <url> && curl -fsSL -o pre-release.json <preReleaseUrl> || { echo "update.json cannot be fetched"; exit 1; }
+result=$(php <Klon>/build/update/update.php expiry stable.json pre-release.json 2>&1) || { echo "$result"; exit 1; }
+```
 
 ## Schlüssel wechseln
 
-1. Neuen Schlüssel erzeugen und in einem Release bei `NEXT` eintragen. Dieses Release ist noch mit dem alten Schlüssel unterschrieben.
-2. Folgende Releases mit dem alten Schlüssel unterschreiben und die zweite Unterschrift anhängen: `php build/update/update.php add-signature update.json <Datei des neuen Schlüssels>`. So nehmen alte und neue Shops das Paket an.
-3. Sobald genug Shops das Release aus Schritt 1 haben: neuer Schlüssel bei `CURRENT`, der alte fällt weg. Shops davor aktualisieren dann einmal von Hand.
+Verloren, bekannt geworden oder geplant, der Weg ist gleich. Shops kennen den Ersatzschlüssel schon, deshalb muss niemand von Hand aktualisieren:
 
-Ist der alte Schlüssel bekannt geworden, entfällt Schritt 2: sofort ein Release ohne ihn, unterschrieben mit dem Schlüssel aus `NEXT`.
+1. Neuen Ersatzschlüssel erzeugen.
+2. Release vorbereiten: bisheriger Ersatzschlüssel bei `CURRENT`, neuer bei `NEXT`. Der alte Hauptschlüssel fällt weg.
+3. Dieses und alle folgenden Releases mit dem bisherigen Ersatzschlüssel unterschreiben, er ist jetzt der Hauptschlüssel. Auch die Beschreibungen an beiden Adressen gehören dazu.
+
+Ist der alte Schlüssel bekannt geworden, eilt das Release: Shops vertrauen ihm, bis sie es eingespielt haben.
+
+Beim nächsten Wechsel kennen Shops, die das Release aus Schritt 2 nie eingespielt haben, den dann aktuellen Schlüssel nicht. Für sie eine zweite Unterschrift mit dem vorigen Schlüssel anhängen, solange er nicht bekannt geworden ist: `php build/update/update.php add-signature update.json <Datei des vorigen Schlüssels>`. Sonst aktualisieren sie einmal von Hand.

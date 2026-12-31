@@ -33,7 +33,7 @@ Modulname `software-updates`, Klassen in `Nuevo5\Components\Update`. Endpunkte: 
 | `locked` | `'nuevo5_update' => ['enabled' => false]` in `config.php` |
 | `no_key` | kein öffentlicher Schlüssel im Code |
 | `no_version` | Entwicklungsstand, Platzhalter `___NUEVO5_VERSION___` |
-| `no_source` | keine Adresse in `nuevo5_update.url` |
+| `no_source` | eine Adresse fehlt, die der Shop braucht: `nuevo5_update.url` oder `nuevo5_update.preReleaseUrl` |
 | `no_sodium`, `no_zip` | PHP-Erweiterung fehlt |
 
 ## Einstellung in `config.php`
@@ -43,20 +43,39 @@ Modulname `software-updates`, Klassen in `Nuevo5\Components\Update`. Endpunkte: 
 ```php
 'nuevo5_update' => [
     'enabled' => true,
-    'url' => 'https://updates.example/latest/update.json',
+    'url' => 'https://updates.example/stable/update.json',
+    'preReleaseUrl' => 'https://updates.example/pre-release/update.json',
 ],
 ```
 
-Nur `https`, ohne Zugangsdaten und Parameter, Dateiname endet auf `.json`. Das Paket liegt im selben Verzeichnis. Umleitungen sind erlaubt, wenn sie bei `https` bleiben. Anfragen tragen nur den User-Agent `nuevo5`, keine Angaben zum Shop.
+Nur `https`, ohne Zugangsdaten und Parameter, Dateiname endet auf `.json`. Das Paket liegt im selben Verzeichnis. Umleitungen sind erlaubt, wenn sie bei `https` bleiben. Anfragen tragen nur den User-Agent `nuevo5`, keine Angaben zum Shop. Ob ein Shop auch die Adresse der Vorabversionen abruft, sieht der Server.
+
+## Stabile Versionen und Vorabversionen
+
+Je Adresse gibt es genau eine Beschreibung. Welche der Shop abfragt, entscheidet `SoftwareUpdates::addresses()`:
+
+| Shop | Adressen | Angebot |
+|---|---|---|
+| stabile Version | `url` | nur stabile Versionen, auch wenn dort versehentlich eine Vorabversion liegt |
+| stabile Version, Schalter „Auch Vorabversionen anbieten“ an (Passwort nötig) | `url` und `preReleaseUrl` | zuerst die neuere stabile Version, danach die Vorabversion |
+| Vorabversion | `preReleaseUrl`, dazu `url`, wenn eingetragen | weitere Vorabversionen und die fertige Version; danach gilt die erste Zeile |
+
+- Eine stabile Version geht immer vor, wenn sie neuer ist als die installierte. So verdeckt eine Beta von 1.1.0 kein Sicherheitsupdate 1.0.1. Ist 1.0.1 installiert, kommt die Beta an die Reihe.
+- Eine Vorabversion, die älter ist als eine schon gesehene stabile Version, bietet der Shop nicht an.
+- Fehlt eine nötige Adresse, weicht der Shop nicht auf die andere aus, sondern nennt `no_source`. Nur ein Shop mit einer Vorabversion kommt ohne `url` aus, solange es noch keine stabile Version gibt.
+- Scheitert eine von zwei Adressen, steht der Fehler auf der Seite. Was an der anderen gefunden wurde oder vorher schon da war, bleibt angeboten.
+- Gefundenes Update, höchste Version und neuestes Erstelldatum merkt er sich je Adresse. Sonst wäre nach einer gesehenen Beta von 1.1.0 die stabile 1.0.1 „älter“. Eine stabile Version, die er an der Adresse der Vorabversionen sieht, zählt auch an `url` als höchste Version, ihr Erstelldatum nicht.
+- Beim Umschalten verfällt das gefundene Update; der Benutzer sucht neu.
 
 ## Beschreibung
 
 `update.json` enthält die Beschreibung als Base64 und eine oder mehrere Unterschriften (Ed25519). Unterschrieben sind genau die Bytes der Beschreibung mit einem festen Text davor. Felder: `format`, `product`, `version`, `package` (nur Dateiname), `size`, `sha256`, `files`, `unpackedSize`, `minimumVersion`, `minimumPhp`, `minimumMysql`, `minimumMariadb`, `created`, `released`, `expires`, `security`, `notes` (de, en, einfacher Text). Werkzeug: [`../../build/update/README.md`](../../build/update/README.md).
 
 - Der Shop prüft die Unterschrift bei jeder Benutzung neu, auch die der gespeicherten Beschreibung.
-- Er merkt sich die höchste Version und das neueste Erstelldatum, die er gesehen hat. Älteres lehnt er ab (`rollback`), Abgelaufenes ebenso (`expired`).
+- Er merkt sich je Adresse die höchste Version und das neueste Erstelldatum, die er gesehen hat. Älteres lehnt er ab (`rollback`), Abgelaufenes ebenso (`expired`).
 - `created` ist das Datum der Beschreibung und wird beim Erneuern neu gesetzt. `released` ist der Tag der Veröffentlichung, bleibt dabei gleich und steht auf der Seite. Fehlt es, gilt `created`.
-- Vorabversionen (`1.0.0-beta.1`, `-rc.1`) bietet die Suche nur Shops an, die selbst eine Vorabversion haben. Für alle anderen gilt: kein Update, und die Vorabversion zählt nicht als höchste gesehene Version. Mehr: [`../../build/update/README.md`](../../build/update/README.md), Abschnitt „Vorabversionen“.
+- Eine Beschreibung gilt höchstens 90 Tage. `php build/update/update.php expiry` erinnert ab 21 Tagen vor Ablauf.
+- Liegt eine Vorabversion (`1.0.0-beta.1`, `-rc.1`) an der Adresse der stabilen Versionen, gilt für Shops dort: kein Update, und sie zählt nicht als höchste gesehene Version. Mehr: [`../../build/update/README.md`](../../build/update/README.md), Abschnitt „Vorabversionen“.
 - Unbekannte Felder werden ignoriert. Wer die Bedeutung eines Felds ändert, erhöht `UpdateManifest::FORMAT`.
 
 ## Regeln für das Paket
@@ -83,6 +102,7 @@ Bricht der Updater ab, bleibt der Shop auf der Wartungsseite, bis er beendet ist
 
 ## Für Entwickler
 
+- Zwei Schlüssel, Haupt- und Ersatzschlüssel; der Shop nimmt beide an. Ein Test verlangt, dass entweder beide oder keiner im Code stehen.
 - Schlüssel gehören in den Code, nie in eine Einstellung oder die Datenbank.
 - Tests erzeugen ihre Schlüssel selbst (`tests/Unit/Components/Update/UpdateWorld.php`) und rufen keinen Server auf.
 - Rechte: `swagupdate` mit `read` und `update`; `notification` genügt für den Hinweis auf der Startseite.

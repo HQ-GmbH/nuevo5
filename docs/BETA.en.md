@@ -79,7 +79,7 @@ According to the [roadmap](./ROADMAP.md) (in German) and the [feature list](../F
 - **Product exports:** The extension of the templates for Google Shopping and price comparison sites will come later.
 - **DATEV export:** available, but still in progress. Check the results with your tax adviser.
 - **Accessibility and search engines:** Much has been implemented; checks by hand and with real shop data are still under way.
-- **Updates through the backend:** only possible if the page “Updates” offers them. Otherwise you install new versions by hand.
+- **Updates through the backend:** only possible if the page “Updates” offers them. Otherwise you install new versions by hand. A shop with a test version is offered further test versions and the finished version there, after that only finished versions. A shop with a finished version is offered test versions only if you switch on “Offer pre-releases as well”.
 - **Security:** Known issues in bundled libraries are listed in [`SECURITY.md`](../SECURITY.md) (in German), section 7.1.
 
 ## Reporting bugs

@@ -1,7 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Order of the steps and the way to the updater.
-import type { AvailableUpdate, UpdateCheck, UpdateCheckStatus, UpdateSearchResult } from '../../api/types/software-updates';
+import type { AvailableUpdate, SoftwareUpdateState, UpdateCheck, UpdateCheckStatus, UpdateSearchResult } from '../../api/types/software-updates';
 
 /** Results of a search that need an explanation; the others are the normal case. */
 const PROBLEMS: readonly UpdateSearchResult[] = ['unreachable', 'signature', 'invalid', 'expired', 'rollback'];
@@ -40,6 +40,13 @@ export function missingStep({ update, checks, backupDone, restoreKnown, acceptWa
   }
 
   return backupDone && restoreKnown ? null : 'backup';
+}
+
+/**
+ * Every server the shop asks as it is set now, each one once.
+ */
+export function askedHosts({ sourceHost, preReleaseHost, usesPreReleases }: Pick<SoftwareUpdateState, 'sourceHost' | 'preReleaseHost' | 'usesPreReleases'>): string[] {
+  return [...new Set([sourceHost, usesPreReleases ? preReleaseHost : null].filter((host) => host !== null))];
 }
 
 /**

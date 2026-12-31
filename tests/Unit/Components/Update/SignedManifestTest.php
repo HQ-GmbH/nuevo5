@@ -25,6 +25,7 @@ use Nuevo5\Components\Update\UpdateManifest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
 
 /**
  * Signature and content of the description of an update (docs/backend/software-updates.md). All keys are created here.
@@ -52,6 +53,29 @@ class SignedManifestTest extends TestCase
         static::assertTrue((new UpdateKeys())->isEmpty());
         static::assertTrue((new UpdateKeys(['short', base64_encode('short')]))->isEmpty());
         static::assertNull(Nuevo5Version::installed());
+    }
+
+    /**
+     * A release without the backup key would leave the shops alone if the main key is lost.
+     */
+    public function testThereIsAMainAndABackupKeyOrNone(): void
+    {
+        // Read at run time: the values change with the first release
+        $constants = (new ReflectionClass(UpdateKeys::class))->getConstants();
+        $main = (string) $constants['CURRENT'];
+        $backup = (string) $constants['NEXT'];
+        static::assertSame((new UpdateKeys([$main]))->isEmpty(), (new UpdateKeys([$backup]))->isEmpty(), 'only one of the two keys is set or valid');
+        static::assertTrue($main !== $backup || $main === '', 'the backup key is the main key');
+    }
+
+    public function testAcceptsTheMainKeyAndTheBackupKeyAlone(): void
+    {
+        $backup = new UpdateWorld();
+        $backup->remove();
+        $keys = new UpdateKeys([$this->world->publicKey, $backup->publicKey]);
+        foreach ([$this->world->secretKey, $backup->secretKey] as $secretKey) {
+            static::assertSame('1.2.0', SignedManifest::open(SignedManifest::create(UpdateWorld::manifest(), $secretKey), $keys)->version);
+        }
     }
 
     public function testReadsWhatATrustedKeyHasSigned(): void

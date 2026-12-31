@@ -266,6 +266,8 @@ class UpdatePackageTest extends TestCase
     {
         $source = $this->world->source($url);
         static::assertSame([$host !== null, $host], [$source->isConfigured(), $source->host()]);
+        $source = $this->world->source(null, true, $url);
+        static::assertSame([$host !== null, $host, null], [$source->isConfigured(true), $source->host(true), $source->host()]);
     }
 
     /**

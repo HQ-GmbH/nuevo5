@@ -86,7 +86,7 @@ class SoftwareUpdateApiTest extends TestCase
         static::assertSame([false, false, null, []], [$state['enabled'], $state['dailySearch'], $state['update'], $state['history']]);
         static::assertSame(['no_key', 'no_version', 'no_source'], $state['blockers']);
 
-        $body = ['enabled' => true, 'dailySearch' => false, 'changed' => $state['changed']];
+        $body = ['enabled' => true, 'dailySearch' => false, 'preReleases' => false, 'changed' => $state['changed']];
         static::assertSame('password_required', $this->requestJson(403, 'PUT', self::PATH . '/settings', $body)['code']);
         $this->confirmPassword();
         static::assertSame('blocked', $this->requestJson(409, 'PUT', self::PATH . '/settings', $body)['code']);
@@ -106,19 +106,68 @@ class SoftwareUpdateApiTest extends TestCase
         $state = $this->call($handler, 200, 'GET', '');
         $this->confirmPassword();
         $errors = array_column($this->call($handler, 422, 'PUT', '/settings', ['enabled' => 'yes', 'changed' => $state['changed']])['errors'], 'code', 'field');
-        static::assertSame(['enabled' => 'type', 'dailySearch' => 'required'], $errors);
-        $saved = $this->call($handler, 200, 'PUT', '/settings', ['enabled' => true, 'dailySearch' => false, 'changed' => $state['changed']]);
+        static::assertSame(['enabled' => 'type', 'dailySearch' => 'required', 'preReleases' => 'required'], $errors);
+        $saved = $this->call($handler, 200, 'PUT', '/settings', ['enabled' => true, 'dailySearch' => false, 'preReleases' => false, 'changed' => $state['changed']]);
         static::assertTrue($saved['enabled']);
         static::assertNotNull($saved['enabledBy']);
         static::assertNotNull($saved['enabledAt']);
-        static::assertSame('changed', $this->call($handler, 409, 'PUT', '/settings', ['enabled' => true, 'dailySearch' => true, 'changed' => $state['changed']])['code']);
+        static::assertSame('changed', $this->call($handler, 409, 'PUT', '/settings', ['enabled' => true, 'dailySearch' => true, 'preReleases' => false, 'changed' => $state['changed']])['code']);
         // The daily search has a switch of its own
         static::assertSame(['result' => 'off'], $this->cron()->run());
         static::assertSame([], $this->world->requests);
 
-        $this->call($handler, 200, 'PUT', '/settings', ['enabled' => true, 'dailySearch' => true, 'changed' => $saved['changed']]);
+        $this->call($handler, 200, 'PUT', '/settings', ['enabled' => true, 'dailySearch' => true, 'preReleases' => false, 'changed' => $saved['changed']]);
         static::assertSame(['result' => 'available'], $this->cron()->run());
         static::assertCount(1, $this->world->requests);
+    }
+
+    public function testPreReleasesAreADeliberateChoice(): void
+    {
+        $this->world->publish(UpdateWorld::files('1.2.0-beta.1'), ['version' => '1.2.0-beta.1'], 'pre');
+        $this->world->publish(UpdateWorld::files('1.1.0'), ['version' => '1.1.0']);
+        $this->switchOn();
+        $this->signIn();
+        $handler = $this->handler();
+        $state = $this->call($handler, 200, 'POST', '/search', []);
+        static::assertSame(['current', null, false, false, 'updates.example', 'beta.example'], [$state['searchResult'], $state['update'], $state['preReleases'], $state['usesPreReleases'], $state['sourceHost'], $state['preReleaseHost']]);
+
+        $body = ['enabled' => true, 'dailySearch' => false, 'preReleases' => true, 'changed' => $state['changed']];
+        static::assertSame('password_required', $this->call($handler, 403, 'PUT', '/settings', $body)['code']);
+        static::assertSame('password_required', $this->call($handler, 403, 'PUT', '/settings', ['enabled' => false] + $body)['code']);
+        // Switching off never needs the password
+        $this->settings->update(['pre_releases' => 1]);
+        $state = $this->call($handler, 200, 'PUT', '/settings', ['enabled' => false, 'changed' => $this->call($handler, 200, 'GET', '')['changed']] + $body);
+        static::assertSame([false, true], [$state['enabled'], $state['preReleases']]);
+        $this->settings->update(['enabled' => 1, 'pre_releases' => 0]);
+        $body['changed'] = $this->call($handler, 200, 'GET', '')['changed'];
+
+        $this->confirmPassword();
+        $state = $this->call($handler, 200, 'PUT', '/settings', $body);
+        static::assertSame([true, true, 'updates.example', null], [$state['preReleases'], $state['usesPreReleases'], $state['sourceHost'], $state['searchedAt']]);
+
+        $state = $this->call($handler, 200, 'POST', '/search', []);
+        static::assertSame(['1.2.0-beta.1', true], [$state['update']['version'], $state['update']['preRelease']]);
+        static::assertTrue($this->call($handler, 200, 'POST', '/download', ['version' => '1.2.0-beta.1'])['complete']);
+        foreach ($this->world->requests as $request) {
+            static::assertSame(['nuevo5', ''], [$request->getHeaderLine('User-Agent'), $request->getUri()->getQuery()]);
+        }
+
+        $state = $this->call($handler, 200, 'PUT', '/settings', ['preReleases' => false, 'changed' => $state['changed']] + $body);
+        static::assertSame(['updates.example', null, null], [$state['sourceHost'], $state['update'], $state['searchResult']]);
+
+        // A finished version comes first and is downloaded from its own address
+        $this->world->publish(UpdateWorld::files('1.1.1'), ['version' => '1.1.1', 'security' => true]);
+        $this->call($handler, 200, 'PUT', '/settings', ['changed' => $state['changed']] + $body);
+        $state = $this->call($handler, 200, 'POST', '/search', []);
+        static::assertSame(['available', '1.1.1', false], [$state['searchResult'], $state['update']['version'], $state['update']['preRelease']]);
+        static::assertTrue($this->call($handler, 200, 'POST', '/download', ['version' => '1.1.1'])['complete']);
+        static::assertSame('updates.example', array_pop($this->world->requests)?->getUri()->getHost());
+        static::assertSame('1.2.0-beta.1', $this->call($this->handler('1.1.1'), 200, 'GET', '')['update']['version']);
+        $this->call($handler, 200, 'PUT', '/settings', ['preReleases' => false, 'changed' => $state['changed']] + $body);
+
+        // A shop that runs a pre-release needs no choice
+        $state = $this->call($this->handler('1.2.0-beta.1'), 200, 'GET', '');
+        static::assertSame([false, true, 'updates.example'], [$state['preReleases'], $state['usesPreReleases'], $state['sourceHost']]);
     }
 
     public function testInstallsAnUpdateStepByStep(): void

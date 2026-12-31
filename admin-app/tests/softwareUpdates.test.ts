@@ -10,7 +10,7 @@ import { type AdminApiClient, ApiError } from '../src/api/client';
 import type { AvailableUpdate, UpdateCheck, UpdateCheckKey, UpdateCheckStatus } from '../src/api/types/software-updates';
 import CheckList from '../src/features/software-updates/CheckList.vue';
 import texts from '../src/features/software-updates/i18n';
-import { missingStep, runSteps, searchProblem, worstStatus } from '../src/features/software-updates/updates';
+import { askedHosts, missingStep, runSteps, searchProblem, worstStatus } from '../src/features/software-updates/updates';
 import UpdateSteps from '../src/features/software-updates/UpdateSteps.vue';
 import { i18n, loadModuleMessages, loadSharedMessages } from '../src/i18n';
 import { useSessionStore } from '../src/stores/session';
@@ -56,7 +56,7 @@ async function text(component: Component, props: Record<string, unknown>): Promi
 }
 
 const update = (changes: Partial<AvailableUpdate> = {}): AvailableUpdate => ({
-  version: '1.2.0', security: true, createdAt: '2027-02-20T10:00:00+01:00', releasedAt: '2027-01-10T10:00:00+01:00', expiresAt: '2027-04-10T10:00:00+02:00', size: 1000, notes: { de: 'Schneller', en: 'Faster' }, downloadedBytes: 0, downloaded: false, unpacked: false, ...changes,
+  version: '1.2.0', preRelease: false, security: true, createdAt: '2027-02-20T10:00:00+01:00', releasedAt: '2027-01-10T10:00:00+01:00', expiresAt: '2027-04-10T10:00:00+02:00', size: 1000, notes: { de: 'Schneller', en: 'Faster' }, downloadedBytes: 0, downloaded: false, unpacked: false, ...changes,
 });
 const check = (key: UpdateCheckKey, status: UpdateCheckStatus, changes: Partial<UpdateCheck> = {}): UpdateCheck => ({ key, status, params: {}, items: [], more: 0, ...changes });
 const post = vi.fn();
@@ -151,6 +151,16 @@ describe('texts', () => {
   });
 });
 
+describe('settings', () => {
+  it('names every server the shop asks, each one once', () => {
+    const hosts = { sourceHost: 'updates.example', preReleaseHost: 'beta.example', usesPreReleases: true };
+    expect(askedHosts({ ...hosts, usesPreReleases: false })).toEqual(['updates.example']);
+    expect(askedHosts(hosts)).toEqual(['updates.example', 'beta.example']);
+    expect(askedHosts({ ...hosts, preReleaseHost: 'updates.example' })).toEqual(['updates.example']);
+    expect(askedHosts({ ...hosts, sourceHost: null })).toEqual(['beta.example']);
+  });
+});
+
 describe('page of an update', () => {
   it('shows the version, the changes and what is missing', async () => {
     const shown = await text(UpdateSteps, { update: update(), installedVersion: '1.1.0' });
@@ -158,6 +168,12 @@ describe('page of an update', () => {
     expect(shown).toContain('Sicherheitsupdate');
     expect(shown).toContain('Schneller');
     expect(shown).toContain('Lade zuerst das Paket herunter.');
+  });
+
+  it('names a pre-release as such', async () => {
+    expect(await text(UpdateSteps, { update: update(), installedVersion: '1.1.0' })).not.toContain('Vorabversion');
+    const shown = await text(UpdateSteps, { update: update({ version: '1.2.0-beta.1', preRelease: true }), installedVersion: '1.1.0' });
+    expect(shown).toContain('Das ist eine Vorabversion zum Testen.');
   });
 
   it('only shows a role without the right to update', async () => {
