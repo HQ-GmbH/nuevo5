@@ -38,7 +38,7 @@ Modul `content-types` des neuen Backends: Inhaltstypen anlegen, ändern und lös
 |---|---|
 | Liste, anlegen, ändern, löschen, mehrere löschen | wie dort; jede Löschung nennt Einträge, Übersetzungen und Verwendungen |
 | Name des Typs und der Felder | technischer Name wird vorgeschlagen und geprüft (reservierte Wörter, vorhandene Tabellen, höchstens 50 bzw. 64 Zeichen) |
-| Menüsymbol | Auswahl aus 41 Symbolen statt einer CSS-Klasse; ein anderer Wert bleibt erhalten, bis ein neues Symbol gewählt wird |
+| Menüsymbol | Auswahl aus 41 Symbolen; „Andere CSS-Klasse“ nimmt jede weitere Klasse, das neue Backend zeigt dafür ein allgemeines Symbol |
 | Menüpunkt: Ort und Position | neu; bisher nur in der Festlegung |
 | Felder: alle Arten, Pflicht, übersetzbar, Liste, Suche, Hilfetexte, Grenzen, Auswahl | wie dort; Arten mit Erklärung |
 | Titel, Text und Bild für den Shop | nur passende Felder wählbar, Vorschlag beim Einschalten |

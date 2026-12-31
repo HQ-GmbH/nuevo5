@@ -55,8 +55,9 @@ const de = {
       positionHint: 'Kleinere Zahlen stehen weiter oben.',
       icon: 'Symbol',
       iconHint: 'Steht im Menü neben dem Namen.',
-      iconOther: 'Eigenes Symbol ({name})',
-      iconOtherHint: 'Dieses Symbol kennt nur das klassische Backend. Es bleibt erhalten, bis du ein anderes wählst.',
+      iconOther: 'Andere CSS-Klasse',
+      iconClass: 'CSS-Klasse',
+      iconClassHint: 'Klasse des Symbols im klassischen Backend, z. B. von einem Plugin. Das neue Backend zeigt dafür ein allgemeines Symbol.',
     },
     icon: {
       'sprite-application-block': 'Kacheln', 'sprite-application-text': 'Fenster', 'sprite-application-blog': 'Beitrag', 'sprite-application-form': 'Formular',
@@ -363,8 +364,9 @@ const en: typeof de = {
       positionHint: 'Smaller numbers are further up.',
       icon: 'Icon',
       iconHint: 'Shown in the menu next to the name.',
-      iconOther: 'Own icon ({name})',
-      iconOtherHint: 'Only the classic backend knows this icon. It stays until you choose another one.',
+      iconOther: 'Other CSS class',
+      iconClass: 'CSS class',
+      iconClassHint: 'Class of the icon in the classic backend, e.g. of a plugin. The new backend shows a general icon for it.',
     },
     icon: {
       'sprite-application-block': 'Tiles', 'sprite-application-text': 'Window', 'sprite-application-blog': 'Post', 'sprite-application-form': 'Form',

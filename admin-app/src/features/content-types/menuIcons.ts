@@ -10,6 +10,7 @@ import {
   mdiPinOutline, mdiPostOutline, mdiShapeOutline, mdiStarOutline, mdiStoreOutline, mdiTable, mdiTarget, mdiToolboxOutline, mdiTruckOutline,
   mdiAccountMultipleOutline, mdiViewGridOutline,
 } from '@mdi/js';
+import { computed, type Ref, ref, type WritableComputedRef } from 'vue';
 
 export const MENU_ICONS = {
   'sprite-application-block': mdiViewGridOutline,
@@ -64,4 +65,29 @@ export function isKnownIcon(name: string): name is MenuIconClass {
 /** Symbol for a class of the classic backend; classes nobody here knows get a general one. */
 export function menuIcon(name: string): string {
   return isKnownIcon(name) ? MENU_ICONS[name] : mdiShapeOutline;
+}
+
+/** Choice for any other class */
+export const OTHER_ICON = 'other';
+
+/** The list with its last entry for any other class, which is typed in. */
+export function useIconChoice(value: Ref<string>): { isOther: Readonly<Ref<boolean>>; choice: WritableComputedRef<string>; type: (text: string) => void } {
+  // stays set while typing, even if the class happens to have a symbol
+  const typing = ref(false);
+  const isOther = computed(() => typing.value || (value.value !== '' && !isKnownIcon(value.value)));
+  const choice = computed({
+    get: () => (isOther.value ? OTHER_ICON : value.value),
+    set: (name: string | null) => {
+      typing.value = name === OTHER_ICON;
+      if (name !== null && name !== OTHER_ICON) {
+        value.value = name;
+      }
+    },
+  }) as WritableComputedRef<string>;
+  const type = (text: string): void => {
+    typing.value = true;
+    value.value = text.trim();
+  };
+
+  return { isOther, choice, type };
 }

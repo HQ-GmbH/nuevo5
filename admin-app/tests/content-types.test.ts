@@ -2,12 +2,13 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Management of the content types: names, fields of the shop, what is sent, preview of the form, icons, texts.
 import { describe, expect, it } from 'vitest';
+import { ref } from 'vue';
 import type { ContentTypeFieldKind, ContentTypeImpact, ContentTypeOptions } from '../src/api/types/content-types';
 import {
   editField, type EditField, emptyField, emptyType, fieldBody, freeName, kindOf, nameError, needsQuestion, previewField, suggestedViews, suits,
 } from '../src/features/content-types/contentTypes';
 import texts from '../src/features/content-types/i18n';
-import { isKnownIcon, MENU_ICONS, menuIcon } from '../src/features/content-types/menuIcons';
+import { isKnownIcon, MENU_ICONS, menuIcon, OTHER_ICON, useIconChoice } from '../src/features/content-types/menuIcons';
 
 const kind = (name: string, part: Partial<ContentTypeFieldKind> = {}): ContentTypeFieldKind => ({ name, kind: 'text', target: null, contentType: null, contentTypeLabel: null, multiple: false, ...part });
 const options: ContentTypeOptions = {
@@ -114,6 +115,23 @@ describe('icons and texts', () => {
     expect(isKnownIcon('toString')).toBe(false);
     expect(menuIcon('sprite-of-a-plugin')).not.toBe('');
     expect(isKnownIcon(options.defaults.menuIcon)).toBe(true);
+  });
+
+  it('takes any other class of the classic backend', () => {
+    const value = ref('sprite-star');
+    const { isOther, choice, type } = useIconChoice(value);
+    expect([isOther.value, choice.value]).toEqual([false, 'sprite-star']);
+    choice.value = OTHER_ICON;
+    expect([isOther.value, value.value]).toEqual([true, 'sprite-star']);
+    type(' sprite-pin ');
+    expect([isOther.value, value.value], 'still typing').toEqual([true, 'sprite-pin']);
+    type('my-plugin-icon');
+    expect([choice.value, value.value]).toEqual([OTHER_ICON, 'my-plugin-icon']);
+    choice.value = 'sprite-clock';
+    expect([isOther.value, value.value]).toEqual([false, 'sprite-clock']);
+    // a stored class of a plugin
+    value.value = 'sprite-of-a-plugin';
+    expect([isOther.value, choice.value]).toEqual([true, OTHER_ICON]);
   });
 
   it('names every icon, kind and robots value', () => {
