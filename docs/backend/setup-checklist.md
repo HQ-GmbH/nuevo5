@@ -17,6 +17,7 @@ Modulname `setup-checklist`. Endpunkte: [`../admin-api/setup-checklist.md`](../a
 | `legal-pages` | `site` / `read` | eine aktive Shopseite noch den Beispieltext enthält; in einem aktiven Shop heißt keine sichtbare Seite mit Inhalt wie Impressum, Datenschutz, AGB oder Widerruf (deutsch oder englisch) | |
 | `mail` | `config` / `read` | Shop-Adresse leer, ungültig oder Beispieladresse; Versandart „Datei“; aktives Formular mit Beispieladresse | |
 | `theme` | `theme` / `read` | ein Hauptshop zeigt das mitgelieferte Logo oder keines | |
+| `document-logo` | `config` / `read` | der Bereich „Logo“ der Rechnung zeigt nichts: kein Bild, kein Text, kein Hintergrundbild (je aktivem Shop, ein eigenes Logo des Shops zählt) | |
 | `taxes` | `config` / `read` | kein Steuersatz | |
 | `shipping` | `shipping` / `read` | keine aktive Versandart, oder nur die der Installation mit ihrem Preis | `shipping-incomplete`, `country-without-shipping` |
 | `payment` | `payment` / `read` | keine aktive Zahlungsart; Vorkasse aktiv ohne Bankverbindung | `payment-unusable` |
@@ -27,6 +28,7 @@ Modulname `setup-checklist`. Endpunkte: [`../admin-api/setup-checklist.md`](../a
 - Findet der Punkt selbst etwas, laufen seine Systemprüfungen nicht: Ohne Versandart wäre auch jedes Land ohne Versandart.
 - Ein Punkt, der sich nicht lesen lässt, hat den Status `unknown`; die übrigen stimmen trotzdem.
 - Shopseiten zählen je Shop: Eine Seite, die auf andere Shops beschränkt ist oder nur in abgeschalteten Gruppen wie „In Bearbeitung“ steht, gilt dort als nicht sichtbar. Shops in anderen Sprachen als Deutsch und Englisch bleiben dabei außen vor, solange es einen deutschen oder englischen gibt.
+- Das Logo für Belege richtet sich nur nach der Rechnung. Wer es in einem anderen Bereich oder in einer eigenen Vorlage unterbringt, kennzeichnet den Punkt als nicht nötig.
 - Eine Seite, die anders heißt, findet die Liste nicht. Dafür gibt es „nicht nötig“ mit Grund.
 
 Neuer Punkt: in `SetupItems::all()` eintragen, Texte in `admin-app/src/features/setup-checklist/i18n.ts`, Ziel in `setup.ts`, Schlüssel in `openapi/setup-checklist.yaml`. `setupChecklist.test.ts` vergleicht Texte und Quelltext.
@@ -46,7 +48,7 @@ Neuer Punkt: in `SetupItems::all()` eintragen, Texte in `admin-app/src/features/
 | Sprachpakete | nuevo5 bringt Deutsch und Englisch mit. Sprachen des Shops: „Lokalisierungen“, Texte: „Textbausteine“ |
 | Beispieldaten | `bin/console nuevo5:demodata:install`, wie im Assistenten; die Seite nennt den Befehl |
 | Logo, Haupt- und Nebenfarbe | „Theme Manager“, für jedes Theme statt nur für „Responsive“ |
-| Logo in PDF-Dokumenten und E-Mails | nicht mehr nebenbei: „PDF-Belegerstellung“; E-Mails nehmen das Logo des Themes, solange die Kopfzeile nicht geändert wurde |
+| Logo in PDF-Dokumenten und E-Mails | nicht mehr nebenbei: eigener Punkt „Logo für Belege“, führt zur „PDF-Belegerstellung“; E-Mails nehmen das Logo des Themes, solange die Kopfzeile nicht geändert wurde |
 | Shopname, E-Mail, Anschrift, Bankverbindung, Firma | Einstellungen „Stammdaten“ |
 | Empfohlene Plugins, Konto, Zahlungsanbieter | entfallen, im klassischen Assistenten bereits abgeschaltet |
 

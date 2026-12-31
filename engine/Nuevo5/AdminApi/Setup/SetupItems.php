@@ -78,6 +78,7 @@ class SetupItems
             new SetupItem('legal-pages', ['site', 'read'], $this->legalPages(...)),
             new SetupItem('mail', ['config', 'read'], $this->mail(...), facts: fn (): array => $this->values('mail')),
             new SetupItem('theme', ['theme', 'read'], $this->theme(...)),
+            new SetupItem('document-logo', ['config', 'read'], $this->documentLogo(...)),
             new SetupItem('taxes', ['config', 'read'], $this->taxes(...), facts: $this->taxRates(...)),
             new SetupItem('shipping', ['shipping', 'read'], $this->shipping(...), ['shipping-incomplete', 'country-without-shipping'], $this->shippingMethods(...)),
             new SetupItem('payment', ['payment', 'read'], $this->payment(...), ['payment-unusable'], $this->paymentMethods(...)),
@@ -169,6 +170,16 @@ class SetupItems
         }
 
         return null;
+    }
+
+    /**
+     * Whether the area "Logo" of a document shows anything: a picture, a text or a background of its style.
+     */
+    public static function showsLogo(string $value, string $style): bool
+    {
+        return preg_match('/<(?:img|svg|object)\b/i', $value) === 1
+            || preg_match('/[^\s\x{A0}]/u', html_entity_decode(strip_tags($value), ENT_QUOTES | ENT_HTML5, 'UTF-8')) === 1
+            || stripos($style, 'url(') !== false;
     }
 
     /**
@@ -276,6 +287,33 @@ class SetupItems
             }
         }
         yield from self::inShops('default_logo', $default);
+    }
+
+    /**
+     * The logo of the invoice. Without a text of its own a shop uses that of the default shop (Shopware_Components_Document).
+     *
+     * @return iterable<SetupFinding>
+     */
+    private function documentLogo(): iterable
+    {
+        $invoice = $this->connection->fetchAssociative(
+            "SELECT d.id, COALESCE(b.value, '') AS value, COALESCE(b.style, '') AS style
+               FROM s_core_documents d LEFT JOIN s_core_documents_box b ON b.documentID = d.id AND b.name = 'Logo'
+              WHERE d.`key` = 'invoice' ORDER BY d.id LIMIT 1"
+        );
+        if ($invoice === false) {
+            return;
+        }
+        $translations = $this->connection->fetchAllKeyValue("SELECT objectlanguage, objectdata FROM s_core_translations WHERE objecttype = 'documents' AND objectkey = 1");
+        $missing = [];
+        foreach (array_keys($this->shopNames()) as $shop) {
+            $texts = self::stored($translations[$shop] ?? null);
+            $own = \is_array($texts) ? $texts[(int) $invoice['id']] ?? [] : [];
+            if (!self::showsLogo((string) (($own['Logo_Value'] ?? '') ?: $invoice['value']), (string) (($own['Logo_Style'] ?? '') ?: $invoice['style']))) {
+                $missing[$shop] = true;
+            }
+        }
+        yield from self::inShops('no_logo', $missing);
     }
 
     /**

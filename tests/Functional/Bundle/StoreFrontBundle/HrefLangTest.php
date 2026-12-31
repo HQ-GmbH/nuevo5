@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-31; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\StoreFrontBundle;
@@ -33,6 +36,7 @@ use Shopware\Components\Api\Resource\Category;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Shop\Shop;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
+use Shopware_Components_Config;
 use Shopware_Components_Translation;
 
 class HrefLangTest extends TestCase
@@ -62,6 +66,8 @@ class HrefLangTest extends TestCase
     {
         parent::tearDown();
         $this->getContainer()->get(Connection::class)->rollBack();
+        // Settings read during the test
+        $this->getContainer()->get('cache')->clean();
     }
 
     public function testHrefLinksNotGenerated(): void
@@ -132,6 +138,48 @@ class HrefLangTest extends TestCase
 
         static::assertNotEmpty($urls);
         static::assertStringNotContainsString('foo=bar', $urls[0]->getLink());
+    }
+
+    public function testDefaultShopKeepsItsLanguage(): void
+    {
+        $config = $this->getContainer()->get(Shopware_Components_Config::class);
+        $before = $config->get('hrefLangDefaultShop');
+        $home = ['controller' => 'index', 'action' => 'index'];
+        $languages = function () use ($home): array {
+            $links = [];
+            foreach ($this->service->getUrls($home, $this->getContext()) as $href) {
+                $links[$href->getLocale()] = $href->getLink();
+            }
+
+            return $links;
+        };
+
+        try {
+            $config->offsetSet('hrefLangDefaultShop', '');
+            $usual = $languages();
+            static::assertArrayHasKey('de-DE', $usual);
+            static::assertArrayNotHasKey('x-default', $usual);
+
+            // The classic backend stores the choice as text or as a number
+            foreach (['1', 1] as $shop) {
+                $this->saveSetting('hrefLangDefaultShop', $shop);
+                static::assertSame($usual + ['x-default' => $usual['de-DE']], $languages());
+            }
+        } finally {
+            $config->offsetSet('hrefLangDefaultShop', $before);
+        }
+    }
+
+    /**
+     * The service reads the setting again for every shop
+     */
+    private function saveSetting(string $name, int|string $value): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $element = (int) $connection->fetchOne('SELECT id FROM s_core_config_elements WHERE name = ?', [$name]);
+        $connection->delete('s_core_config_values', ['element_id' => $element]);
+        $connection->insert('s_core_config_values', ['element_id' => $element, 'shop_id' => 1, 'value' => serialize($value)]);
+        $this->getContainer()->get('cache')->clean();
     }
 
     private function createCategory(): int

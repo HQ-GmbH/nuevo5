@@ -23,6 +23,7 @@ use Nuevo5\AdminApi\SystemCheck\Acknowledgements;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
+use Shopware_Components_Translation;
 
 /**
  * Setup checklist through the Admin API (docs/backend/setup-checklist.md): every item recognises what is missing and what
@@ -51,9 +52,9 @@ class SetupChecklistApiTest extends TestCase
         $this->signIn();
         $list = $this->requestJson(200, 'GET', '/v1/setup-checklist');
 
-        static::assertSame(['shop-data', 'legal-pages', 'mail', 'theme', 'taxes', 'shipping', 'payment', 'articles', 'https', 'cronjobs'], array_column($list['items'], 'key'));
+        static::assertSame(['shop-data', 'legal-pages', 'mail', 'theme', 'document-logo', 'taxes', 'shipping', 'payment', 'articles', 'https', 'cronjobs'], array_column($list['items'], 'key'));
         static::assertNotContains('unknown', array_column($list['items'], 'status'));
-        static::assertSame(10, array_sum($list['counts']));
+        static::assertSame(11, array_sum($list['counts']));
         static::assertSame('done', $this->item('articles')['status']);
         static::assertNotSame([], $this->item('taxes')['facts']);
     }
@@ -101,6 +102,7 @@ class SetupChecklistApiTest extends TestCase
             $test->connection->executeStatement('UPDATE s_cms_support SET email = ?', ['info@my-shop.de']);
         }];
         yield 'logo' => ['theme', 'default_logo', static fn (self $test) => $test->logo('frontend/_public/src/img/logos/logo--tablet.png'), static fn (self $test) => $test->logo('media/image/my-logo.png')];
+        yield 'logo of the invoice' => ['document-logo', 'no_logo', static fn (self $test) => $test->documentLogo(''), static fn (self $test) => $test->documentLogo('<p><img src="logo.png" alt=""></p>')];
         yield 'shipping of the installation' => ['shipping', 'example_method', static function (self $test): void {
             $test->connection->executeStatement('UPDATE s_premium_dispatch SET active = 0');
             $test->shippingMethod(3.9);
@@ -153,6 +155,19 @@ class SetupChecklistApiTest extends TestCase
 
         $this->connection->executeStatement("UPDATE s_cms_static SET shop_ids = NULL, `grouping` = 'disabled' WHERE id = 3");
         static::assertContains('no_imprint', array_column($this->item('legal-pages')['findings'], 'code'), 'a draft is not visible');
+    }
+
+    public function testLogoOfTheInvoiceCountsForEachShop(): void
+    {
+        $this->signIn();
+        $this->connection->executeStatement('UPDATE s_core_shops SET active = 1 WHERE id = 2');
+        $this->documentLogo('');
+        $shops = $this->connection->fetchFirstColumn('SELECT id FROM s_core_shops WHERE active = 1');
+        static::assertSame(\count($shops), $this->finding('document-logo', 'no_logo')['count'] ?? 0);
+
+        $invoice = (int) $this->connection->fetchOne("SELECT id FROM s_core_documents WHERE `key` = 'invoice'");
+        $this->getContainer()->get(Shopware_Components_Translation::class)->write(2, 'documents', 1, [$invoice => ['Logo_Value' => '<img src="logo.png">']]);
+        static::assertSame(\count($shops) - 1, $this->finding('document-logo', 'no_logo')['count'] ?? 0);
     }
 
     public function testNotNeededWithAReason(): void
@@ -266,6 +281,12 @@ class SetupChecklistApiTest extends TestCase
                 $this->connection->insert('s_core_templates_config_values', ['element_id' => (int) $element, 'shop_id' => (int) $shop, 'value' => serialize($path)]);
             }
         }
+    }
+
+    private function documentLogo(string $value): void
+    {
+        $this->connection->executeStatement("DELETE FROM s_core_translations WHERE objecttype = 'documents'");
+        $this->connection->executeStatement("UPDATE s_core_documents_box SET value = ? WHERE name = 'Logo'", [$value]);
     }
 
     private function shippingMethod(float $costs): void

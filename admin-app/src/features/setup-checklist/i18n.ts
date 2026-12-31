@@ -70,6 +70,11 @@ const de = {
         why: 'Das Logo steht im Kopf des Shops. Farben und Schriften stellst du auf derselben Seite ein.',
         finding: { default_logo: 'Der Shop zeigt noch das mitgelieferte Logo oder keines. | {count} Shops zeigen noch das mitgelieferte Logo oder keines.' },
       },
+      'document-logo': {
+        title: 'Logo für Belege',
+        why: 'Rechnungen haben ein eigenes Logo, das Logo des Shops erscheint dort nicht von allein. In der PDF-Belegerstellung wählst du es unter „Logo“ und überträgst es auf die anderen Belege.',
+        finding: { no_logo: 'Auf der Rechnung steht noch kein Logo. | In {count} Shops steht auf der Rechnung noch kein Logo.' },
+      },
       taxes: {
         title: 'Steuern',
         why: 'Jeder Artikel braucht einen Steuersatz. Ob die Sätze für deine Waren und Lieferländer stimmen, prüft die Liste nicht.',
@@ -212,6 +217,11 @@ const en: typeof de = {
         title: 'Logo',
         why: 'The logo is in the header of the shop. You set colours and fonts on the same page.',
         finding: { default_logo: 'The shop still shows the logo it was delivered with, or none. | {count} shops still show the logo they were delivered with, or none.' },
+      },
+      'document-logo': {
+        title: 'Logo for documents',
+        why: 'Invoices have a logo of their own, the logo of the shop does not appear there by itself. In the PDF document creation you choose it under “Logo” and copy it to the other documents.',
+        finding: { no_logo: 'The invoice has no logo yet. | In {count} shops the invoice has no logo yet.' },
       },
       taxes: {
         title: 'Taxes',

@@ -19,6 +19,7 @@ namespace Shopware\Tests\Functional\Controllers\Frontend;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase;
 use Enlight_Controller_Exception;
+use Nuevo5\Components\Blog\BlogVisibility;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Bundle\EmotionBundle\ComponentHandler\BlogComponentHandler;
 use Shopware\Bundle\EmotionBundle\ComponentHandler\CategoryTeaserComponentHandler;
@@ -63,6 +64,7 @@ class BlogVisibilityTest extends Enlight_Components_Test_Controller_TestCase
         yield 'display date in the future' => [['UPDATE s_blog SET display_date = DATE_ADD(NOW(), INTERVAL 2 DAY) WHERE id = 3']];
         yield 'article inactive' => [['UPDATE s_blog SET active = 0 WHERE id = 3']];
         yield 'article of another shop' => [['UPDATE s_blog SET shop_ids = "|2|" WHERE id = 3']];
+        yield 'switched off by the translation' => [['INSERT INTO s_core_translations (objecttype, objectkey, objectlanguage, objectdata) VALUES ("blog", 3, "1", \'a:2:{s:5:"title";s:2:"n5";s:6:"active";b:0;}\')']];
         yield 'category inactive' => [['UPDATE s_categories SET active = 0 WHERE id = 17'], true];
         yield 'category without blog' => [['UPDATE s_categories SET blog = 0 WHERE id = 17'], true];
         yield 'category of another shop' => [['UPDATE s_categories SET shops = "|2|" WHERE id = 17'], true];
@@ -142,6 +144,45 @@ class BlogVisibilityTest extends Enlight_Components_Test_Controller_TestCase
             static::assertSame(404, $this->failureCode('/blog/' . $action . '/?blogArticle=' . self::ARTICLE), $action);
             static::assertTrue($this->Response()->headers->hasCacheControlDirective('no-store'), $action);
         }
+    }
+
+    public function testTranslationOfTheShopComesBeforeTheOneItFallsBackTo(): void
+    {
+        $connection = $this->connection();
+        $translation = $this->getContainer()->get(Shopware_Components_Translation::class);
+        $connection->update('s_core_shops', ['fallback_id' => 1], ['id' => 2]);
+        $off = static fn (int $shop): bool => \in_array(self::ARTICLE, BlogVisibility::switchedOffIds($connection, $shop), true);
+        static::assertFalse($off(2));
+
+        $translation->write(1, 'blog', self::ARTICLE, ['active' => false]);
+        static::assertTrue($off(1));
+        static::assertTrue($off(2), 'falls back');
+        $translation->write(2, 'blog', self::ARTICLE, ['title' => 'n5']);
+        static::assertTrue($off(2), 'says nothing about it');
+        $translation->write(2, 'blog', self::ARTICLE, ['title' => 'n5', 'active' => true]);
+        static::assertFalse($off(2));
+
+        $translation->write(1, 'blog', self::ARTICLE, ['active' => true]);
+        foreach ([false, 0, '0'] as $value) {
+            $translation->write(2, 'blog', self::ARTICLE, ['active' => $value]);
+            static::assertTrue($off(2), var_export($value, true));
+        }
+        static::assertFalse($off(1));
+    }
+
+    public function testFiltersAndNumberOfPagesLeaveOutSwitchedOffArticles(): void
+    {
+        $count = function (): array {
+            $this->reset();
+            $this->dispatch('/blog/?sCategory=' . self::CATEGORY);
+            $dates = array_filter($this->View()->getAssign('sFilterDate'), static fn (array $entry): bool => isset($entry['dateCount']));
+
+            return [(int) $this->View()->getAssign('sNumberArticles'), (int) array_sum(array_column($dates, 'dateCount'))];
+        };
+        [$articles, $dates] = $count();
+        $this->getContainer()->get(Shopware_Components_Translation::class)->write(self::SHOP, 'blog', self::ARTICLE, ['active' => false]);
+
+        static::assertSame([$articles - 1, $dates - 1], $count());
     }
 
     public function testListingIsCachedUntilTheNextDisplayDate(): void

@@ -81,6 +81,17 @@ class SetupChecklistTest extends TestCase
         static::assertNull(SetupItems::logo(1, [1 => 2, 2 => 1], []), 'themes that extend each other');
     }
 
+    public function testLogoOfADocument(): void
+    {
+        foreach (['<p><img src="{media path=\'media/image/logo.png\'}" alt=""></p>', '<svg></svg>', '<b>My shop</b>', '{$logo}'] as $value) {
+            static::assertTrue(SetupItems::showsLogo($value, ''), $value);
+        }
+        foreach (['', ' ', '<p>&nbsp;</p>', "<p><br>\n</p>"] as $value) {
+            static::assertFalse(SetupItems::showsLogo($value, 'height: 20mm;'), $value);
+        }
+        static::assertTrue(SetupItems::showsLogo('', 'background: URL(media/image/logo.png)'));
+    }
+
     public function testStatus(): void
     {
         static::assertSame(SetupChecklist::DONE, SetupChecklist::status(found: false, failed: false, skipped: true));

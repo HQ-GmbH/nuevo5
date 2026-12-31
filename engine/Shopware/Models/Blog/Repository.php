@@ -31,6 +31,7 @@ use DateTime;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\Expr\Join;
+use Nuevo5\Components\Blog\BlogVisibility;
 use Shopware\Components\Model\ModelRepository;
 use Shopware\Components\Model\QueryBuilder;
 
@@ -106,6 +107,7 @@ class Repository extends ModelRepository
         if ($shopId !== null) {
             $builder->andWhere('(blog.shopIds LIKE :shopId OR blog.shopIds IS NULL)')
                 ->setParameter('shopId', '%|' . $shopId . '|%');
+            $this->leaveOutSwitchedOff($builder, (int) $shopId);
         }
 
         if (!empty($blogCategoryIds)) {
@@ -344,6 +346,7 @@ class Repository extends ModelRepository
         if ($shopId !== null) {
             $builder->andWhere('(blog.shopIds LIKE :shopId OR blog.shopIds IS NULL)')
                 ->setParameter('shopId', '%|' . $shopId . '|%');
+            $this->leaveOutSwitchedOff($builder, (int) $shopId);
         }
 
         if (!empty($categoryIds)) {
@@ -615,5 +618,17 @@ class Repository extends ModelRepository
             ->setParameter(1, $blogId);
 
         return $builder;
+    }
+
+    /**
+     * nuevo5: the translation of an article can switch it off for the language of the shop
+     */
+    private function leaveOutSwitchedOff(QueryBuilder $builder, int $shopId): void
+    {
+        $ids = BlogVisibility::switchedOffIds($this->getEntityManager()->getConnection(), $shopId);
+        if ($ids !== []) {
+            $builder->andWhere('blog.id NOT IN (:switchedOffIds)')
+                ->setParameter('switchedOffIds', $ids, ArrayParameterType::INTEGER);
+        }
     }
 }

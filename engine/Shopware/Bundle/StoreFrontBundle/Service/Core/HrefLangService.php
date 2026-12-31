@@ -83,6 +83,7 @@ class HrefLangService implements HrefLangServiceInterface
         }
 
         $hrefs = [];
+        $default = null;
 
         foreach ($shops as $languageShop) {
             $shop = $this->getDetachedShop($languageShop['id']);
@@ -99,19 +100,25 @@ class HrefLangService implements HrefLangServiceInterface
                 $href->setLocale(explode('-', $languageShop['locale'])[0]);
             }
 
-            if ((int) $languageShop['id'] === $config->get('hrefLangDefaultShop')) {
-                $href->setLocale('x-default');
-            }
-
             if ($this->config->get('hrefLangJustSeoUrl') && !$this->isSeoUrl($parameters, $href->getLink(), $routingContext)) {
                 continue;
             }
 
             $hrefs[] = $href;
+
+            // nuevo5: the default shop is there for all other languages as well, it keeps its own
+            if ((int) $languageShop['id'] === (int) $config->get('hrefLangDefaultShop')) {
+                $default = clone $href;
+                $default->setLocale('x-default');
+            }
         }
 
         if (\count($hrefs) === 1) {
             return [];
+        }
+
+        if ($default !== null) {
+            $hrefs[] = $default;
         }
 
         return $hrefs;
@@ -146,8 +153,8 @@ class HrefLangService implements HrefLangServiceInterface
      */
     protected function filterUrl($url, array $parameters)
     {
-        // We don't filter category href links
-        if ($this->isCategoryLink($parameters)) {
+        // We don't filter category href links; nuevo5: nor those of a blog
+        if ($this->isCategoryLink($parameters) || $this->isBlogList($parameters)) {
             return $url;
         }
 
@@ -171,6 +178,14 @@ class HrefLangService implements HrefLangServiceInterface
             || (isset($parameters['controller']) && $parameters['controller'] === 'cat')
             || (isset($parameters['sViewport']) && $parameters['sViewport'] === 'cat')
             || (isset($parameters['sViewport']) && $parameters['sViewport'] === 'listing');
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     */
+    private function isBlogList(array $parameters): bool
+    {
+        return ($parameters['sViewport'] ?? null) === 'blog' && !isset($parameters['blogArticle']);
     }
 
     /**

@@ -39,6 +39,7 @@ const ITEMS: Readonly<Record<string, readonly string[]>> = {
   'legal-pages': ['shopPages'],
   mail: ['masterData', 'mailSettings', 'forms'],
   theme: ['themes'],
+  'document-logo': ['documents'],
   taxes: ['taxes'],
   shipping: ['shippingMethods'],
   payment: ['paymentMethods', 'masterData'],

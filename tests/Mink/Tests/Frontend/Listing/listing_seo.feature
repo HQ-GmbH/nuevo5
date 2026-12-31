@@ -1,9 +1,12 @@
+# Modified by the nuevo5 project (HQ GmbH and contributors)
+# since 2026-12-31; see CHANGELOG.md and the Git history for details.
 @listing @seo @basicSettings @configChange
 Feature: Listing Seo BasicSettings
 
     @browsing
     Scenario: I should see canonical, index and follow in emotion world page for category with no pagination SEO
         Given the config value of "seoIndexPaginationLinks" is 0
+        And the config value of "seoqueryblacklist" is "sPage,sPerPage,sSupplier,sFilterProperties,p,n,s,f"
         And I am on the listing page for category 5
 
         Then I should see canonical link "genusswelten"
@@ -13,6 +16,7 @@ Feature: Listing Seo BasicSettings
     @browsing
     Scenario: I see no canonical, noindex and follow in listing page 1 for category with no pagination SEO
         Given the config value of "seoIndexPaginationLinks" is 0
+        And the config value of "seoqueryblacklist" is "sPage,sPerPage,sSupplier,sFilterProperties,p,n,s,f"
         And I am on the listing page for category 5 on page 1
 
         Then I should not see canonical link
@@ -22,6 +26,7 @@ Feature: Listing Seo BasicSettings
     @browsing
     Scenario: I see canonical, index and follow in emotion world page for category with pagination SEO
         Given the config value of "seoIndexPaginationLinks" is 1
+        And the config value of "seoqueryblacklist" is "sPage,sPerPage,sSupplier,sFilterProperties,p,n,s,f"
         And I am on the listing page for category 5
 
         Then I should see canonical link "genusswelten"
@@ -31,6 +36,7 @@ Feature: Listing Seo BasicSettings
     @browsing
     Scenario: I see no canonical, noindex, follow and no next in listing page 1 for category with pagination SEO
         Given the config value of "seoIndexPaginationLinks" is 1
+        And the config value of "seoqueryblacklist" is "sPage,sPerPage,sSupplier,sFilterProperties,p,n,s,f"
         And I am on the listing page for category 5 on page 1
 
         Then I should not see canonical link
@@ -41,6 +47,7 @@ Feature: Listing Seo BasicSettings
     @browsing
     Scenario: I see no canonical, index, follow, prev and next in listing page 2 for category with pagination SEO
         Given the config value of "seoIndexPaginationLinks" is 1
+        And the config value of "seoqueryblacklist" is "sPage,sPerPage,sSupplier,sFilterProperties,p,n,s,f"
         And I am on the listing page for category 5 on page 2
 
         Then I should not see canonical link
@@ -51,6 +58,7 @@ Feature: Listing Seo BasicSettings
     @browsing
     Scenario: I see a canonical, noindex, follow and prev in last category page with pagination SEO
         Given the config value of "seoIndexPaginationLinks" is 1
+        And the config value of "seoqueryblacklist" is "sPage,sPerPage,sSupplier,sFilterProperties,p,n,s,f"
         And I am on the listing page for category 5 on page 4
 
         Then I should not see canonical link
@@ -61,6 +69,7 @@ Feature: Listing Seo BasicSettings
     @browsing
     Scenario: I see no canonical, noindex, follow and prev in last category page with pagination SEO
         Given the config value of "seoIndexPaginationLinks" is 1
+        And the config value of "seoqueryblacklist" is "sPage,sPerPage,sSupplier,sFilterProperties,p,n,s,f"
         And I am on the listing page for category 11 on page 2
 
         Then I should not see canonical link
@@ -71,7 +80,7 @@ Feature: Listing Seo BasicSettings
     @browsing
     Scenario: I see a canonical, index, follow for listing page 1 of category with pagination seo when paging parameters aren't blacklisted
         Given the config value of "seoIndexPaginationLinks" is 1
-        And the config value of "seoqueryblacklist" is "sPerPage,sSupplier,sFilterProperties,n,s,f"
+        And the config value of "seoqueryblacklist" is "sPerPage,sSupplier,sFilterProperties,n,s,f,sSort,o,priceMin,min,priceMax,max,shippingFree,free,immediateDelivery,delivery,categoryFilter,cf,variants,var,rating,minWeight,maxWeight,minWidth,maxWidth,minHeight,maxHeight,minLength,maxLength,sFilterDate,sFilterAuthor,sFilterTags"
         And I am on the listing page for category 5
 
         Then I should see canonical link "genusswelten"
@@ -81,7 +90,7 @@ Feature: Listing Seo BasicSettings
     @browsing
     Scenario: I see a canonical, index, follow for listing page 2 of category with pagination seo when paging parameters aren't blacklisted
         Given the config value of "seoIndexPaginationLinks" is 1
-        And the config value of "seoqueryblacklist" is "sPerPage,sSupplier,sFilterProperties,n,s,f"
+        And the config value of "seoqueryblacklist" is "sPerPage,sSupplier,sFilterProperties,n,s,f,sSort,o,priceMin,min,priceMax,max,shippingFree,free,immediateDelivery,delivery,categoryFilter,cf,variants,var,rating,minWeight,maxWeight,minWidth,maxWidth,minHeight,maxHeight,minLength,maxLength,sFilterDate,sFilterAuthor,sFilterTags"
         And I am on the listing page for category 5 on page 2
 
         Then I should see canonical link "genusswelten/?p=2"

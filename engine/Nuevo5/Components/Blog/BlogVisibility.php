@@ -31,7 +31,14 @@ use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 final class BlogVisibility
 {
     /**
-     * Article active and released for the shop, display date reached, category as in {@see restrictCategories()}
+     * Stored form of the field "active" of a translation, and of the values that switch the article off
+     */
+    private const ACTIVE = 's:6:"active";';
+    private const OFF = ['b:0;', 'i:0;', 's:1:"0";', 's:0:"";', 'N;'];
+
+    /**
+     * Article active, released for the shop and not switched off by its translation, display date reached, category as in
+     * {@see restrictCategories()}
      */
     public static function restrict(QueryBuilder $query, ShopContextInterface $context, string $blog = 'blog', string $category = 'category'): void
     {
@@ -39,6 +46,8 @@ final class BlogVisibility
         $query->andWhere($blog . '.active = 1')
             ->andWhere($blog . '.display_date <= :visibleNow')
             ->andWhere($blog . '.shop_ids IS NULL OR ' . $blog . '.shop_ids LIKE :visibleShop')
+            ->andWhere('NOT ' . self::switchedOff($blog . '.id', ':visibleShopId'))
+            ->setParameter('visibleShopId', $context->getShop()->getId())
             ->setParameter('visibleNow', (new DateTime())->format('Y-m-d H:i:s'));
     }
 
@@ -55,6 +64,41 @@ final class BlogVisibility
             ->setParameter('visibleRoot', '%|' . $context->getShop()->getCategory()->getId() . '|%')
             ->setParameter('visibleShop', '%|' . $context->getShop()->getId() . '|%')
             ->setParameter('visibleGroup', $context->getCurrentCustomerGroup()->getId());
+    }
+
+    /**
+     * SQL condition: the translation of the shop switches the article off. As everywhere, the shop it falls back to counts
+     * only if the translation of the shop itself says nothing about it.
+     *
+     * @param string $blogId column with the id of the article
+     * @param string $shopId column or parameter with the id of the shop
+     */
+    public static function switchedOff(string $blogId, string $shopId): string
+    {
+        $off = implode(' OR ', array_map(static fn (string $value): string => "hiding.objectdata LIKE '%" . self::ACTIVE . $value . "%'", self::OFF));
+
+        return "EXISTS (
+            SELECT 1 FROM s_core_translations hiding
+            INNER JOIN s_core_shops hiding_shop ON hiding_shop.id = {$shopId} AND hiding.objectlanguage IN (hiding_shop.id, hiding_shop.fallback_id)
+            WHERE hiding.objecttype = 'blog' AND hiding.objectkey = {$blogId} AND ({$off})
+            AND (hiding.objectlanguage = hiding_shop.id OR NOT EXISTS (
+                SELECT 1 FROM s_core_translations own
+                WHERE own.objecttype = 'blog' AND own.objectkey = hiding.objectkey AND own.objectlanguage = hiding_shop.id AND own.objectdata LIKE '%" . self::ACTIVE . "%'
+            ))
+        )";
+    }
+
+    /**
+     * Articles the translation of the shop switches off, for queries that cannot use {@see switchedOff()}
+     *
+     * @return list<int>
+     */
+    public static function switchedOffIds(Connection $connection, int $shopId): array
+    {
+        return array_map(intval(...), $connection->fetchFirstColumn(
+            'SELECT blog.id FROM s_blog blog WHERE ' . self::switchedOff('blog.id', ':shop'),
+            ['shop' => $shopId]
+        ));
     }
 
     public static function isVisible(Connection $connection, int $blogId, ShopContextInterface $context): bool

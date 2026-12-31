@@ -768,7 +768,7 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
     {
         $connection = $this->get(Connection::class);
         $context = $this->get(ContextServiceInterface::class)->getShopContext();
-        if (BlogVisibility::isVisible($connection, $blogArticleId, $context) && !$this->isSwitchedOffByTranslation($blogArticleId)) {
+        if (BlogVisibility::isVisible($connection, $blogArticleId, $context)) {
             return;
         }
 
@@ -778,14 +778,6 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
         }
 
         throw new Enlight_Controller_Exception(sprintf('Blog article with id %d not found or inactive', $blogArticleId), 404);
-    }
-
-    private function isSwitchedOffByTranslation(int $blogArticleId): bool
-    {
-        $shop = $this->get('shop');
-        $translation = $this->get(Shopware_Components_Translation::class)->readWithFallback($shop->getId(), $shop->getFallback() ? $shop->getFallback()->getId() : null, 'blog', $blogArticleId) ?? [];
-
-        return \array_key_exists('active', $translation) && empty($translation['active']);
     }
 
     private function translateBlogArticles(array $blogArticles): array

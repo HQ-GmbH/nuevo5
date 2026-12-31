@@ -98,7 +98,7 @@ components:
       type: object
       required: [key, status, restricted, findings, facts, factCount, skipped]
       properties:
-        key: {enum: [shop-data, legal-pages, mail, theme, taxes, shipping, payment, articles, https, cronjobs]}
+        key: {enum: [shop-data, legal-pages, mail, theme, document-logo, taxes, shipping, payment, articles, https, cronjobs]}
         status: {enum: [open, done, skipped, unknown], description: 'unknown: could not be read, the log has the details'}
         restricted: {type: boolean, description: The user lacks the privilege for the details}
         findings:

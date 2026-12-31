@@ -26,7 +26,9 @@ Listen, Einkaufswelten und soziale Netzwerke zeigen ein Bild je Artikel. `BlogIn
 
 ## Wann der Shop einen Artikel zeigt
 
-`Nuevo5\Components\Blog\BlogVisibility` legt die Bedingungen an einer Stelle fest: Artikel aktiv und für den Shop freigegeben, Anzeigedatum erreicht, aktive Blogkategorie unterhalb der Hauptkategorie des Shops, die für Shop und Kundengruppe freigegeben ist. Danach richten sich Liste mit RSS und Atom, Detailseite, Kommentare, Blog-Element und Kategorie-Teaser der Einkaufswelten, beide Sitemaps, die Blogtreffer der Enterprise Suche und das Aufwärmen des Caches. Eigene Abfragen auf `s_blog` ergänzen die Bedingungen mit `BlogVisibility::restrict()`.
+`Nuevo5\Components\Blog\BlogVisibility` legt die Bedingungen an einer Stelle fest: Artikel aktiv, für den Shop freigegeben und nicht durch die Übersetzung des Shops abgeschaltet, Anzeigedatum erreicht, aktive Blogkategorie unterhalb der Hauptkategorie des Shops, die für Shop und Kundengruppe freigegeben ist. Danach richten sich Liste mit RSS und Atom, Detailseite, Kommentare, Blog-Element und Kategorie-Teaser der Einkaufswelten, beide Sitemaps, die Blogtreffer der Enterprise Suche und das Aufwärmen des Caches. Eigene Abfragen auf `s_blog` ergänzen die Bedingungen mit `BlogVisibility::restrict()`.
+
+Sagt die Übersetzung eines Sprachshops nichts zu „aktiv“, gilt die des Shops, auf den er zurückfällt. Das Model-Repository (`getListQueryBuilder()`, `getFilterQueryBuilder()`) lässt abgeschaltete Artikel weg, sobald es eine Shop-ID bekommt; damit stimmen auch Seitenzahl und Filter der Übersicht.
 
 Erfüllt ein Artikel sie nicht, antwortet die Detailseite wie bei einer unbekannten Seite (früher: Weiterleitung auf die Startseite bei gesperrter Kategorie). Gibt es den Artikel, trägt die Antwort `no-store`: Der HTTP-Cache speichert sie nicht, damit der Artikel ab dem Anzeigedatum oder nach der Freigabe sofort erreichbar ist.
 

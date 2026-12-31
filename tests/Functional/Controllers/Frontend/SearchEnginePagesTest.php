@@ -22,8 +22,13 @@ use ArrayObject;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
 use Enlight_Controller_Exception;
+use Migrations_Migration3365;
+use Shopware\Bundle\SearchBundle\Condition\ShippingFreeCondition;
+use Shopware\Bundle\SearchBundle\Facet\CombinedConditionFacet;
+use Shopware\Bundle\SearchBundle\Facet\ProductAttributeFacet;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
+use Shopware\Tests\Functional\Traits\MigrationTestTrait;
 use Shopware_Components_Config as Config;
 
 /**
@@ -33,6 +38,7 @@ class SearchEnginePagesTest extends ControllerTestCase
 {
     use ContainerTrait;
     use DatabaseTransactionBehaviour;
+    use MigrationTestTrait;
 
     private const PRODUCT_ADDRESS = '/detail/index/sArticle/6';
     private const BLOG = 17;
@@ -46,6 +52,8 @@ class SearchEnginePagesTest extends ControllerTestCase
         parent::setUp();
 
         $this->connection = $this->getContainer()->get(Connection::class);
+        // Variables of earlier pages stay in the template engine of this process, e.g. SeoMetaRobots
+        $this->Template()->clearAllAssign();
     }
 
     public function testPagesBehindTheLastOneOfTheBlogAreNotFound(): void
@@ -191,6 +199,114 @@ class SearchEnginePagesTest extends ControllerTestCase
         static::assertDoesNotMatchRegularExpression('/href="[^"]*\?p=1"/', $page);
     }
 
+    /**
+     * The default of new shops (migration 3365) and the one of Shopware 5
+     */
+    public function testLaterPagesOfAListNameThemselvesIfSearchEnginesMayListThem(): void
+    {
+        $addresses = ['/cat/index/sCategory/' . self::CATEGORY, '/listing/manufacturer/sSupplier/2', '/blog/index/?sCategory=' . self::BLOG];
+        $this->connection->executeStatement('UPDATE s_blog SET category_id = ?, active = 1', [self::BLOG]);
+        $this->connection->executeStatement('UPDATE s_articles SET supplierID = 2');
+        foreach ($addresses as $address) {
+            $second = $address . (str_contains($address, '?') ? '&' : '?') . 'p=2';
+
+            $head = $this->listHead($second, $this->defaultOfNewShops());
+            static::assertStringContainsString('<meta name="robots" content="index,follow" />', $head, $address);
+            static::assertSame(1, preg_match('/<link rel="canonical" href="([^"]+)"/', $head, $canonical), $address);
+            static::assertMatchesRegularExpression('/[?&;](?:p|sPage)=2$/', $canonical[1], $address);
+
+            $head = $this->listHead($second . '&n=12', $this->defaultOfNewShops());
+            static::assertStringContainsString('<meta name="robots" content="noindex,follow" />', $head, $address);
+
+            $head = $this->listHead($second, 'sPage,sPerPage,sSupplier,sFilterProperties,p,n,s,f');
+            static::assertStringContainsString('<meta name="robots" content="noindex,follow" />', $head, $address);
+        }
+    }
+
+    public function testLaterPagesOfABlogNameTheSamePageOfOtherLanguages(): void
+    {
+        $this->connection->executeStatement('UPDATE s_core_shops SET active = 1, base_url = "/en", category_id = 3 WHERE id = 2');
+        $settings = ['hrefLangEnabled' => true, 'hrefLangJustSeoUrl' => false];
+
+        foreach (['' => 0, '&sPage=2' => 1, '&sPage=2&sFilterTags=n5' => 1] as $parameters => $isLater) {
+            if (str_contains($parameters, 'sFilterTags')) {
+                $this->connection->executeStatement('INSERT INTO s_blog_tags (blog_id, name) SELECT id, "n5" FROM s_blog WHERE category_id = ?', [self::BLOG]);
+            }
+            $head = $this->listHead('/blog/index/?sCategory=' . self::BLOG . $parameters, $this->defaultOfNewShops(), $settings);
+
+            static::assertGreaterThan(1, preg_match_all('/hreflang="[^"]+" href="([^"]+)"/', $head, $links), $head);
+            foreach ($links[1] as $link) {
+                // The second language has no address of its own for the blog here
+                static::assertSame($isLater, preg_match('#(?:/\?p=|/sPage/)2$#', $link), $parameters . ' ' . $link);
+                static::assertStringNotContainsString('sFilterTags', $link);
+            }
+        }
+    }
+
+    public function testFilteredBlogIsNotForSearchEnginesInNewShops(): void
+    {
+        $this->connection->executeStatement("UPDATE s_blog SET category_id = ?, active = 1, display_date = '2024-05-06 07:08:09'", [self::BLOG]);
+        $blog = '/blog/index/?sCategory=' . self::BLOG;
+        static::assertStringContainsString('content="index,follow"', $this->listHead($blog . '&p=1', $this->defaultOfNewShops()));
+
+        foreach (['p=1&sFilterDate=2024-05', 'p=2&sFilterDate=2024-05', 'p=1&sFilterAuthor=Erika', 'p=1&sFilterTags=Tee'] as $filter) {
+            $head = $this->listHead($blog . '&' . $filter, $this->defaultOfNewShops());
+            static::assertStringContainsString('<meta name="robots" content="noindex,follow" />', $head, $filter);
+        }
+    }
+
+    public function testFilteredAndSortedCategoryIsNotForSearchEnginesInNewShops(): void
+    {
+        $category = '/cat/index/sCategory/' . self::CATEGORY . '?p=1';
+        static::assertStringContainsString('content="index,follow"', $this->listHead($category, $this->defaultOfNewShops()));
+
+        $parameters = [
+            'min=1', 'max=999', 'priceMin=1', 'priceMax=999', 'free=1', 'shippingFree=1', 'delivery=1', 'immediateDelivery=1', 'rating=1',
+            'cf=5', 'categoryFilter=5', 'var=1', 'variants=1', 'o=3', 'sSort=3', 'minWeight=0', 'maxWeight=999', 'minWidth=0', 'maxWidth=999',
+            'minHeight=0', 'maxHeight=999', 'minLength=0', 'maxLength=999',
+        ];
+        $indexed = [];
+        foreach ($parameters as $parameter) {
+            $head = $this->listHead($category . '&' . $parameter, $this->defaultOfNewShops());
+            if (!str_contains($head, '<meta name="robots" content="noindex,follow" />')) {
+                $indexed[] = $parameter;
+            }
+        }
+        static::assertSame([], $indexed);
+    }
+
+    /**
+     * The shop owner chooses the parameters of these filters, a list of names cannot know them.
+     */
+    public function testOwnFiltersFollowTheEntryForProperties(): void
+    {
+        $facets = [
+            new ProductAttributeFacet('attr1', ProductAttributeFacet::MODE_VALUE_LIST_RESULT, 'n5_list', 'List'),
+            new ProductAttributeFacet('attr2', ProductAttributeFacet::MODE_RANGE_RESULT, 'n5_range', 'Range'),
+        ];
+        foreach ($facets as $facet) {
+            $this->insertFacet($facet::class, [
+                'field' => $facet->getField(), 'mode' => $facet->getMode(), 'formFieldName' => $facet->getFormFieldName(), 'label' => $facet->getLabel(),
+            ]);
+        }
+        $this->insertFacet(CombinedConditionFacet::class, [
+            'conditions' => json_encode([ShippingFreeCondition::class => []], JSON_THROW_ON_ERROR), 'label' => 'Combined', 'requestParameter' => 'n5_combined',
+        ]);
+        $this->connection->update('s_categories', ['facet_ids' => null], ['id' => self::CATEGORY]);
+        $category = '/cat/index/sCategory/' . self::CATEGORY . '?p=1&';
+
+        foreach (['n5_list=x', 'minn5_range=1', 'maxn5_range=9', 'n5_combined=1'] as $parameter) {
+            $head = $this->listHead($category . $parameter, $this->defaultOfNewShops());
+            static::assertStringContainsString('content="noindex,follow"', $head, $parameter);
+            // A shop that wants its filtered pages in search engines keeps them there
+            $head = $this->listHead($category . $parameter, 'sPerPage,n');
+            static::assertStringContainsString('content="index,follow"', $head, $parameter);
+        }
+        // Neither the filters of the page nor a parameter nobody knows are a chosen filter
+        $head = $this->listHead($category . 'n5_other=1', $this->defaultOfNewShops());
+        static::assertStringContainsString('content="index,follow"', $head);
+    }
+
     public function testPagesWithoutHeadingGetTheirNameIfTheShopWantsIt(): void
     {
         $this->connection->executeStatement('UPDATE s_categories SET cmsheadline = NULL WHERE id IN (3, 5, 14, 17)');
@@ -235,7 +351,7 @@ class SearchEnginePagesTest extends ControllerTestCase
     /**
      * Every request reads the settings again as soon as its shop is known; reset() removes the listener.
      *
-     * @param array<string, bool|int> $settings
+     * @param array<string, bool|int|string> $settings
      */
     private function setBeforeDispatch(array $settings): void
     {
@@ -247,6 +363,45 @@ class SearchEnginePagesTest extends ControllerTestCase
                 }
             }
         );
+    }
+
+    /**
+     * @param array<string, string> $settings
+     */
+    private function insertFacet(string $class, array $settings): void
+    {
+        $this->connection->insert('s_search_custom_facet', [
+            'active' => 1, 'display_in_categories' => 1, 'deletable' => 1, 'position' => 900, 'name' => $settings['label'],
+            'facet' => json_encode([$class => $settings], JSON_THROW_ON_ERROR),
+        ]);
+    }
+
+    /**
+     * Parameters whose pages search engines may not list, as a new shop gets them
+     */
+    private function defaultOfNewShops(): string
+    {
+        // Loads the class, migrations are not part of the autoloading
+        $this->getMigration($this->createPDOConnection(), 3365);
+
+        return Migrations_Migration3365::NEW;
+    }
+
+    /**
+     * @param array<string, mixed> $settings
+     */
+    private function listHead(string $address, string $noIndex, array $settings = []): string
+    {
+        $this->reset();
+        $this->Template()->clearAllAssign();
+        $this->setBeforeDispatch(['seoqueryblacklist' => $noIndex, 'seoIndexPaginationLinks' => false] + $settings);
+        $session = $this->getContainer()->get('session');
+        $session->set('sPerPage', 1);
+        try {
+            return $this->head($this->page($address));
+        } finally {
+            $session->remove('sPerPage');
+        }
     }
 
     private function page(string $address): string

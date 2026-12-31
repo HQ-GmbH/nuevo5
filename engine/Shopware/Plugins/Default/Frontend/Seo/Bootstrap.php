@@ -29,6 +29,9 @@ use Nuevo5\Components\Acl\ActionRules;
 use Nuevo5\Components\ArticlePreview\ArticlePreviewScope;
 use Nuevo5\Components\HttpCache\PageParameters;
 use Nuevo5\Components\PropertySlider\PropertyRange;
+use Shopware\Bundle\SearchBundle\Criteria;
+use Shopware\Bundle\SearchBundle\Facet\CombinedConditionFacet;
+use Shopware\Bundle\SearchBundle\Facet\ProductAttributeFacet;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\QueryAliasMapper;
 
@@ -163,9 +166,10 @@ class Shopware_Plugins_Frontend_Seo_Bootstrap extends Shopware_Components_Plugin
                     break;
                 }
             }
-            // nuevo5: the sliders of properties have one parameter per property; they follow the entry for properties
+            // nuevo5: the sliders of properties and the filters the shop owner created have parameters no list of names can
+            // know; they follow the entry for properties
             if (empty($metaRobots) && \in_array('sFilterProperties', $queryBlacklist, true)
-                && array_filter(array_keys($request->getQuery()), static fn ($name): bool => PropertyRange::isParameter((string) $name)) !== []
+                && $this->hasFilterWithOwnParameter($request->getQuery(), $view->getAssign('criteria'))
             ) {
                 $metaRobots = 'noindex,follow';
             }
@@ -187,7 +191,8 @@ class Shopware_Plugins_Frontend_Seo_Bootstrap extends Shopware_Components_Plugin
             $params = $this->get(PageParameters::class)->withoutIgnored($request->getParams());
             $sCategoryContent = $view->getAssign('sCategoryContent');
 
-            if ($sCategoryContent && $controller === 'listing' && isset($sCategoryContent['canonicalParams']) && \is_array($sCategoryContent['canonicalParams'])) {
+            // nuevo5: also the pages of a blog, so that page 2 names page 2 of the other languages
+            if ($sCategoryContent && \in_array($controller, ['listing', 'blog'], true) && isset($sCategoryContent['canonicalParams']) && \is_array($sCategoryContent['canonicalParams'])) {
                 $params = $sCategoryContent['canonicalParams'];
             }
 
@@ -267,5 +272,33 @@ class Shopware_Plugins_Frontend_Seo_Bootstrap extends Shopware_Components_Plugin
 
         // The cart page can become very slow very fast due to many html tags for amount selections
         return ActionRules::normalizeName($controller->Front()->Request()->getControllerName()) !== 'checkout';
+    }
+
+    /**
+     * @param array<array-key, mixed> $query
+     * @param mixed                   $criteria the one of the list on the page, null on other pages
+     */
+    private function hasFilterWithOwnParameter(array $query, $criteria): bool
+    {
+        foreach (array_keys($query) as $name) {
+            if (PropertyRange::isParameter((string) $name)) {
+                return true;
+            }
+        }
+
+        foreach ($criteria instanceof Criteria ? $criteria->getFacets() : [] as $facet) {
+            $parameters = [];
+            if ($facet instanceof ProductAttributeFacet) {
+                $parameter = $facet->getFormFieldName();
+                $parameters = $facet->getMode() === ProductAttributeFacet::MODE_RANGE_RESULT ? ['min' . $parameter, 'max' . $parameter] : [$parameter];
+            } elseif ($facet instanceof CombinedConditionFacet) {
+                $parameters = [$facet->getRequestParameter()];
+            }
+            if (array_intersect_key($query, array_flip($parameters)) !== []) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

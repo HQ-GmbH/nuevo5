@@ -382,7 +382,7 @@ class Shopware_Controllers_Frontend_Listing extends Enlight_Controller_Action
      * Result can be merged with "sCategoryContent" to override relevant seo category data with
      * manufacturer data.
      *
-     * @return array{metaDescription: string, metaKeywords: string, canonicalParams: array{sViewport: string, sAction: string, sSupplier: int}, firstPageParams: array{sViewport: string, sAction: string, sSupplier: int}, metaTitle: string, title: string, productBoxLayout: string}
+     * @return array{metaDescription: string, metaKeywords: string, canonicalParams: array{sViewport: string, sAction: string, sSupplier: int, sPage?: int}, firstPageParams: array{sViewport: string, sAction: string, sSupplier: int}, metaTitle: string, title: string, productBoxLayout: string}
      */
     private function getSeoDataOfManufacturer(Manufacturer $manufacturer): array
     {
@@ -397,8 +397,15 @@ class Shopware_Controllers_Frontend_Listing extends Enlight_Controller_Action
             'sSupplier' => $manufacturer->getId(),
         ];
 
-        $content['canonicalParams'] = $canonicalParams;
         $content['firstPageParams'] = $canonicalParams;
+
+        // nuevo5: a page search engines may list names itself, not page 1. With "noindex" there is no canonical address.
+        $page = (int) $this->Request()->getQuery('sPage');
+        $noIndex = array_map(trim(...), explode(',', (string) $this->config->get('seoqueryblacklist')));
+        if ($page > 1 && !\in_array('sPage', $noIndex, true)) {
+            $canonicalParams['sPage'] = $page;
+        }
+        $content['canonicalParams'] = $canonicalParams;
         $content['metaTitle'] = $manufacturer->getMetaTitle();
         $content['title'] = $manufacturer->getName();
         $content['productBoxLayout'] = $this->config->get('manufacturerProductBoxLayout');

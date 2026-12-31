@@ -28,6 +28,7 @@
 namespace Shopware\Components\HttpCache\UrlProvider;
 
 use Doctrine\DBAL\Query\QueryBuilder;
+use Nuevo5\Components\Blog\BlogVisibility;
 use Shopware\Components\Routing\Context;
 
 class BlogProvider extends CategoryProvider
@@ -104,6 +105,7 @@ class BlogProvider extends CategoryProvider
             ->where('blog.active = 1')
             ->andWhere('blog.display_date <= :now')
             ->andWhere('blog.shop_ids IS NULL OR blog.shop_ids LIKE CONCAT("%|", :shop, "|%")')
+            ->andWhere('NOT ' . BlogVisibility::switchedOff('blog.id', ':shop'))
             ->andWhere('cat.blog = 1')
             ->andWhere('cat.shops IS NULL OR cat.shops LIKE CONCAT("%|", :shop, "|%")')
             ->setParameter('now', date('Y-m-d H:i:s'));

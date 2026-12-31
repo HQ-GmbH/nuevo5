@@ -58,7 +58,7 @@ Gemessen am 23. und 24.12.2026 (Demodaten, drei Prozessorkerne, Gast, mittlerer 
 | Artikel ist wieder lieferbar | Seiten des Artikels; wenn der Shop Abverkaufsartikel ohne Bestand ausblendet, auch seine Kategorien sowie Einkaufswelten und Artikelseiten, die ihn nennen |
 | Bewertung oder Blogkommentar freigegeben, geändert oder gelöscht | Seiten des Artikels oder der Blogkategorie; ein Eintrag, der auf Freigabe wartet, erneuert nichts |
 | Einkaufswelt gespeichert, ein- oder ausgeschaltet | die Einkaufswelt und die Seiten ihrer Kategorien |
-| Erscheinungsdatum, befristete Einkaufswelt, Blogartikel mit Datum | Seite läuft genau zu diesem Zeitpunkt ab |
+| Erscheinungsdatum, befristete Einkaufswelt, Blogartikel mit Datum, Banner mit Zeitraum | Seite läuft genau zu diesem Zeitpunkt ab |
 | Skript oder Programm schreibt direkt in die Datenbank | nichts. Danach den Cache leeren oder das Ereignis `Shopware_Plugins_HttpCache_InvalidateCacheId` auslösen |
 
 Erneuert wird erst, wenn die Änderung endgültig gespeichert ist. Eine Seite, die während der Änderung erzeugt wurde, speichert der Cache nicht, weil sie noch den alten Stand enthalten kann. Vorgeschaltete Cache-Server bekommen jede Änderung ebenfalls. Eine Sortierung nach Bestand oder Verkäufen kann bis zum Ablauf der Cachezeit den alten Stand zeigen. Mit Suchserver kann eine gerade erneuerte Liste kurz den Stand vor der Aktualisierung des Suchindex enthalten.
