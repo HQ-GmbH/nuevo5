@@ -19,7 +19,7 @@ const TERMS = ['set', 'group', 'value'] as const;
 </script>
 
 <template>
-  <PageHeader :title="t('properties.title')" :subtitle="t('properties.subtitle')" preview :classic-to="classic ? { name: 'legacy', params: { id: String(classic.id) } } : null">
+  <PageHeader :title="t('properties.title')" :subtitle="t('properties.subtitle')" :classic-to="classic ? { name: 'legacy', params: { id: String(classic.id) } } : null">
     <template #actions>
       <v-btn v-if="session.can('property', 'create')" color="primary" :prepend-icon="mdiPlus" :to="{ name: createTo }">{{ createLabel }}</v-btn>
     </template>

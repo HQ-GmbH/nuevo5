@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import type { AdminModule } from '../../modules';
 
-// Property sets, properties and values (preview)
+// Property sets, properties and values (docs/backend/properties.md)
 
 export default {
   routes: [
@@ -14,7 +14,7 @@ export default {
     { path: '/properties/groups/:id(\\d+)', name: 'property-group', component: () => import('./PropertyGroupView.vue'), props: true },
   ],
   classicPages: [
-    { controller: 'Property', action: 'Index', route: 'property-sets', preview: true },
+    { controller: 'Property', action: 'Index', route: 'property-sets' },
   ],
   navPages: [
     { route: 'property-sets', area: 'articles', order: 50 },

@@ -223,7 +223,7 @@ async function rescue(name: string): Promise<void> {
 </script>
 
 <template>
-  <PageHeader :title="plugin?.label ?? name" :subtitle="plugin?.author ? t('pluginManage.by', { author: plugin.author }) : undefined" preview>
+  <PageHeader :title="plugin?.label ?? name" :subtitle="plugin?.author ? t('pluginManage.by', { author: plugin.author }) : undefined">
     <template v-if="plugin?.hasConfig && plugin.installed && canConfigure" #actions>
       <v-btn variant="tonal" color="primary" :to="{ name: 'plugin-config', params: { name } }">{{ t('plugins.configure') }}</v-btn>
     </template>

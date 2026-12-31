@@ -81,9 +81,9 @@ Ein Feld mit einem unbekannten Store oder Ext-JS-Baustein erscheint nicht im For
 - Werte behalten ihr gespeichertes Format (Zahlen in Textfeldern bleiben Text), damit klassisches Backend, Kern und Plugins sie wie bisher lesen.
 - Nach dem Speichern wird der Config-Cache geleert und auf Wunsch (Vorgabe: ja) der Seiten-Cache. Das klassische Backend fragt dafür nach.
 - SMTP-Passwort und Ordnername der ESD-Dateien sind geheim: Die API meldet nur, ob ein Wert gesetzt ist. Das SMTP-Passwort steht [verschlüsselt](../handbuch/gespeicherte-kennwoerter.md) in der Datenbank.
-- `premiumshippiungasketselect` (SQL) ist nur lesbar; ändern lässt es sich im klassischen Backend mit dem Recht für Versand-SQL.
+- `premiumshippiungasketselect` (SQL) lässt sich nur mit `shipping` / `sql_rule` ändern, wie im klassischen Backend; ohne das Recht steht es unter `locked`. Vor dem Speichern probiert `Shipping\BasketColumns` die Spalten mit einem Beispiel-Warenkorb aus, auch mit den eigenen Bedingungen der aktiven Versandarten: Ein Fehler darin würde jede Bestellung verhindern. Das klassische Backend prüft das nicht. Im Schlüssel `rights` einer `FormDescription` lässt sich für jedes Feld ein zusätzliches Recht verlangen.
 - Formulare ohne Inhalt aus Shopware 5 (`CoreLicense`, `SwagUpdate`, `Sitemap`) und Formulare nicht installierter Plugins fehlen im Baum.
-- Der Menüeintrag „Grundeinstellungen“ öffnet weiter das klassische Modul, die neue Seite steht als Vorschau daneben. Umgestellt wird, wenn alle Bereiche eine Seite haben (`preview` in `admin-app/src/features/settings/module.ts` entfernen).
+- Der Menüeintrag „Grundeinstellungen“ öffnet die neue Seite. Das klassische Modul erreichst Du über den Link in der Kopfzeile, z. B. für Elemente von Plugins mit eigenem Ext-JS-Code.
 
 ## Vergleich mit dem Ext-JS-Modul
 

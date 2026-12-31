@@ -1,6 +1,6 @@
 # Modul „Plugin-Verwaltung“
 
-Modulname `plugin-management`. Endpunkte: [`../admin-api/plugin-management.md`](../admin-api/plugin-management.md). Erweitert die Plugin-Liste und die Konfiguration des Moduls `plugin-config` ([`../admin-api/plugin-config.md`](../admin-api/plugin-config.md)) um Installieren, Aktualisieren, Entfernen, Hochladen und den Notfall-Zugang. Ersetzt die lokalen Teile des Ext-JS-Moduls `plugin_manager`; die Seiten sind eine Vorschau, das klassische Modul bleibt erreichbar. Eine Verbindung zu einem Store gibt es nicht.
+Modulname `plugin-management`. Endpunkte: [`../admin-api/plugin-management.md`](../admin-api/plugin-management.md). Erweitert die Plugin-Liste und die Konfiguration des Moduls `plugin-config` ([`../admin-api/plugin-config.md`](../admin-api/plugin-config.md)) um Installieren, Aktualisieren, Entfernen, Hochladen und den Notfall-Zugang. Ersetzt die lokalen Teile des Ext-JS-Moduls `plugin_manager`; das klassische Modul bleibt über den Link in der Kopfzeile erreichbar, z. B. für Konfigurationsformulare mit eigenem Ext-JS-Code. Eine Verbindung zu einem Store gibt es nicht.
 
 Oberfläche: `admin-app/src/features/plugins/` mit `PluginsView.vue` (Liste, abgesicherter Modus), `PluginView.vue` (ein Plugin), `PluginUploadView.vue` (Hochladen in drei Schritten) und `PluginRescueView.vue` (Notfall-Seite).
 

@@ -453,7 +453,7 @@ useUnsavedChanges(() => dirty.value);
 
 <template>
   <p class="mb-2"><router-link :to="{ name: 'free-text-fields', params: { table } }">{{ t('freeTextFields.form.back', { table: title }) }}</router-link></p>
-  <PageHeader :title="creating ? t('freeTextFields.form.new', { table: title }) : t('freeTextFields.form.edit', { name: record?.label || name || '' })" preview>
+  <PageHeader :title="creating ? t('freeTextFields.form.new', { table: title }) : t('freeTextFields.form.edit', { name: record?.label || name || '' })">
     <template #actions>
       <v-btn v-if="ready && canEdit" color="primary" type="submit" form="free-text-field" :loading="active.saving.value || asking" :disabled="!dirty">{{ creating ? t('freeTextFields.create') : t('freeTextFields.save') }}</v-btn>
     </template>

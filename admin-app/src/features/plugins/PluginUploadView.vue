@@ -127,7 +127,7 @@ async function goOn(): Promise<void> {
 </script>
 
 <template>
-  <PageHeader :title="t('pluginUpload.title')" :subtitle="t('pluginUpload.intro')" preview />
+  <PageHeader :title="t('pluginUpload.title')" :subtitle="t('pluginUpload.intro')" />
   <p class="mb-4"><router-link :to="{ name: 'plugins' }">{{ t('pluginManage.back') }}</router-link></p>
   <PluginMessageAlert :message="message" :busy="busy === 'rescue'" @switch-off="switchOff" />
   <div class="page">

@@ -160,7 +160,7 @@ async function removeGroup(group: PropertySetGroup): Promise<void> {
 
 <template>
   <p class="mb-2"><router-link :to="{ name: 'property-sets' }">{{ t('properties.sets.back') }}</router-link></p>
-  <PageHeader :title="creating ? t('properties.sets.new') : t('properties.sets.heading', { name: record?.name ?? '' })" :subtitle="t('properties.terms.setText')" preview>
+  <PageHeader :title="creating ? t('properties.sets.new') : t('properties.sets.heading', { name: record?.name ?? '' })" :subtitle="t('properties.terms.setText')">
     <template #actions>
       <v-btn v-if="record && session.can('property', 'delete')" variant="text" :prepend-icon="mdiDeleteOutline" :loading="deleting" @click="removeSet(record.id, record.name)">{{ t('confirm.delete') }}</v-btn>
       <v-btn v-if="ready && canSave" color="primary" :loading="saving" :disabled="!dirty" type="submit" form="property-set">{{ t('properties.save') }}</v-btn>

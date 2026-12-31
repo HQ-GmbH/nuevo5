@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import type { AdminModule } from '../../modules';
 
-// Management of the content types (preview). The entries have a module of their own.
+// Management of the content types. The entries have a module of their own.
 
 export default {
   routes: [
@@ -11,7 +11,7 @@ export default {
     { path: '/content-types/types/:name([A-Za-z0-9][A-Za-z0-9_-]*)', name: 'content-type', component: () => import('./ContentTypeView.vue'), props: true },
   ],
   classicPages: [
-    { controller: 'ContentTypeManager', action: 'index', route: 'content-types', preview: true },
+    { controller: 'ContentTypeManager', action: 'index', route: 'content-types' },
   ],
   navPages: [
     { route: 'content-types', area: 'settings', group: 'plugins', order: 60, listed: false },

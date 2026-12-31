@@ -114,7 +114,6 @@ export interface CorePlace {
 
 export const CORE_PLACES: readonly CorePlace[] = [
   { controller: 'Payments', name: 'payments', area: 'orders', order: 50 },
-  { controller: 'Config', action: 'Index', name: 'settings', area: 'settings', group: 'shop', order: 10 },
 ];
 
 /** Entries of the classic menu that are actions or help and have their place in the header (layouts/ShellLayout.vue). */

@@ -82,7 +82,7 @@ watch(() => props.table, load);
 
 <template>
   <p class="mb-2"><router-link :to="{ name: 'free-text-tables' }">{{ t('freeTextFields.list.back') }}</router-link></p>
-  <PageHeader :title="t('freeTextFields.list.title', { table: title })" preview>
+  <PageHeader :title="t('freeTextFields.list.title', { table: title })">
     <template #actions>
       <v-btn v-if="canUpdate && list" color="primary" :prepend-icon="mdiPlus" :to="{ name: 'free-text-field-new', params: { table } }">{{ t('freeTextFields.list.new') }}</v-btn>
     </template>

@@ -428,7 +428,7 @@ useUnsavedChanges(() => dirty.value);
 
 <template>
   <p class="mb-2"><router-link :to="{ name: 'content-types' }">{{ t('contentTypes.back') }}</router-link></p>
-  <PageHeader :title="creating ? t('contentTypes.new') : t('contentTypes.edit', { name: record?.label ?? name ?? '' })" preview>
+  <PageHeader :title="creating ? t('contentTypes.new') : t('contentTypes.edit', { name: record?.label ?? name ?? '' })">
     <template #actions>
       <v-btn v-if="entriesRoute" :to="entriesRoute" variant="tonal">{{ t('contentTypes.list.openEntries') }}</v-btn>
       <v-btn v-if="ready && canEdit" color="primary" type="submit" form="content-type" :loading="checking || saver.saving.value" :disabled="!dirty">{{ creating ? t('contentTypes.create') : t('contentTypes.save') }}</v-btn>

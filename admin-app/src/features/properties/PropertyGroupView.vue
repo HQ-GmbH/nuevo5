@@ -72,7 +72,7 @@ const { remove, busy: deleting, error: deleteError } = useDelete({
 
 <template>
   <p class="mb-2"><router-link :to="{ name: 'property-groups' }">{{ t('properties.groups.back') }}</router-link></p>
-  <PageHeader :title="creating ? t('properties.groups.new') : t('properties.groups.heading', { name: record?.name ?? '' })" :subtitle="t('properties.terms.groupText')" preview>
+  <PageHeader :title="creating ? t('properties.groups.new') : t('properties.groups.heading', { name: record?.name ?? '' })" :subtitle="t('properties.terms.groupText')">
     <template #actions>
       <v-btn v-if="record && session.can('property', 'delete')" variant="text" :prepend-icon="mdiDeleteOutline" :loading="deleting" @click="remove(record.id, record.name)">{{ t('confirm.delete') }}</v-btn>
       <v-btn v-if="ready && canSave" color="primary" :loading="saving" :disabled="!dirty || stepInvalid" type="submit" form="property-group">{{ t('properties.save') }}</v-btn>

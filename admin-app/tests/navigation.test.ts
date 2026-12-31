@@ -36,6 +36,8 @@ const pages: MenuPages = {
     { controller: 'ArticleList', action: 'Index', route: 'articles' },
     { controller: 'Customer', action: 'Index', route: 'customers' },
     { controller: 'Order', action: 'Index', route: 'orders' },
+    { controller: 'Config', action: 'Index', route: 'settings' },
+    // not one of the core any more: how a preview behaves
     { controller: 'PluginManager', action: 'Index', route: 'plugins', preview: true },
     { controller: 'AcmeSearch', route: 'acme-search' },
     { controller: 'Vote', action: 'Index', route: 'reviews' },
@@ -103,6 +105,16 @@ describe('main menu', () => {
     expect(classicPageRoute(item(120, 'x', 'PluginManager', 'Index'), pages.classicPages), 'a preview does not replace the module').toBeNull();
   });
 
+  it('leads to the new pages of the settings, plugins, properties, free text fields and content types without a classic entry beside them', () => {
+    const replaced = { Config: 'settings', PluginManager: 'plugins', Property: 'property-sets', Attributes: 'free-text-tables', ContentTypeManager: 'content-types' };
+    for (const [controller, route] of Object.entries(replaced)) {
+      expect(classicPageRoute(item(9, 'x', controller, 'Index')), controller).toBe(route);
+    }
+    const items = [item(23, 'Einstellungen', 'ConfigurationMenu', null, Object.keys(replaced).map((controller, index) => item(100 + index, controller, controller, 'Index')))];
+    const entries = allEntries(buildNavigation(items, translate, { admin: false, canAny: () => false }).areas);
+    expect(entries.filter((entry) => entry.menuId !== null).map((entry) => entry.route).sort()).toEqual(Object.values(replaced).sort());
+  });
+
   it('puts every entry into its area; plugins follow the entry they hang below', () => {
     const navigation = build(menu());
     expect(keys(navigation)).toEqual({
@@ -111,7 +123,7 @@ describe('main menu', () => {
       customers: ['customers'],
       content: ['menu-127'],
       reports: ['menu-59', 'menu-302'],
-      settings: ['settings', 'classic-settings', 'roles', 'plugins', 'menu-120', 'plugin-migration', 'menu-301'],
+      settings: ['settings', 'roles', 'plugins', 'menu-120', 'plugin-migration', 'menu-301'],
     });
     expect(navigation.help.map((entry) => entry.key)).toEqual(['menu-303']);
   });

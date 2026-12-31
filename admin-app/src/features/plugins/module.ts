@@ -3,7 +3,7 @@
 import type { AdminModule } from '../../modules';
 
 // Plugins: list (C2b), configuration from config.xml (C2a), migration of plugins (M1c2), installing, updating and
-// removing (docs/backend/plugin-management.md). The classic entry PluginManager/Index stays reachable during the preview.
+// removing (docs/backend/plugin-management.md).
 // The emergency page PluginRescueView.vue has its route in router.ts: it must open without a session and the layout.
 
 export default {
@@ -14,7 +14,7 @@ export default {
     { path: '/plugin-config/:name([A-Za-z][A-Za-z0-9_]*)?', name: 'plugin-config', component: () => import('./PluginConfigView.vue'), props: true },
     { path: '/plugin-migration/:id([0-9]{8}-[0-9]{6}-[0-9a-f]{16})?', name: 'plugin-migration', component: () => import('./PluginMigrationView.vue'), props: true },
   ],
-  classicPages: [{ controller: 'PluginManager', action: 'Index', route: 'plugins', preview: true }],
+  classicPages: [{ controller: 'PluginManager', action: 'Index', route: 'plugins' }],
   navPages: [
     { route: 'plugins', area: 'settings', group: 'plugins', order: 10 },
     { route: 'plugin-config', area: 'settings', group: 'plugins', order: 20, rights: [['config', 'read']], listed: false },

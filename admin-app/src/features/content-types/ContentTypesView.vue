@@ -65,7 +65,7 @@ onMounted(load);
 </script>
 
 <template>
-  <PageHeader :title="t('contentTypes.title')" :subtitle="t('contentTypes.subtitle')" preview :classic-to="classic ? { name: 'legacy', params: { id: String(classic.id) } } : null">
+  <PageHeader :title="t('contentTypes.title')" :subtitle="t('contentTypes.subtitle')" :classic-to="classic ? { name: 'legacy', params: { id: String(classic.id) } } : null">
     <template v-if="canEdit" #actions>
       <v-btn color="primary" :prepend-icon="mdiPlus" :to="{ name: 'content-type-new' }">{{ t('contentTypes.new') }}</v-btn>
     </template>

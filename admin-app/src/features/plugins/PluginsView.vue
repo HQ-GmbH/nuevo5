@@ -145,7 +145,6 @@ async function rescue(name: string): Promise<void> {
   <PageHeader
     :title="t('plugins.title')"
     :subtitle="t('pluginManage.intro')"
-    preview
     :classic-to="classicEntry ? { name: 'legacy', params: { id: String(classicEntry.id) } } : null"
   >
     <template v-if="canUpload" #actions>

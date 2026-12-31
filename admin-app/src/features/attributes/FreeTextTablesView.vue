@@ -49,7 +49,7 @@ onMounted(load);
 </script>
 
 <template>
-  <PageHeader :title="t('freeTextFields.title')" :subtitle="t('freeTextFields.subtitle')" preview :classic-to="classic ? { name: 'legacy', params: { id: String(classic.id) } } : null" />
+  <PageHeader :title="t('freeTextFields.title')" :subtitle="t('freeTextFields.subtitle')" :classic-to="classic ? { name: 'legacy', params: { id: String(classic.id) } } : null" />
 
   <v-alert v-if="failed" type="warning" variant="tonal" role="alert">{{ t('freeTextFields.loadFailed') }} <v-btn size="small" variant="text" @click="load">{{ t('freeTextFields.retry') }}</v-btn></v-alert>
   <v-progress-linear v-else-if="loading" indeterminate :aria-label="t('freeTextFields.loading')" />

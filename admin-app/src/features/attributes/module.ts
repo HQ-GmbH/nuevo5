@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import type { AdminModule } from '../../modules';
 
-// Management of the free text fields (preview)
+// Management of the free text fields (docs/backend/attributes.md)
 
 export default {
   routes: [
@@ -12,7 +12,7 @@ export default {
     { path: '/attributes/:table(s_[a-z0-9_]+)/fields/:name', name: 'free-text-field', component: () => import('./FreeTextFieldView.vue'), props: true },
   ],
   classicPages: [
-    { controller: 'Attributes', action: 'Index', route: 'free-text-tables', preview: true },
+    { controller: 'Attributes', action: 'Index', route: 'free-text-tables' },
   ],
   navPages: [
     { route: 'free-text-tables', area: 'settings', group: 'plugins', order: 50, listed: false },

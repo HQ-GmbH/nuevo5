@@ -83,7 +83,7 @@ onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
 <template>
-  <PageHeader :title="t('settings.heading')" :subtitle="t('settings.intro')" :classic-to="classicTo" preview />
+  <PageHeader :title="t('settings.heading')" :subtitle="t('settings.intro')" :classic-to="classicTo" />
 
   <v-text-field
     :model-value="search"
