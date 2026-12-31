@@ -178,6 +178,7 @@ class DatevRunsTest extends TestCase
         static::assertSame(1, $failed['summary']['states']['error']);
         static::assertNull((new DatevLock($this->connection))->exportOf($document));
         static::assertSame(1, $runs->items($failed['id'], [DatevRuns::STATE_ERROR], 1, 50)['total']);
+        static::assertDirectoryDoesNotExist($this->directory . '/' . $failed['id'], 'The files are deleted, the messages stay');
 
         $this->connection->executeStatement('DELETE FROM s_order_documents WHERE docID = ?', [$this->number('B')]);
         $runId = $runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, false, null, 'Test');
@@ -336,6 +337,64 @@ class DatevRunsTest extends TestCase
         }
     }
 
+    /**
+     * A ZIP file of e-invoices with the highest number of files is full: the next one starts, also within a run of
+     * several steps, and every XML is in exactly one of them.
+     */
+    public function testEInvoicesAreSplitIntoSeveralFiles(): void
+    {
+        $files = $this->getContainer()->get('shopware.filesystem.private');
+        $prefix = 'n5dvtest' . bin2hex(random_bytes(8));
+        $documents = [];
+        try {
+            foreach (['A', 'B', 'C', 'D'] as $suffix) {
+                $documents[$suffix] = $this->insertInvoice($suffix, '2020-02-10', 11900);
+                $this->connection->update('s_order_documents', ['hash' => $prefix . $suffix], ['id' => $documents[$suffix]]);
+                $files->write('documents/' . $prefix . $suffix . '.pdf', '%PDF-1.4 ' . $suffix);
+                $files->write('documents/' . $prefix . $suffix . '.xml', '<xml>' . $suffix . '</xml>');
+                $this->connection->insert('s_nuevo5_e_invoice', [
+                    'document_id' => $documents[$suffix], 'order_id' => 0, 'invoice_number' => (string) $this->number($suffix), 'format' => 'xrechnung',
+                    'status' => 'created', 'messages' => '[]', 'pdf' => '', 'created_at' => '2020-02-10 10:00:00',
+                ]);
+            }
+            $runs = $this->runs();
+            $runId = $runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), true, false, null, 'Test');
+            $this->runIds[] = $runId;
+            $runs->step($runId, 1);
+            // As if the first file had room for one more only; first by number, then by size
+            foreach ([['count' => DocumentPackage::MAX_DOCUMENTS - 1], ['bytes' => DocumentPackage::MAX_BYTES]] as $full) {
+                $options = json_decode((string) $runs->run($runId)['options'], true, 512, \JSON_THROW_ON_ERROR);
+                static::assertIsArray($options['xmlPackage']);
+                $options['xmlPackage'] = $full + $options['xmlPackage'];
+                $this->connection->update(DatevRuns::RUNS, ['options' => json_encode($options, \JSON_THROW_ON_ERROR)], ['id' => $runId]);
+                $runs->step($runId, isset($full['count']) ? 2 : 1);
+            }
+            $final = $this->complete($runId);
+
+            static::assertSame('done', $final['status'], (string) $final['message']);
+            static::assertSame(['files' => 4, 'missing' => 0], $final['summary']['eInvoices']);
+            static::assertSame(['extf', 'pdfs', 'xmls', 'xmls_2', 'xmls_3'], array_column($final['files'], 'key'), 'The PDFs are not split with them');
+            static::assertSame(
+                ['E-Rechnungen_20200201_20200229_Teil1.zip', 'E-Rechnungen_20200201_20200229_Teil2.zip', 'E-Rechnungen_20200201_20200229_Teil3.zip'],
+                array_column(\array_slice($final['files'], 2), 'name')
+            );
+            foreach (['xmls' => ['A', 'B'], 'xmls_2' => ['C'], 'xmls_3' => ['D']] as $key => $suffixes) {
+                $zip = new ZipArchive();
+                static::assertTrue($zip->open($runs->file($runId, $key)['path']));
+                static::assertSame(\count($suffixes), $zip->numFiles, $key);
+                foreach ($suffixes as $suffix) {
+                    static::assertSame('<xml>' . $suffix . '</xml>', $zip->getFromName($this->fileName($documents, $suffix, 'xml')));
+                }
+                $zip->close();
+            }
+        } finally {
+            foreach (array_keys($documents) as $suffix) {
+                $files->delete('documents/' . $prefix . $suffix . '.pdf');
+                $files->delete('documents/' . $prefix . $suffix . '.xml');
+            }
+        }
+    }
+
     public function testGapsInTheNumbers(): void
     {
         $this->insertInvoice('A', '2020-02-10', 11900);
@@ -413,6 +472,7 @@ class DatevRunsTest extends TestCase
             static::assertSame('failed', $run['status']);
             static::assertStringContainsString('nicht vollständig geschrieben', (string) $run['message']);
             static::assertSame([], $run['files']);
+            static::assertDirectoryDoesNotExist($this->directory . '/' . $runId, 'Its files take no space any more');
             static::assertNull((new DatevLock($this->connection))->exportOf($documents['A']));
             // A new run is possible at once
             $final = $this->complete($this->runs()->create(DatevRuns::KIND_FINAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), true, false, null, 'Test'));

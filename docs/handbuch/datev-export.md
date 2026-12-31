@@ -165,7 +165,7 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
 ## Festschreibung
 
 - **Wann:** Der endgültige Export schreibt nach dem letzten Schritt **in einer Transaktion** fest. Das passiert nur, wenn kein Beleg einen Fehler hat und keiner während des Laufs geändert oder gelöscht wurde (Nummer, Datum, Betrag). Sonst endet der Lauf mit „fehlgeschlagen“ und nichts ist festgeschrieben.
-- **Schreibfehler und Abbruch:** Lässt sich eine Datei nicht vollständig schreiben (z. B. kein Speicherplatz), schlägt der Lauf fehl; starte ihn danach neu. Bricht ein Schritt mittendrin ab (z. B. Neustart des Servers), wird er beim Fortsetzen vollständig wiederholt.
+- **Schreibfehler und Abbruch:** Lässt sich eine Datei nicht vollständig schreiben (z. B. kein Speicherplatz), schlägt der Lauf fehl; starte ihn danach neu. Die Dateien eines fehlgeschlagenen oder abgebrochenen Laufs löscht der Shop sofort, seine Belege und Meldungen bleiben sichtbar. Bricht ein Schritt mittendrin ab (z. B. Neustart des Servers), wird er beim Fortsetzen vollständig wiederholt.
 - **Protokoll:** Zeitpunkt, Benutzer, Zeitraum, Anzahl der Belege und Buchungen, Dateiname und SHA-256 der EXTF-Datei. Siehe „Endgültige Exporte“ auf der Exportseite und `bin/console nuevo5:datev:unlock`.
 - **Wirkung:** Festgeschriebene Belege gehen in keinen weiteren endgültigen Export ein.
 - **Schutz der Belege:** Rechnungen, Gutschriften, Stornorechnungen und eigene Belegarten lassen sich schon ab dem Erstellen weder löschen noch neu erzeugen, im klassischen Backend ebenso wenig wie im neuen. Eine Bestellung mit solchen Belegen lässt sich nicht löschen. Korrekturen gehen nur mit Gutschrift oder Stornorechnung. Der Schutz hängt nicht vom DATEV-Export ab.

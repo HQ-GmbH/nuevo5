@@ -53,7 +53,8 @@ use ZipArchive;
  * Missing originals are a warning at the document, already in the preview.
  * A run is worked on by one request at a time (MySQL lock) and can be cancelled. The results of a step are stored in
  * one transaction after its files are written: a step that was killed is done again from the start (the booking file is
- * cut back to its stored size, files in the ZIP files are overwritten). If a file cannot be written, the run fails.
+ * cut back to its stored size, files in the ZIP files are overwritten). If a file cannot be written, the run fails. The
+ * files of a failed or cancelled run are deleted at once.
  *
  * The final export locks its documents only after the last step, in one transaction, and only if no document has an
  * error and none was changed since the run was created; otherwise the run fails and nothing is locked.
@@ -133,7 +134,7 @@ class DatevRuns
 
     private const PDF_UNREADABLE = 'PDF des Belegs nicht lesbar; der Beleg steht ohne Bild im Export.';
 
-    private const WRITE_FAILED = 'Eine Datei des Exports konnte nicht vollständig geschrieben werden (z. B. Speicherplatz). Nichts wurde festgeschrieben; bitte den Export neu starten.';
+    private const WRITE_FAILED = 'Eine Datei des Exports konnte nicht vollständig geschrieben werden (z. B. Speicherplatz). Nichts wurde festgeschrieben, die angefangenen Dateien sind gelöscht. Bitte den Export neu starten.';
 
     private const XML_UNREADABLE = 'E-Rechnung (XML) des Belegs nicht lesbar; das Original fehlt im Export.';
 
@@ -771,9 +772,14 @@ class DatevRuns
         return $gaps;
     }
 
+    /**
+     * Ends a run as failed. Its files are of no use any more and are deleted at once: after a full disk the next export
+     * needs their space. The run stays with its documents and messages.
+     */
     private function fail(int $runId, string $message): void
     {
         $this->connection->update(self::RUNS, ['status' => 'failed', 'finished_at' => self::now(), 'message' => $message], ['id' => $runId]);
+        $this->removeFiles($runId);
     }
 
     private function failWriting(int $runId, DatevFileException $exception): void
@@ -1208,7 +1214,8 @@ class DatevRuns
         }
         foreach (scandir($directory) ?: [] as $entry) {
             if ($entry !== '.' && $entry !== '..' && is_file($directory . '/' . $entry)) {
-                unlink($directory . '/' . $entry);
+                // What cannot be deleted now is left to the cleanup, it must not hide why the run failed
+                @unlink($directory . '/' . $entry);
             }
         }
         @rmdir($directory);
