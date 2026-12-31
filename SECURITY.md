@@ -112,15 +112,15 @@ Zuständig ist die Projektleitung (Mathias Goldhan); bei Abwesenheit vertritt si
 - **Eingebettete Bibliotheken** (`engine/Library`, Theme-Bibliotheken) sind in [`THIRD-PARTY-NOTICES.md`](./THIRD-PARTY-NOTICES.md) erfasst. Bekannte Hinweise dazu prüfen wir vor jedem Release von Hand (Abschnitt 7.1).
 - Schwachstellen in fremden Bibliotheken melden wir vertraulich an deren Maintainer, bevor wir Details veröffentlichen.
 
-### 7.1 Bekannte Schwachstellen in Abhängigkeiten (Stand 30.12.2026)
+### 7.1 Bekannte Schwachstellen in Abhängigkeiten (Stand 31.12.2026)
 
-**Paketabhängigkeiten: keine offenen Hinweise.** Die Prüfung aller Sperrdateien vom 30.12.2026 meldet mit `composer audit` und `npm audit` keine Schwachstelle. Alle 149 bisherigen Dependabot-Warnungen sind geschlossen und am 30.12.2026 mit den Versionen in den Sperrdateien nachgerechnet: Bei 147 liegt die eingesetzte Version außerhalb des betroffenen Bereichs, bei 2 ist das Paket entfallen. Damit ist die Frage der Ausnutzbarkeit für diese Hinweise erledigt.
+**Paketabhängigkeiten: keine offenen Hinweise.** Die Prüfung aller Sperrdateien vom 30.12.2026 meldet mit `composer audit` und `npm audit` keine Schwachstelle. Alle 149 bisherigen Dependabot-Warnungen sind geschlossen und am 30.12.2026 mit den Versionen in den Sperrdateien nachgerechnet: Bei 147 liegt die eingesetzte Version außerhalb des betroffenen Bereichs, bei 2 ist das Paket entfallen. Damit ist die Frage der Ausnutzbarkeit für diese Hinweise erledigt. Am 31.12.2026 kamen Hinweise zu `minimatch`, `glob` und `ws` in den Bau- und Testwerkzeugen des Themes „Responsive“ dazu (nicht Teil des Shops); sie sind am selben Tag mit neuen Versionen behoben.
 
 | Datei | Dependabot-Warnungen seit Beginn | offen |
 |---|---|---|
 | `composer.lock` | 42 | 0 |
 | `themes/package-lock.json` | 57 | 0 |
-| `themes/Frontend/Responsive/package-lock.json` | 48 | 0 |
+| `themes/Frontend/Responsive/package-lock.json` | 49 | 0 |
 | `vendor-bin/cs-fixer/composer.lock` | 2 | 0 |
 | `recovery/common/composer.lock`, `admin-app/package-lock.json`, `tests/accessibility/package-lock.json` | 0 | 0 |
 

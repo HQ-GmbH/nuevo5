@@ -81,7 +81,7 @@ printf '%s\n' "$version" > "$assets/version"
 cp -R "$package/_sql/migrations" "$assets/migrations"
 (cd "$package" && "$php" bin/console sw:snippets:to:sql --include-default-plugins -f "$assets/snippets.sql" > /dev/null)
 [ -s "$assets/snippets.sql" ] || { echo "No texts were exported"; exit 1; }
-find "$package/var/cache" -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
+(cd "$package" && find var/cache -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +)
 
 echo "== Licences and checksums"
 cp -R "$package/vendor/." "$sources/vendor/"
