@@ -82,7 +82,7 @@ Für Shops mit vielen gleichzeitigen Besuchern kann Varnish 7 fertige Seiten aus
 
 ## Optional: Suchserver
 
-Empfohlen ist **OpenSearch 3** (geprüft mit 3.10.1). Elasticsearch 7 funktioniert weiter, bekommt aber keine Sicherheitsupdates mehr. Andere Versionen sind nicht geprüft oder nicht unterstützt. Der Suchserver braucht mindestens 1 GB eigenen Arbeitsspeicher und darf nie aus dem Internet erreichbar sein. Einrichtung: [`docs/backend/search-server.md`](./backend/search-server.md). In der CI läuft kein Suchserver.
+Empfohlen ist **OpenSearch 3** (geprüft mit 3.10.1). Elasticsearch 7 funktioniert weiter, bekommt aber keine Sicherheitsupdates mehr. Andere Versionen sind nicht geprüft oder nicht unterstützt. Der Suchserver braucht mindestens 1 GB eigenen Arbeitsspeicher und darf nie aus dem Internet erreichbar sein. Einrichtung: [`docs/backend/search-server.md`](./backend/search-server.md). Die CI prüft Suche und Artikellisten einmal in der Woche mit OpenSearch 3.10.1.
 
 ## nginx: `var/` sperren
 
@@ -104,7 +104,7 @@ Danach den Selbsttest in der Systeminfo aufrufen oder prüfen, dass zum Beispiel
 - **Automatisch im Browser:** Storefront und alle Seiten des neuen Backends, mit axe-core nach WCAG 2.1 A und AA; Pflicht für jede Änderung seit 23.12.2026.
 - **Persönlich:** Code-Änderungen prüfen wir vor dem Merge zusätzlich von Hand in Testshops mit PHP 8.3, 8.4 und 8.5 auf **Apache 2.4** und **MariaDB 10.11**, jeweils mit Demodaten. Das Update wird mit dem Updater eingespielt; danach prüfen wir Storefront und Backend.
 
-Andere Datenbankversionen, andere Webserver und Elasticsearch sind nicht geprüft; OpenSearch 3 prüfen wir von Hand; die Regeln für Apache und die nginx-Vorlage prüft die CI nur auf die Antworten der Pfade (siehe „Webserver“), nicht mit einem vollständigen Shop. Grenzen der Tests: siehe [`README.md`](../README.md).
+Andere Datenbankversionen, andere Webserver und Elasticsearch sind nicht geprüft; mit OpenSearch 3 laufen einmal in der Woche die Tests von Suche und Artikellisten, mehr prüfen wir von Hand; die Regeln für Apache und die nginx-Vorlage prüft die CI nur auf die Antworten der Pfade (siehe „Webserver“), nicht mit einem vollständigen Shop. Grenzen der Tests: siehe [`README.md`](../README.md).
 
 ## Umstieg von Shopware 5
 

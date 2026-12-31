@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Bundle\SearchBundle\Condition;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use Shopware\Bundle\SearchBundle\Condition\ProductAttributeCondition;
 use Shopware\Bundle\SearchBundle\ConditionInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
@@ -178,6 +179,32 @@ class ProductAttributeConditionTest extends TestCase
             ['First-Match', 'Second-Match'],
             null,
             [$condition]
+        );
+    }
+
+    /**
+     * Dates in a text field: compared as a whole, not by their single parts.
+     *
+     * @param array{min?: string, max?: string}|string $value
+     * @param list<string>                             $expected
+     */
+    #[TestWith([ConditionInterface::OPERATOR_LT, '2026-01-02', ['first']])]
+    #[TestWith([ConditionInterface::OPERATOR_LTE, '2026-01-02', ['first', 'second']])]
+    #[TestWith([ConditionInterface::OPERATOR_GT, '2026-01-02', ['third']])]
+    #[TestWith([ConditionInterface::OPERATOR_GTE, '2026-01-02', ['second', 'third']])]
+    #[TestWith([ConditionInterface::OPERATOR_BETWEEN, ['min' => '2026-01-02', 'max' => '2026-01-02'], ['second']])]
+    public function testRangeOfText(string $operator, array|string $value, array $expected): void
+    {
+        $this->search(
+            [
+                'first' => ['attr1' => '2026-01-01'],
+                'second' => ['attr1' => '2026-01-02'],
+                'third' => ['attr1' => '2026-01-03'],
+                'without' => ['attr1' => null],
+            ],
+            $expected,
+            null,
+            [new ProductAttributeCondition('attr1', $operator, $value)]
         );
     }
 

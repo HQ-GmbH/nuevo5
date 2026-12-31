@@ -200,6 +200,10 @@ class ProductAttributeFacetHandler implements HandlerInterface, ResultHydratorIn
                 break;
 
             case ProductAttributeFacet::MODE_RANGE_RESULT:
+                // The field itself only has the single words of a text
+                if ($type === 'string') {
+                    $field .= '.raw';
+                }
                 $aggregation = new TermsAggregation($criteriaPart->getName());
                 $aggregation->setField($field);
                 $aggregation->addParameter('size', self::AGGREGATION_SIZE);

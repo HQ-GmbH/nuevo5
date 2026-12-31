@@ -82,7 +82,7 @@ For shops with many visitors at the same time, Varnish 7 can deliver finished pa
 
 ## Optional: search server
 
-**OpenSearch 3** is recommended (tested with 3.10.1). Elasticsearch 7 still works but no longer receives security updates. Other versions are not tested or not supported. The search server needs at least 1 GB of memory of its own and must never be reachable from the internet. Setup: [`docs/backend/search-server.md`](./backend/search-server.md) (in German). No search server runs in the CI.
+**OpenSearch 3** is recommended (tested with 3.10.1). Elasticsearch 7 still works but no longer receives security updates. Other versions are not tested or not supported. The search server needs at least 1 GB of memory of its own and must never be reachable from the internet. Setup: [`docs/backend/search-server.md`](./backend/search-server.md) (in German). Once a week the CI tests search and listings with OpenSearch 3.10.1.
 
 ## nginx: block `var/`
 
@@ -104,7 +104,7 @@ Then open the self-test in the system info, or check that, for example, `https:/
 - **Automatically in the browser:** the storefront and all pages of the new backend, with axe-core according to WCAG 2.1 A and AA; mandatory for every change since 23 December 2026.
 - **In person:** Before merging, we also test code changes by hand in test shops with PHP 8.3, 8.4 and 8.5 on **Apache 2.4** and **MariaDB 10.11**, each with demo data. The update is installed with the updater; then we check the storefront and the backend.
 
-Other database versions, other web servers and Elasticsearch are not tested. We test OpenSearch 3 by hand. For the Apache rules and the nginx template, the CI only checks the responses of the paths (see [“Web server”](#web-server)), not a complete shop. Limits of testing: see [`README.md`](../README.md).
+Other database versions, other web servers and Elasticsearch are not tested. With OpenSearch 3, the tests of search and listings run once a week; we test everything else by hand. For the Apache rules and the nginx template, the CI only checks the responses of the paths (see [“Web server”](#web-server)), not a complete shop. Limits of testing: see [`README.md`](../README.md).
 
 ## Migration from Shopware 5
 

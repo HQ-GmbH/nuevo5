@@ -128,8 +128,10 @@ Ebenfalls neu aufbauen: nach Änderungen am Variantenfilter, an „Abverkaufsart
 
 ## Tests
 
-`make test-phpunit-elasticsearch` mit eingeschaltetem Suchserver führt zwei Teile aus: die Gruppe `elasticSearch` (nur mit Suchserver) und die übrigen Tests im Ordner `tests/Functional/Bundle/SearchBundle`. Diese müssen mit Datenbank und Suchserver dasselbe Ergebnis haben; in der CI laufen sie gegen die Datenbank. Ein neuer Test für Bedingungen, Sortierungen oder Filterwerte gehört deshalb in diesen Ordner und nicht in die Gruppe. Der Variantenfilter ist während eines Tests mit `VariantCondition` passend eingestellt (`TestCase::search()`).
+`make test-phpunit-elasticsearch` mit eingeschaltetem Suchserver führt zwei Teile aus: die Gruppe `elasticSearch` (nur mit Suchserver) und die übrigen Tests im Ordner `tests/Functional/Bundle/SearchBundle`. Diese müssen mit Datenbank und Suchserver dasselbe Ergebnis haben; in der CI für Pull Requests laufen sie gegen die Datenbank. Ein neuer Test für Bedingungen, Sortierungen oder Filterwerte gehört deshalb in diesen Ordner und nicht in die Gruppe. Der Variantenfilter ist während eines Tests mit `VariantCondition` passend eingestellt (`TestCase::search()`).
 
 Nur der Vergleich: `phpunit -c tests/phpunit.xml.dist --filter SearchServerComparisonTest`. Mit der Umgebungsvariable `N5_COMPARE_OUTPUT=<Datei>` schreibt er alle Unterschiede in eine Datei.
 
-Die Tests löschen die Indizes mit dem eigenen `prefix` und lassen andere stehen. In der CI läuft kein Suchserver.
+Die Tests löschen die Indizes mit dem eigenen `prefix` und lassen andere stehen.
+
+**Automatisch:** Der Workflow „Suche mit OpenSearch“ (`.github/workflows/search-server.yml`) führt beide Teile einmal in der Woche mit OpenSearch 3.10.1 und MySQL 8.0 aus. Er gehört nicht zur Pflichtprüfung für Pull Requests. Nach Änderungen an Suche oder Artikellisten starte ihn von Hand unter „Actions“ mit Deinem Branch. Die Version des Images ist mit Prüfsumme festgelegt; wer sie anhebt, ändert auch die Angaben in dieser Datei und in den [Systemanforderungen](../SYSTEMANFORDERUNGEN.md).

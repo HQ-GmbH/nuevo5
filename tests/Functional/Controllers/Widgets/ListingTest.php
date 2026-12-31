@@ -36,11 +36,13 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\Helper;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
+use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware_Controllers_Widgets_Listing as ListingController;
 
 class ListingTest extends TestCase
 {
     use ContainerTrait;
+    use DatabaseTransactionBehaviour;
 
     public function testListingCountActionWithEmptySearch(): void
     {

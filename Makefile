@@ -106,7 +106,9 @@ admin-test:
 	npm ci --prefix ./admin-app
 	npm test --prefix ./admin-app
 
-test-jest: .make.install.npm-dependencies
+# nuevo5: tests of the storefront scripts, as in the CI (job storefront-javascript)
+test-jest:
+	npm ci --ignore-scripts --prefix ./themes/Frontend/Responsive
 	npm run test --prefix ./themes/Frontend/Responsive
 
 tests/phpunit-full-coverage.xml:

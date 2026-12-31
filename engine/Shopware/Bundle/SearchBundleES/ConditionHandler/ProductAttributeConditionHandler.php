@@ -109,6 +109,9 @@ class ProductAttributeConditionHandler implements PartialConditionHandlerInterfa
             }
         }
 
+        // The field itself only has the single words of a text, for a date "2026", "01" and "02"
+        $rangeField = $type === 'string' ? $field . '.raw' : $field;
+
         switch ($criteriaPart->getOperator()) {
             case ProductAttributeCondition::OPERATOR_EQ:
                 if ($type === 'string') {
@@ -143,10 +146,10 @@ class ProductAttributeConditionHandler implements PartialConditionHandlerInterfa
                 return $filter;
 
             case ProductAttributeCondition::OPERATOR_LT:
-                return new RangeQuery($field, ['lt' => $value]);
+                return new RangeQuery($rangeField, ['lt' => $value]);
 
             case ProductAttributeCondition::OPERATOR_LTE:
-                return new RangeQuery($field, ['lte' => $value]);
+                return new RangeQuery($rangeField, ['lte' => $value]);
 
             case ProductAttributeCondition::OPERATOR_BETWEEN:
                 if (!\is_array($value)) {
@@ -162,13 +165,13 @@ class ProductAttributeConditionHandler implements PartialConditionHandlerInterfa
                     throw new RuntimeException('The between operator needs a minimum or a maximum');
                 }
 
-                return new RangeQuery($field, $range);
+                return new RangeQuery($rangeField, $range);
 
             case ProductAttributeCondition::OPERATOR_GT:
-                return new RangeQuery($field, ['gt' => $value]);
+                return new RangeQuery($rangeField, ['gt' => $value]);
 
             case ProductAttributeCondition::OPERATOR_GTE:
-                return new RangeQuery($field, ['gte' => $value]);
+                return new RangeQuery($rangeField, ['gte' => $value]);
 
             case ProductAttributeCondition::OPERATOR_CONTAINS:
                 if (!\is_string($value)) {

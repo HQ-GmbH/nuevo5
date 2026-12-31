@@ -1,0 +1,125 @@
+name: Suche mit OpenSearch
+
+# Weekly: search and listings against a real search server (docs/backend/search-server.md, "Tests"): the test group
+# elasticSearch, with the comparison of the results of search server and database, and the tests of the search that have
+# to pass with both. The CI has no search server; its tests of the search use the database. Changes that only concern
+# shops with a search server are rare, so once a week is enough. A failed scheduled run notifies the maintainers by
+# e-mail. Not a required check and not part of pull requests; start it by hand for changes of the search.
+on:
+    schedule:
+        -   cron: '17 4 * * 3'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: search-server-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    tests:
+        name: Suche (PHP 8.3, OpenSearch 3)
+        runs-on: ubuntu-24.04
+        timeout-minutes: 150
+        services:
+            mysql:
+                image: mysql:8.0
+                env:
+                    MYSQL_ROOT_PASSWORD: root
+                    MYSQL_DATABASE: shopware
+                    MYSQL_USER: shopware
+                    MYSQL_PASSWORD: shopware
+                ports:
+                    - 3306:3306
+                options: >-
+                    --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+                    --health-interval=10s
+                    --health-timeout=5s
+                    --health-retries=10
+            # Official image, fixed version and digest. When raising it, change docs/SYSTEMANFORDERUNGEN.md (German and
+            # English) and docs/backend/search-server.md too. Reachable only inside this job, therefore without the
+            # security plugin, its certificates and passwords.
+            opensearch:
+                image: opensearchproject/opensearch:3.10.1@sha256:e4376b22e50c281676aba06a35eefcb28c6481d956ac751c71f2a4551eb4a108
+                env:
+                    discovery.type: single-node
+                    DISABLE_SECURITY_PLUGIN: 'true'
+                    DISABLE_INSTALL_DEMO_CONFIG: 'true'
+                    OPENSEARCH_JAVA_OPTS: -Xms1g -Xmx1g
+                    # A nearly full disk of the runner would make the indices read-only
+                    cluster.routing.allocation.disk.threshold_enabled: 'false'
+                ports:
+                    - 9200:9200
+                options: >-
+                    --health-cmd="curl -fs http://localhost:9200/_cluster/health"
+                    --health-interval=10s
+                    --health-timeout=5s
+                    --health-retries=18
+        env:
+            DB_USER: shopware
+            DB_PASSWORD: shopware
+            DB_NAME: shopware
+            DB_HOST: 127.0.0.1
+            DB_PORT: '3306'
+            SW_HOST: localhost:8000
+            SW_BASE_PATH: ''
+            ELASTICSEARCH_HOST: localhost
+            SMTP_HOST: localhost
+            SELENIUM_HOST: localhost
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+
+            -   uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+                with:
+                    php-version: '8.3'
+                    coverage: none
+                    tools: composer:v2
+                    extensions: ctype, curl, dom, ftp, gd, iconv, intl, json, mbstring, openssl, pdo, pdo_mysql, pdo_sqlite, session, simplexml, sqlite3, xml, zip, zlib
+                    # display_errors=Off (as in production): with On, every deprecation is printed before the HTTP
+                    # headers and breaks the session start ("headers already sent"), which hides real breakage.
+                    ini-values: memory_limit=2G, error_reporting=E_ALL, display_errors=Off, zend.assertions=0, short_open_tag=Off
+
+            -   name: Environment
+                run: |
+                    php -v
+                    php -r 'echo "libxml ", LIBXML_DOTTED_VERSION, PHP_EOL;'
+                    curl -fsS http://localhost:9200
+                    mysql -h 127.0.0.1 -uroot -proot -e 'SELECT VERSION(); SET GLOBAL log_bin_trust_function_creators = 1;'
+
+            -   name: Composer cache directory
+                id: composer-cache
+                run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+            -   uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+                with:
+                    path: ${{ steps.composer-cache.outputs.dir }}
+                    key: composer-8.3-${{ hashFiles('composer.lock', 'recovery/common/composer.lock', 'vendor-bin/*/composer.lock') }}
+                    restore-keys: composer-8.3-
+
+            -   name: Install shop with demo data (make init)
+                id: init
+                run: make init
+
+            # config.php with the search server (build/config-elasticsearch.php) and the indices of shop and backend. These
+            # and the tests below are "make test-phpunit-elasticsearch", in steps of their own so that both parts run.
+            -   name: Build the search index
+                id: index
+                run: make elasticsearch-populate
+
+            -   name: PHPUnit (group elasticSearch, with the comparison of search server and database)
+                if: ${{ !cancelled() && steps.index.outcome == 'success' }}
+                env:
+                    N5_COMPARE_OUTPUT: ${{ runner.temp }}/search-differences.txt
+                run: php tests/phpunit.php --config tests/phpunit.xml.dist --fail-on-skipped --exclude-group=skipElasticSearch --group=elasticSearch
+
+            -   name: PHPUnit (search and listings with the search server)
+                if: ${{ !cancelled() && steps.index.outcome == 'success' }}
+                run: php tests/phpunit.php --config tests/phpunit.xml.dist --exclude-group=skipElasticSearch --exclude-group=elasticSearch tests/Functional/Bundle/SearchBundle
+
+            -   name: Differences between search server and database
+                if: ${{ failure() }}
+                run: |
+                    if [ -s "$RUNNER_TEMP/search-differences.txt" ]; then head -c 200000 "$RUNNER_TEMP/search-differences.txt"; fi

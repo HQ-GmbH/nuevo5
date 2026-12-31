@@ -167,6 +167,29 @@ jobs:
                     if find web/admin -name '*.map' | grep .; then echo "::error::Source maps in web/admin"; exit 1; fi
                     if grep -rl 'sourceMappingURL' web/admin; then echo "::error::sourceMappingURL in web/admin"; exit 1; fi
 
+    # Tests of the storefront scripts (themes/Frontend/Responsive/tests, jest with jsdom, no browser), about a minute.
+    # The packages are needed for the tests only: --ignore-scripts, nothing of them runs at the installation.
+    storefront-javascript:
+        name: Storefront-Skripte (jest)
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        steps:
+            -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+                with:
+                    persist-credentials: false
+
+            -   uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+                with:
+                    node-version-file: admin-app/.nvmrc
+                    cache: npm
+                    cache-dependency-path: themes/Frontend/Responsive/package-lock.json
+
+            -   name: npm ci
+                run: npm ci --ignore-scripts --no-audit --no-fund --prefix ./themes/Frontend/Responsive
+
+            -   name: jest
+                run: npm test --prefix ./themes/Frontend/Responsive -- --ci
+
     # Rules for Apache (.htaccess.dist) and example configuration for nginx (nginx.conf.dist): started on a test tree,
     # no protected path may be delivered
     webserver:
@@ -801,7 +824,7 @@ jobs:
     ci-result:
         name: CI-Ergebnis
         if: ${{ always() }}
-        needs: [ lint, headers, dco, admin-app, webserver, e-invoice, accessibility, tests, reference, tests-newer, reference-newer ]
+        needs: [ lint, headers, dco, admin-app, storefront-javascript, webserver, e-invoice, accessibility, tests, reference, tests-newer, reference-newer ]
         runs-on: ubuntu-24.04
         timeout-minutes: 5
         permissions:
