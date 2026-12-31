@@ -26,7 +26,7 @@ import urllib.request
 parser = argparse.ArgumentParser(description='Backend check of a nuevo5 test shop')
 parser.add_argument('base_url')
 parser.add_argument('--user', required=True, help='backend user of the test shop (password on stdin)')
-parser.add_argument('--order', help='order number to edit; default: the newest order')
+parser.add_argument('--order', help='number of the own test order to edit; without it no order is touched')
 parser.add_argument('--shop-id', type=int, default=1)
 parser.add_argument('--supplier-id', type=int, default=1)
 parser.add_argument('--tax-id', type=int, default=1)
@@ -174,10 +174,14 @@ if check('Aktives Theme', theme, theme.get('name') if theme else result):
         check(f'Vorheriger Wert {previous} wiederhergestellt', all(restored))
 
 print('Bestellung im neuen Backend')
-query = {'q': args.order} if args.order else {'limit': 1}
-status, result = call('GET', f'{API}/orders?' + urllib.parse.urlencode(query))
-order = next((o for o in rows(result) if not args.order or str(o.get('number')) == args.order), None)
-if check('Bestellung in der Liste', order, f"Nr. {order['number']}" if order else f'HTTP {status}'):
+order = None
+if args.order:
+    status, result = call('GET', f'{API}/orders?' + urllib.parse.urlencode({'q': args.order}))
+    order = next((o for o in rows(result) if str(o.get('number')) == args.order), None)
+else:
+    # Never fall back to another order, it belongs to somebody else
+    status = 'ohne eigene Testbestellung, keine Bestellung geändert'
+if check('Bestellung in der Liste', order, f"Nr. {order['number']}" if order else f'HTTP {status}' if args.order else status):
     order_id = order['id']
     status, detail = call('GET', f'{API}/orders/{order_id}')
     check('Bestelldetail', status == 200, f'HTTP {status}')

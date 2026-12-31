@@ -33,7 +33,7 @@ build/testshop/check.sh https://testshop.example N5-1002 testuser < passwort-dat
 | Anmeldung | Admin-API, neues Backend `/admin/`, Ext-JS-Backend in derselben Sitzung |
 | Artikel | Anlegen, Bearbeiten und Löschen über die Aktionen des Ext-JS-Artikelmoduls |
 | Theme | Farbe `brand-primary` ändern und speichern, Cache leeren, Theme kompilieren, neuen Wert im CSS der Storefront prüfen, vorherigen Wert wiederherstellen |
-| Bestellung | Die eben aufgegebene Bestellung im neuen Backend öffnen. Dann Status ändern (mit Entwurf der Statusmail), internen Kommentar und Sendungsnummer speichern, Rechnung erzeugen und als PDF abrufen. Dazu Mail-Vorlagen, Statusverlauf, Widerrufe und Positionen abrufen. Angezeigt wird auch, ob zur Rechnung eine E-Rechnung vorliegt. |
+| Bestellung | Die eben aufgegebene Bestellung im neuen Backend öffnen. Kam keine zustande, bleibt dieser Teil aus und gilt als Fehler; andere Bestellungen fasst das Skript nicht an. Dann Status ändern (mit Entwurf der Statusmail), internen Kommentar und Sendungsnummer speichern, Rechnung erzeugen und als PDF abrufen. Dazu Mail-Vorlagen, Statusverlauf, Widerrufe und Positionen abrufen. Angezeigt wird auch, ob zur Rechnung eine E-Rechnung vorliegt. |
 | Weitere Bereiche | Kundenliste und -detail, abgebrochene Bestellungen, Status der GPSR-Angaben |
 
 ## Was nicht geprüft wird

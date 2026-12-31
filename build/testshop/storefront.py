@@ -96,7 +96,7 @@ status, url, page = request('/checkout/cart')
 check('Artikel im Warenkorb', status == 200 and args.product_number in page, f'HTTP {status}')
 
 request('/checkout/confirm')
-stamp = int(time.time())
+stamp = f'{int(time.time())}-{secrets.token_hex(3)}'
 registration = {
     '__csrf_token': csrf_token(),
     'register[personal][customer_type]': 'private',
