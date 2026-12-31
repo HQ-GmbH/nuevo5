@@ -116,6 +116,8 @@ return [
 
     'configuration_header' => 'Grundeinstellungen',
     'configuration_sconfig_text' => 'Fast geschafft: Es fehlen nur noch einige Angaben zu deinem Shop. Du kannst sie später im Backend ändern.',
+    'configuration_examples' => 'Beispielangaben eintragen (nur für Testshops)',
+    'configuration_examples_info' => 'Füllt leere Felder mit Beispielen. Was du schon eingegeben hast, bleibt. Das Passwort legst du immer selbst fest.',
     'configuration_sconfig_name' => 'Name des Shops:',
     'configuration_sconfig_name_info' => 'So heißt dein Shop für deine Kunden.',
     'configuration_sconfig_mail' => 'E-Mail-Adresse des Shops:',

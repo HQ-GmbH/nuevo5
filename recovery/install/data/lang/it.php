@@ -120,6 +120,8 @@ EOT
 
     'configuration_header' => 'Configurazione base Shop',
     'configuration_sconfig_text' => 'Quasi fatto! Per concludere l\'installazione, devi ancora definire soltanto alcune impostazioni base per il tuo Shop. Ovviamente potrai modificare successivamente tutto quello che immetti qui.',
+    'configuration_examples' => 'Inserisci dati di esempio (solo per negozi di prova)',
+    'configuration_examples_info' => 'Compila i campi vuoti con esempi. Ciò che hai già inserito rimane. La password la scegli sempre tu.',
     'configuration_sconfig_name' => 'Nome del tuo Shop:',
     'configuration_sconfig_name_info' => 'Indica il nome del tuo Shop',
     'configuration_sconfig_mail' => 'Indirizzo e-mail dello Shop:',

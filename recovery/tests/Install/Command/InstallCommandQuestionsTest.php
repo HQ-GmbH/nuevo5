@@ -100,6 +100,21 @@ class InstallCommandQuestionsTest extends TestCase
         static::assertSame([null, null, 'localhost'], [$shop->name, $shop->email, $shop->host]);
     }
 
+    public function testExamplesFillOnlyWhatIsMissingAndNeverThePassword(): void
+    {
+        $options = ['--example-values' => true, '--shop-name' => 'Mein Shop', '--shop-locale' => 'de_DE', '--admin-email' => 'erika@example.org', '--admin-locale' => 'de_DE'];
+        $command = new InstallCommand();
+        $input = new ArrayInput($options, $command->getDefinition());
+        [$shop, $admin] = Closure::bind(static fn (): array => [$command->getShopInfoFromArgs($input, new Shop()), $command->getAdminInfoFromArgs($input, new AdminUser())], null, InstallCommand::class)();
+        static::assertSame(['Mein Shop', 'shop@example.com'], [$shop->name, $shop->email]);
+        static::assertSame(['Test Admin', 'testadmin', 'erika@example.org', null], [$admin->name, $admin->username, $admin->email, $admin->password]);
+
+        $this->check($options + ['--admin-password' => 'n5-secret']);
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageMatches('/^Please provide these options: --admin-password$/');
+        $this->check($options);
+    }
+
     /**
      * @param array<string, string|bool> $options
      */

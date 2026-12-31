@@ -457,6 +457,14 @@ label.width-auto {
     background: rgba(197, 66, 91, 0.2);
 }
 
+.example-values input[type="checkbox"] {
+    margin-right: 6px;
+}
+.example-values .help-block {
+    display: block;
+    padding: 0 0 0 5px;
+}
+
 .alert h1,
 .alert h2,
 .alert h3,

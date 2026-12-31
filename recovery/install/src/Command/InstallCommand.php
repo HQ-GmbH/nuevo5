@@ -46,6 +46,7 @@ use Shopware\Recovery\Install\Service\ConfigWriter;
 use Shopware\Recovery\Install\Service\CurrencyService;
 use Shopware\Recovery\Install\Service\DatabaseMigrations;
 use Shopware\Recovery\Install\Service\DatabaseService;
+use Shopware\Recovery\Install\Service\ExampleValues;
 use Shopware\Recovery\Install\Service\LocaleSettingsService;
 use Shopware\Recovery\Install\Service\RequiredFields;
 use Shopware\Recovery\Install\Service\ShopService;
@@ -87,6 +88,12 @@ class InstallCommand extends Command
         $this->addDbOptions();
         $this->addShopOptions();
         $this->addAdminOptions();
+        $this->addOption(
+            'example-values',
+            null,
+            InputOption::VALUE_NONE,
+            'Only for test shops: uses examples for shop name, email addresses, name and username that are not given. The password is never an example.'
+        );
     }
 
     /**
@@ -345,6 +352,9 @@ class InstallCommand extends Command
         $adminUser->password = $input->getOption('admin-password');
         $adminUser->locale = $input->getOption('admin-locale');
         $adminUser->name = $input->getOption('admin-name');
+        if ($input->getOption('example-values')) {
+            ExampleValues::fillAdmin($adminUser);
+        }
 
         return $adminUser;
     }
@@ -416,6 +426,9 @@ class InstallCommand extends Command
         $shop->basePath = $input->getOption('shop-path');
         $shop->locale = $input->getOption('shop-locale');
         $shop->currency = $input->getOption('shop-currency') ?: $shop->currency;
+        if ($input->getOption('example-values')) {
+            ExampleValues::fillShop($shop);
+        }
 
         return $shop;
     }
@@ -717,7 +730,7 @@ class InstallCommand extends Command
     }
 
     /**
-     * Asks until something is entered. Only a value of the command line is suggested.
+     * Asks until something is entered. Only a value of the command line is suggested, or an example with --example-values.
      */
     private function askRequired(string $label, ?string $given): string
     {

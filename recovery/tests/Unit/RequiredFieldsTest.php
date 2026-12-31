@@ -21,6 +21,7 @@ use PDO;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Shopware\Recovery\Install\Service\AdminService;
+use Shopware\Recovery\Install\Service\ExampleValues;
 use Shopware\Recovery\Install\Service\RequiredFields;
 use Shopware\Recovery\Install\Struct\AdminUser;
 use Shopware\Recovery\Install\Struct\Shop;
@@ -57,6 +58,21 @@ class RequiredFieldsTest extends TestCase
         foreach (self::FIELDS as $field) {
             static::assertMatchesRegularExpression('/<input[^>]*value=""\s+name="' . $field . '"[^>]*required="required"/', $this->page($selected), $field);
             static::assertMatchesRegularExpression('/value="n5 value"\s+name="' . $field . '"/', $this->page([$field => 'n5 value'] + $selected), $field);
+        }
+    }
+
+    /**
+     * Without JavaScript the choice stays hidden and the page works as before.
+     */
+    public function testThePageOffersExamplesForEverythingButThePassword(): void
+    {
+        $page = $this->page(['c_config_shop_language' => 'de_DE', 'c_config_shop_currency' => 'EUR']);
+        static::assertSame(1, preg_match('/<div[^>]*id="example-values"\s+data-values="([^"]*)" hidden>/', $page, $match));
+        $values = json_decode(html_entity_decode($match[1]), true);
+        static::assertSame(ExampleValues::forPage(), $values);
+        static::assertEqualsCanonicalizing(array_diff(self::FIELDS, ['c_config_admin_password']), array_keys($values));
+        foreach (['c_config_mail', 'c_config_admin_email'] as $field) {
+            static::assertStringEndsWith('@example.com', $values[$field]);
         }
     }
 

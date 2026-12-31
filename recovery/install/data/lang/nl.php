@@ -120,6 +120,8 @@ EOT
 
     'configuration_header' => 'Basisinrichting van winkel',
     'configuration_sconfig_text' => 'Bijna klaar! Je moet alleen nog een paar basisinstellingen voor je winkel selecteren en dan is de installatie voltooid. Alles wat je hier invoert, kun je later gewoon weer veranderen!',
+    'configuration_examples' => 'Voorbeeldgegevens invullen (alleen voor testshops)',
+    'configuration_examples_info' => 'Vult lege velden met voorbeelden. Wat je al hebt ingevuld, blijft staan. Het wachtwoord kies je altijd zelf.',
     'configuration_sconfig_name' => 'Naam van je winkel:',
     'configuration_sconfig_name_info' => 'Voer de naam van je winkel in',
     'configuration_sconfig_mail' => 'E-mail adres van je winkel:',

@@ -120,6 +120,8 @@ EOT
 
     'configuration_header' => 'Configuration de base de la boutique',
     'configuration_sconfig_text' => 'Presque terminé! Pour terminer l\'installation, tu dois déterminer les paramètres de base de ta boutique. Tu peux modifier ultérieurement tout ce que tu saisis ici!',
+    'configuration_examples' => 'Saisir des données d’exemple (uniquement pour les boutiques de test)',
+    'configuration_examples_info' => 'Remplit les champs vides avec des exemples. Ce que tu as déjà saisi est conservé. Tu choisis toujours toi-même le mot de passe.',
     'configuration_sconfig_name' => 'Nom de ta boutique:',
     'configuration_sconfig_name_info' => 'Saisis ici le nom de ta boutique',
     'configuration_sconfig_mail' => 'Adresse e-mail de ta boutique:',

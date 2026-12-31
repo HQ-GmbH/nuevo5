@@ -3,6 +3,8 @@
  * Modified by the nuevo5 project (HQ GmbH and contributors)
  * since 2026-12-31; see CHANGELOG.md and the Git history for details.
  */
+use Shopware\Recovery\Install\Service\ExampleValues;
+
 ?>
 <?php $app->render('_header.php'); ?>
 
@@ -18,6 +20,18 @@
     <p>
         <?= $t->t('configuration_sconfig_text'); ?>
     </p>
+
+    <!-- Works in the browser only: example-values.js shows it -->
+    <div class="alert alert-info example-values" id="example-values"
+         data-values="<?= htmlspecialchars((string) json_encode(ExampleValues::forPage()), ENT_QUOTES, 'UTF-8'); ?>" hidden>
+        <label for="example-values-choice">
+            <input type="checkbox" id="example-values-choice" aria-describedby="example-values-info"/>
+            <?= $t->t('configuration_examples'); ?>
+        </label>
+        <span class="help-block" id="example-values-info">
+            <?= $t->t('configuration_examples_info'); ?>
+        </span>
+    </div>
 
     <p>
         <label for="c_config_shopName"><?= $t->t('configuration_sconfig_name'); ?></label>

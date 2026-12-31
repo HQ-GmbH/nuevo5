@@ -116,6 +116,8 @@ return [
 
     'configuration_header' => 'Basic settings',
     'configuration_sconfig_text' => 'Almost done: only a few details about your shop are missing. You can change them later in the backend.',
+    'configuration_examples' => 'Fill in example details (for test shops only)',
+    'configuration_examples_info' => 'Fills empty fields with examples. What you have already entered stays. You always choose the password yourself.',
     'configuration_sconfig_name' => 'Name of the shop:',
     'configuration_sconfig_name_info' => 'This is what your customers see as the name of your shop.',
     'configuration_sconfig_mail' => 'Email address of the shop:',

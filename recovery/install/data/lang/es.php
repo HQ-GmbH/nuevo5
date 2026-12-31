@@ -120,6 +120,8 @@ EOT
 
     'configuration_header' => 'Configuración inicial de la tienda',
     'configuration_sconfig_text' => '¡Ya casi lo tienes! Ahora solo debes definir algunos ajustes básicos para tu tienda y habrás finalizado la instalación. Todo lo que introduzcas aquí lo puedes modificar siempre que quieras.',
+    'configuration_examples' => 'Rellenar con datos de ejemplo (solo para tiendas de prueba)',
+    'configuration_examples_info' => 'Rellena los campos vacíos con ejemplos. Lo que ya has introducido se conserva. La contraseña siempre la eliges tú.',
     'configuration_sconfig_name' => 'Nombre de tu tienda:',
     'configuration_sconfig_name_info' => 'Introduce el nombre de tu tienda',
     'configuration_sconfig_mail' => 'Dirección de correo electrónico de la tienda:',

@@ -120,6 +120,8 @@ EOT
 
     'configuration_header' => 'Configurações iniciais da loja',
     'configuration_sconfig_text' => 'Falta pouco! Agora é necessário definir a configuração inicial da sua loja para concluir a instalação. Tudo o que for definido pode, obviamente, ser modificado posteriormente!',
+    'configuration_examples' => 'Preencher com dados de exemplo (apenas para lojas de teste)',
+    'configuration_examples_info' => 'Preenche os campos vazios com exemplos. O que já introduziu mantém-se. A palavra-passe é sempre definida por si.',
     'configuration_sconfig_name' => 'Nome da sua loja:',
     'configuration_sconfig_name_info' => 'Introduza o nome da sua loja',
     'configuration_sconfig_mail' => 'Endereço de correio eletrónico da sua loja:',

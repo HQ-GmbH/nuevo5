@@ -120,6 +120,8 @@ EOT
 
     'configuration_header' => 'Podstawowa konfiguracja sklepu',
     'configuration_sconfig_text' => 'Prawie skończone! Teraz wystarczy wprowadzić kilka podstawowych ustawień dla swojego sklepu, a instalacja zostanie zakończona. Wszystko, co tu wpiszesz, może zostać później zmienione.',
+    'configuration_examples' => 'Wpisz przykładowe dane (tylko dla sklepów testowych)',
+    'configuration_examples_info' => 'Wypełnia puste pola przykładami. To, co już wpisano, pozostaje. Hasło zawsze ustalasz samodzielnie.',
     'configuration_sconfig_name' => 'Nazwa Twojego sklepu:',
     'configuration_sconfig_name_info' => 'Proszę wpisać naswę swojego sklepu',
     'configuration_sconfig_mail' => 'Adres E-mail sklepu:',
