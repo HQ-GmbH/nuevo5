@@ -91,20 +91,21 @@ paths:
       operationId: newsletters.recipients.check
       summary: Number of recipients of a selection
       description: >-
-        Needs the privilege newslettermanager/read. Each address counts once. unconfirmed are addresses without a confirmation by e-mail (double opt-in).
+        Needs the privilege newslettermanager/read. Each address counts once. unconfirmed are addresses without a confirmation by e-mail (double opt-in). With
+        confirmedOnly they are left out, excluded is their number.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
       requestBody:
         required: true
         content:
           application/json:
-            schema: {type: object, required: [shopId], additionalProperties: false, properties: {shopId: {type: integer, minimum: 1}, customerGroups: {type: array, items: {type: string}}, recipientGroups: {type: array, items: {type: integer}}, customerStreams: {type: array, items: {type: integer}}}}
+            schema: {type: object, required: [shopId], additionalProperties: false, properties: {shopId: {type: integer, minimum: 1}, confirmedOnly: {type: boolean, default: false}, customerGroups: {type: array, items: {type: string}}, recipientGroups: {type: array, items: {type: integer}}, customerStreams: {type: array, items: {type: integer}}}}
       responses:
         '200':
           description: The numbers
           content:
             application/json:
-              schema: {type: object, required: [total, unconfirmed], properties: {total: {type: integer}, unconfirmed: {type: integer}}}
+              schema: {type: object, required: [total, unconfirmed, excluded], properties: {total: {type: integer}, unconfirmed: {type: integer}, excluded: {type: integer}}}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
@@ -615,13 +616,14 @@ components:
         shopId: {type: integer, minimum: 1, description: 'shop whose addresses, texts and design are used; also limits customerGroups'}
         customerGroup: {type: string, maxLength: 25, description: key of the customer group whose prices are shown}
         scheduledAt: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM, null: at once after the release'}
+        confirmedOnly: {type: boolean, default: true, description: 'leave out addresses that did not confirm their subscription by e-mail'}
         customerGroups: {type: array, maxItems: 200, items: {type: string}, description: keys of customer groups}
         recipientGroups: {type: array, maxItems: 200, items: {type: integer}}
         customerStreams: {type: array, maxItems: 200, items: {type: integer}}
         ignoreTemplateErrors: {type: boolean, default: false, description: 'only when saving: also with mistakes in the texts'}
     Newsletter:
       type: object
-      required: [id, subject, headline, content, senderMail, senderName, plainText, published, templateId, shopId, customerGroup, scheduledAt, customerGroups, recipientGroups, customerStreams, status, createdOn, otherContents, run, statistics, changed]
+      required: [id, subject, headline, content, senderMail, senderName, plainText, published, templateId, shopId, customerGroup, scheduledAt, confirmedOnly, customerGroups, recipientGroups, customerStreams, status, createdOn, otherContents, run, statistics, changed]
       properties:
         id: {type: integer}
         subject: {type: string}
@@ -635,6 +637,7 @@ components:
         shopId: {type: integer}
         customerGroup: {type: string}
         scheduledAt: {type: [string, 'null']}
+        confirmedOnly: {type: boolean}
         customerGroups: {type: array, items: {type: string}}
         recipientGroups: {type: array, items: {type: integer}}
         customerStreams: {type: array, items: {type: integer}}

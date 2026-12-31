@@ -100,6 +100,7 @@ const TASKS: Readonly<Record<string, (menu: readonly MenuItem[], can: Can) => Ro
   'ship-orders': () => ({ name: 'orders', query: { orderStatus: '5', paymentStatus: '12' } }),
   'clarify-orders': () => ({ name: 'orders', query: { orderStatus: '8' } }),
   withdrawals: () => ({ name: 'orders', query: { openWithdrawal: '1' } }),
+  'unassigned-withdrawals': () => ({ name: 'unassigned-withdrawals', query: { view: 'open' } }),
   'low-stock': () => ({ name: 'articles', query: { lowStock: '1' } }),
   reviews: (menu) => (menuTarget(menu, 'Vote') !== null ? { name: 'reviews', query: { view: 'waiting' } } : null),
   'merchant-requests': (_menu, can) => (can('customer', 'read') ? { name: 'customers', query: { merchantRequests: '1' } } : null),

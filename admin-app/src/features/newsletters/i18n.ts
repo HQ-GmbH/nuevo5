@@ -54,6 +54,7 @@ const de = {
       template: 'Vorlage',
       plainText: 'Nur als Text verschicken',
       published: 'Im Newsletter-Archiv zeigen',
+      confirmedOnly: 'Nur bestätigte Adressen',
     },
     hint: {
       subject: 'Steht im Postfach als Erstes. Kurz und konkret wirkt am besten. Platzhalter wie der Vorname sind erlaubt.',
@@ -71,6 +72,7 @@ const de = {
       template: 'Der Rahmen um deinen Text mit Kopf und Fuß.',
       plainText: 'Ohne Bilder und Gestaltung. Sonst enthält jede E-Mail beides, das Mailprogramm wählt aus.',
       published: 'Nach dem Versand können alle den Newsletter im Shop nachlesen.',
+      confirmedOnly: 'Der Newsletter geht nur an Adressen, die ihre Anmeldung über den Link in der Bestätigungsmail bestätigt haben. Schalte das nur aus, wenn du für die anderen einen eigenen Nachweis der Einwilligung hast.',
     },
     placeholder: {
       title: 'Platzhalter einfügen',
@@ -87,6 +89,8 @@ const de = {
     count: 'Niemand erhält diesen Newsletter. | Eine Adresse erhält diesen Newsletter. | {n} Adressen erhalten diesen Newsletter.',
     countFailed: 'Die Zahl der Empfänger lässt sich gerade nicht ermitteln.',
     unconfirmed: 'Eine Adresse hat ihre Anmeldung nicht per E-Mail bestätigt. | Eine Adresse hat ihre Anmeldung nicht per E-Mail bestätigt. | {n} Adressen haben ihre Anmeldung nicht per E-Mail bestätigt. Du brauchst für jede einen Nachweis der Einwilligung.',
+    excluded: 'Eine nicht bestätigte Adresse erhält ihn nicht. | Eine nicht bestätigte Adresse erhält ihn nicht. | {n} nicht bestätigte Adressen erhalten ihn nicht.',
+    nobodyConfirmed: 'In deiner Auswahl ist keine bestätigte Adresse.',
     sending: {
       title: 'Versand',
       draft: 'Noch nicht freigegeben. Prüfe Vorschau und Testmail, dann gib den Newsletter frei.',
@@ -113,7 +117,7 @@ const de = {
       done: 'Der Newsletter ist freigegeben.',
       missing: {
         content: 'Der Newsletter hat noch keinen Inhalt.',
-        recipients: 'Mit dieser Auswahl gibt es keine Empfänger. Wähle eine andere Gruppe.',
+        recipients: 'Mit dieser Auswahl gibt es keine Empfänger. Wähle eine andere Gruppe oder prüfe den Schalter „Nur bestätigte Adressen“.',
         shopId: 'Der gewählte Shop ist nicht aktiv. Wähle einen anderen oder aktiviere ihn.',
       },
     },
@@ -290,6 +294,7 @@ const en: typeof de = {
       template: 'Template',
       plainText: 'Send as text only',
       published: 'Show in the newsletter archive',
+      confirmedOnly: 'Confirmed addresses only',
     },
     hint: {
       subject: 'The first thing people see in their inbox. Short and specific works best. Placeholders such as the first name are allowed.',
@@ -307,6 +312,7 @@ const en: typeof de = {
       template: 'The frame around your text with header and footer.',
       plainText: 'Without pictures and design. Otherwise every email contains both and the mail program chooses.',
       published: 'After sending, everybody can read the newsletter in the shop.',
+      confirmedOnly: 'The newsletter only goes to addresses that confirmed their subscription with the link in the confirmation email. Only switch this off if you have your own proof of consent for the others.',
     },
     placeholder: {
       title: 'Insert placeholder',
@@ -323,6 +329,8 @@ const en: typeof de = {
     count: 'Nobody gets this newsletter. | One address gets this newsletter. | {n} addresses get this newsletter.',
     countFailed: 'The number of recipients cannot be determined at the moment.',
     unconfirmed: 'One address did not confirm its subscription by email. | One address did not confirm its subscription by email. | {n} addresses did not confirm their subscription by email. You need a proof of consent for each of them.',
+    excluded: 'One unconfirmed address does not get it. | One unconfirmed address does not get it. | {n} unconfirmed addresses do not get it.',
+    nobodyConfirmed: 'There is no confirmed address in your selection.',
     sending: {
       title: 'Sending',
       draft: 'Not released yet. Check the preview and a test mail, then release the newsletter.',
@@ -349,7 +357,7 @@ const en: typeof de = {
       done: 'The newsletter is released.',
       missing: {
         content: 'The newsletter has no content yet.',
-        recipients: 'There are no recipients with this selection. Choose another group.',
+        recipients: 'There are no recipients with this selection. Choose another group or check the switch "Confirmed addresses only".',
         shopId: 'The chosen shop is not active. Choose another one or activate it.',
       },
     },

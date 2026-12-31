@@ -34,6 +34,13 @@ use Doctrine\DBAL\ParameterType;
  */
 class NewsletterRecipients
 {
+    /**
+     * Column of s_campaigns_mailings: leave out addresses without a confirmed subscription
+     */
+    public const CONFIRMED_ONLY = 'nuevo5_confirmed_only';
+
+    private const CONFIRMED = 'sc.double_optin_confirmed IS NOT NULL';
+
     private const FROM = 'FROM s_campaigns_mailaddresses sc
         LEFT JOIN s_user su ON sc.email = su.email
         LEFT JOIN s_customer_streams_mapping mapping ON mapping.customer_id = su.id';
@@ -69,10 +76,11 @@ class NewsletterRecipients
      * Addresses that have not got the newsletter yet, each once.
      *
      * @param Selection $selection
+     * @param bool      $confirmedOnly leave out addresses without a confirmed subscription
      *
      * @return list<string>
      */
-    public function open(int $newsletterId, array $selection, int $shopId, int $limit): array
+    public function open(int $newsletterId, array $selection, int $shopId, int $limit, bool $confirmedOnly = false): array
     {
         if ($selection === ['customerGroups' => [], 'recipientGroups' => [], 'customerStreams' => []]) {
             return [];
@@ -80,7 +88,7 @@ class NewsletterRecipients
         [$condition, $params, $types] = $this->condition($selection, $shopId);
 
         return array_map(strval(...), $this->connection->fetchFirstColumn(
-            'SELECT sc.email ' . self::FROM . ' WHERE sc.lastmailing != ? AND ' . $condition . '
+            'SELECT sc.email ' . self::FROM . ' WHERE sc.lastmailing != ? AND ' . $condition . ($confirmedOnly ? ' AND ' . self::CONFIRMED : '') . '
              AND NOT EXISTS (SELECT 1 FROM ' . NewsletterDeliveries::TABLE . ' d WHERE d.newsletter_id = ? AND d.email_hash = ' . \sprintf(NewsletterDeliveries::HASH, 'sc.email') . ')
              GROUP BY sc.email LIMIT ' . max(1, $limit),
             [$newsletterId, ...$params, $newsletterId],
@@ -89,23 +97,28 @@ class NewsletterRecipients
     }
 
     /**
-     * Number of addresses, and how many of them have not confirmed their subscription by e-mail.
+     * Number of addresses that get the newsletter, how many of them have not confirmed their subscription by e-mail, and
+     * how many of the selection are left out for this reason.
      *
      * @param Selection $selection
      *
-     * @return array{total: int, unconfirmed: int}
+     * @return array{total: int, unconfirmed: int, excluded: int}
      */
-    public function count(array $selection, int $shopId): array
+    public function count(array $selection, int $shopId, bool $confirmedOnly = false): array
     {
         [$condition, $params, $types] = $this->condition($selection, $shopId);
         $row = $this->connection->fetchAssociative(
-            'SELECT COUNT(DISTINCT sc.email) AS total, COUNT(DISTINCT IF(sc.double_optin_confirmed IS NOT NULL, sc.email, NULL)) AS confirmed ' . self::FROM . ' WHERE ' . $condition,
+            'SELECT COUNT(DISTINCT sc.email) AS total, COUNT(DISTINCT IF(' . self::CONFIRMED . ', sc.email, NULL)) AS confirmed ' . self::FROM . ' WHERE ' . $condition,
             $params,
             $types
         );
         $total = (int) ($row['total'] ?? 0);
 
-        return ['total' => $total, 'unconfirmed' => $total - (int) ($row['confirmed'] ?? 0)];
+        $confirmed = (int) ($row['confirmed'] ?? 0);
+
+        return $confirmedOnly
+            ? ['total' => $confirmed, 'unconfirmed' => 0, 'excluded' => $total - $confirmed]
+            : ['total' => $total, 'unconfirmed' => $total - $confirmed, 'excluded' => 0];
     }
 
     /**

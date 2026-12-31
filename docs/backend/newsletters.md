@@ -68,6 +68,15 @@ Seiten: `/newsletters` (Liste), `/newsletters/new`, `/newsletters/{id}`, `/newsl
 - Aus: kein Zählbild, keine Kennung in den Links, Aufrufe mit alter Kennung zählen nicht. Bestellungen lassen sich dem Newsletter dann nicht zuordnen.
 - Ob für das Zählen eine Einwilligung nötig ist, prüft der Betreiber. Backend und Einstellung weisen darauf hin.
 
+## Nur bestätigte Adressen
+
+- Schalter „Nur bestätigte Adressen“ je Newsletter (`confirmedOnly`, Spalte `s_campaigns_mailings.nuevo5_confirmed_only`, Migration 3351). Er gilt für die Zahl der Empfänger, die Freigabe und beide Versandwege (`NewsletterRecipients::open()` und `count()`). Bestätigt heißt `s_campaigns_mailaddresses.double_optin_confirmed` ist gesetzt.
+- Neue Newsletter: an, auch Kopien und solche aus dem klassischen Backend oder einem Plugin (Vorgabe der Spalte). Newsletter von vor dem Update: aus, der Versand bleibt wie bisher.
+- Das Modell `Shopware\Models\Newsletter\Newsletter` kennt die Spalte absichtlich nicht. Das klassische Backend speichert das ganze Modell und kann den Wert deshalb nicht überschreiben; es weist auf den Schalter hin.
+- Ist die Bestätigung per E-Mail im Shop ausgeschaltet („Double-Opt-in“ für Newsletter), hat keine neue Adresse ein Bestätigungsdatum. Ein neuer Newsletter erreicht dann niemanden, bis der Schalter ausgeschaltet wird; das neue Backend sagt das vor der Freigabe.
+- Das klassische Backend lehnt die Freigabe ohne Empfänger mit einem Hinweis ab, auch beim Speichern mit „Freigegeben“, und speichert dann nichts. Bei Newslettern mit dem Schalter zählt der Server die Empfänger, nicht der Browser. Empfänger, die ein Plugin über `getMailingEmails()` ergänzt, gelten als Empfänger.
+- Hat ein freigegebener Newsletter beim Versand keine Adresse und ging er noch an niemanden, nimmt `NewsletterSender::complete()` die Freigabe zurück (Entwurf, Lauf abgebrochen, Eintrag im Log). „Versendet“ wäre falsch und ließe sich nicht mehr ändern.
+
 ## Hinweise
 
 - `s_campaigns_mailings.groups` ist serialisiertes PHP. `NewsletterRecipients` liest und schreibt es im bisherigen Aufbau; Klassen werden beim Lesen nicht zugelassen.

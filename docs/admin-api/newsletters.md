@@ -32,6 +32,7 @@ Angemeldet, Recht `newslettermanager` / `write`; mit Sitzung zusätzlich `X-CSRF
 | `senderMail`, `senderName` | Absender, je bis 255 Zeichen |
 | `plainText` | ohne HTML versenden |
 | `published` | im Newsletter-Archiv des Shops zeigen |
+| `confirmedOnly` | nur an Adressen, die ihre Anmeldung per E-Mail bestätigt haben; bei neuen Newslettern `true` |
 | `templateId` | Vorlage aus `form-options` |
 | `shopId` | Shop, dessen Adressen, Texte und Aussehen gelten; begrenzt auch `customerGroups` |
 | `customerGroup` | Schlüssel der Kundengruppe, deren Preise der Newsletter zeigt |
@@ -56,7 +57,7 @@ Angemeldet, Recht `newslettermanager` / `write`; mit Sitzung zusätzlich `X-CSRF
 
 ## `POST /v1/newsletters/recipient-count` – Empfänger zählen
 
-Angemeldet, Recht `newslettermanager` / `read`; mit Sitzung zusätzlich `X-CSRF-Token`. Body mit `shopId`, `customerGroups`, `recipientGroups` und `customerStreams`. Antwort: `total` (jede Adresse einmal) und `unconfirmed` (davon ohne Bestätigung per E-Mail).
+Angemeldet, Recht `newslettermanager` / `read`; mit Sitzung zusätzlich `X-CSRF-Token`. Body mit `shopId`, `confirmedOnly` (Standard `false`), `customerGroups`, `recipientGroups` und `customerStreams`. Antwort: `total` (Empfänger, jede Adresse einmal), `unconfirmed` (davon ohne Bestätigung per E-Mail) und `excluded` (mit `confirmedOnly` ausgelassene Adressen).
 
 ## `GET /v1/newsletters/{id}/preview` – Vorschau des gespeicherten Newsletters
 

@@ -157,15 +157,16 @@ final class NewsletterController
     }
 
     /**
-     * How many people get a newsletter with this selection, each address once.
+     * How many people get a newsletter with this selection, each address once. "confirmedOnly" leaves out those without a
+     * confirmed subscription, "excluded" is their number.
      *
-     * @return array{total: int, unconfirmed: int}
+     * @return array{total: int, unconfirmed: int, excluded: int}
      */
     #[AdminRoute(path: '/newsletters/recipient-count', methods: ['POST'], name: 'newsletters.recipients.check', acl: 'newslettermanager:read')]
     public function recipientCount(Request $request, AdminApiContext $context): array
     {
         $body = JsonBody::decode($request);
-        $known = ['shopId', 'customerGroups', 'recipientGroups', 'customerStreams'];
+        $known = ['shopId', 'confirmedOnly', 'customerGroups', 'recipientGroups', 'customerStreams'];
         ['values' => $values, 'errors' => $errors] = NewsletterInput::check($body, false);
         foreach (array_diff(array_keys($values), $known) as $field) {
             $errors[] = ['field' => $field, 'code' => 'unknown'];
@@ -181,7 +182,7 @@ final class NewsletterController
             'customerGroups' => $values['customerGroups'] ?? [],
             'recipientGroups' => $values['recipientGroups'] ?? [],
             'customerStreams' => $values['customerStreams'] ?? [],
-        ], $values['shopId'] ?? 0);
+        ], $values['shopId'] ?? 0, $values['confirmedOnly'] ?? false);
     }
 
     /**

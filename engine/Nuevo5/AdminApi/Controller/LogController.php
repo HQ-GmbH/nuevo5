@@ -17,16 +17,15 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Controller;
 
-use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Attribute\ListExport;
 use Nuevo5\AdminApi\Audit\BackendLog;
+use Nuevo5\AdminApi\Audit\BackendLogDeletion;
 use Nuevo5\AdminApi\Audit\ChangeLog;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\QueryValue;
-use Nuevo5\AdminApi\ListExport\ListExportLog;
 use Nuevo5\AdminApi\Listing\ListColumn;
 use Nuevo5\AdminApi\Listing\ListDefinition;
 use Nuevo5\AdminApi\Security\AdminApiContext;
@@ -47,7 +46,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 final class LogController
 {
-    public const KEY_DELETED = 'Backend log: entries deleted';
+    public const KEY_DELETED = BackendLogDeletion::KEY;
     public const KEY_VIEWED = 'System log: viewed';
     public const KEY_DOWNLOADED = 'System log: downloaded';
 
@@ -63,6 +62,7 @@ final class LogController
     public function __construct(
         private readonly Connection $connection,
         private readonly BackendLog $log,
+        private readonly BackendLogDeletion $deletion,
         private readonly SystemLogFiles $files,
         private readonly LogReader $reader,
         private readonly LogRedactor $redactor,
@@ -120,19 +120,7 @@ final class LogController
     {
         $ids = JsonBody::ids(JsonBody::decode($request), self::MAX_DELETE);
 
-        return $this->connection->transactional(function () use ($ids, $context, $request): array {
-            $deleted = (int) $this->connection->executeStatement(
-                'DELETE FROM s_core_log WHERE id IN (:ids) AND `key` NOT IN (:kept)',
-                ['ids' => $ids, 'kept' => [self::KEY_DELETED, ListExportLog::KEY]],
-                ['ids' => ArrayParameterType::INTEGER, 'kept' => ArrayParameterType::STRING]
-            );
-            $kept = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_log WHERE id IN (:ids)', ['ids' => $ids], ['ids' => ArrayParameterType::INTEGER]);
-            if ($deleted > 0) {
-                $this->log->write(self::KEY_DELETED, sprintf('%d entries (ids %d to %d), %s', $deleted, min($ids), max($ids), BackendLog::actor($context)), $context, $request);
-            }
-
-            return ['deleted' => $deleted, 'kept' => $kept];
-        });
+        return $this->deletion->delete($ids, $context, $request);
     }
 
     /**

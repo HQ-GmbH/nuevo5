@@ -20,7 +20,7 @@ export type NewsletterBody = Partial<NewsletterFields> & { ignoreTemplateErrors?
 
 const EMPTY: NewsletterFields = {
   subject: '', headline: '', content: '', senderMail: '', senderName: '', plainText: false, published: false, templateId: 0, shopId: 0, customerGroup: '',
-  scheduledAt: null, customerGroups: [], recipientGroups: [], customerStreams: [],
+  scheduledAt: null, confirmedOnly: true, customerGroups: [], recipientGroups: [], customerStreams: [],
 };
 const NAMES = Object.keys(EMPTY) as Array<keyof NewsletterFields>;
 

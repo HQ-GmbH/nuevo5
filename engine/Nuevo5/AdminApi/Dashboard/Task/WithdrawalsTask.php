@@ -26,8 +26,8 @@ use Nuevo5\AdminApi\Security\AdminApiContext;
 
 /**
  * Orders with a withdrawal that is not done yet: neither marked as processed nor the order cancelled or refunded. The same
- * rule as the filter "openWithdrawal" of the order list, where the link leads. Withdrawals without a matching order are not
- * counted.
+ * rule as the filter "openWithdrawal" of the order list, where the link leads. Withdrawals without a matching order
+ * are counted by UnassignedWithdrawalsTask.
  */
 final class WithdrawalsTask implements DashboardTask
 {

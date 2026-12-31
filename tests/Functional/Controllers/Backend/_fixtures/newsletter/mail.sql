@@ -18,3 +18,6 @@ INSERT INTO s_campaigns_mailaddresses (id, customer, groupID, email, lastmailing
 ,('67', '0', '1', 'test7@example.com', '0', '0')
 ,('68', '0', '1', 'test8@example.com', '0', '0')
 ;
+
+-- As newsletters from before the setting: also to addresses without a confirmed subscription
+UPDATE s_campaigns_mailings SET nuevo5_confirmed_only = 0;

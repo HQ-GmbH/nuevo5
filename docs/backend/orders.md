@@ -104,4 +104,10 @@ Stapel im Hintergrund (22.12.2026), über die gemeinsame [Hintergrundverarbeitun
 Widerrufe (Roadmap R1, § 356a BGB), neu gegenüber dem Ext-JS-Modul:
 - Die Bestellseite zeigt die über die Widerrufsfunktion der Storefront eingegangenen Erklärungen der Bestellung in einer eigenen Karte (nur wenn es welche gibt): Eingang mit Sekunden, Name, E-Mail-Adresse, Umfang, Versand der Eingangsbestätigung. Admin-API `GET /v1/orders/{id}/withdrawals`, Recht `order` `read`.
 - Jeder Widerruf lässt sich dort als bearbeitet markieren und wieder öffnen (Recht `order` `update`, `s_nuevo5_withdrawal.processed_at` und `processed_by`, Migration 3225). Die Bestellliste filtert „Widerruf: offen“ und „bearbeitet“; als bearbeitet zählen auch Widerrufe stornierter und gutgeschriebener Bestellungen. Der Status der Bestellung ändert sich dadurch nicht.
+- „Widerrufe ohne Bestellung“ (`/orders/withdrawals`, `UnassignedWithdrawalController`): Erklärungen mit `order_id IS NULL`, also ohne Treffer beim Eingang oder nach dem Löschen der Bestellung. Suche, Ansichten „Offen“ und „Bearbeitet“, Export (Recht `order` `export`).
+  - Zuordnen (`WithdrawalService::assign()`, Migration 3350): setzt nur `order_id`, `assigned_at` und `assigned_by`. Eingegebene Bestellnummer, Name, E-Mail-Adresse und Umfang bleiben unverändert, auch wenn sie nicht zur Bestellung passen. Die Bestellung erhält einen Vermerk im internen Kommentar, der Kunde keine E-Mail.
+  - Vorschläge: Bestellungen mit der angegebenen Nummer oder des Kunden mit der angegebenen E-Mail-Adresse.
+  - Aufheben lässt sich nur eine Zuordnung von Hand (Bestellseite, Karte „Widerrufe“).
+  - Das Formular im Shop antwortet mit und ohne Treffer gleich (`WithdrawalTest::testAnswerIsTheSameWithAndWithoutAMatchingOrder`).
+  - Aufbewahrung wie bei allen Widerrufen: Automatisch gelöscht wird keiner.
 - Im Ext-JS-Modul steht ein Vermerk mit Datum und Uhrzeit im internen Kommentar der Bestellung; `changed` der Bestellung wird dabei gesetzt, damit offene Bearbeitungen den Vermerk nicht unbemerkt überschreiben.

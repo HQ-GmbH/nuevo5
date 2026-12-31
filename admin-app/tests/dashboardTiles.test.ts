@@ -54,11 +54,14 @@ describe('tiles', () => {
       { ...task, name: 'ship-orders' },
       { ...task, name: 'clarify-orders', count: 0 },
       { ...task, name: 'withdrawals', details: { oldest: '2020-01-01 10:00:00' } },
+      { ...task, name: 'unassigned-withdrawals', details: { oldest: '2020-01-01 10:00:00' } },
       { ...task, name: 'low-stock', failed: true, count: 0 },
       { ...task, name: 'acme-x', plugin: 'Acme', label: 'Retouren <b>', hint: 'neu', action: 'Los' },
     ] } });
     expect(html).toContain('href="/orders?orderStatus=5&amp;paymentStatus=12"');
     expect(html).toContain('Versand vorbereiten');
+    expect(html).toContain('href="/orders/withdrawals?view=open"');
+    expect(html.match(/Der älteste ist vor \d{4} Tagen eingegangen/g)).toHaveLength(2);
     expect(html).not.toContain('Bestellungen klären');
     expect(html).toMatch(/Der älteste ist vor \d{4} Tagen eingegangen/);
     expect(html).toContain('Die Anzahl konnte nicht ermittelt werden.');

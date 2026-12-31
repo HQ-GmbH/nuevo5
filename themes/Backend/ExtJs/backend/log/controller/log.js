@@ -25,6 +25,9 @@
  * @subpackage Controller
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-31; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/log/main"}
@@ -72,7 +75,8 @@ Ext.define('Shopware.apps.Log.controller.Log', {
      * @param btn Contains the button in the toolbar
      */
     onDeleteMultipleLogs: function(btn){
-        var win = btn.up('window'),
+        var me = this,
+            win = btn.up('window'),
             grid = win.down('grid'),
             selModel = grid.selModel,
             store = grid.getStore(),
@@ -94,7 +98,10 @@ Ext.define('Shopware.apps.Log.controller.Log', {
             store.sync({
                 callback: function(batch, operation) {
                     var rawData = batch.proxy.getReader().rawData;
-                    if (rawData.success){
+                    if (rawData.success && rawData.kept > 0) {
+                        me.showKeptMessage(rawData);
+                        grid.getStore().load();
+                    } else if (rawData.success){
                         Shopware.Notification.createGrowlMessage('{s name="growlMessage/deleteMultipleLogs/success/title"}Logs deleted{/s}', '{s name="growlMessage/deleteMultipleLogs/success/content"}The logs were successfully deleted{/s}', '{s name="window_title"}{/s}');
                         grid.getStore().load();
                     } else {
@@ -112,7 +119,8 @@ Ext.define('Shopware.apps.Log.controller.Log', {
      * @param rowIndex Contains the rowIndex of the selection, that should be deleted
      */
     onDeleteSingleLog: function(rowIndex){
-        var store = this.subApplication.stores.items[0],
+        var me = this,
+            store = this.subApplication.stores.items[0],
             logModel = store.data.items[rowIndex],
             message = Ext.String.format('{s name="message/deleteSingleLog/content"}Are you sure you want to delete this log?{/s}');
 
@@ -127,7 +135,9 @@ Ext.define('Shopware.apps.Log.controller.Log', {
                     var records = operation.getRecords(),
                         record = records[0],
                         rawData = record.getProxy().getReader().rawData;
-                    if (operation.success){
+                    if (operation.success && rawData.kept > 0) {
+                        me.showKeptMessage(rawData);
+                    } else if (operation.success){
                         Shopware.Notification.createGrowlMessage('{s name="growlMessage/deleteSingleLog/success/title"}Log deleted{/s}', '{s name="growlMessage/deleteSingleLog/success/content"}The log has been deleted successfully.{/s}', '{s name="window_title"}{/s}');
                     } else {
                         Shopware.Notification.createGrowlMessage('{s name="growlMessage/deleteSingleLog/error/title"}An error has occurred{/s}', rawData.errorMsg, '{s name="window_title"}{/s}');
@@ -136,6 +146,19 @@ Ext.define('Shopware.apps.Log.controller.Log', {
                 }
             });
         })
+    },
+
+    /**
+     * Entries about exports of customer data and about deletions stay until their retention period ends.
+     *
+     * @param { Object } result Answer of the server with the numbers "deleted" and "kept"
+     */
+    showKeptMessage: function(result) {
+        Shopware.Notification.createGrowlMessage(
+            '{s name="growlMessage/deleteLogs/kept/title"}Entries kept{/s}',
+            Ext.String.format('{s name="growlMessage/deleteLogs/kept/content"}Deleted: [0]. Kept: [1]. Entries about exports of customer data and about deletions stay until their retention period ends.{/s}', result.deleted, result.kept),
+            '{s name="window_title"}{/s}'
+        );
     },
 
     /**

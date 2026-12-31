@@ -22,7 +22,7 @@ function title(task: DashboardTask): string {
 }
 
 function hint(task: DashboardTask): string {
-  if (task.name === 'withdrawals' && task.plugin === null && task.details.oldest) {
+  if ((task.name === 'withdrawals' || task.name === 'unassigned-withdrawals') && task.plugin === null && task.details.oldest) {
     const days = daysAgo(task.details.oldest);
     return days <= 0 ? t('dashboard.task.withdrawals.today') : t('dashboard.task.withdrawals.days', { n: days }, days);
   }

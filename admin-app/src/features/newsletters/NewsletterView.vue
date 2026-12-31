@@ -160,13 +160,13 @@ let countTimer: ReturnType<typeof setTimeout> | undefined;
 async function loadCount(): Promise<void> {
   const current = ++countRequest;
   countFailed.value = false;
-  const { shopId, customerGroups: groups, recipientGroups: lists, customerStreams: streams } = edit.value;
+  const { shopId, confirmedOnly, customerGroups: groups, recipientGroups: lists, customerStreams: streams } = edit.value;
   if (!hasSelection(edit.value)) {
-    count.value = { total: 0, unconfirmed: 0 };
+    count.value = { total: 0, unconfirmed: 0, excluded: 0 };
     return;
   }
   try {
-    const answer = await session.api().post<NewsletterRecipientCount>('/newsletters/recipient-count', { shopId, customerGroups: groups, recipientGroups: lists, customerStreams: streams });
+    const answer = await session.api().post<NewsletterRecipientCount>('/newsletters/recipient-count', { shopId, confirmedOnly, customerGroups: groups, recipientGroups: lists, customerStreams: streams });
     if (current === countRequest) {
       count.value = answer;
     }
@@ -180,7 +180,7 @@ async function loadCount(): Promise<void> {
     }
   }
 }
-watch(() => JSON.stringify([edit.value.shopId, edit.value.customerGroups, edit.value.recipientGroups, edit.value.customerStreams]), () => {
+watch(() => JSON.stringify([edit.value.shopId, edit.value.confirmedOnly, edit.value.customerGroups, edit.value.recipientGroups, edit.value.customerStreams]), () => {
   clearTimeout(countTimer);
   if (edit.value.shopId > 0) {
     countTimer = setTimeout(() => void loadCount(), COUNT_PAUSE_MS);
@@ -220,7 +220,13 @@ async function release(): Promise<void> {
   clearTimeout(countTimer);
   await loadCount();
   const total = count.value?.total ?? 0;
+  if (count.value !== null && total === 0) {
+    clear();
+    errors.value = [{ field: 'recipients', code: 'no_recipients' }];
+    return;
+  }
   const unconfirmed = count.value?.unconfirmed ?? 0;
+  const excluded = count.value?.excluded ?? 0;
   const { scheduledAt } = stored.value;
   const later = scheduledAt !== null && new Date(scheduledAt.replace(' ', 'T')) > new Date();
   const confirmed = await ask({
@@ -229,6 +235,7 @@ async function release(): Promise<void> {
       count.value === null ? t('newsletters.release.unknownCount') : t('newsletters.release.count', { n: formatNumber(total, 0, locale.value) }, total),
       later ? t('newsletters.release.later', { time: formatDateTime(scheduledAt, locale.value) }) : t('newsletters.release.now'),
       ...(unconfirmed > 0 ? [t('newsletters.release.unconfirmed', { n: formatNumber(unconfirmed, 0, locale.value) }, unconfirmed)] : []),
+      ...(excluded > 0 ? [t('newsletters.excluded', { n: formatNumber(excluded, 0, locale.value) }, excluded)] : []),
       ...(status.value === 'paused' ? [t('newsletters.release.rest')] : []),
       t('newsletters.release.final'),
     ].join(' '),
@@ -393,11 +400,13 @@ const { remove, busy, error: deleteError } = useDelete({
             <InfoHint id="newsletter-recipient-groups" :label="t('newsletters.field.recipientGroups')" :text="t('newsletters.hint.recipientGroups')" />
           </div>
           <EntityField v-model="edit.customerStreams" type="customer-stream" multiple :label="t('newsletters.field.customerStreams')" :hint="t('newsletters.hint.customerStreams')" :readonly="locked" :error-messages="fieldErrors('customerStreams')" class="mb-4" />
+          <v-switch v-model="edit.confirmedOnly" color="primary" :disabled="locked" :label="t('newsletters.field.confirmedOnly')" :hint="t('newsletters.hint.confirmedOnly')" persistent-hint class="mb-4" :error-messages="fieldErrors('confirmedOnly')" />
           <div v-if="status !== 'sent'" aria-live="polite">
             <p v-if="countFailed">{{ t('newsletters.countFailed') }}</p>
             <template v-else-if="count">
               <p class="font-weight-medium">{{ t('newsletters.count', { n: formatNumber(count.total, 0, locale) }, count.total) }}</p>
               <v-alert v-if="count.unconfirmed > 0" type="warning" variant="tonal" density="compact" class="mt-2">{{ t('newsletters.unconfirmed', { n: formatNumber(count.unconfirmed, 0, locale) }, count.unconfirmed) }}</v-alert>
+              <v-alert v-if="count.excluded > 0" :type="count.total === 0 ? 'warning' : 'info'" variant="tonal" density="compact" class="mt-2">{{ t('newsletters.excluded', { n: formatNumber(count.excluded, 0, locale) }, count.excluded) }}{{ count.total === 0 ? ` ${t('newsletters.nobodyConfirmed')}` : '' }}</v-alert>
             </template>
           </div>
         </v-card-text>

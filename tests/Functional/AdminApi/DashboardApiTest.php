@@ -86,7 +86,7 @@ class DashboardApiTest extends TestCase
     public function testTasksNeedTheirOwnRight(): void
     {
         $this->signInWithPrivileges(['order' => ['read']]);
-        static::assertSame(['ship-orders', 'clarify-orders', 'withdrawals'], array_keys($this->tasks()));
+        static::assertSame(['ship-orders', 'clarify-orders', 'withdrawals', 'unassigned-withdrawals'], array_keys($this->tasks()));
 
         $this->signInWithPrivileges(['widgets' => ['swag-merchant-widget']]);
         static::assertSame(['merchant-requests'], array_keys($this->tasks()));
@@ -99,6 +99,7 @@ class DashboardApiTest extends TestCase
         $this->createOrder($this->connection, 'N5D' . bin2hex(random_bytes(4)), 1, 8);
         $this->connection->executeStatement('UPDATE s_articles_details SET stockmin = instock + 1 WHERE id = (SELECT id FROM (SELECT MIN(d.id) AS id FROM s_articles_details d INNER JOIN s_articles a ON a.id = d.articleID) x)');
         $this->connection->update('s_user', ['validation' => 'H'], ['id' => 1]);
+        $this->getContainer()->get(WithdrawalService::class)->submit(new WithdrawalInput('Max Mustermann', 'max@example.com', 'N5D-typo', '', []), 1, null);
         $this->signIn();
         $tasks = $this->tasks();
 
@@ -106,6 +107,7 @@ class DashboardApiTest extends TestCase
             'ship-orders' => '/v1/orders?filter[orderStatusId]=5&filter[paymentStatusId]=12',
             'clarify-orders' => '/v1/orders?filter[orderStatusId]=8',
             'withdrawals' => '/v1/orders?filter[openWithdrawal]=true',
+            'unassigned-withdrawals' => '/v1/orders/withdrawals?filter[processed]=false',
             'low-stock' => '/v1/articles?filter[belowStockMin]=true',
             'merchant-requests' => '/v1/customers?filter[merchantRequest]=true',
         ] as $task => $list) {
@@ -114,6 +116,8 @@ class DashboardApiTest extends TestCase
         }
         static::assertGreaterThan(0, $tasks['ship-orders']['count']);
         static::assertGreaterThan(0, $tasks['clarify-orders']['count']);
+        static::assertGreaterThan(0, $tasks['unassigned-withdrawals']['count']);
+        static::assertNotNull($tasks['unassigned-withdrawals']['details']['oldest']);
         static::assertGreaterThan(0, $tasks['low-stock']['count']);
         static::assertGreaterThan(0, $tasks['merchant-requests']['count']);
     }

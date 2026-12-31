@@ -533,7 +533,7 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
     {
         trigger_error(sprintf('%s:%s is deprecated since Shopware 5.6 and will be private with 5.8.', __CLASS__, __METHOD__), E_USER_DEPRECATED);
 
-        $sql = 'SELECT `groups`, languageID FROM s_campaigns_mailings WHERE id=?';
+        $sql = 'SELECT `groups`, languageID, ' . NewsletterRecipients::CONFIRMED_ONLY . ' FROM s_campaigns_mailings WHERE id=?';
         $mailing = Shopware()->Db()->fetchRow($sql, [$id]);
 
         if (empty($mailing)) {
@@ -544,7 +544,7 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
             $limit = !empty(Shopware()->Config()->get('MailCampaignsPerCall')) ? (int) Shopware()->Config()->get('MailCampaignsPerCall') : 1000;
         }
 
-        return Shopware()->Container()->get(NewsletterRecipients::class)->open((int) $id, NewsletterRecipients::decode($mailing['groups']), (int) $mailing['languageID'], $limit);
+        return Shopware()->Container()->get(NewsletterRecipients::class)->open((int) $id, NewsletterRecipients::decode($mailing['groups']), (int) $mailing['languageID'], $limit, (bool) $mailing[NewsletterRecipients::CONFIRMED_ONLY]);
     }
 
     /**
@@ -790,8 +790,7 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
 
             // Also if a plugin names only addresses that have the newsletter already
             if ($result === null || ($result['claimed'] === 0 && $result['complete'])) {
-                $sender->complete((int) $mailing['id']);
-                echo "Mailing completed\n";
+                echo $sender->complete((int) $mailing['id']) ? "Mailing completed\n" : "No recipients, the release was taken back\n";
 
                 return;
             }

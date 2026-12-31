@@ -11,7 +11,7 @@ import { i18n } from '../src/i18n';
 
 const newsletter: Newsletter = {
   id: 5, subject: 'Sommer', headline: '', content: '<p>{$sUser.firstname}</p>', senderMail: 'shop@example.org', senderName: 'Shop', plainText: false, published: false, templateId: 1, shopId: 1,
-  customerGroup: 'EK', scheduledAt: '2030-05-01 08:30:00', customerGroups: ['EK'], recipientGroups: [2], customerStreams: [], status: 'draft', createdOn: '2026-12-22', otherContents: [], run: null,
+  customerGroup: 'EK', scheduledAt: '2030-05-01 08:30:00', confirmedOnly: false, customerGroups: ['EK'], recipientGroups: [2], customerStreams: [], status: 'draft', createdOn: '2026-12-22', otherContents: [], run: null,
   statistics: { recipients: 0, deliveries: null, read: 0, clicked: 0, tracking: false, orders: 0, revenue: 0 }, changed: 'h:1',
 };
 
@@ -27,9 +27,15 @@ describe('newsletters', () => {
   it('starts a new one with the defaults of the server and sends all fields', () => {
     const state = newsletterState({ shopId: 3, templateId: 2, customerGroup: 'H' });
     expect(newsletterBody(null, { ...state, subject: 'Neu' })).toEqual({
-      subject: 'Neu', headline: '', content: '', senderMail: '', senderName: '', plainText: false, published: false, templateId: 2, shopId: 3, customerGroup: 'H', scheduledAt: null,
+      subject: 'Neu', headline: '', content: '', senderMail: '', senderName: '', plainText: false, published: false, templateId: 2, shopId: 3, customerGroup: 'H', scheduledAt: null, confirmedOnly: true,
       customerGroups: [], recipientGroups: [], customerStreams: [],
     });
+  });
+
+  it('sends the choice of confirmed addresses only when it changed', () => {
+    const stored = newsletterState(newsletter);
+    expect(stored.confirmedOnly).toBe(false);
+    expect(newsletterBody(stored, { ...stored, confirmedOnly: true })).toEqual({ confirmedOnly: true });
   });
 
   it('does not share lists with the stored state', () => {

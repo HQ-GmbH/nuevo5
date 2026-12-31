@@ -104,7 +104,7 @@ class ListExportTest extends TestCase
 
     public function testListsOfPersonsAreMarked(): void
     {
-        foreach (['customers.list', 'orders.list', 'orders.cancelled'] as $name) {
+        foreach (['customers.list', 'orders.list', 'orders.cancelled', 'orders.unassigned_withdrawals.list'] as $name) {
             $route = RouteLoader::load(AdminApiModules::controllers())->get($name);
             static::assertNotNull($route);
             $export = ExportableLists::exportOf((string) $route->getDefault(RouteLoader::ATTR_CONTROLLER), (string) $route->getDefault(RouteLoader::ATTR_METHOD));

@@ -48,6 +48,10 @@ Ext.define('Shopware.apps.NewsletterManager.controller.Overview', {
             errorTitle: '{s name="deleteNewsletter/errorTitle"}Error{/s}',
             errorMessage: '{s name="deleteNewsletter/errorMessage"}An error occured while deleting the newsletter{/s}'
         },
+        sendNewsletter: {
+            errorTitle: '{s name="saveNewsletter/errorTitle"}Error{/s}',
+            errorMessage: '{s name="saveNewsletter/errorMessage"}An error occured while saving the newsletter{/s}'
+        },
         growl: '{s name="title"}Newsletter Manager{/s}',
         grid: {
             activated: '{s name="grid/activated"}Newsletter activated{/s}',
@@ -148,7 +152,8 @@ Ext.define('Shopware.apps.NewsletterManager.controller.Overview', {
      * @param record
      */
     onStartSendingNewsletter: function(record) {
-        var pos = location.href.search('/backend'),
+        var me = this,
+            pos = location.href.search('/backend'),
             url = location.href.substr(0, pos) + '/backend/Newsletter/cron';
 
         Ext.MessageBox.confirm('{s name="startSendingNewsletter/title"}Start sending{/s}', '{s name="startSendingNewsletter/message"}Do you really want to start sending this newsletter?{/s}', function (response) {
@@ -157,18 +162,28 @@ Ext.define('Shopware.apps.NewsletterManager.controller.Overview', {
             }
             record.set('status', 1);
             record.set('publish', 1);
-            record.save();
-            Ext.Msg.show({
-                title: '{s name="startSendingNewsletter/title"}Start sending{/s}',
-                //
-                msg: '{s name="startSendingNewsletterInfo/message"}The newsletter is now queued for sending.<br />Please make sure, that you have set up the newsletter-script as a cron job or run it manually.<br /><br />Do you want to open the newsletter-script in a new window now?{/s}',
-                buttons: Ext.Msg.YESNO,
-                icon: Ext.Msg.QUESTION,
-                fn: function(response) {
-                    if (response !== 'yes') {
+            record.save({
+                callback: function(data, operation) {
+                    var rawData = record.getProxy().getReader().rawData;
+
+                    if (!operation.success) {
+                        me.subApplication.mailingStore.reload();
+                        Shopware.Notification.createGrowlMessage(me.snippets.sendNewsletter.errorTitle, Ext.String.htmlEncode((rawData && rawData.message) || me.snippets.sendNewsletter.errorMessage), me.snippets.growl);
                         return;
                     }
-                    window.open(url);
+                    Ext.Msg.show({
+                        title: '{s name="startSendingNewsletter/title"}Start sending{/s}',
+                        //
+                        msg: '{s name="startSendingNewsletterInfo/message"}The newsletter is now queued for sending.<br />Please make sure, that you have set up the newsletter-script as a cron job or run it manually.<br /><br />Do you want to open the newsletter-script in a new window now?{/s}',
+                        buttons: Ext.Msg.YESNO,
+                        icon: Ext.Msg.QUESTION,
+                        fn: function(response) {
+                            if (response !== 'yes') {
+                                return;
+                            }
+                            window.open(url);
+                        }
+                    });
                 }
             });
         });

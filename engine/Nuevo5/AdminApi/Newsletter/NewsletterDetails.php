@@ -110,7 +110,7 @@ class NewsletterDetails
      *
      * @param array<string, mixed> $row
      *
-     * @return array{subject: string, headline: string, content: string, senderMail: string, senderName: string, plainText: bool, published: bool, templateId: int, shopId: int, customerGroup: string, scheduledAt: string|null, customerGroups: list<string>, recipientGroups: list<int>, customerStreams: list<int>}
+     * @return array{subject: string, headline: string, content: string, senderMail: string, senderName: string, plainText: bool, published: bool, templateId: int, shopId: int, customerGroup: string, scheduledAt: string|null, confirmedOnly: bool, customerGroups: list<string>, recipientGroups: list<int>, customerStreams: list<int>}
      */
     public function fields(array $row): array
     {
@@ -128,13 +128,14 @@ class NewsletterDetails
             'shopId' => (int) $row['languageID'],
             'customerGroup' => (string) $row['customergroup'],
             'scheduledAt' => self::time($row['timed_delivery']),
+            'confirmedOnly' => (int) $row[NewsletterRecipients::CONFIRMED_ONLY] === 1,
         ] + NewsletterRecipients::decode($row['groups']);
     }
 
     /**
      * Values of a new newsletter that were not sent.
      *
-     * @return array{headline: string, content: string, senderName: string, plainText: bool, published: bool, templateId: int, shopId: int, customerGroup: string, scheduledAt: null}
+     * @return array{headline: string, content: string, senderName: string, plainText: bool, published: bool, templateId: int, shopId: int, customerGroup: string, scheduledAt: null, confirmedOnly: bool}
      */
     public function defaults(): array
     {
@@ -150,6 +151,7 @@ class NewsletterDetails
             'shopId' => (int) ($shop['id'] ?? 1),
             'customerGroup' => (string) ($shop['groupkey'] ?? 'EK'),
             'scheduledAt' => null,
+            'confirmedOnly' => true,
         ];
     }
 

@@ -60,6 +60,12 @@ return [
     'orders.positions.delete' => ['POST /v1/orders/{id}/positions/delete', 'order:update'],
     'orders.withdrawals' => ['GET /v1/orders/{id}/withdrawals', 'order:read'],
     'orders.withdrawals.update' => ['PUT /v1/orders/{id}/withdrawals/{withdrawalId}', 'order:update'],
+    'orders.withdrawals.unassign' => ['POST /v1/orders/{id}/withdrawals/{withdrawalId}/unassign', 'order:update'],
+    'orders.unassigned_withdrawals.schema' => ['GET /v1/orders/withdrawals/schema', 'order:read'],
+    'orders.unassigned_withdrawals.list' => ['GET /v1/orders/withdrawals', 'order:read'],
+    'orders.unassigned_withdrawals.update' => ['PUT /v1/orders/withdrawals/{id}', 'order:update'],
+    'orders.unassigned_withdrawals.suggestions' => ['GET /v1/orders/withdrawals/{id}/suggestions', 'order:read'],
+    'orders.unassigned_withdrawals.assign' => ['POST /v1/orders/withdrawals/{id}/assign', 'order:update'],
     'orders.documents.e_invoice' => ['GET /v1/orders/{id}/documents/{documentId}/e-invoice', 'order:read'],
     'orders.documents.e_invoice_xml' => ['GET /v1/orders/{id}/documents/{documentId}/e-invoice/xml', 'order:read'],
 ];

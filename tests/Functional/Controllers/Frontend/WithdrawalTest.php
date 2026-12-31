@@ -111,6 +111,35 @@ class WithdrawalTest extends ControllerTestCase
         static::assertStringContainsString((new DateTimeImmutable((string) $row['received_at']))->format('H:i:s'), $body);
     }
 
+    /**
+     * Whoever fills in the form must not find out which order numbers exist.
+     */
+    public function testAnswerIsTheSameWithAndWithoutAMatchingOrder(): void
+    {
+        $this->createOrder($this->connection, $this->number, 1);
+        $pages = [];
+        foreach ([$this->number, strrev($this->number)] as $number) {
+            $values = ['token' => $this->token(), 'name' => 'Max Mustermann', 'email' => 'test@example.com', 'orderNumber' => $number, 'scope' => ''];
+            $this->reset();
+            $this->post('/withdrawal/confirm', $values);
+            $confirm = $this->body();
+            $this->reset();
+            $this->post('/withdrawal/save', $values);
+            static::assertTrue($this->Response()->isRedirect());
+            $this->reset();
+            $this->Request()->setMethod(Request::METHOD_GET);
+            $this->dispatch('/withdrawal/finish');
+            $pages[] = array_map(
+                static fn (string $body): string => trim((string) preg_replace(['#^.*(?=<div class="content withdrawal--content")|<footer class="footer-main".*$#s', '/\b[0-9a-f]{64}\b/', '/\d{2}:\d{2}:\d{2}/', '/' . $number . '/'], ['', 'token', 'time', 'number'], $body)),
+                [$confirm, $this->body()]
+            );
+        }
+        static::assertSame([false, true], array_map(static fn (mixed $orderId): bool => $orderId === null, $this->connection->fetchFirstColumn('SELECT order_id FROM s_nuevo5_withdrawal WHERE order_number IN (?, ?) ORDER BY id', [$this->number, strrev($this->number)])));
+        static::assertStringStartsWith('<div class="content withdrawal--content"', $pages[0][0]);
+        static::assertStringContainsString('Widerruf eingegangen', $pages[0][1]);
+        static::assertSame($pages[0], $pages[1]);
+    }
+
     public function testInvalidInputShowsTheFormWithErrors(): void
     {
         $this->post('/withdrawal/confirm', ['token' => $this->token(), 'name' => '', 'email' => 'no-address', 'orderNumber' => '']);

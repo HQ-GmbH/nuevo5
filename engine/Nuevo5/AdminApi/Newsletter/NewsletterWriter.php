@@ -112,7 +112,8 @@ class NewsletterWriter
     }
 
     /**
-     * New draft with the same contents and recipients. Numbers, date and term start again.
+     * New draft with the same contents and recipients. Numbers, date and term start again. As every new newsletter it only
+     * goes to confirmed addresses, until somebody changes that.
      */
     public function duplicate(int $id): int
     {
@@ -125,6 +126,7 @@ class NewsletterWriter
             $this->models->persist($copy);
             $this->models->flush();
             $newId = (int) $copy->getId();
+            $this->storeConfirmedOnly($newId, true);
             $this->models->detach($copy);
             foreach ($this->connection->fetchFirstColumn('SELECT id FROM s_campaigns_containers WHERE promotionID = ? ORDER BY position, id', [$id]) as $containerId) {
                 $this->connection->executeStatement(
@@ -171,7 +173,7 @@ class NewsletterWriter
             if ($this->connection->fetchOne('SELECT 1 FROM s_core_shops WHERE id = ? AND active = 1', [$fields['shopId']]) === false) {
                 $errors[] = ['field' => 'shopId', 'code' => 'inactive'];
             }
-            $count = $this->recipients->count(['customerGroups' => $fields['customerGroups'], 'recipientGroups' => $fields['recipientGroups'], 'customerStreams' => $fields['customerStreams']], $fields['shopId'])['total'];
+            $count = $this->recipients->count(['customerGroups' => $fields['customerGroups'], 'recipientGroups' => $fields['recipientGroups'], 'customerStreams' => $fields['customerStreams']], $fields['shopId'], $fields['confirmedOnly'])['total'];
             if ($count === 0) {
                 $errors[] = ['field' => 'recipients', 'code' => 'no_recipients'];
             }
@@ -334,7 +336,20 @@ class NewsletterWriter
         }
         $this->models->flush();
 
-        return (int) $newsletter->getId();
+        $newsletterId = (int) $newsletter->getId();
+        if (isset($values['confirmedOnly'])) {
+            $this->storeConfirmedOnly($newsletterId, $values['confirmedOnly']);
+        }
+
+        return $newsletterId;
+    }
+
+    /**
+     * Not a field of the model, so that the Ext JS backend, which saves the whole model, cannot overwrite it.
+     */
+    private function storeConfirmedOnly(int $id, bool $confirmedOnly): void
+    {
+        $this->connection->update('s_campaigns_mailings', [NewsletterRecipients::CONFIRMED_ONLY => (int) $confirmedOnly], ['id' => $id]);
     }
 
     /**

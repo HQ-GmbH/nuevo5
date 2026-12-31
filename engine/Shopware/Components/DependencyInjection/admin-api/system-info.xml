@@ -61,6 +61,7 @@
         <service id="Nuevo5\AdminApi\Controller\LogController" class="Nuevo5\AdminApi\Controller\LogController">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="Nuevo5\AdminApi\Audit\BackendLog"/>
+            <argument type="service" id="Nuevo5\AdminApi\Audit\BackendLogDeletion"/>
             <argument type="service" id="Nuevo5\AdminApi\SystemLog\SystemLogFiles"/>
             <argument type="service" id="Nuevo5\AdminApi\SystemLog\LogReader"/>
             <argument type="service" id="Nuevo5\AdminApi\SystemLog\LogRedactor"/>

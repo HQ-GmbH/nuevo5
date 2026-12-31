@@ -147,18 +147,29 @@ class NewsletterSender
     }
 
     /**
-     * Marks the newsletter as sent, with its run in the background, whoever sent the last mail.
+     * Marks the newsletter as sent, with its run in the background, whoever sent the last mail. If there was no address at
+     * all, it becomes a draft again: nobody got it, and a sent newsletter cannot be changed or released any more.
+     *
+     * @return bool false if it became a draft
      */
-    public function complete(int $id): void
+    public function complete(int $id): bool
     {
-        if ($this->connection->executeStatement('UPDATE s_campaigns_mailings SET status = 2 WHERE id = ? AND status = 1', [$id]) === 0) {
-            return;
+        $reached = array_sum($this->deliveries->counts($id)) > 0
+            // Sent before the deliveries were stored
+            || $this->connection->fetchOne('SELECT 1 FROM s_campaigns_mailaddresses WHERE lastmailing = ? LIMIT 1', [$id]) !== false;
+        if ($this->connection->executeStatement('UPDATE s_campaigns_mailings SET status = ? WHERE id = ? AND status = 1', [$reached ? 2 : 0, $id]) === 0) {
+            return $reached;
+        }
+        if (!$reached) {
+            $this->logger->warning('A released newsletter has no recipients, its release was taken back.', ['newsletter' => $id]);
         }
         $this->connection->update(
             NewsletterRuns::TABLE,
-            ['status' => NewsletterRuns::DONE, 'background' => 0, 'background_error' => null, 'finished_at' => date('Y-m-d H:i:s')],
+            ['status' => $reached ? NewsletterRuns::DONE : NewsletterRuns::CANCELLED, 'background' => 0, 'background_error' => null, 'finished_at' => date('Y-m-d H:i:s')],
             ['newsletter_id' => $id, 'status' => NewsletterRuns::SENDING]
         );
+
+        return $reached;
     }
 
     /**

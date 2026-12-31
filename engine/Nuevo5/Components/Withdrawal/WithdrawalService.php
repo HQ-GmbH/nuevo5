@@ -68,6 +68,11 @@ class WithdrawalService
 
     public const MAX_SCOPE = 2000;
 
+    /**
+     * An order a withdrawal may belong to (alias "o"): ordered, neither a cancelled checkout nor deleted
+     */
+    private const REAL_ORDER = "o.status <> -1 AND o.ordernumber IS NOT NULL AND o.ordernumber <> '0'";
+
     private const MAX_POSITIONS = 500;
 
     public function __construct(
@@ -272,7 +277,7 @@ class WithdrawalService
         $id = (int) $this->connection->lastInsertId();
 
         if ($orderId !== null) {
-            $this->noteAtOrder($orderId, $now);
+            $this->noteAtOrder($orderId, sprintf('Widerruf über die Widerrufsfunktion eingegangen am %s um %s Uhr.', $now->format('d.m.Y'), $now->format('H:i:s')), $now);
         }
 
         $withdrawal = $this->load($id);
@@ -317,22 +322,122 @@ class WithdrawalService
     /**
      * Marks a declaration as processed, or as open again. Marking it twice keeps the first time and name.
      *
+     * @param int|null $orderId null for a declaration without an order
+     *
      * @return array<string, mixed>|null the declaration, null if the order has none with this id
      */
-    public function markProcessed(int $id, int $orderId, bool $processed, string $user, ?DateTimeImmutable $now = null): ?array
+    public function markProcessed(int $id, ?int $orderId, bool $processed, string $user, ?DateTimeImmutable $now = null): ?array
     {
         $now ??= new DateTimeImmutable();
         if ($processed) {
             $this->connection->executeStatement(
-                'UPDATE s_nuevo5_withdrawal SET processed_at = ?, processed_by = ? WHERE id = ? AND order_id = ? AND processed_at IS NULL',
-                [$now->format('Y-m-d H:i:s'), $user !== '' ? mb_substr($user, 0, 255) : null, $id, $orderId]
+                'UPDATE s_nuevo5_withdrawal SET processed_at = ?, processed_by = ? WHERE id = ? AND order_id <=> ? AND processed_at IS NULL',
+                [$now->format('Y-m-d H:i:s'), self::userOrNull($user), $id, $orderId]
             );
         } else {
-            $this->connection->update('s_nuevo5_withdrawal', ['processed_at' => null, 'processed_by' => null], ['id' => $id, 'order_id' => $orderId]);
+            $this->connection->executeStatement(
+                'UPDATE s_nuevo5_withdrawal SET processed_at = NULL, processed_by = NULL WHERE id = ? AND order_id <=> ?',
+                [$id, $orderId]
+            );
         }
         $withdrawal = $this->load($id);
 
         return $withdrawal !== null && $withdrawal['orderId'] === $orderId ? $withdrawal : null;
+    }
+
+    /**
+     * Assigns a declaration without an order to an order, e.g. after a typing error in the order number. The declaration
+     * keeps everything the consumer entered; only the link to the order, the time and the user are stored.
+     *
+     * @throws WithdrawalAssignmentException
+     *
+     * @return array<string, mixed> the declaration
+     */
+    public function assign(int $id, int $orderId, string $user, ?DateTimeImmutable $now = null): array
+    {
+        $now ??= new DateTimeImmutable();
+
+        return $this->connection->transactional(function () use ($id, $orderId, $user, $now): array {
+            if ($this->connection->fetchOne('SELECT o.id FROM s_order o WHERE o.id = ? AND ' . self::REAL_ORDER, [$orderId]) === false) {
+                throw new WithdrawalAssignmentException(WithdrawalAssignmentException::UNKNOWN_ORDER);
+            }
+            $changed = $this->connection->executeStatement(
+                'UPDATE s_nuevo5_withdrawal SET order_id = ?, assigned_at = ?, assigned_by = ? WHERE id = ? AND order_id IS NULL',
+                [$orderId, $now->format('Y-m-d H:i:s'), self::userOrNull($user), $id]
+            );
+            $withdrawal = $this->load($id);
+            if ($withdrawal === null) {
+                throw new WithdrawalAssignmentException(WithdrawalAssignmentException::UNKNOWN_WITHDRAWAL);
+            }
+            if ($changed !== 1) {
+                throw new WithdrawalAssignmentException(WithdrawalAssignmentException::ALREADY_ASSIGNED);
+            }
+            $this->noteAtOrder($orderId, sprintf('Widerruf vom %s um %s Uhr von Hand zugeordnet.', $withdrawal['receivedDate'], $withdrawal['receivedTime']), $now);
+
+            return $withdrawal;
+        });
+    }
+
+    /**
+     * Takes an assignment made by hand back. Declarations matched on receipt stay with their order.
+     *
+     * @return array<string, mixed>|null the declaration, null if the order has none with this id that was assigned by hand
+     */
+    public function unassign(int $id, int $orderId, ?DateTimeImmutable $now = null): ?array
+    {
+        $now ??= new DateTimeImmutable();
+
+        return $this->connection->transactional(function () use ($id, $orderId, $now): ?array {
+            $changed = $this->connection->executeStatement(
+                'UPDATE s_nuevo5_withdrawal SET order_id = NULL, assigned_at = NULL, assigned_by = NULL WHERE id = ? AND order_id = ? AND assigned_at IS NOT NULL',
+                [$id, $orderId]
+            );
+            $withdrawal = $changed === 1 ? $this->load($id) : null;
+            if ($withdrawal !== null) {
+                $this->noteAtOrder($orderId, sprintf('Zuordnung des Widerrufs vom %s um %s Uhr aufgehoben.', $withdrawal['receivedDate'], $withdrawal['receivedTime']), $now);
+            }
+
+            return $withdrawal;
+        });
+    }
+
+    /**
+     * Orders a declaration without an order may belong to, newest first: with the order number given, or of the customer
+     * with the email address given or signed in on receipt.
+     *
+     * @return list<array{id: int, number: string, orderTime: string, customer: string, email: string, numberMatches: bool, emailMatches: bool}>|null null if there is no such declaration
+     */
+    public function suggestions(int $id, int $limit = 10): ?array
+    {
+        $withdrawal = $this->connection->fetchAssociative('SELECT order_number, email, customer_id FROM s_nuevo5_withdrawal WHERE id = ? AND order_id IS NULL', [$id]);
+        if ($withdrawal === false) {
+            return null;
+        }
+        $rows = [];
+        // One query each, so that every one can use its index
+        foreach (['o.ordernumber = ?' => $withdrawal['order_number'], 'u.email = ?' => $withdrawal['email'], 'o.userID = ?' => $withdrawal['customer_id']] as $condition => $value) {
+            if ($value === null) {
+                continue;
+            }
+            foreach ($this->connection->fetchAllAssociative(
+                'SELECT o.id, o.ordernumber, o.ordertime, u.email, u.firstname, u.lastname FROM s_order o INNER JOIN s_user u ON u.id = o.userID
+                 WHERE ' . $condition . ' AND ' . self::REAL_ORDER . ' ORDER BY o.ordertime DESC, o.id DESC LIMIT ' . max(1, min(50, $limit)),
+                [$value]
+            ) as $row) {
+                $rows[(int) $row['id']] = [
+                    'id' => (int) $row['id'],
+                    'number' => (string) $row['ordernumber'],
+                    'orderTime' => (string) $row['ordertime'],
+                    'customer' => trim($row['firstname'] . ' ' . $row['lastname']),
+                    'email' => (string) $row['email'],
+                    'numberMatches' => mb_strtolower((string) $row['ordernumber']) === mb_strtolower((string) $withdrawal['order_number']),
+                    'emailMatches' => mb_strtolower((string) $row['email']) === mb_strtolower((string) $withdrawal['email']),
+                ];
+            }
+        }
+        usort($rows, static fn (array $a, array $b): int => [$b['numberMatches'], $b['orderTime'], $b['id']] <=> [$a['numberMatches'], $a['orderTime'], $a['id']]);
+
+        return \array_slice($rows, 0, $limit);
     }
 
     /**
@@ -400,12 +505,18 @@ class WithdrawalService
             'receiptSentAt' => $row['receipt_sent_at'] !== null ? (string) $row['receipt_sent_at'] : null,
             'processedAt' => isset($row['processed_at']) ? (string) $row['processed_at'] : null,
             'processedBy' => isset($row['processed_by']) ? (string) $row['processed_by'] : null,
+            'assignedAt' => isset($row['assigned_at']) ? (string) $row['assigned_at'] : null,
+            'assignedBy' => isset($row['assigned_by']) ? (string) $row['assigned_by'] : null,
         ];
     }
 
-    private function noteAtOrder(int $orderId, DateTimeImmutable $now): void
+    private static function userOrNull(string $user): ?string
     {
-        $note = sprintf('Widerruf über die Widerrufsfunktion eingegangen am %s um %s Uhr.', $now->format('d.m.Y'), $now->format('H:i:s'));
+        return $user !== '' ? mb_substr($user, 0, 255) : null;
+    }
+
+    private function noteAtOrder(int $orderId, string $note, DateTimeImmutable $now): void
+    {
         $this->connection->executeStatement(
             "UPDATE s_order SET internalcomment = TRIM(LEADING '\n' FROM CONCAT(COALESCE(internalcomment, ''), '\n', ?)), changed = ? WHERE id = ?",
             [$note, $now->format('Y-m-d H:i:s'), $orderId]

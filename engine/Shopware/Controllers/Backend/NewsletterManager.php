@@ -34,6 +34,7 @@ use Doctrine\ORM\Query;
 use Nuevo5\AdminApi\Form\MailTemplateInput;
 use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\Newsletter\NewsletterDeliveries;
+use Nuevo5\Components\Newsletter\NewsletterRecipients;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Newsletter\Address;
 use Shopware\Models\Newsletter\Group;
@@ -407,8 +408,12 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
         $model = new Newsletter();
         $model->fromArray($data);
 
-        $this->get('models')->persist($model);
-        $this->get('models')->flush();
+        $error = $this->saveNewsletter($model);
+        if ($error !== null) {
+            $this->View()->assign(['success' => false, 'message' => $error]);
+
+            return;
+        }
 
         $data = [
             'id' => $model->getId(),
@@ -483,10 +488,19 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
             return;
         }
 
+        // nuevo5: the client counts the unconfirmed addresses, too
+        if ($this->isConfirmedOnly((int) $id)) {
+            unset($data['recipients']);
+        }
+
         $model->fromArray($data);
 
-        $this->get('models')->persist($model);
-        $this->get('models')->flush();
+        $error = $this->saveNewsletter($model);
+        if ($error !== null) {
+            $this->View()->assign(['success' => false, 'message' => $error]);
+
+            return;
+        }
 
         $this->View()->assign(['success' => true, 'data' => ['id' => $model->getId()]]);
     }
@@ -753,8 +767,12 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
             return;
         }
 
-        $modelManager->persist($model);
-        $modelManager->flush();
+        $error = $this->saveNewsletter($model);
+        if ($error !== null) {
+            $this->View()->assign(['success' => false, 'message' => $error]);
+
+            return;
+        }
 
         $this->View()->assign(['success' => true]);
     }
@@ -787,6 +805,66 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
         $this->addAclPermission('deleteSender', 'delete', 'Insufficient Permissions');
         $this->addAclPermissions('read', ['getGroups', 'listSender']);
         $this->addAclPermissions('write', ['createRecipient', 'updateNewsletter', 'createNewsletterGroup', 'releaseNewsletter']);
+    }
+
+    /**
+     * Saves nothing if the newsletter is released and nobody would get it: sending would end at once.
+     *
+     * @return string|null message, null if the newsletter was saved
+     */
+    private function saveNewsletter(Newsletter $newsletter): ?string
+    {
+        $models = $this->get(ModelManager::class);
+        $connection = $this->get(Connection::class);
+        $connection->beginTransaction();
+        try {
+            $models->persist($newsletter);
+            $models->flush();
+            $error = $this->updateRecipientCount((int) $newsletter->getId());
+            if ($error === null) {
+                $connection->commit();
+
+                return null;
+            }
+        } catch (Throwable $exception) {
+            $connection->rollBack();
+            throw $exception;
+        }
+        $connection->rollBack();
+        $models->clear();
+
+        return $error;
+    }
+
+    /**
+     * @return string|null message, null if the newsletter has recipients or is not released
+     */
+    private function updateRecipientCount(int $id): ?string
+    {
+        $connection = $this->get(Connection::class);
+        $row = $connection->fetchAssociative('SELECT `groups`, languageID, status FROM s_campaigns_mailings WHERE id = ? AND status IN (0, 1)', [$id]);
+        if ($row === false) {
+            return null;
+        }
+        $confirmedOnly = $this->isConfirmedOnly($id);
+        $count = $this->get(NewsletterRecipients::class)->count(NewsletterRecipients::decode($row['groups']), (int) $row['languageID'], $confirmedOnly);
+
+        // Plugins may add recipients of their own to this method
+        if ((int) $row['status'] === 1 && $count['total'] === 0 && !$this->get('shopware_controllers_backend_newsletter')->getMailingEmails($id, 1)) {
+            return $count['excluded'] > 0
+                ? $this->translateMessage('error_msg/no_confirmed_recipients', 'None of the selected addresses has confirmed the subscription by email')
+                : $this->translateMessage('error_msg/no_newsletter_recipients', 'The newsletter has no recipients');
+        }
+        if ($confirmedOnly) {
+            $connection->update('s_campaigns_mailings', ['recipients' => $count['total']], ['id' => $id]);
+        }
+
+        return null;
+    }
+
+    private function isConfirmedOnly(int $id): bool
+    {
+        return (bool) $this->get(Connection::class)->fetchOne('SELECT ' . NewsletterRecipients::CONFIRMED_ONLY . ' FROM s_campaigns_mailings WHERE id = ?', [$id]);
     }
 
     /**

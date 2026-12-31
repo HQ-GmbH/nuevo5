@@ -37,7 +37,7 @@ final class OrderWithdrawalController
 {
     private const ID = ['id' => '[1-9][0-9]{0,9}'];
 
-    private const FIELDS = ['id', 'receivedAt', 'name', 'email', 'orderNumber', 'scope', 'positions', 'receiptSentAt', 'processedAt', 'processedBy'];
+    private const FIELDS = ['id', 'receivedAt', 'name', 'email', 'orderNumber', 'scope', 'positions', 'receiptSentAt', 'processedAt', 'processedBy', 'assignedAt', 'assignedBy'];
 
     public function __construct(
         private readonly Connection $connection,
@@ -60,12 +60,48 @@ final class OrderWithdrawalController
     }
 
     /**
+     * Takes the assignment of a withdrawal by hand back: it is in the list of withdrawals without an order again. Those
+     * matched on receipt cannot be separated from their order (404).
+     *
+     * @return array<string, mixed> the withdrawal
+     */
+    #[AdminRoute(path: '/orders/{id}/withdrawals/{withdrawalId}/unassign', methods: ['POST'], name: 'orders.withdrawals.unassign', acl: 'order:update', requirements: self::ID + ['withdrawalId' => '[1-9][0-9]{0,9}'])]
+    public function unassign(Request $request, AdminApiContext $context): array
+    {
+        $withdrawal = $this->withdrawals->unassign((int) $request->attributes->get('withdrawalId'), (int) $request->attributes->get('id'));
+        if ($withdrawal === null) {
+            throw ProblemException::notFound('Unknown withdrawal, or not assigned by hand.');
+        }
+
+        return self::present($withdrawal);
+    }
+
+    /**
      * Marks a withdrawal as processed or as open again; the order itself stays as it is.
      *
      * @return array<string, mixed> the withdrawal
      */
     #[AdminRoute(path: '/orders/{id}/withdrawals/{withdrawalId}', methods: ['PUT'], name: 'orders.withdrawals.update', acl: 'order:update', requirements: self::ID + ['withdrawalId' => '[1-9][0-9]{0,9}'])]
     public function update(Request $request, AdminApiContext $context): array
+    {
+        $processed = self::processed($request);
+        $withdrawal = $this->withdrawals->markProcessed(
+            (int) $request->attributes->get('withdrawalId'),
+            (int) $request->attributes->get('id'),
+            $processed,
+            self::userName($context)
+        );
+        if ($withdrawal === null) {
+            throw ProblemException::notFound('Unknown withdrawal.');
+        }
+
+        return self::present($withdrawal);
+    }
+
+    /**
+     * The field "processed", the only one of the body.
+     */
+    public static function processed(Request $request): bool
     {
         $body = JsonBody::decode($request);
         $errors = [];
@@ -82,18 +118,14 @@ final class OrderWithdrawalController
             throw ProblemException::invalidFields($errors);
         }
 
-        $identity = $context->getIdentity();
-        $withdrawal = $this->withdrawals->markProcessed(
-            (int) $request->attributes->get('withdrawalId'),
-            (int) $request->attributes->get('id'),
-            $processed,
-            (string) ($identity->name ?? $identity->username ?? '')
-        );
-        if ($withdrawal === null) {
-            throw ProblemException::notFound('Unknown withdrawal.');
-        }
+        return $processed;
+    }
 
-        return self::present($withdrawal);
+    public static function userName(AdminApiContext $context): string
+    {
+        $identity = $context->getIdentity();
+
+        return (string) ($identity->name ?? $identity->username ?? '');
     }
 
     /**

@@ -220,7 +220,11 @@ Ext.define('Shopware.apps.NewsletterManager.view.newsletter.Settings', {
                 vertical: false,
                 name: 'newsletterGroups'
             },
-            me.customerStreamSelection
+            me.customerStreamSelection,
+            {
+                xtype: 'component',
+                html: '{s name="confirmed_only_info"}{/s}'
+            }
         ];
     },
 

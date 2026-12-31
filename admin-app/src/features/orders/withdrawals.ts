@@ -1,6 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
-// Withdrawals of an order (R1, § 356a BGB): what the consumer withdrew.
+// Withdrawals (R1, § 356a BGB): what the consumer withdrew, their state and the assignment to an order.
+import type { Problem } from '../../api/client';
 import type { OrderWithdrawal } from '../../api/types/orders';
 
 /**
@@ -23,4 +24,13 @@ export function withdrawalState(withdrawal: Pick<OrderWithdrawal, 'processedAt'>
   }
 
   return order.statusId === 4 || order.paymentStatusId === 20 ? 'settled' : 'open';
+}
+
+/** Key of the text for a refused assignment to an order, null: the general one. */
+export function assignProblem(problem: Problem): string | null {
+  if (problem.code === 'already_assigned') {
+    return 'unassignedWithdrawals.assign.taken';
+  }
+
+  return problem.status === 422 && problem.errors?.some((error) => error.field === 'orderId') ? 'unassignedWithdrawals.assign.unknownOrder' : null;
 }

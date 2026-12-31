@@ -93,6 +93,11 @@
             <tag name="nuevo5.admin_api.dashboard_task"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\Dashboard\Task\UnassignedWithdrawalsTask" class="Nuevo5\AdminApi\Dashboard\Task\UnassignedWithdrawalsTask">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.dashboard_task"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Dashboard\Task\LowStockTask" class="Nuevo5\AdminApi\Dashboard\Task\LowStockTask">
             <argument type="service" id="dbal_connection"/>
             <tag name="nuevo5.admin_api.dashboard_task"/>

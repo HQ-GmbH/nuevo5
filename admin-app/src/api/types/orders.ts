@@ -297,4 +297,35 @@ export interface OrderWithdrawal {
   receiptSentAt: string | null;
   processedAt: string | null;
   processedBy: string | null;
+  /** Assigned to the order by hand; null for those matched on receipt */
+  assignedAt: string | null;
+  assignedBy: string | null;
+}
+
+/** Row of GET /v1/orders/withdrawals: a withdrawal without an order. */
+export interface UnassignedWithdrawal {
+  id: number;
+  receivedAt: string;
+  orderNumber: string;
+  name: string;
+  email: string;
+  scope: string;
+  positions: OrderWithdrawal['positions'];
+  shopId: number | null;
+  shop: string | null;
+  receiptSentAt: string | null;
+  processed: boolean;
+  processedAt: string | null;
+  processedBy: string | null;
+}
+
+/** GET /v1/orders/withdrawals/{id}/suggestions: an order the withdrawal may belong to. */
+export interface WithdrawalOrderSuggestion {
+  id: number;
+  number: string;
+  orderTime: string;
+  customer: string;
+  email: string;
+  numberMatches: boolean;
+  emailMatches: boolean;
 }

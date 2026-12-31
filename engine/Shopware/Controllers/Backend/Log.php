@@ -27,6 +27,8 @@ declare(strict_types=1);
  * since 2026-12-14; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\AdminApi\Audit\BackendLogDeletion;
+use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Components\CSRFWhitelistAware;
 use Shopware\Components\Log\Parser\LogfileParser;
@@ -123,7 +125,8 @@ class Shopware_Controllers_Backend_Log extends Shopware_Controllers_Backend_ExtJ
 
     /**
      * This function is called when the user wants to delete a log.
-     * It only handles the deletion.
+     * It only handles the deletion. Entries about deletions and about exports of personal data stay, as in the new backend;
+     * "kept" is their number.
      *
      * @return void
      */
@@ -133,14 +136,10 @@ class Shopware_Controllers_Backend_Log extends Shopware_Controllers_Backend_ExtJ
             $params = $this->Request()->getParams();
             unset($params['module'], $params['controller'], $params['action'], $params['_dc']);
 
-            if (!empty($params[0])) {
-                foreach ($params as $values) {
-                    $this->deleteLog((int) ($values['id'] ?? 0));
-                }
-            } else {
-                $this->deleteLog((int) ($params['id'] ?? 0));
-            }
-            $this->View()->assign(['success' => true, 'data' => $params]);
+            $ids = !empty($params[0])
+                ? array_map(static fn ($values): int => (int) (\is_array($values) ? $values['id'] ?? 0 : 0), array_values($params))
+                : [(int) ($params['id'] ?? 0)];
+            $this->View()->assign(['success' => true, 'data' => $params] + $this->deleteLogs($ids));
         } catch (Exception $e) {
             $this->View()->assign(['success' => false, 'errorMsg' => $e->getMessage()]);
         }
@@ -287,14 +286,21 @@ class Shopware_Controllers_Backend_Log extends Shopware_Controllers_Backend_ExtJ
 
     /**
      * An entry another user has deleted in the meantime is no error.
+     *
+     * @param list<int> $ids
+     *
+     * @return array{deleted: int, kept: int}
      */
-    private function deleteLog(int $id): void
+    private function deleteLogs(array $ids): array
     {
-        $log = $this->get('models')->find(Log::class, $id);
-        if ($log !== null) {
-            $this->get('models')->remove($log);
-            $this->get('models')->flush();
+        $ids = array_values(array_unique(array_filter($ids, static fn (int $id): bool => $id > 0)));
+        if ($ids === []) {
+            return ['deleted' => 0, 'kept' => 0];
         }
+        $identity = $this->get('auth')->getIdentity();
+        $context = new AdminApiContext($identity instanceof stdClass ? $identity : null, null, $this->get('acl'));
+
+        return $this->get(BackendLogDeletion::class)->delete($ids, $context, $this->Request());
     }
 
     /**

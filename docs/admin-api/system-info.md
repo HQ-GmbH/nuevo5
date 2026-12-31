@@ -59,7 +59,7 @@ Angemeldet, Recht `log` / `read`.
 
 ## `POST /v1/logs/backend/delete` – Einträge löschen
 
-Angemeldet, Recht `log` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. Höchstens 500 Einträge.
+Angemeldet, Recht `log` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. Höchstens 500 Einträge. Antwort: `deleted` und `kept`; Einträge über Löschungen und über Exporte personenbezogener Daten bleiben.
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 

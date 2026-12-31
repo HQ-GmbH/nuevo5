@@ -29,10 +29,15 @@ namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use DateTime;
 use Enlight_Components_Test_Controller_TestCase;
+use Nuevo5\AdminApi\Audit\BackendLogDeletion;
+use Nuevo5\AdminApi\ListExport\ListExportLog;
 use PHPUnit\Framework\Attributes\Depends;
+use Shopware\Tests\Functional\Traits\ClassicBackendTrait;
 
 class LogTest extends Enlight_Components_Test_Controller_TestCase
 {
+    use ClassicBackendTrait;
+
     /**
      * Standard set up for every test - just disable auth
      */
@@ -146,6 +151,45 @@ class LogTest extends Enlight_Components_Test_Controller_TestCase
         static::assertArrayHasKey('id', $jsonBody['data']);
 
         Shopware()->Container()->get(\Doctrine\DBAL\Connection::class)->rollBack();
+    }
+
+    /**
+     * As in the new backend: traces of exports and deletions stay, a deletion leaves a trace.
+     */
+    public function testEntriesAboutExportsAndDeletionsAreKept(): void
+    {
+        $connection = Shopware()->Container()->get(\Doctrine\DBAL\Connection::class);
+        $connection->beginTransaction();
+        try {
+            $ids = [];
+            foreach (['Log', ListExportLog::KEY, BackendLogDeletion::KEY, 'Log'] as $index => $key) {
+                $connection->insert('s_core_log', ['type' => 'backend', '`key`' => $key, 'text' => 'N5 ' . $index, 'date' => '2026-01-02 03:04:05', 'user' => 'Demo', 'ip_address' => '', 'user_agent' => '', 'value4' => '']);
+                $ids[] = (int) $connection->lastInsertId();
+            }
+            $exists = static fn (int $id): bool => $connection->fetchOne('SELECT 1 FROM s_core_log WHERE id = ?', [$id]) !== false;
+
+            $answer = $this->callBackend('Log/deleteLogs', array_map(static fn (int $id): array => ['id' => $id], \array_slice($ids, 0, 3)));
+            static::assertSame([true, 1, 2], [$answer['success'], $answer['deleted'], $answer['kept']]);
+            static::assertSame([false, true, true, true], array_map($exists, $ids));
+            $trace = $connection->fetchAssociative('SELECT `key`, text FROM s_core_log ORDER BY id DESC LIMIT 1');
+            static::assertIsArray($trace);
+            static::assertSame(BackendLogDeletion::KEY, $trace['key']);
+            static::assertStringStartsWith('1 entries', $trace['text']);
+
+            $answer = $this->callBackend('Log/deleteLogs', ['id' => $ids[1]]);
+            static::assertSame([true, 0, 1], [$answer['success'], $answer['deleted'], $answer['kept']]);
+            static::assertTrue($exists($ids[1]));
+            $answer = $this->callBackend('Log/deleteLogs', ['id' => $ids[3]]);
+            static::assertSame([true, 1, 0], [$answer['success'], $answer['deleted'], $answer['kept']]);
+            static::assertFalse($exists($ids[3]));
+
+            // Deleted by somebody else in the meantime, or no id
+            $answer = $this->callBackend('Log/deleteLogs', ['id' => $ids[3]]);
+            static::assertSame([true, 0, 0], [$answer['success'], $answer['deleted'], $answer['kept']]);
+            static::assertTrue($this->callBackend('Log/deleteLogs', [])['success']);
+        } finally {
+            $connection->rollBack();
+        }
     }
 
     public function testSystemLogList(): void

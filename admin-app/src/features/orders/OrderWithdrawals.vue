@@ -4,11 +4,13 @@
 -->
 <script setup lang="ts">
 // Withdrawals of an order received through the withdrawal function of the storefront (R1, § 356a BGB). Shown only
-// if there are any. Each can be marked as processed and opened again; the order itself stays as it is.
+// if there are any. Each can be marked as processed and opened again; the order itself stays as it is. The assignment
+// of one that was assigned by hand (UnassignedWithdrawalsView.vue) can be undone.
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../../api/client';
 import type { OrderWithdrawal } from '../../api/types/orders';
+import { useConfirm } from '../../composables/confirm';
 import { formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
 import { withdrawalExtent, withdrawalState } from './withdrawals';
@@ -16,6 +18,7 @@ import { withdrawalExtent, withdrawalState } from './withdrawals';
 const props = defineProps<{ orderId: number; statusId: number; paymentStatusId: number; canUpdate: boolean }>();
 const { t, locale } = useI18n();
 const session = useSessionStore();
+const ask = useConfirm();
 
 const items = ref<OrderWithdrawal[]>([]);
 const message = ref<string | null>(null);
@@ -44,6 +47,22 @@ async function mark(item: OrderWithdrawal): Promise<void> {
   try {
     const saved = await session.api().put<OrderWithdrawal>(`/orders/${props.orderId}/withdrawals/${item.id}`, { processed: item.processedAt === null });
     items.value = items.value.map((entry) => (entry.id === saved.id ? saved : entry));
+  } catch (error) {
+    message.value = problemText(error);
+  } finally {
+    saving.value = null;
+  }
+}
+
+async function unassign(item: OrderWithdrawal): Promise<void> {
+  if (!(await ask({ title: t('withdrawal.unassignTitle'), text: t('withdrawal.unassignText'), confirmLabel: t('withdrawal.unassign') }))) {
+    return;
+  }
+  saving.value = item.id;
+  message.value = null;
+  try {
+    await session.api().post(`/orders/${props.orderId}/withdrawals/${item.id}/unassign`);
+    items.value = items.value.filter((entry) => entry.id !== item.id);
   } catch (error) {
     message.value = problemText(error);
   } finally {
@@ -82,6 +101,10 @@ onMounted(async () => {
           </dd>
           <dt>{{ t('withdrawal.receipt') }}</dt>
           <dd>{{ item.receiptSentAt ? formatTime(item.receiptSentAt) : t('withdrawal.receiptMissing') }}</dd>
+          <template v-if="item.assignedAt">
+            <dt>{{ t('withdrawal.assignment') }}</dt>
+            <dd>{{ t(item.assignedBy ? 'withdrawal.assignedBy' : 'withdrawal.assigned', { date: formatDateTime(item.assignedAt, locale), user: item.assignedBy ?? '' }) }}</dd>
+          </template>
           <dt>{{ t('withdrawal.state') }}</dt>
           <dd><span role="status">{{ stateText(item) }}</span></dd>
         </dl>
@@ -94,6 +117,15 @@ onMounted(async () => {
           :aria-label="t('withdrawal.named', { action: t(item.processedAt ? 'withdrawal.reopen' : 'withdrawal.process'), date: formatTime(item.receivedAt) })"
           @click="mark(item)"
         >{{ t(item.processedAt ? 'withdrawal.reopen' : 'withdrawal.process') }}</v-btn>
+        <v-btn
+          v-if="canUpdate && item.assignedAt"
+          variant="text"
+          size="small"
+          class="mt-2 ms-2"
+          :disabled="saving === item.id"
+          :aria-label="t('withdrawal.named', { action: t('withdrawal.unassign'), date: formatTime(item.receivedAt) })"
+          @click="unassign(item)"
+        >{{ t('withdrawal.unassign') }}</v-btn>
       </section>
     </v-card-text>
   </v-card>

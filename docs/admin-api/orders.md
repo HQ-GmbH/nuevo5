@@ -100,11 +100,35 @@ Angemeldet, Recht `order` / `read`. `items` mit `id`, `date`, `user` (Name des B
 
 ## `GET /v1/orders/{id}/withdrawals` – Widerrufe einer Bestellung
 
-Angemeldet, Recht `order` / `read`. Widerrufserklärungen, die über die Widerrufsfunktion der Storefront (§ 356a BGB, Roadmap R1) eingegangen sind und dieser Bestellung zugeordnet wurden, neueste zuerst: `items` mit `id`, `receivedAt` (Zeitpunkt des Eingangs, `YYYY-MM-DD HH:MM:SS`), `name`, `email` (Adresse für die Eingangsbestätigung), `orderNumber` (wie eingegeben), `scope` (Freitext zum widerrufenen Teil, sonst leer), `positions` (im Kundenkonto gewählte Positionen mit `id`, `number`, `name`, `quantity`, sonst leer) `receiptSentAt` (`null`, wenn die Eingangsbestätigung nicht versendet werden konnte) sowie `processedAt` und `processedBy` (wann und von wem als bearbeitet markiert, sonst `null`). Erklärungen, die zu keiner Bestellung passen, stehen hier nicht; der Shop erhält sie per E-Mail (Vorlage `sNUEVO5WITHDRAWALSHOP`). `404` bei unbekannter Bestellung.
+Angemeldet, Recht `order` / `read`. Widerrufserklärungen, die über die Widerrufsfunktion der Storefront (§ 356a BGB, Roadmap R1) eingegangen sind und dieser Bestellung zugeordnet wurden, neueste zuerst: `items` mit `id`, `receivedAt` (Zeitpunkt des Eingangs, `YYYY-MM-DD HH:MM:SS`), `name`, `email` (Adresse für die Eingangsbestätigung), `orderNumber` (wie eingegeben), `scope` (Freitext zum widerrufenen Teil, sonst leer), `positions` (im Kundenkonto gewählte Positionen mit `id`, `number`, `name`, `quantity`, sonst leer) `receiptSentAt` (`null`, wenn die Eingangsbestätigung nicht versendet werden konnte) sowie `processedAt` und `processedBy` (wann und von wem als bearbeitet markiert, sonst `null`). `assignedAt` und `assignedBy` nennen, wann und von wem ein Widerruf von Hand zugeordnet wurde (`null`, wenn die Bestellung beim Eingang gefunden wurde). Erklärungen ohne Bestellung stehen unter `GET /v1/orders/withdrawals`. `404` bei unbekannter Bestellung.
 
 ## `PUT /v1/orders/{id}/withdrawals/{withdrawalId}` – Widerruf als bearbeitet markieren
 
 Angemeldet mit CSRF-Token, Recht `order` / `update`. Body `{"processed": true}`, mit `false` ist der Widerruf wieder offen. Speichert Zeitpunkt und Name; zweimal markieren behält die ersten Angaben. Bestell- und Zahlungsstatus bleiben unverändert. Antwort: der Widerruf wie in der Liste. `404`, wenn der Widerruf nicht zu dieser Bestellung gehört, `422` bei ungültigem Body.
+
+## `POST /v1/orders/{id}/withdrawals/{withdrawalId}/unassign` – Zuordnung eines Widerrufs aufheben
+
+Angemeldet mit CSRF-Token, Recht `order` / `update`. Nur für Widerrufe, die von Hand zugeordnet wurden, sonst `404`. Der Widerruf steht danach wieder unter `GET /v1/orders/withdrawals`, der interne Kommentar der Bestellung erhält einen Vermerk. Antwort: der Widerruf.
+
+## `GET /v1/orders/withdrawals/schema` – Spalten der Widerrufe ohne Bestellung
+
+Angemeldet, Recht `order` / `read`. Listenschema.
+
+## `GET /v1/orders/withdrawals` – Widerrufe ohne Bestellung
+
+Angemeldet, Recht `order` / `read`. Erklärungen, zu denen beim Eingang keine Bestellung passte (z. B. vertippte Bestellnummer) oder deren Bestellung später gelöscht wurde. Standardliste mit `limit`, `page` oder `after`, `sort` (Standard `-receivedAt`), `filter` (`processed`, `receivedAt`, `shopId`, `orderNumber`, `name`, `email`, `scope`) und `q` (Bestellnummer, Name, E-Mail-Adresse, Umfang). Zeilen mit `id`, `receivedAt`, `orderNumber` (wie eingegeben), `name`, `email`, `scope`, `positions`, `shopId`, `shop`, `receiptSentAt`, `processed`, `processedAt`, `processedBy`. Der Export braucht zusätzlich `order` / `export`.
+
+## `PUT /v1/orders/withdrawals/{id}` – Widerruf ohne Bestellung als bearbeitet markieren
+
+Angemeldet mit CSRF-Token, Recht `order` / `update`. Body `{"processed": true}`, mit `false` ist der Widerruf wieder offen. `404`, wenn er zu einer Bestellung gehört.
+
+## `GET /v1/orders/withdrawals/{id}/suggestions` – Mögliche Bestellungen
+
+Angemeldet, Recht `order` / `read`. `items` mit höchstens 10 Bestellungen, die die angegebene Nummer haben oder deren Kunde die angegebene E-Mail-Adresse hat oder beim Widerruf angemeldet war: `id`, `number`, `orderTime`, `customer`, `email`, `numberMatches`, `emailMatches`. Gleiche Bestellnummer zuerst, dann die neuesten.
+
+## `POST /v1/orders/withdrawals/{id}/assign` – Widerruf einer Bestellung zuordnen
+
+Angemeldet mit CSRF-Token, Recht `order` / `update`. Body `{"orderId": 123}`. Die Angaben des Kunden bleiben unverändert; gespeichert werden Bestellung, Zeitpunkt und Name. Der interne Kommentar der Bestellung erhält einen Vermerk, eine E-Mail geht nicht hinaus. `409` mit `code: already_assigned`, wenn der Widerruf schon zu einer Bestellung gehört; `422` (`orderId`, `not_found`) bei unbekannter Bestellung oder abgebrochenem Bestellvorgang.
 
 ## `PUT /v1/orders/{id}/status` – Bestell- und Zahlungsstatus ändern
 

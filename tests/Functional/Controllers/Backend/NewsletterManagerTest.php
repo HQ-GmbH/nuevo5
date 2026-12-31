@@ -103,4 +103,95 @@ class NewsletterManagerTest extends Enlight_Components_Test_Plugin_TestCase
         static::assertSame([], array_intersect($ids, array_column($list['data'], 'id')));
         static::assertSame([$ids[0]], array_map('intval', $connection->fetchFirstColumn('SELECT id FROM s_campaigns_mailings WHERE status = -1 AND id >= ?', [$ids[0]])));
     }
+
+    /**
+     * The Ext JS backend does not know the setting: new newsletters get the default, saving keeps the value.
+     */
+    public function testConfirmedOnlyIsNotOverwritten(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $values = [
+            'subject' => 'Neu', 'senderMail' => 'test@example.com', 'senderName' => 'Test', 'plaintext' => 0, 'templateId' => 1, 'languageId' => 1, 'status' => 0, 'recipients' => 0, 'read' => 0,
+            'clicked' => 0, 'customerGroup' => 'EK', 'publish' => 0, 'groups' => [], 'nuevo5_confirmed_only' => 0, 'confirmedOnly' => 0,
+            'containers' => [['value' => '', 'type' => 'ctText', 'description' => '', 'position' => 1, 'text' => [['headline' => '', 'content' => 'Text', 'image' => '', 'link' => '', 'alignment' => 'left']]]],
+        ];
+        $created = $this->callBackend('NewsletterManager/createNewsletter', $values);
+        static::assertTrue($created['success']);
+        $id = (int) $created['data']['id'];
+        $stored = static fn (): int => (int) $connection->fetchOne('SELECT nuevo5_confirmed_only FROM s_campaigns_mailings WHERE id = ?', [$id]);
+        static::assertSame(1, $stored());
+
+        foreach ([0, 1] as $value) {
+            $connection->update('s_campaigns_mailings', ['nuevo5_confirmed_only' => $value], ['id' => $id]);
+            $values['nuevo5_confirmed_only'] = $values['confirmedOnly'] = 1 - $value;
+            static::assertTrue($this->callBackend('NewsletterManager/updateNewsletter', ['id' => $id, 'subject' => 'Neu ' . $value] + $values)['success']);
+            static::assertSame('Neu ' . $value, $connection->fetchOne('SELECT subject FROM s_campaigns_mailings WHERE id = ?', [$id]));
+            static::assertSame($value, $stored());
+        }
+    }
+
+    /**
+     * Without confirmed addresses sending would end at once and the newsletter would count as sent.
+     */
+    public function testReleaseNeedsRecipients(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $connection->insert('s_campaigns_groups', ['name' => 'Testgruppe']);
+        $group = (int) $connection->lastInsertId();
+        foreach (['n5-eins@example.com', 'n5-zwei@example.com'] as $email) {
+            $connection->insert('s_campaigns_mailaddresses', ['customer' => 0, 'groupID' => $group, 'email' => $email, 'lastmailing' => 0, 'lastread' => 0]);
+        }
+        $values = [
+            'subject' => 'Neu', 'senderMail' => 'test@example.com', 'senderName' => 'Test', 'plaintext' => 0, 'templateId' => 1, 'languageId' => 1, 'status' => 0, 'recipients' => 2, 'read' => 0,
+            'clicked' => 0, 'customerGroup' => 'EK', 'publish' => 0, 'groups' => [['internalId' => $group, 'number' => 2, 'streamId' => null, 'groupkey' => false, 'isCustomerGroup' => false]],
+            'containers' => [['value' => '', 'type' => 'ctText', 'description' => '', 'position' => 1, 'text' => [['headline' => '', 'content' => 'Text', 'image' => '', 'link' => '', 'alignment' => 'left']]]],
+        ];
+        $number = static fn (): int => (int) $connection->fetchOne('SELECT COUNT(*) FROM s_campaigns_mailings');
+        $before = $number();
+        $refused = $this->callBackend('NewsletterManager/createNewsletter', ['status' => 1] + $values);
+        static::assertFalse($refused['success']);
+        static::assertNotEmpty($refused['message']);
+        static::assertSame($before, $number());
+
+        // A draft can be saved; the server counts, not the client
+        $created = $this->callBackend('NewsletterManager/createNewsletter', $values);
+        static::assertTrue($created['success']);
+        $id = (int) $created['data']['id'];
+        $stored = static fn (): array => array_map(intval(...), $connection->fetchNumeric('SELECT status, recipients FROM s_campaigns_mailings WHERE id = ?', [$id]) ?: []);
+        static::assertSame([0, 0], $stored());
+        static::assertSame($refused['message'], $this->callBackend('NewsletterManager/releaseNewsletter', ['id' => $id, 'status' => 1])['message']);
+        static::assertFalse($this->callBackend('NewsletterManager/updateNewsletter', ['id' => $id, 'status' => 1, 'subject' => 'Anders'] + $values)['success']);
+        static::assertSame([0, 0], $stored());
+        static::assertSame('Neu', $connection->fetchOne('SELECT subject FROM s_campaigns_mailings WHERE id = ?', [$id]));
+
+        $connection->update('s_campaigns_mailaddresses', ['double_optin_confirmed' => '2026-01-01 10:05:00'], ['email' => 'n5-eins@example.com']);
+        static::assertTrue($this->callBackend('NewsletterManager/releaseNewsletter', ['id' => $id, 'status' => 1])['success']);
+        static::assertSame([1, 1], $stored());
+        static::assertTrue($this->callBackend('NewsletterManager/updateNewsletter', ['id' => $id, 'status' => 1] + $values)['success']);
+        static::assertSame([1, 1], $stored());
+
+        // Sent: the number stays as it was
+        $connection->update('s_campaigns_mailings', ['status' => 2], ['id' => $id]);
+        $connection->delete('s_campaigns_mailaddresses', ['groupID' => $group]);
+        static::assertTrue($this->callBackend('NewsletterManager/updateNewsletter', ['id' => $id, 'status' => 2] + $values)['success']);
+        static::assertSame([2, 1], $stored());
+
+        // Nobody in the group at all: another reason, also with the setting off
+        $connection->update('s_campaigns_mailings', ['status' => 0, 'nuevo5_confirmed_only' => 0], ['id' => $id]);
+        $empty = $this->callBackend('NewsletterManager/releaseNewsletter', ['id' => $id, 'status' => 1]);
+        static::assertFalse($empty['success']);
+        static::assertNotSame($refused['message'], $empty['message']);
+    }
+
+    /**
+     * From before the setting: goes to unconfirmed addresses, too, and keeps the number of the client.
+     */
+    public function testExistingNewslettersAreReleasedAsBefore(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $connection->update('s_campaigns_mailings', ['status' => 0], ['id' => 1]);
+        static::assertTrue($this->callBackend('NewsletterManager/releaseNewsletter', ['id' => 1, 'status' => 1])['success']);
+        static::assertEquals([1, 5], $connection->fetchNumeric('SELECT status, recipients FROM s_campaigns_mailings WHERE id = 1'));
+        static::assertTrue($this->callBackend('NewsletterManager/releaseNewsletter', ['id' => 1, 'status' => 0])['success']);
+    }
 }

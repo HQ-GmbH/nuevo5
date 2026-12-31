@@ -50,6 +50,8 @@ export interface NewsletterFields extends NewsletterSelection {
   shopId: number;
   customerGroup: string;
   scheduledAt: string | null;
+  /** Leave out addresses without a confirmed subscription */
+  confirmedOnly: boolean;
 }
 
 /** Answer of GET, POST and PUT /v1/newsletters/{id}. */
@@ -100,6 +102,8 @@ export interface NewsletterFormOptions {
 export interface NewsletterRecipientCount {
   total: number;
   unconfirmed: number;
+  /** Addresses of the selection left out by confirmedOnly */
+  excluded: number;
 }
 
 /** POST /v1/newsletters/preview */

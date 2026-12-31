@@ -835,6 +835,160 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /v1/orders/withdrawals/schema:
+    get:
+      tags: [orders]
+      operationId: orders.unassigned_withdrawals.schema
+      summary: Columns of the list of withdrawals without an order
+      description: Needs the privilege order/read.
+      responses:
+        '200':
+          description: List schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ListSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/withdrawals:
+    get:
+      tags: [orders]
+      operationId: orders.unassigned_withdrawals.list
+      summary: Withdrawals without an order
+      description: >-
+        Needs the privilege order/read. Declarations received through the withdrawal function of the storefront (section
+        356a BGB) that belong to no order: no order matched on receipt, e.g. because of a mistyped number, or the order was
+        deleted later. Search (q) in order number, name, email address and extent.
+      parameters:
+        - {$ref: '#/components/parameters/ListLimit'}
+        - {$ref: '#/components/parameters/ListPage'}
+        - {$ref: '#/components/parameters/ListAfter'}
+        - {$ref: '#/components/parameters/ListSort'}
+        - {$ref: '#/components/parameters/ListFilter'}
+        - {$ref: '#/components/parameters/ListSearch'}
+      responses:
+        '200':
+          description: One page of withdrawals
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: {$ref: '#/components/schemas/UnassignedWithdrawal'}
+                  meta: {$ref: '#/components/schemas/ListMeta'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/orders/withdrawals/{id}:
+    put:
+      tags: [orders]
+      operationId: orders.unassigned_withdrawals.update
+      summary: Mark a withdrawal without an order as processed or open again
+      description: >-
+        Needs the privilege order/update. Stores the time and the name of the user; marking it twice keeps the first ones.
+        404 for withdrawals of an order.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [processed]
+              additionalProperties: false
+              properties:
+                processed: {type: boolean}
+      responses:
+        '200':
+          description: The withdrawal
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UnassignedWithdrawal'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/withdrawals/{id}/suggestions:
+    get:
+      tags: [orders]
+      operationId: orders.unassigned_withdrawals.suggestions
+      summary: Orders a withdrawal may belong to
+      description: >-
+        Needs the privilege order/read. At most 10 orders with the order number given, or of the customer with the email
+        address given or signed in on receipt. The same order number comes first, then the newest.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Orders
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, number, orderTime, customer, email, numberMatches, emailMatches]
+                      properties:
+                        id: {type: integer}
+                        number: {type: string}
+                        orderTime: {type: string, description: 'YYYY-MM-DD HH:MM:SS'}
+                        customer: {type: string}
+                        email: {type: string, description: Address of the customer account}
+                        numberMatches: {type: boolean}
+                        emailMatches: {type: boolean}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/orders/withdrawals/{id}/assign:
+    post:
+      tags: [orders]
+      operationId: orders.unassigned_withdrawals.assign
+      summary: Assign a withdrawal to an order
+      description: >-
+        Needs the privilege order/update. What the consumer entered stays as it is; time and name of the user are stored, and
+        the internal comment of the order gets a note. No email is sent. 409 with "code" already_assigned if it belongs to an
+        order already, 422 for an unknown order or a cancelled checkout.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderId]
+              additionalProperties: false
+              properties:
+                orderId: {type: integer, minimum: 1}
+      responses:
+        '200':
+          description: Assigned
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, orderId]
+                properties:
+                  id: {type: integer}
+                  orderId: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/orders/{id}/withdrawals:
     get:
       tags: [orders]
@@ -842,8 +996,8 @@ paths:
       summary: Withdrawals of an order
       description: >-
         Needs the privilege order/read. Declarations received through the withdrawal function of the storefront
-        (section 356a BGB) that match this order, newest first. Declarations that match no order are not listed here;
-        the shop gets them by email (template sNUEVO5WITHDRAWALSHOP).
+        (section 356a BGB) that match this order or were assigned to it, newest first. Declarations without an
+        order are in /v1/orders/withdrawals.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
       responses:
@@ -895,6 +1049,28 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/withdrawals/{withdrawalId}/unassign:
+    post:
+      tags: [orders]
+      operationId: orders.withdrawals.unassign
+      summary: Undo the assignment of a withdrawal by hand
+      description: >-
+        Needs the privilege order/update. The withdrawal is in the list of withdrawals without an order again, and the internal
+        comment of the order gets a note. 404 for withdrawals matched on receipt.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: withdrawalId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The withdrawal
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OrderWithdrawal'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
   /v1/orders/{id}/status:
     put:
       tags: [orders]
@@ -1447,7 +1623,7 @@ components:
         overwrite: {type: boolean, default: false, description: 'create a delivery note again over the existing one'}
     OrderWithdrawal:
       type: object
-      required: [id, receivedAt, name, email, orderNumber, scope, positions, receiptSentAt, processedAt, processedBy]
+      required: [id, receivedAt, name, email, orderNumber, scope, positions, receiptSentAt, processedAt, processedBy, assignedAt, assignedBy]
       properties:
         id: {type: integer}
         receivedAt: {type: string, description: 'YYYY-MM-DD HH:MM:SS, time of receipt'}
@@ -1467,6 +1643,35 @@ components:
               name: {type: string}
               quantity: {type: integer}
         receiptSentAt: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS; null if the acknowledgement could not be sent'}
+        processedAt: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS; null as long as the withdrawal is not marked as processed'}
+        processedBy: {type: [string, 'null'], description: Name of the backend user or access key that marked it}
+        assignedAt: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS; null if the order was found on receipt'}
+        assignedBy: {type: [string, 'null'], description: Name of the backend user or access key that assigned it to the order}
+    UnassignedWithdrawal:
+      type: object
+      required: [id, receivedAt, orderNumber, name, email, scope, positions, shopId, shop, receiptSentAt, processed, processedAt, processedBy]
+      properties:
+        id: {type: integer}
+        receivedAt: {type: string, description: 'YYYY-MM-DD HH:MM:SS, time of receipt'}
+        orderNumber: {type: string, description: As entered by the consumer}
+        name: {type: string}
+        email: {type: string, description: Address given for the acknowledgement of receipt}
+        scope: {type: string, description: 'Part of the contract withdrawn, free text; empty if none was given'}
+        positions:
+          type: array
+          description: Positions chosen in the customer account; only if the order was deleted later
+          items:
+            type: object
+            required: [id, number, name, quantity]
+            properties:
+              id: {type: integer}
+              number: {type: string}
+              name: {type: string}
+              quantity: {type: integer}
+        shopId: {type: [integer, 'null']}
+        shop: {type: [string, 'null']}
+        receiptSentAt: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS; null if the acknowledgement could not be sent'}
+        processed: {type: boolean}
         processedAt: {type: [string, 'null'], description: 'YYYY-MM-DD HH:MM:SS; null as long as the withdrawal is not marked as processed'}
         processedBy: {type: [string, 'null'], description: Name of the backend user or access key that marked it}
     OrderDetail:

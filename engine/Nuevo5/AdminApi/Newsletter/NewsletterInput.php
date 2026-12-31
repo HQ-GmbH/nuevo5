@@ -26,7 +26,7 @@ use Nuevo5\AdminApi\Translation\TranslationStore;
 /**
  * Checks the fields of a newsletter (docs/admin-api/newsletters.md). Only the fields sent are changed.
  *
- * @phpstan-type Values array{subject?: string, headline?: string, content?: string, senderMail?: string, senderName?: string, plainText?: bool, published?: bool, templateId?: int, shopId?: int, customerGroup?: string, scheduledAt?: string|null, customerGroups?: list<string>, recipientGroups?: list<int>, customerStreams?: list<int>}
+ * @phpstan-type Values array{subject?: string, headline?: string, content?: string, senderMail?: string, senderName?: string, plainText?: bool, published?: bool, templateId?: int, shopId?: int, customerGroup?: string, scheduledAt?: string|null, confirmedOnly?: bool, customerGroups?: list<string>, recipientGroups?: list<int>, customerStreams?: list<int>}
  */
 final class NewsletterInput
 {
@@ -49,7 +49,7 @@ final class NewsletterInput
 
     public const REQUIRED = ['subject', 'senderMail'];
 
-    private const FLAGS = ['plainText', 'published'];
+    private const FLAGS = ['plainText', 'published', 'confirmedOnly'];
 
     private const LISTS = ['customerGroups', 'recipientGroups', 'customerStreams'];
 

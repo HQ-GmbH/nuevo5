@@ -500,8 +500,9 @@ class NewsletterApiTest extends TestCase
         $this->connection->insert('s_campaigns_maildata', ['email' => 'n5-optin@example.org', 'groupID' => $group, 'firstname' => 'Erika', 'lastname' => 'Beispiel', 'added' => '2026-01-01 10:00:00']);
         $confirmed = $this->requestJson(200, 'GET', '/v1/newsletters/recipients?filter[groupId]=' . $group . '&filter[confirmed]=true')['data'];
         static::assertSame([['n5-optin@example.org', 'Erika Beispiel']], array_map(static fn (array $row): array => [$row['email'], $row['name']], $confirmed));
-        static::assertSame(['total' => 2, 'unconfirmed' => 1], $this->requestJson(200, 'POST', '/v1/newsletters/recipient-count', ['shopId' => 1, 'recipientGroups' => [$group]]));
-        static::assertSame(['total' => 0, 'unconfirmed' => 0], $this->requestJson(200, 'POST', '/v1/newsletters/recipient-count', ['shopId' => 1]));
+        static::assertSame(['total' => 2, 'unconfirmed' => 1, 'excluded' => 0], $this->requestJson(200, 'POST', '/v1/newsletters/recipient-count', ['shopId' => 1, 'recipientGroups' => [$group]]));
+        static::assertSame(['total' => 1, 'unconfirmed' => 0, 'excluded' => 1], $this->requestJson(200, 'POST', '/v1/newsletters/recipient-count', ['shopId' => 1, 'recipientGroups' => [$group], 'confirmedOnly' => true]));
+        static::assertSame(['total' => 0, 'unconfirmed' => 0, 'excluded' => 0], $this->requestJson(200, 'POST', '/v1/newsletters/recipient-count', ['shopId' => 1]));
 
         $blocked = $this->requestJson(409, 'DELETE', '/v1/newsletters/groups/' . $group);
         static::assertSame(['in_use', 'newsletter-recipient', 2], [$blocked['code'], $blocked['usages'][0]['type'], $blocked['usages'][0]['count']]);
@@ -518,6 +519,79 @@ class NewsletterApiTest extends TestCase
         static::assertSame('N5 Shop', $this->requestJson(200, 'PUT', '/v1/newsletters/senders/' . $sender['id'], ['email' => 'n5@example.org', 'name' => 'N5 Shop'])['name']);
         $this->requestJson(422, 'POST', '/v1/newsletters/senders', ['email' => 'x', 'name' => '']);
         $this->requestJson(204, 'DELETE', '/v1/newsletters/senders/' . $sender['id']);
+    }
+
+    /**
+     * Sent by the background worker and by the cron address.
+     */
+    public function testConfirmedOnlyLeavesOutTheOtherAddresses(): void
+    {
+        $this->signIn();
+        foreach (['run', 'cron'] as $way) {
+            $this->connection->executeStatement('UPDATE s_campaigns_mailings SET status = 0 WHERE status = 1');
+            $this->transport->forget();
+            $confirmed = 'n5-' . $way . '-yes@example.org';
+            [$id, $changed] = $this->createForGroup([$confirmed, 'n5-' . $way . '-no@example.org'], ['confirmedOnly' => true]);
+
+            // Nobody has confirmed yet
+            $problem = $this->requestJson(422, 'POST', '/v1/newsletters/' . $id . '/release', ['changed' => $changed]);
+            static::assertSame(['recipients' => 'no_recipients'], array_column($problem['errors'], 'code', 'field'));
+
+            $this->connection->update('s_campaigns_mailaddresses', ['double_optin_confirmed' => '2026-01-01 10:05:00'], ['email' => $confirmed]);
+            $released = $this->requestJson(200, 'POST', '/v1/newsletters/' . $id . '/release', ['changed' => $changed]);
+            static::assertSame([true, 1, 1], [$released['confirmedOnly'], $released['statistics']['recipients'], $released['run']['total']]);
+            if ($way === 'cron') {
+                $this->cron();
+            } else {
+                $this->runs()->workStep((int) $released['run']['id'], NewsletterRuns::SENDING);
+            }
+            static::assertSame([$confirmed], $this->recipients(), $way);
+        }
+    }
+
+    /**
+     * Released by a plugin, or the last recipient unsubscribed since: nobody got it, so it is not "sent".
+     */
+    public function testWithoutAnyRecipientItBecomesADraftAgain(): void
+    {
+        $this->signIn();
+        foreach (['run', 'cron'] as $way) {
+            $this->connection->executeStatement('UPDATE s_campaigns_mailings SET status = 0 WHERE status = 1');
+            [$id, $changed] = $this->createForGroup(['n5-' . $way . '@example.org']);
+            $runId = (int) $this->requestJson(200, 'POST', '/v1/newsletters/' . $id . '/release', ['changed' => $changed])['run']['id'];
+            $this->connection->update('s_campaigns_mailings', ['nuevo5_confirmed_only' => 1], ['id' => $id]);
+            if ($way === 'cron') {
+                static::assertStringContainsString('No recipients', $this->cron());
+                static::assertStringContainsString('Nothing to do', $this->cron());
+            } else {
+                static::assertSame(0, $this->runs()->workStep($runId, NewsletterRuns::SENDING));
+            }
+            $newsletter = $this->requestJson(200, 'GET', '/v1/newsletters/' . $id);
+            static::assertSame(['draft', 'cancelled'], [$newsletter['status'], $newsletter['run']['status']], $way);
+        }
+        static::assertSame([], $this->recipients());
+    }
+
+    public function testNewNewslettersAreForConfirmedAddressesAndExistingOnesStay(): void
+    {
+        $this->signIn();
+        static::assertTrue($this->requestJson(200, 'GET', '/v1/newsletters/form-options')['defaults']['confirmedOnly']);
+        $created = $this->create();
+        static::assertTrue($created['confirmedOnly']);
+        static::assertFalse($this->create(['confirmedOnly' => false])['confirmedOnly']);
+        $this->requestJson(422, 'POST', '/v1/newsletters', ['subject' => 'N5', 'senderMail' => 'shop@example.org', 'confirmedOnly' => 1]);
+
+        // From before the setting: stays, also when something else is saved
+        $this->connection->update('s_campaigns_mailings', ['nuevo5_confirmed_only' => 0], ['id' => (int) $created['id']]);
+        $old = $this->requestJson(200, 'GET', '/v1/newsletters/' . $created['id']);
+        static::assertFalse($old['confirmedOnly']);
+        $saved = $this->requestJson(200, 'PUT', '/v1/newsletters/' . $created['id'], ['changed' => $old['changed'], 'subject' => 'N5 neu']);
+        static::assertFalse($saved['confirmedOnly']);
+        static::assertTrue($this->requestJson(200, 'PUT', '/v1/newsletters/' . $created['id'], ['changed' => $saved['changed'], 'confirmedOnly' => true])['confirmedOnly']);
+
+        // A copy is a new newsletter
+        $this->connection->update('s_campaigns_mailings', ['nuevo5_confirmed_only' => 0], ['id' => (int) $created['id']]);
+        static::assertTrue($this->requestJson(201, 'POST', '/v1/newsletters/' . $created['id'] . '/duplicate')['confirmedOnly']);
     }
 
     public function testSelectionKeepsTheStoredFormat(): void
@@ -542,7 +616,7 @@ class NewsletterApiTest extends TestCase
     }
 
     /**
-     * Newsletter for a new group with the given addresses.
+     * Newsletter for a new group with the given addresses, which have not confirmed their subscription.
      *
      * @param list<string>         $emails
      * @param array<string, mixed> $values
@@ -556,7 +630,7 @@ class NewsletterApiTest extends TestCase
         foreach ($emails as $email) {
             $this->connection->insert('s_campaigns_mailaddresses', ['customer' => 0, 'groupID' => $group, 'email' => $email, 'lastmailing' => 0, 'lastread' => 0]);
         }
-        $newsletter = $this->create($values + ['content' => '<p>Text</p>', 'recipientGroups' => [$group]]);
+        $newsletter = $this->create($values + ['confirmedOnly' => false, 'content' => '<p>Text</p>', 'recipientGroups' => [$group]]);
 
         return [(int) $newsletter['id'], (string) $newsletter['changed']];
     }
