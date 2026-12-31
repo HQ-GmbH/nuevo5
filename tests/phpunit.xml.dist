@@ -93,6 +93,7 @@
     </groups>
     <source>
         <include>
+            <directory suffix=".php">../engine/Nuevo5/</directory>
             <directory suffix=".php">../engine/Shopware/</directory>
             <directory suffix=".php">../engine/Library/Enlight/</directory>
         </include>
