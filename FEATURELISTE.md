@@ -148,6 +148,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Plugin-SDK: Bestellstatus ändern und Bestand um eine Menge buchen, auch über die Admin-API für angebundene Systeme | in Arbeit | Plugin-Anbieter | 2026-12-24 | [Status und Bestand ändern](docs/handbuch/STICHPUNKTE.md#plugin-status-bestand) |
 | Textdateien mit Brotli, sonst gzip (Apache; nginx-Vorlage mit gzip), Prüfung im neuen Backend | umgesetzt | Betreiber, Hoster | 2026-12-25 | [Komprimierung](docs/handbuch/komprimierung.md) |
 | Eigene Seiten von Plugins direkt in Plugin-Konfiguration und Plugin-Liste verlinkt; Plugins können angeben, welche Knöpfe der `config.xml` sie ersetzen | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-31 | [Plugin-Konfiguration](docs/handbuch/STICHPUNKTE.md#plugin-konfiguration) |
+| Vorabversionen (Beta, Release Candidate) über eine eigene Update-Adresse: für Shops mit einer Vorabversion von allein, für alle anderen nur nach Einschalten mit Passwort | umgesetzt | Betreiber | 2026-12-31 | [Updates aus dem Backend](docs/handbuch/STICHPUNKTE.md#updates-aus-dem-backend) |
 
 ## PDF und Belege
 
@@ -160,6 +161,8 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | DATEV-Export: Rechnungen, Gutschriften und Stornorechnungen als EXTF-Buchungsstapel mit Debitoren im DATEV-Format und Belegpaket mit Beleglink, abschaltbar (Standard aus); Einstellungen mit Vorbelegung SKR 03/04 und Erklärung an jedem Feld, Vorschau, Probeexport und endgültiger Export als Hintergrundlauf, Festschreibung der Belege, OSS-Lieferschwelle mit Warnung, vorbelegte OSS-Steuerregeln je EU-Land (Schalter „OSS anwenden“), Admin-API und Konsole | in Arbeit | Betreiber | 2026-12-20 | [DATEV-Export](docs/handbuch/datev-export.md) |
 | PDF-Belege mit Struktur für Screenreader (Überschriften, Tabellen, Listen, Links, Alternativtexte, Sprache), auch als ZUGFeRD; Kennzeichnung als PDF/UA-1 nur nach eigener Prüfung ohne Fund; Einstellung `pdf.accessible` | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-25 | [PDF-Belege für Screenreader](docs/handbuch/STICHPUNKTE.md#pdf-belege-für-screenreader) |
 | Muster für die Verfahrensdokumentation (GoBD) für den Bereich Onlineshop, zum Ausfüllen; Entwurf, noch nicht von einer Steuerberatung geprüft | in Arbeit | Betreiber | 2026-12-27 | [Muster](docs/handbuch/verfahrensdokumentation-muster.md) |
+| Belege in beiden Backends und für Plugins gegen Löschen und Überschreiben geschützt, eigene Nummern für Stornorechnungen, Protokoll je Beleg mit langer Aufbewahrung, Prüfsummen der Dateien mit Prüfbefehl | umgesetzt | Betreiber, Plugin-Anbieter | 2026-12-31 | [Belege](docs/handbuch/STICHPUNKTE.md#belege-schutz-nummern-und-protokoll) |
+| DATEV-Export: eigenständige E-Rechnungen (XML) in eigener ZIP-Datei, Meldung fehlender PDFs und XML schon in der Vorschau | umgesetzt | Betreiber | 2026-12-31 | [DATEV-Export](docs/handbuch/datev-export.md) |
 
 ## Themes und Frontend
 
