@@ -295,7 +295,8 @@ paths:
         delivery notes and history go with the order, the stock of the positions is booked back. Unlike there, the
         PDF files of the delivery notes are deleted too. An order with any other document (invoice, credit note,
         cancellation or a custom type) is kept for the accounting retention rules (GoBD): 409 with code
-        accounting_documents and the document numbers in documents. Only orders of the list (404 for orders with
+        accounting_documents and the document numbers in documents. Waits for a document that is being created for
+        the order; 409 with code order_busy if that takes too long. Only orders of the list (404 for orders with
         status -1).
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}

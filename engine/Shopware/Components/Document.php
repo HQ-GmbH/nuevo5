@@ -928,10 +928,15 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
     {
         $container = Shopware()->Container();
         $connection = $container->get(Connection::class);
+        $orderId = (int) $this->_order->id;
 
-        $container->get(DocumentLock::class)->exclusive((int) $this->_order->id, function () use ($container, $connection): void {
+        $container->get(DocumentLock::class)->exclusive($orderId, function () use ($container, $connection, $orderId): void {
             $filesystem = $container->get('shopware.filesystem.private');
             $lock = $container->get(DocumentLock::class);
+            if ($connection->fetchOne('SELECT 1 FROM s_order WHERE id = ?', [$orderId]) === false) {
+                // Deleted while this request was waiting for the lock
+                throw new RuntimeException('Die Bestellung gibt es nicht mehr. Es wurde kein Beleg erstellt.');
+            }
             // Read before the transaction, see below
             $numberRange = $lock->numberRangeOf((int) $this->_typID);
             $this->writesFile = true;

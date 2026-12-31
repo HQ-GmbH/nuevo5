@@ -128,7 +128,7 @@ Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. `t
 
 ## `DELETE /v1/orders/{id}` – Bestellung löschen
 
-Angemeldet, Recht `order` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. Löscht wie das Ext-JS-Backend über Doctrine: Positionen, Adressen, Lieferscheine und Statusverlauf werden mit gelöscht, der Lagerbestand der Positionen wird zurückgebucht. Anders als dort werden auch die PDF-Dateien der Lieferscheine gelöscht. Hat die Bestellung ein anderes Dokument (Rechnung, Gutschrift, Stornorechnung oder eine eigene Dokumentart), wird sie nicht gelöscht, weil Buchungsbelege aufbewahrt werden müssen (GoBD, § 147 AO, § 14b UStG): Antwort `409` mit `code: accounting_documents` und den Dokumentnummern in `documents`; die Bestellung ist stattdessen zu stornieren. Antwort `204`, `404` bei unbekannter Bestellung.
+Angemeldet, Recht `order` / `delete`; mit Sitzung zusätzlich `X-CSRF-Token`. Löscht wie das Ext-JS-Backend über Doctrine: Positionen, Adressen, Lieferscheine und Statusverlauf werden mit gelöscht, der Lagerbestand der Positionen wird zurückgebucht. Anders als dort werden auch die PDF-Dateien der Lieferscheine gelöscht. Hat die Bestellung ein anderes Dokument (Rechnung, Gutschrift, Stornorechnung oder eine eigene Dokumentart), wird sie nicht gelöscht, weil Buchungsbelege aufbewahrt werden müssen (GoBD, § 147 AO, § 14b UStG): Antwort `409` mit `code: accounting_documents` und den Dokumentnummern in `documents`; die Bestellung ist stattdessen zu stornieren. Entsteht gerade ein Beleg für die Bestellung, wartet das Löschen darauf; dauert das länger als 15 Sekunden, folgt `409` mit `code: order_busy`. Antwort `204`, `404` bei unbekannter Bestellung.
 
 ## `POST /v1/orders/batch` – Stapelverarbeitung
 

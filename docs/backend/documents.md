@@ -20,7 +20,9 @@ Eine Zeile ohne Nummer und ohne Datei stammt von einem abgebrochenen Erstellen. 
 
 ## Erstellen
 
-`render()` mit PDF und ohne Vorschau läuft unter einer Sperre je Bestellung und in einer Transaktion: Zeile, Nummer, PDF, E-Rechnung, Prüfsummen, Protokoll. Scheitert ein Schritt, bleibt nichts davon übrig, auch keine Lücke im Nummernkreis. Die Transaktion sperrt als Erstes die Zeile des Nummernkreises (`DocumentLock::lockNumberRange()`), noch vor dem ersten Lesen; sonst bricht MariaDB mit `innodb_snapshot_isolation=ON` einen gleichzeitigen Beleg mit Fehler 1020 ab. Solange das PDF entsteht, wartet das Erstellen eines Belegs derselben Art für eine andere Bestellung. Ein Plugin, das sich in diese Schritte einhängt, darf keine eigene PDO-Transaktion beginnen; Transaktionen über DBAL lassen sich verschachteln.
+`render()` mit PDF und ohne Vorschau läuft unter einer Sperre je Bestellung (`DocumentLock::exclusive()`) und in einer Transaktion: Zeile, Nummer, PDF, E-Rechnung, Prüfsummen, Protokoll. Scheitert ein Schritt, bleibt nichts davon übrig, auch keine Lücke im Nummernkreis. Die Transaktion sperrt als Erstes die Zeile des Nummernkreises (`DocumentLock::lockNumberRange()`), noch vor dem ersten Lesen; sonst bricht MariaDB mit `innodb_snapshot_isolation=ON` einen gleichzeitigen Beleg mit Fehler 1020 ab. Solange das PDF entsteht, wartet das Erstellen eines Belegs derselben Art für eine andere Bestellung. Ein Plugin, das sich in diese Schritte einhängt, darf keine eigene PDO-Transaktion beginnen; Transaktionen über DBAL lassen sich verschachteln.
+
+Das Löschen einer Bestellung nimmt in beiden Backends dieselbe Sperre: Es wartet auf einen Beleg, der gerade entsteht, und lehnt dann ab. Wartet umgekehrt ein Beleg auf das Löschen, wird er nicht mehr erstellt. Doctrine-Aufrufe von Plugins und das Löschen abgebrochener Bestellungen nehmen die Sperre nicht.
 
 Ein neu erstellter Lieferschein bekommt eine neue Datei (neuer `hash`) unter seiner alten Nummer. Die vorherige Datei wird erst gelöscht, wenn alles gespeichert ist; scheitert ein Schritt, gelten Zeile, Datei und Prüfsumme von vorher.
 

@@ -24,7 +24,7 @@ use Doctrine\DBAL\ParameterType;
 use League\Flysystem\FilesystemOperator;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
-use Nuevo5\Components\Dbal\ShopLock;
+use Nuevo5\Components\Document\DocumentBusyException;
 use Nuevo5\Components\Document\DocumentLock;
 use Nuevo5\Components\Document\DocumentLockedException;
 use Nuevo5\Components\Document\DocumentLog;
@@ -221,9 +221,9 @@ final class OrderDocuments
     }
 
     /**
-     * Runs $work (checking for existing documents and creating one) while no other request and no run in the
-     * background does so for the same order; otherwise both could find no document and create one each. 409 with code
-     * "order_busy" if the other one takes longer than {@see DocumentLock::LOCK_SECONDS}.
+     * Runs $work (checking for existing documents and creating one, or deleting the order) while no other request and no
+     * run in the background does so for the same order, see {@see DocumentLock::exclusive()}. 409 with code "order_busy"
+     * if the other one takes longer than {@see DocumentLock::LOCK_SECONDS}.
      *
      * @template T
      *
@@ -233,14 +233,10 @@ final class OrderDocuments
      */
     public function locked(int $orderId, callable $work): mixed
     {
-        $name = DocumentLock::LOCK_PREFIX . $orderId;
-        if (!ShopLock::acquire($this->connection, $name, DocumentLock::LOCK_SECONDS)) {
-            throw new ProblemException(409, 'Conflict', 'Another request is creating a document for this order. Try again in a moment.', extensions: ['code' => 'order_busy']);
-        }
         try {
-            return $work();
-        } finally {
-            ShopLock::release($this->connection, $name);
+            return $this->lock->exclusive($orderId, $work);
+        } catch (DocumentBusyException $exception) {
+            throw new ProblemException(409, 'Conflict', 'Another request is creating a document for this order or deleting it. Try again in a moment.', extensions: ['code' => 'order_busy'], previous: $exception);
         }
     }
 

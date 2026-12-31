@@ -173,6 +173,7 @@ describe('positions (C3b5)', () => {
   it('explains why an order with accounting documents is kept', () => {
     expect(orderDeleteError({ type: 'about:blank', title: 'Conflict', status: 409, code: 'accounting_documents', documents: ['20001', '20002'] }))
       .toEqual({ key: 'orderList.keptForAccounting', params: { documents: '20001, 20002' } });
+    expect(orderDeleteError({ type: 'about:blank', title: 'Conflict', status: 409, code: 'order_busy' }).key).toBe('orderList.busy');
     expect(orderDeleteError({ type: 'about:blank', title: 'Forbidden', status: 403 }).key).toBe('orderList.deleteForbidden');
     expect(orderDeleteError({ type: 'about:blank', title: 'Not Found', status: 404 }).key).toBe('orderList.gone');
     expect(orderDeleteError({ type: 'about:blank', title: 'Conflict', status: 409 }).key).toBe('orderList.deleteFailed');

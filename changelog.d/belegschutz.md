@@ -13,6 +13,8 @@
   *Cancellations always get a number of their own, not only with the e-invoice.*
 - **Belege entstehen ganz oder gar nicht** (2026-12-31; `engine/Shopware/Components/Document.php`): Scheitert das Erstellen, bleiben weder eine Zeile noch eine Lücke im Nummernkreis zurück. Scheitert ein neu erstellter Lieferschein, bleibt der vorherige mit seiner Datei gültig. Belege für verschiedene Bestellungen lassen sich gleichzeitig erstellen, auch mit `innodb_snapshot_isolation=ON` (MariaDB).
   *If creating a document fails, no number is used up and a replaced delivery note stays valid. Documents of different orders can be created at the same time, also with `innodb_snapshot_isolation=ON` (MariaDB).*
+- **Bestellung löschen wartet auf ihren Beleg** (2026-12-31; neu `engine/Nuevo5/Components/Document/DocumentBusyException.php`; `DocumentLock.php`, `engine/Nuevo5/AdminApi/Controller/OrderController.php`, `engine/Shopware/Controllers/Backend/Order.php`): Entsteht gerade ein Beleg für die Bestellung, wartet das Löschen in beiden Backends und lehnt dann ab. Dauert es zu lange, folgt eine Meldung, in der Admin-API `409` mit `order_busy`. Bisher konnte ein Beleg ohne Bestellung zurückbleiben.
+  *Deleting an order waits for a document that is being created for it, so that no document is left without its order.*
 - **Aufheben der DATEV-Festschreibung** (2026-12-31; `engine/Nuevo5/Components/Datev/DatevLock.php`): Die Belege werden erneut exportiert, lassen sich aber nicht ändern. `DatevLock::assertChangeable()` entfällt.
   *Lifting the lock of a DATEV export only allows exporting the documents again.*
 

@@ -21,7 +21,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use League\Flysystem\FilesystemOperator;
 use Nuevo5\Components\Dbal\ShopLock;
-use RuntimeException;
+use Throwable;
 
 /**
  * The rule for all ways to create, change and delete documents of orders: invoices, credit notes, cancellations and
@@ -47,7 +47,7 @@ final class DocumentLock
     public const LOCK_PREFIX = 'nuevo5_order_documents_';
 
     /**
-     * How long to wait for another one creating a document for the same order
+     * How long to wait for another one creating a document for the same order or deleting it
      */
     public const LOCK_SECONDS = 15;
 
@@ -215,12 +215,16 @@ final class DocumentLock
     }
 
     /**
-     * Runs $work while no other request creates a document for the same order; otherwise both could find no document and
-     * create one each. The lock can be taken again by the same connection.
+     * Runs $work while no other request creates a document for the same order or deletes the order. Otherwise two could
+     * find no document and create one each, or a document could be created for an order that is just being deleted. Check
+     * for documents and for the order inside of $work. The lock can be taken again by the same connection.
      *
      * @template T
      *
      * @param callable(): T $work
+     *
+     * @throws DocumentBusyException if the other one takes too long
+     * @throws Throwable             what $work throws
      *
      * @return T
      */
@@ -228,7 +232,7 @@ final class DocumentLock
     {
         $name = self::LOCK_PREFIX . $orderId;
         if (!ShopLock::acquire($this->connection, $name, self::LOCK_SECONDS)) {
-            throw new RuntimeException('Für diese Bestellung wird gerade ein anderer Beleg erstellt. Versuche es gleich noch einmal.');
+            throw new DocumentBusyException();
         }
         try {
             return $work();

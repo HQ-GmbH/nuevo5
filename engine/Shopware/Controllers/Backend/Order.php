@@ -35,6 +35,7 @@ use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Nuevo5\AdminApi\Http\FrameResponse;
 use Nuevo5\Components\Acl\EntityAccess;
+use Nuevo5\Components\Document\DocumentBusyException;
 use Nuevo5\Components\Document\DocumentLock;
 use Nuevo5\Components\Document\DocumentLockedException;
 use Nuevo5\Components\Document\DocumentLockMessages;
@@ -666,32 +667,18 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             return;
         }
 
-        $entity = $this->getRepository()->find($orderId);
-        if ($entity === null) {
-            $this->View()->assign(['success' => true]);
-
-            return;
-        }
-
-        // nuevo5: an order with accounting documents is kept
-        $lock = $this->container->get(DocumentLock::class);
+        // nuevo5: an order with accounting documents is kept. Not while a document is being created, which would be left
+        // without its order
         try {
-            $lock->assertOrderDeletable((int) $orderId);
+            $this->container->get(DocumentLock::class)->exclusive((int) $orderId, fn () => $this->deleteOrder((int) $orderId));
         } catch (DocumentLockedException $exception) {
             $this->View()->assign(['success' => false, 'message' => DocumentLockMessages::translate($this->get('snippets'), $exception)]);
 
             return;
-        }
-        $hashes = $this->container->get(Connection::class)->fetchFirstColumn('SELECT hash FROM s_order_documents WHERE orderID = ?', [(int) $orderId]);
+        } catch (DocumentBusyException) {
+            $this->View()->assign(['success' => false, 'message' => $this->get('snippets')->getNamespace('backend/order/controller/main')->get('order_busy', DocumentBusyException::MESSAGE)]);
 
-        $this->getManager()->remove($entity);
-
-        // Performs all the collected actions.
-        $this->getManager()->flush();
-
-        // The files of the delivery notes
-        foreach ($hashes as $hash) {
-            $lock->deleteFile((string) $hash);
+            return;
         }
 
         $this->View()->assign(['success' => true]);
@@ -1813,6 +1800,32 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         $pdf->Output($hash . '.pdf', 'D');
 
         $this->Response()->headers->set('content-type', 'application/x-download');
+    }
+
+    /**
+     * Runs inside of {@see DocumentLock::exclusive()}, so the order is read only now.
+     *
+     * @throws DocumentLockedException if the order has accounting documents
+     */
+    private function deleteOrder(int $orderId): void
+    {
+        $entity = $this->getRepository()->find($orderId);
+        if ($entity === null) {
+            return;
+        }
+        $lock = $this->container->get(DocumentLock::class);
+        $lock->assertOrderDeletable($orderId);
+        $hashes = $this->container->get(Connection::class)->fetchFirstColumn('SELECT hash FROM s_order_documents WHERE orderID = ?', [$orderId]);
+
+        $this->getManager()->remove($entity);
+
+        // Performs all the collected actions.
+        $this->getManager()->flush();
+
+        // The files of the delivery notes
+        foreach ($hashes as $hash) {
+            $lock->deleteFile((string) $hash);
+        }
     }
 
     /**

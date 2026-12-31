@@ -335,11 +335,15 @@ export function positionBody(original: PositionEdit | null, edited: PositionEdit
 
 /**
  * Message key and parameters for a failed deletion of an order. Orders with invoices, credit notes, cancellations or
- * other accounting documents are kept by the API (409, code "accounting_documents"; GoBD).
+ * other accounting documents are kept by the API (409, code "accounting_documents"; GoBD). While a document is being
+ * created for the order, it waits and then gives up (409, code "order_busy").
  */
 export function orderDeleteError(problem: Problem | null): { key: string; params: Record<string, string> } {
   if (problem?.status === 409 && problem.code === 'accounting_documents') {
     return { key: 'orderList.keptForAccounting', params: { documents: (problem.documents ?? []).join(', ') } };
+  }
+  if (problem?.status === 409 && problem.code === 'order_busy') {
+    return { key: 'orderList.busy', params: {} };
   }
   if (problem?.status === 403) {
     return { key: 'orderList.deleteForbidden', params: {} };

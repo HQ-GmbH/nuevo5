@@ -163,7 +163,9 @@ final class OrderDocumentController
         $id = $this->order($request);
         $body = JsonBody::decode($request);
         [$type, $options, $overwrite] = $this->input($body, $id, false);
-        $documentId = $this->documents->locked($id, function () use ($id, $type, $options, $overwrite, $context): int {
+        $documentId = $this->documents->locked($id, function () use ($request, $id, $type, $options, $overwrite, $context): int {
+            // It may have been deleted while this request was waiting
+            $this->order($request);
             $this->documents->assertCreatable($id, $type, $overwrite);
 
             return $this->documents->create($id, $type['id'], $options, $context);

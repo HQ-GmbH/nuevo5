@@ -62,6 +62,7 @@ final class OrderController
         private readonly Connection $connection,
         private readonly ModelManager $models,
         private readonly DocumentLock $lock,
+        private readonly OrderDocuments $orderDocuments,
         private readonly OrderLabels $labels,
         private readonly ExtraColumns $extraColumns,
     ) {
@@ -309,23 +310,26 @@ final class OrderController
     public function delete(Request $request, AdminApiContext $context): Response
     {
         $id = $this->order($request);
-        $order = $this->models->find(Order::class, $id);
-        if (!$order instanceof Order) {
-            throw ProblemException::notFound('Unknown order.');
-        }
-        $kept = DocumentLock::numbersOf($this->connection, [$id]);
-        if ($kept !== []) {
-            throw new ProblemException(409, 'Conflict', 'An order with invoices, credit notes, cancellations or other accounting documents cannot be deleted. Cancel it instead.', extensions: [
-                'code' => 'accounting_documents',
-                'documents' => $kept,
-            ]);
-        }
-        $hashes = $this->connection->fetchFirstColumn('SELECT hash FROM s_order_documents WHERE orderID = ?', [$id]);
-        $this->models->remove($order);
-        $this->models->flush();
-        foreach ($hashes as $hash) {
-            $this->lock->deleteFile((string) $hash);
-        }
+        // Not while a document is being created, which would be left without its order
+        $this->orderDocuments->locked($id, function () use ($id): void {
+            $order = $this->models->find(Order::class, $id);
+            if (!$order instanceof Order) {
+                throw ProblemException::notFound('Unknown order.');
+            }
+            $kept = DocumentLock::numbersOf($this->connection, [$id]);
+            if ($kept !== []) {
+                throw new ProblemException(409, 'Conflict', 'An order with invoices, credit notes, cancellations or other accounting documents cannot be deleted. Cancel it instead.', extensions: [
+                    'code' => 'accounting_documents',
+                    'documents' => $kept,
+                ]);
+            }
+            $hashes = $this->connection->fetchFirstColumn('SELECT hash FROM s_order_documents WHERE orderID = ?', [$id]);
+            $this->models->remove($order);
+            $this->models->flush();
+            foreach ($hashes as $hash) {
+                $this->lock->deleteFile((string) $hash);
+            }
+        });
 
         return new Response(null, Response::HTTP_NO_CONTENT);
     }
