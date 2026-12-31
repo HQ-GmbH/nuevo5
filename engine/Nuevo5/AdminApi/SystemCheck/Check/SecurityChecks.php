@@ -28,7 +28,9 @@ use Nuevo5\AdminApi\SystemCheck\Severity;
 use Nuevo5\AdminApi\SystemCheck\SystemCheck;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckProvider;
 use Nuevo5\Components\Config\Secret\SecretConversion;
+use Nuevo5\Components\Http\ProxyHeaders;
 use Nuevo5\Components\Webserver\WebserverProtectionCheck;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
  * Settings, files and accounts that could let strangers in. The results name neither passwords nor their kind, no keys
@@ -102,6 +104,10 @@ final class SecurityChecks implements SystemCheckProvider
             }
         }, listed: true);
         yield $this->check('https-backend', self::httpsBackend(...), webOnly: true);
+        yield $this->check('trusted-headers', static function (CheckContext $context): iterable {
+            yield from self::trustedHeaders(Request::getTrustedProxies(), Request::getTrustedHeaderSet());
+            yield from self::forwardedHost($context);
+        }, webOnly: true);
         yield $this->check('config-permissions', $this->files->configPermissions(...), listed: true);
         yield $this->check('stored-secrets', $this->storedSecrets(...), webOnly: true, listed: true);
         yield $this->check('code-permissions', $this->files->codePermissions(...), listed: true);
@@ -148,12 +154,50 @@ final class SecurityChecks implements SystemCheckProvider
             return;
         }
         $host = $request->getHost();
+        $sent = ProxyHeaders::of($request);
         if (\in_array($host, ['localhost', '127.0.0.1', '[::1]'], true) || str_ends_with($host, '.localhost')) {
             yield CheckFinding::of('local', Severity::Hint);
-        } elseif (strtolower((string) $request->headers->get('X-Forwarded-Proto')) === 'https') {
+        } elseif ($sent->protocol === 'https') {
             yield CheckFinding::of('proxy', Severity::Warning);
+        } elseif ($sent->forwardedProtocol === 'https') {
+            // "trustedproxies" alone is not enough, the shop does not read "Forwarded" by default
+            yield CheckFinding::of('proxy_forwarded', Severity::Warning);
         } else {
             yield CheckFinding::of('no_https', Severity::Error);
+        }
+    }
+
+    /**
+     * A server in front of the shop usually sets either "Forwarded" or the X-Forwarded headers.
+     *
+     * @param array<string> $proxies   "trustedproxies" of config.php
+     * @param int           $headerSet "trustedheaderset" of config.php
+     *
+     * @return iterable<CheckFinding>
+     */
+    public static function trustedHeaders(array $proxies, int $headerSet): iterable
+    {
+        if ($proxies !== [] && ($headerSet & Request::HEADER_FORWARDED) !== 0 && ($headerSet & ~Request::HEADER_FORWARDED) !== 0) {
+            yield CheckFinding::of('all', Severity::Warning);
+        }
+    }
+
+    /**
+     * The server in front of the shop names another host than the one it calls, and the shop does not listen to it; or
+     * the shop knows no such server at all.
+     *
+     * @return iterable<CheckFinding>
+     */
+    public static function forwardedHost(CheckContext $context): iterable
+    {
+        if ($context->request === null) {
+            return;
+        }
+        $sent = ProxyHeaders::of($context->request);
+        if ($sent->host !== null && !$sent->isHostTrusted && $sent->host !== strtolower((string) $context->request->server->get('HTTP_HOST'))) {
+            yield CheckFinding::of('host', Severity::Warning);
+        } elseif ($sent->isProxyUnknown) {
+            yield CheckFinding::of('no_entry', Severity::Warning);
         }
     }
 

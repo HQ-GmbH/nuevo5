@@ -29,10 +29,12 @@ namespace Shopware\Commands;
 
 use Enlight_Components_Snippet_Namespace;
 use Enlight_Config_Adapter_File;
+use Psr\Log\LoggerInterface;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Shop\Locale;
 use Stecman\Component\Symfony\Console\BashCompletion\Completion\CompletionAwareInterface;
 use Stecman\Component\Symfony\Console\BashCompletion\CompletionContext;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -121,32 +123,12 @@ class SnippetsFindMissingCommand extends ShopwareCommand implements CompletionAw
         }
 
         $filteredQueryBuilder = $this->container->get(ModelManager::class)->getDBALQueryBuilder();
-        $localeQueryBuilder = $this->container->get(ModelManager::class)->getDBALQueryBuilder();
-
-        $statement = $localeQueryBuilder
-            ->select('DISTINCT CONCAT(s.namespace, s.name) as hash')
-            ->from('s_core_snippets', 's')
-            ->where('s.localeID = :locale')
-            ->setParameter('locale', $locale->getId())
-            ->executeQuery()
-        ;
-
-        $localeSnippets = $statement->fetchAllAssociative();
 
         $statement = $filteredQueryBuilder
             ->select('DISTINCT CONCAT(s.namespace, s.name) as hash, s.namespace', 's.name')
             ->from('s_core_snippets', 's')
-            ->where(
-                $filteredQueryBuilder->expr()->notIn(
-                    'CONCAT(s.namespace, s.name)',
-                    array_map(function ($item) {
-                        return "'" . $item['hash'] . "'";
-                    }, $localeSnippets)
-                )
-            )
-            ->setParameter('snippets', array_map(static function ($item) {
-                return $item['hash'];
-            }, $localeSnippets))
+            ->where('NOT EXISTS (SELECT 1 FROM s_core_snippets translated WHERE translated.localeID = :locale AND translated.namespace = s.namespace AND translated.name = s.name)')
+            ->setParameter('locale', $locale->getId())
         ;
 
         if ($input->getOption('fallback')) {
@@ -176,6 +158,7 @@ class SnippetsFindMissingCommand extends ShopwareCommand implements CompletionAw
 
         $outputAdapter = new Enlight_Config_Adapter_File([
             'configDir' => $input->getOption('target') . '/',
+            'logger' => fn (): LoggerInterface => $this->container->get('corelogger'),
         ]);
 
         $data = [];
@@ -193,12 +176,26 @@ class SnippetsFindMissingCommand extends ShopwareCommand implements CompletionAw
 
             $content->set($snippet['name'], isset($snippet['value']) ? $snippet['value'] : '');
         }
-        $output->writeln('<info>' . \count($data) . ' namespaces written</info>');
 
+        $written = 0;
         foreach ($data as $namespace) {
+            $name = (string) $namespace->getName();
+            if (!Enlight_Config_Adapter_File::isWritableName($name)) {
+                // A namespace that cannot be a file does not stop the others
+                $output->writeln('<error>Skipped the namespace ' . OutputFormatter::escape((string) json_encode($name, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)) . ', it is not a valid file name</error>');
+                continue;
+            }
             $outputAdapter->write($namespace, true);
+            // With the extension, as the adapter does: the name may be empty or end with a slash
+            if (!\in_array(\dirname($input->getOption('target') . '/' . $name . '.ini'), $outputAdapter->getSkippedDirectories(), true)) {
+                ++$written;
+            }
         }
+        foreach ($outputAdapter->getSkippedDirectories() as $directory) {
+            $output->writeln('<error>The directory ' . OutputFormatter::escape($directory) . ' is not writable, its files were not written</error>');
+        }
+        $output->writeln('<info>' . $written . ' namespaces written</info>');
 
-        return 0;
+        return $outputAdapter->getSkippedDirectories() === [] ? 0 : 1;
     }
 }

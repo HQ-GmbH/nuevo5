@@ -29,6 +29,7 @@ namespace Shopware\Components\HttpCache;
 
 use Error;
 use Exception;
+use Nuevo5\Components\Http\ProxyHeaders;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Shopware\Bundle\CookieBundle\CookieCollection;
@@ -126,6 +127,7 @@ class AppCache extends HttpCache
     public function handle(Request $request, int $type = HttpKernelInterface::MAIN_REQUEST, bool $catch = true): Response
     {
         $this->checkSltCookie($request);
+        ProxyHeaders::remember($request);
 
         $request->headers->set('Surrogate-Capability', 'shopware="ESI/1.0"');
 

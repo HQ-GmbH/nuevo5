@@ -32,6 +32,8 @@ use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\OptimisticLockException;
 use Doctrine\ORM\ORMInvalidArgumentException;
 use Nuevo5\AdminApi\Media\SvgCheck;
+use Nuevo5\Components\Http\FileUpload;
+use Nuevo5\Components\Http\FileUploadException;
 use Nuevo5\Components\Model\FieldNames;
 use Shopware\Bundle\MediaBundle\MediaReplaceServiceInterface;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
@@ -43,7 +45,6 @@ use Shopware\Models\Media\Album;
 use Shopware\Models\Media\Media;
 use Shopware\Models\Media\Repository;
 use Shopware\Models\Media\Settings;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 
 class Shopware_Controllers_Backend_MediaManager extends Shopware_Controllers_Backend_ExtJs implements CSRFWhitelistAware
@@ -390,22 +391,10 @@ class Shopware_Controllers_Backend_MediaManager extends Shopware_Controllers_Bac
     {
         $params = $this->Request()->getParams();
 
-        if (!$this->Request()->files->has('fileId')) {
-            $this->View()->assign(['success' => false]);
-
-            return;
-        }
-
-        // Try to get the transferred file
         try {
-            /** @var UploadedFile $file */
-            $file = $this->Request()->files->get('fileId');
-
-            if (!$file->isValid()) {
-                throw new Exception('The file exceeds the max file size.');
-            }
-        } catch (Exception $e) {
-            $this->View()->assign(['success' => false, 'message' => $e->getMessage()]);
+            $file = FileUpload::single($this->Request()->files, 'fileId');
+        } catch (FileUploadException $exception) {
+            $this->View()->assign(['success' => false, 'message' => $exception->translated($this->get('snippets'))]);
 
             return;
         }
@@ -645,7 +634,13 @@ class Shopware_Controllers_Backend_MediaManager extends Shopware_Controllers_Bac
      */
     public function singleReplaceAction()
     {
-        $file = $this->Request()->files->get('file');
+        try {
+            $file = FileUpload::single($this->Request()->files, 'file');
+        } catch (FileUploadException $exception) {
+            $this->View()->assign(['success' => false, 'message' => $exception->translated($this->get('snippets'))]);
+
+            return;
+        }
         $mediaId = $this->request->get('mediaId');
 
         $mediaReplaceService = $this->container->get(MediaReplaceServiceInterface::class);

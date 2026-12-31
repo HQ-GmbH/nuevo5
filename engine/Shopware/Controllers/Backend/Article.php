@@ -30,6 +30,8 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Nuevo5\AdminApi\Form\ArticleEsdInput;
+use Nuevo5\Components\Http\FileUpload;
+use Nuevo5\Components\Http\FileUploadException;
 use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Event\ChangeType;
@@ -83,7 +85,6 @@ use Shopware\Models\Shop\Repository as ShopRepository;
 use Shopware\Models\Shop\Shop;
 use Shopware\Models\Tax\Tax;
 use Symfony\Component\HttpFoundation\Cookie;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Validator\ConstraintViolationList;
 
 class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_ExtJs implements CSRFWhitelistAware
@@ -173,7 +174,14 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
         'php3',
         'php4',
         'php5',
+        'php6',
+        'php7',
+        'php8',
+        'phps',
         'phtml',
+        'pht',
+        'phar',
+        'shtml',
         'cgi',
         'pl',
         'sh',
@@ -2027,10 +2035,11 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
     public function uploadEsdFileAction()
     {
         $overwriteMode = $this->Request()->query->get('uploadMode');
-        $file = $this->Request()->files->get('fileId');
 
-        if (!$file instanceof UploadedFile) {
-            $this->View()->assign(['success' => false]);
+        try {
+            $file = FileUpload::single($this->Request()->files, 'fileId');
+        } catch (FileUploadException $exception) {
+            $this->View()->assign(['success' => false, 'message' => $exception->translated($this->get('snippets'))]);
 
             return;
         }

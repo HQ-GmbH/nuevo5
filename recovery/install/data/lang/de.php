@@ -124,6 +124,7 @@ return [
     'configuration_admin_language_de' => 'Deutsch',
     'configuration_admin_language_en' => 'Englisch',
     'configuration_admin_password' => 'Passwort des Administrators:',
+    'configuration_admin_password_length' => 'Das Passwort braucht mindestens %s Zeichen.',
 
     'finish_header' => 'Installation abgeschlossen',
     'finish_info' => 'nuevo5 ist installiert.',

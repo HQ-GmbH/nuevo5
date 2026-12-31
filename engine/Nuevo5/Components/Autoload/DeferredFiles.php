@@ -56,6 +56,7 @@ final class DeferredFiles
         'Doctrine\Common\Collections\ReadableCollection' => true,
         'Doctrine\Common\Collections\Selectable' => true,
         'Enlight\Event\SubscriberInterface' => true,
+        'Nuevo5\Components\Http\ProxyHeaders' => true,
         'Nuevo5\Components\Http\SingleValues' => true,
         'Nuevo5\Components\HttpCache\PurgeTimes' => true,
         'Shopware\Bundle\CookieBundle\CookieCollection' => true,

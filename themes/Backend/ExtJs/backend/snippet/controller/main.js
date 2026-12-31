@@ -692,6 +692,20 @@ Ext.define('Shopware.apps.Snippet.controller.Main', {
                 if (event.originalValues.namespace !== event.newValues.namespace) {
                     me.reloadTree();
                 }
+            },
+            failure: function(batch) {
+                var rawData = batch.proxy.getReader().rawData,
+                    operation = batch.exceptions[0],
+                    message = me.snippets.saveErrorMessage;
+
+                // Without an answer of the shop the error is an object with the HTTP status, the reader then has older data
+                if (operation && !Ext.isObject(operation.getError()) && rawData && Ext.isString(rawData.message) && rawData.message.length > 0) {
+                    message += '<br>' + Ext.String.htmlEncode(rawData.message);
+                }
+                // Set for a create event in this method, the rejected record is not sent again
+                record.phantom = false;
+                record.reject();
+                Shopware.Notification.createGrowlMessage(me.snippets.saveErrorTitle, message, me.snippets.growlMessage);
             }
         });
     },

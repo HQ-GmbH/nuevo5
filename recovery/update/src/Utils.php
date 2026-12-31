@@ -37,6 +37,8 @@ use RecursiveIteratorIterator;
 use RuntimeException;
 use Slim\Http\Request;
 use SplFileInfo;
+use Symfony\Component\HttpFoundation\IpUtils;
+use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 
 class Utils
 {
@@ -96,17 +98,51 @@ class Utils
         return $results;
     }
 
-    public static function getRealIpAddr()
+    /**
+     * nuevo5: Address of the visitor. X-Forwarded-For only counts from the servers in front of the shop, read from right
+     * to left: each of them appends the address it was called from.
+     *
+     * @param array<string> $trustedProxies see getTrustedProxies()
+     */
+    public static function getRealIpAddr(array $trustedProxies = []): string
     {
-        if (!empty($_SERVER['HTTP_CLIENT_IP'])) {
-            $ip = $_SERVER['HTTP_CLIENT_IP'];
-        } elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-            $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-        } else {
-            $ip = $_SERVER['REMOTE_ADDR'];
+        $address = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+        if ($trustedProxies === [] || !class_exists(IpUtils::class) || !IpUtils::checkIp($address, $trustedProxies)) {
+            return $address;
+        }
+        foreach (array_reverse(explode(',', (string) ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))) as $previous) {
+            $previous = trim($previous);
+            if (filter_var($previous, FILTER_VALIDATE_IP) === false) {
+                break;
+            }
+            $address = $previous;
+            if (!IpUtils::checkIp($address, $trustedProxies)) {
+                break;
+            }
         }
 
-        return $ip;
+        return $address;
+    }
+
+    /**
+     * nuevo5: "trustedproxies" of config.php, empty if X-Forwarded-For does not count there ("trustedheaderset")
+     *
+     * @return list<string>
+     */
+    public static function getTrustedProxies(string $shopPath): array
+    {
+        $config = is_file($shopPath . '/config.php') ? require $shopPath . '/config.php' : null;
+        if (!\is_array($config) || !\is_array($config['trustedproxies'] ?? null) || !class_exists(SymfonyRequest::class)) {
+            return [];
+        }
+        if (((int) ($config['trustedheaderset'] ?? SymfonyRequest::HEADER_X_FORWARDED_FOR) & SymfonyRequest::HEADER_X_FORWARDED_FOR) === 0) {
+            return [];
+        }
+
+        return array_map(
+            static fn (mixed $proxy): string => $proxy === 'REMOTE_ADDR' ? (string) ($_SERVER['REMOTE_ADDR'] ?? '') : (string) $proxy,
+            array_values(array_filter($config['trustedproxies'], '\is_string'))
+        );
     }
 
     /**

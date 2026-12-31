@@ -49,11 +49,18 @@ class WebserverProtectionCheck
 
     private const CONNECT_TIMEOUT = 2.0;
 
+    /**
+     * Output of the files webserver-probe.php
+     */
+    private const PHP_PROBE = 'nuevo5-php-file-delivered';
+
     private const PROBE_PREFIX = 'nuevo5-webserver-check-';
 
     /**
      * Paths that must answer without their content. "file": an existing file to compare with (skipped if missing);
-     * "probe": a directory in which a probe file is written for the test.
+     * "probe": a directory in which a probe file is written for the test, "optional": skipped if there is no such directory;
+     * "pattern": the first file that matches; "needle": text to look for instead of the beginning of the file, because
+     * PHP files would be executed.
      */
     private const PATHS = [
         ['key' => 'admin_app', 'file' => 'admin-app/package.json'],
@@ -62,6 +69,10 @@ class WebserverProtectionCheck
         ['key' => 'vcs', 'file' => '.git/HEAD'],
         ['key' => 'env', 'file' => '.env'],
         ['key' => 'vendor', 'file' => 'vendor/composer/installed.json'],
+        ['key' => 'core_php', 'file' => 'engine/Nuevo5/Components/Webserver/webserver-probe.php', 'needle' => self::PHP_PROBE],
+        ['key' => 'updater_php', 'file' => 'recovery/update/src/webserver-probe.php', 'needle' => self::PHP_PROBE],
+        ['key' => 'update_assets', 'probe' => 'update-assets', 'optional' => true],
+        ['key' => 'plugin_docs', 'pattern' => 'custom/*/*/*.md'],
     ];
 
     /**
@@ -123,13 +134,23 @@ class WebserverProtectionCheck
     }
 
     /**
-     * @param array{key: string, file?: string, probe?: string} $definition
+     * @param array{key: string, file?: string, probe?: string, pattern?: string, needle?: string, optional?: bool} $definition
      *
      * @return array{key: string, path: string, status: string, httpStatus: int|null, reason: string|null}|null
      */
     private function checkPath(ClientInterface $client, ?string $baseUrl, array $definition): ?array
     {
         $probe = null;
+        if (isset($definition['pattern'])) {
+            $files = glob($this->rootDir . '/' . $definition['pattern']) ?: [];
+            if ($files === []) {
+                return null;
+            }
+            $definition['file'] = substr($files[0], \strlen($this->rootDir) + 1);
+        }
+        if (!empty($definition['optional']) && !is_dir($this->rootDir . '/' . ($definition['probe'] ?? ''))) {
+            return null;
+        }
         if (isset($definition['file'])) {
             $path = $definition['file'];
             $content = @file_get_contents($this->rootDir . '/' . $path, false, null, 0, 4096);
@@ -137,7 +158,7 @@ class WebserverProtectionCheck
                 // nothing there that could be delivered
                 return null;
             }
-            $needle = substr(trim($content), 0, 64);
+            $needle = $definition['needle'] ?? substr(trim($content), 0, 64);
         } else {
             $directory = (string) ($definition['probe'] ?? '');
             $needle = bin2hex(random_bytes(16));
@@ -154,7 +175,7 @@ class WebserverProtectionCheck
                 return ['key' => $definition['key'], 'path' => $shown, 'status' => self::STATUS_UNKNOWN, 'httpStatus' => null, 'reason' => 'shop'];
             }
             try {
-                $response = $client->request('GET', $baseUrl . '/' . $path, ['headers' => ['Accept' => '*/*']]);
+                $response = $client->request('GET', $baseUrl . '/' . implode('/', array_map('rawurlencode', explode('/', $path))), ['headers' => ['Accept' => '*/*']]);
             } catch (Throwable) {
                 return ['key' => $definition['key'], 'path' => $shown, 'status' => self::STATUS_UNKNOWN, 'httpStatus' => null, 'reason' => 'request'];
             }

@@ -4,7 +4,8 @@
 #
 # Tests .htaccess.dist and the .htaccess files of the directories: starts Apache with them on a small test tree
 # (webserver-testtree.sh) and checks the answer for each path, in the root of a domain and in a subdirectory. Then the
-# compression with the modules a server can have: Brotli and gzip, gzip only, none.
+# compression with the modules a server can have: Brotli and gzip, gzip only, none. MIME types also with a server that
+# knows none itself.
 # The same for nginx: check-nginx-config.sh.
 # Needs Apache 2.4 and php-cgi (Ubuntu: apt-get install apache2 php-cgi). Runs without root privileges.
 set -euo pipefail
@@ -69,7 +70,12 @@ ErrorLog $work/error.log
 LogLevel warn
 Listen 127.0.0.1:$port
 ServerName localhost
-TypesConfig /etc/mime.types
+<IfDefine notypes>
+    TypesConfig /dev/null
+</IfDefine>
+<IfDefine !notypes>
+    TypesConfig /etc/mime.types
+</IfDefine>
 DocumentRoot $docroot
 <Directory />
     AllowOverride None
@@ -122,6 +128,9 @@ for base in '' /sub; do
     expect $base/web/cache/1429684458_t22_s1.css 200 'PUBLIC' 'Cache-Control: max-age=31536000'
     expect $base/recovery/install/ 200 'INSTALL'
     expect $base/recovery/install/language-selection 200 'INSTALL'
+    expect $base/recovery/install/ping.php 200 'PING'
+    expect $base/recovery/install/check.php 200 'CHECK'
+    expect $base/recovery/install/index.php/database-import/ 200 'INSTALL'
     expect $base/recovery/install/assets/app.css 200 'PUBLIC'
     expect $base/recovery/update/ 200 'UPDATE'
     expect $base/media/image/a.png 200 'PUBLIC'
@@ -145,20 +154,25 @@ for base in '' /sub; do
     # Only existing files are blocked, a category may have the name of a directory
     expect $base/tools/hammer 200 "FRONT $base/tools/hammer"
     expect $base/docs/index 200 "FRONT $base/docs/index"
+    # Old addresses: the shop answers
+    expect $base/page.shtml 200 "FRONT $base/page.shtml"
     for path in /build/ /docs/ /plugin-sdk/ /snippets/ /tests/ /tools/; do
         expect "$base$path" 200 "FRONT $base$path"
     done
 
-    # Never delivered. PHP files of the engine, plugins and libraries are not in the list: Apache runs them, and they
-    # only declare classes.
+    # Never delivered. PHP files of plugins (custom/) are not in the list: Apache runs them, some plugins need that.
     for path in /admin-app /admin-app/ /admin-app/package.json /admin-app/src/main.ts \
         /web/admin/assets/index-abc.js.map /web/cache/css.source.map /themes/Frontend/Foo/frontend/_public/src/js/a.js.map \
         /custom/plugins/Foo/Resources/admin/main-Ab12.js.map /plugin-sdk/admin/index.d.ts /plugin-sdk/x.txt \
         /web/cache/config_1.json /web/cache/all.less \
         /var/cache/production/container.php /var/log/production.log /var/plugin-migration/jobs/1/upload.zip \
-        /files/backup/dump.sql /files/update/files/shopware.php /files/update/update.json /media/temp/upload.png /media/image/evil.php /media/image/evil.phtml /media/image/evil2.PHP /files/evil.php /files/evil.phtml /web/evil.php \
+        /files/backup/dump.sql /files/update/files/shopware.php /files/update/update.json /media/temp/upload.png /media/image/evil.php /media/image/evil.phtml /media/image/evil2.PHP /media/image/evil.pht /media/image/evil.shtml /files/evil.php /files/evil.phtml /files/evil.pht /files/evil.shtml /web/evil.php /web/evil.shtml \
         /vendor/autoload.php /vendor/lib/README.md /vendor-bin/cs/composer.json /bin/console \
         /engine/Library/Zend/Db.php /engine/Library/Zend/Locale/Data/de.xml /engine/Library/TinyMce/evil.php \
+        /engine/Shopware/Kernel.php /engine/Shopware/Plugins/Default/Core/Foo/Bootstrap.php /themes/Frontend/Responsive/Theme.php \
+        /config.php /CONFIG.php /update-assets/cleanup.txt /update-assets/code.php /custom/plugins/Foo/README.md /custom/project/Bar/docs/notes.MD \
+        /recovery/install/src/Foo.php /recovery/install/templates/finish.php /recovery/update/src/Utils.php /recovery/update/config/config.php \
+        /recovery/common/autoload.php /recovery/common/src/IOHelper.php /recovery/tests/bootstrap.php \
         /engine/Shopware/Plugins/Default/Core/Foo/plugin.xml \
         /custom/plugins/Foo/Foo.php.orig /themes/Frontend/Foo/package.json /themes/Frontend/Foo/Gruntfile.js \
         /themes/Frontend/Foo/frontend/index/index.tpl \
@@ -174,7 +188,25 @@ for base in '' /sub; do
         expect "$base$path" '200|403|404'
     done
     expect $base/autodiscover/autodiscover.xml 403
+    expect_headers "$base"
 done
+
+# MIME types of files of plugins, together with "nosniff"
+expect_types() {
+    local base type
+    for base in '' /sub; do
+        for type in js:text/javascript min.js:text/javascript mjs:text/javascript css:text/css json:application/json svg:image/svg+xml webp:image/webp avif:image/avif woff2:font/woff2; do
+            expect_header "$base/custom/plugins/Foo/Resources/types/file.${type%%:*}" Content-Type "${type#*:}"
+            expect_header "$base/custom/plugins/Foo/Resources/types/file.${type%%:*}" X-Content-Type-Options nosniff
+        done
+        expect "$base/custom/plugins/Foo/Resources/admin/main-Ab12.js.map" '403|404'
+    done
+}
+expect_types
+echo '-- server without MIME types'
+start_apache gzip notypes
+wait_for "apache:$port"
+expect_types
 
 # Compression
 css=/web/cache/1429684458_t22_text.css

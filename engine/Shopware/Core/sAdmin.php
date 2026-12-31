@@ -2951,7 +2951,7 @@ class sAdmin implements \Enlight_Hook
                 JOIN s_premium_dispatch_categories dc
                 ON dc.categoryID=ac.categoryID
                 WHERE b.modus=0
-                AND b.sessionID='{$this->session->offsetGet('sessionId')}'
+                AND b.sessionID = :sessionId
                 GROUP BY dc.dispatchID
             ) as dk
             ON dk.dispatchID=d.id
@@ -3005,6 +3005,7 @@ class sAdmin implements \Enlight_Hook
             [
                 'billingAddressId' => $this->getBillingAddressId(),
                 'shippingAddressId' => $this->getShippingAddressId(),
+                'sessionId' => (string) $this->session->offsetGet('sessionId'),
             ]
         );
 

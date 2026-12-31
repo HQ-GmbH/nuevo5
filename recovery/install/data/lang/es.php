@@ -128,6 +128,7 @@ EOT
     'configuration_admin_language_de' => 'Alemán',
     'configuration_admin_language_en' => 'Inglés',
     'configuration_admin_password' => 'Contraseña del administrador:',
+    'configuration_admin_password_length' => 'La contraseña debe tener al menos %s caracteres.',
 
     'finish_header' => 'Instalación finalizada',
     'finish_info' => 'Has instalado nuevo5 correctamente.',

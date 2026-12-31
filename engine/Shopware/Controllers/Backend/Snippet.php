@@ -25,7 +25,10 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Enlight_Components_Db_Adapter_Pdo_Mysql as PdoConnection;
+use Nuevo5\Components\Http\FileUpload;
+use Nuevo5\Components\Http\FileUploadException;
 use Shopware\Models\Snippet\Snippet;
 
 class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_ExtJs
@@ -34,6 +37,17 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
      * Columns of the result of getSnippetsAction() the list can be sorted by
      */
     private const SORT_COLUMNS = ['id', 'namespace', 'name', 'value', 'defaultValue', 'shopId', 'localeId'];
+
+    /**
+     * Messages for the user, the keys belong to the texts message/error_* of backend/snippet/controller/main
+     */
+    private const PROBLEMS = [
+        'exists' => 'This snippet already exists for this shop and this language.',
+        'namespace' => 'The namespace is not valid.',
+        'not_deleted' => 'The snippet was not deleted. The log contains the details.',
+        'not_found' => 'The snippet no longer exists.',
+        'not_saved' => 'The snippet was not saved. The log contains the details.',
+    ];
 
     /**
      * @var string path to temporary uploaded file for import
@@ -246,9 +260,21 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
             $isSingleSnippet = true;
         }
 
-        foreach ($snippets as $params) {
+        $models = [];
+        foreach ($snippets as $key => $params) {
             $snippet = new Snippet();
             $snippet->fromArray($params);
+            if (!$this->isNamespaceValid($snippet->getNamespace())) {
+                // Nothing is stored yet
+                $this->assignProblem('namespace');
+
+                return;
+            }
+            $models[$key] = $snippet;
+        }
+
+        foreach ($snippets as $key => $params) {
+            $snippet = $models[$key];
             $snippet->setDirty(true);
 
             if (!$this->isSnippetValid($snippet)) {
@@ -260,7 +286,8 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
                 $this->get('models')->persist($snippet);
                 $this->get('models')->flush();
             } catch (Exception $e) {
-                $this->View()->assign(['success' => false, 'message' => $e->getMessage()]);
+                $this->get('corelogger')->error('The snippet was not saved: ' . $e->getMessage(), ['exception' => $e]);
+                $this->assignProblem($e instanceof UniqueConstraintViolationException ? 'exists' : 'not_saved');
 
                 return;
             }
@@ -315,15 +342,24 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
         /** @var Snippet|null $result */
         $result = $this->get('models')->getRepository(Snippet::class)->find($id);
         if (!$result) {
-            $this->View()->assign(['success' => false, 'message' => 'Snippet not found']);
+            $this->assignProblem('not_found');
 
             return;
         }
 
         $params = $this->Request()->getPost();
+        $namespace = $result->getNamespace();
         $dirty = $result->getDirty() || strcmp($result->getValue(), $params['value']) != 0;
         $result->setDirty($dirty);
         $result->fromArray($params);
+
+        // A stored namespace may stay
+        if ($result->getNamespace() !== $namespace && !$this->isNamespaceValid($result->getNamespace())) {
+            $this->get('models')->refresh($result);
+            $this->assignProblem('namespace');
+
+            return;
+        }
 
         if (!$this->isSnippetValid($result)) {
             $this->get('models')->remove($result);
@@ -351,7 +387,7 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
         /** @var Snippet|null $snippet */
         $snippet = $this->get('models')->getRepository(Snippet::class)->find($id);
         if (!$snippet) {
-            $this->View()->assign(['success' => false, 'message' => 'Snippet not found']);
+            $this->assignProblem('not_found');
 
             return;
         }
@@ -360,7 +396,8 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
             $this->get('models')->remove($snippet);
             $this->get('models')->flush();
         } catch (Exception $e) {
-            $this->View()->assign(['success' => false, 'message' => $e->getMessage()]);
+            $this->get('corelogger')->error('The snippet was not deleted: ' . $e->getMessage(), ['exception' => $e]);
+            $this->assignProblem('not_deleted');
 
             return;
         }
@@ -375,25 +412,18 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
     {
         $this->Front()->Plugins()->Json()->setRenderer(false);
 
-        if ($_FILES['file']['error'] !== UPLOAD_ERR_OK) {
+        try {
+            $file = FileUpload::single($this->Request()->files, 'file');
+        } catch (FileUploadException $exception) {
             echo json_encode([
                 'success' => false,
-                'message' => 'Could not upload file',
+                'message' => $exception->translated($this->get('snippets')),
             ]);
 
             return;
         }
 
-        if (!is_uploaded_file($_FILES['file']['tmp_name'])) {
-            echo json_encode([
-                'success' => false,
-                'message' => 'Unsecure file detected',
-            ]);
-
-            return;
-        }
-
-        $fileName = basename($_FILES['file']['name']);
+        $fileName = basename($file->getClientOriginalName());
         $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
 
         if (!\in_array($extension, ['csv', 'txt'])) {
@@ -440,10 +470,10 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
             return;
         }
 
-        if (move_uploaded_file($_FILES['file']['tmp_name'], $filePath) === false) {
+        if (move_uploaded_file($file->getPathname(), $filePath) === false) {
             echo json_encode([
                 'success' => false,
-                'message' => sprintf('Could not move %s to %s.', $_FILES['file']['tmp_name'], $filePath),
+                'message' => sprintf('Could not move %s to %s.', $file->getPathname(), $filePath),
             ]);
 
             return;
@@ -490,7 +520,12 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
         }
 
         $counter = 0;
+        $skipped = 0;
         foreach ($snippets as $snippet) {
+            if (!$this->isNamespaceValid(trim(ltrim($snippet['namespace'], "'")))) {
+                ++$skipped;
+                continue;
+            }
             foreach ($translations as $translation) {
                 if (($snippet['value-' . $translation['both']] ?? '') === '') {
                     continue;
@@ -532,7 +567,7 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
 
         echo json_encode([
             'success' => true,
-            'message' => "Successfully saved $counter rows",
+            'message' => "Successfully saved $counter rows" . ($skipped > 0 ? ", skipped $skipped rows with an invalid namespace" : ''),
         ]);
     }
 
@@ -974,6 +1009,17 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
     }
 
     /**
+     * @param key-of<self::PROBLEMS> $problem
+     */
+    private function assignProblem(string $problem): void
+    {
+        $this->View()->assign([
+            'success' => false,
+            'message' => $this->get('snippets')->getNamespace('backend/snippet/controller/main')->get('message/error_' . $problem, self::PROBLEMS[$problem]),
+        ]);
+    }
+
+    /**
      * Validates the value of the snippet. Returns false if the snippet value is empty and the shopId/localeId is
      * not 1.
      */
@@ -986,6 +1032,14 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
         }
 
         return true;
+    }
+
+    /**
+     * The export writes a file for each namespace.
+     */
+    private function isNamespaceValid(mixed $namespace): bool
+    {
+        return Enlight_Config_Adapter_File::isWritableName((string) $namespace);
     }
 
     /**

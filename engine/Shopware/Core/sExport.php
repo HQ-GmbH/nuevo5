@@ -1573,7 +1573,9 @@ class sExport implements Enlight_Hook
             if ($this->throwErrors) {
                 throw $e;
             }
-            echo $e->getMessage();
+            Shopware()->Container()->get('corelogger')->error($e->getMessage(), ['exception' => $e, 'feedId' => $this->sFeedID]);
+            // The details are in the log
+            echo 'The export could not be created. Details are in the log.';
             exit;
         }
 

@@ -19,6 +19,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-31; see CHANGELOG.md and the Git history for details.
  */
 
  /**
@@ -288,6 +291,7 @@ Ext.define('Ext.util.FileUpload', {
         legacyMessage: '{s name="file_upload/legacy_message"}Your browser doesn\'t support the necessary feature to support drag &drop uploads.{/s}',
         maxUploadSizeTitle: '{s name="file_upload/max_upload_size_title"}The file exceeds the file size limit{/s}',
         maxUploadSizeText: '{s name="file_upload/max_upload_size_text"}The selected file exceeds the configured maximum file size for uploads. Please select another file to upload.{/s}',
+        uploadFailedTitle: '{s name="file_upload/upload_failed_title"}Upload failed{/s}',
         extensionNotAllowedTitle: '{s name="file_upload/extension_not_allowed_title"}File extension not allowed{/s}',
         extensionNotAllowedText: '{s name="file_upload/extension_not_allowed_title"}The selected file extension is not allowed. Please select another file to upload.{/s}',
         blackListTitle: '{s name="file_upload/black_list_title"}Blacklist{/s}',
@@ -764,7 +768,7 @@ Ext.define('Ext.util.FileUpload', {
                 response = Ext.decode(target.responseText);
 
             if (response.success == false && response.blacklist == true) {
-                Shopware.Notification.createGrowlMessage(me.snippets.blackListTitle, Ext.String.format(me.snippets.blackListMessage, response.extension));
+                Shopware.Notification.createGrowlMessage(me.snippets.blackListTitle, Ext.String.format(me.snippets.blackListMessage, Ext.String.htmlEncode(response.extension)));
             }
 
              // Check file size
@@ -837,22 +841,26 @@ Ext.define('Ext.util.FileUpload', {
                 } else if (response.error) {
                     Shopware.Msg.createGrowlMessage(
                         me.snippets.messageTitle,
-                        response.error
+                        Ext.String.htmlEncode(response.error)
                     );
                 } else {
                     // Throw alert box
-                    if (response.exception && response.exception._class) {
-                        switch(response.exception._class) {
-                            case 'Shopware\\Bundle\\MediaBundle\\Exception\\MediaFileExtensionNotAllowedException':
-                            case 'Shopware\\Bundle\\MediaBundle\\Exception\\MediaFileExtensionIsBlacklistedException':
-                                Ext.Msg.alert(
-                                    me.snippets.extensionNotAllowedTitle,
-                                    Ext.String.format(me.snippets.extensionNotAllowedText, response.exception.extension)
-                                );
-                                break;
-                            default:
+                    var exceptionClass = response.exception ? response.exception._class : null;
+                    switch (exceptionClass) {
+                        case 'Shopware\\Bundle\\MediaBundle\\Exception\\MediaFileExtensionNotAllowedException':
+                        case 'Shopware\\Bundle\\MediaBundle\\Exception\\MediaFileExtensionIsBlacklistedException':
+                            Ext.Msg.alert(
+                                me.snippets.extensionNotAllowedTitle,
+                                Ext.String.format(me.snippets.extensionNotAllowedText, Ext.String.htmlEncode(response.exception.extension))
+                            );
+                            break;
+                        default:
+                            // The server names the reason
+                            if (Ext.isString(response.message) && response.message.length > 0) {
+                                Ext.Msg.alert(me.snippets.uploadFailedTitle, Ext.String.htmlEncode(response.message));
+                            } else if (exceptionClass) {
                                 Ext.Msg.alert(me.snippets.maxUploadSizeTitle, me.snippets.maxUploadSizeText);
-                        }
+                            }
                     }
 
                     me.fireEvent('uploadFailed', response);

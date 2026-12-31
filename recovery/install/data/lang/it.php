@@ -128,6 +128,7 @@ EOT
     'configuration_admin_language_de' => 'Tedesco',
     'configuration_admin_language_en' => 'Inglese',
     'configuration_admin_password' => 'Password amministratore:',
+    'configuration_admin_password_length' => 'La password deve contenere almeno %s caratteri.',
 
     'finish_header' => 'Installazione conclusa',
     'finish_info' => 'nuevo5 è stato installato con successo!',

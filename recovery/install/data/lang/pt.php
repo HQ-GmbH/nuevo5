@@ -128,6 +128,7 @@ EOT
     'configuration_admin_language_de' => 'Alemão',
     'configuration_admin_language_en' => 'Inglês',
     'configuration_admin_password' => 'Palavra passe do admin:',
+    'configuration_admin_password_length' => 'A palavra-passe deve ter pelo menos %s caracteres.',
 
     'finish_header' => 'Instalação concluída',
     'finish_info' => 'Instalou o nuevo5 com êxito!',

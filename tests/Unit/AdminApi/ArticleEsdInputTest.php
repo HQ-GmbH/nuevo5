@@ -84,6 +84,9 @@ class ArticleEsdInputTest extends TestCase
     {
         static::assertTrue(ArticleEsdInput::isBlocked('shell.PHP', ArticleEsdInput::BLOCKED_EXTENSIONS));
         static::assertTrue(ArticleEsdInput::isBlocked('README', ArticleEsdInput::BLOCKED_EXTENSIONS), 'no extension');
+        foreach (['php8', 'phps', 'pht', 'phar', 'shtml'] as $extension) {
+            static::assertTrue(ArticleEsdInput::isBlocked('datei.' . $extension, ArticleEsdInput::BLOCKED_EXTENSIONS), $extension);
+        }
         static::assertFalse(ArticleEsdInput::isBlocked('software.zip', ArticleEsdInput::BLOCKED_EXTENSIONS));
         static::assertSame('software-2.zip', ArticleEsdInput::numbered('software.zip', 2));
         static::assertSame('archive.tar-1.gz', ArticleEsdInput::numbered('archive.tar.gz', 1));

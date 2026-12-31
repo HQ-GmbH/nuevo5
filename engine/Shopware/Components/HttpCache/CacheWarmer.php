@@ -31,6 +31,12 @@ use Doctrine\DBAL\Connection;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Pool;
 use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\RequestOptions;
+use Nuevo5\AdminApi\Maintenance\ForeignRedirectException;
+use Nuevo5\AdminApi\Maintenance\PageRequests;
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\UriInterface;
 use Psr\Log\LoggerInterface;
 use Shopware\Components\ContainerAwareEventManager;
 use Shopware\Components\HttpClient\GuzzleFactory;
@@ -50,6 +56,9 @@ class CacheWarmer
     public const SUPPLIER_PATH = 'sViewport=listing&sAction=manufacturer&sSupplier=';
     public const CUSTOM_PATH = 'sViewport=custom&sCustom';
     public const EMOTION_LANDING_PAGE_PATH = 'sViewport=campaign';
+
+    private const CONNECT_SECONDS = 5;
+    private const SECONDS = 60;
 
     /**
      * @var Connection connection
@@ -104,13 +113,31 @@ class CacheWarmer
         }
 
         $events = $this->eventManager;
+        $hosts = $this->getOwnHosts($urls);
 
         $pool = new Pool(
             $this->guzzleClient,
             $requests,
             [
                 'concurrency' => $concurrentRequests,
+                'options' => [
+                    RequestOptions::CONNECT_TIMEOUT => self::CONNECT_SECONDS,
+                    RequestOptions::TIMEOUT => self::SECONDS,
+                    RequestOptions::ALLOW_REDIRECTS => [
+                        'max' => 5,
+                        'protocols' => ['http', 'https'],
+                        'on_redirect' => static function (RequestInterface $request, ResponseInterface $response, UriInterface $uri) use ($hosts): void {
+                            if (!PageRequests::isOwn($uri, $hosts)) {
+                                throw new ForeignRedirectException('The page redirects to another host.');
+                            }
+                        },
+                    ],
+                ],
                 'rejected' => function ($reason) use ($shopId, $events) {
+                    if ($reason instanceof ForeignRedirectException) {
+                        // e.g. a category with an external link: the shop has answered, there is nothing else to warm up
+                        return;
+                    }
                     $events->notify('Shopware_Components_CacheWarmer_ErrorOccured');
                     $this->logger->warning(
                         'Warm up http-cache error with shopId ' . $shopId . ' ' . $reason
@@ -120,6 +147,24 @@ class CacheWarmer
         );
 
         $pool->promise()->wait();
+    }
+
+    /**
+     * Hosts of the given pages and of all shops, lower case and without port.
+     *
+     * @param string[] $urls
+     *
+     * @return list<string>
+     */
+    private function getOwnHosts(array $urls): array
+    {
+        $hosts = array_map(static fn (string $url): string => (string) parse_url($url, PHP_URL_HOST), $urls);
+        foreach ($this->connection->fetchAllAssociative('SELECT host, hosts FROM s_core_shops') as $row) {
+            array_push($hosts, (string) $row['host'], ...explode("\n", (string) $row['hosts']));
+        }
+        $hosts = array_map(static fn (string $host): string => strtolower((string) preg_replace('/:\d+$/', '', trim($host))), $hosts);
+
+        return array_values(array_unique(array_filter($hosts, static fn (string $host): bool => $host !== '')));
     }
 
     private function getMainShopId($shopId)

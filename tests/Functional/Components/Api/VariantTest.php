@@ -832,7 +832,7 @@ class VariantTest extends TestCase
 
     public function testDownloadsHaveTheFileTypesOfTheBackend(): void
     {
-        foreach (['datei.PHP', '.htaccess', 'https://example.org/datei.phtml'] as $file) {
+        foreach (['datei.PHP', '.htaccess', 'https://example.org/datei.phtml', 'datei.phar'] as $file) {
             try {
                 $this->productResource->create([
                     'name' => 'Download',

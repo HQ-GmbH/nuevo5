@@ -54,4 +54,10 @@ $autoloader->addPsr4(
     SW_PATH . '/engine/Shopware/Components/Migrations/'
 );
 
+// config.php may name constants of this class for "trustedheaderset". An older vendor/ of the shop is no problem.
+$autoloader->addPsr4(
+    'Symfony\\Component\\HttpFoundation\\',
+    SW_PATH . '/vendor/symfony/http-foundation/'
+);
+
 return $autoloader;

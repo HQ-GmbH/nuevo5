@@ -98,7 +98,12 @@
                value="<?= isset($parameters['c_config_admin_password']) ? $parameters['c_config_admin_password'] : ''; ?>"
                name="c_config_admin_password"
                id="c_config_admin_password"
+               minlength="<?= \Shopware\Recovery\Install\Service\AdminPassword::MIN_LENGTH; ?>"
                required="required"/>
+
+        <span class="help-block">
+           <?= sprintf($t->t('configuration_admin_password_length'), \Shopware\Recovery\Install\Service\AdminPassword::MIN_LENGTH); ?>
+        </span>
     </p>
 
     <div class="actions clearfix">

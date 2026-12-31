@@ -24,11 +24,13 @@ RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule (\.(bak|old|orig|save|swp)|~)$ - [R=404,L,NC]
 RewriteRule ^engine/.*\.xml$ - [R=404,L]
 # nuevo5: new files of an update before the updater puts them in place
-RewriteRule ^files/update(/|$) - [R=404,L]
+RewriteRule ^(files/update|update-assets)(/|$) - [R=404,L]
+# nuevo5: PHP files in the root directory that only the shop loads
+RewriteRule ^(autoload|config(_[^/]+)?)\.php(/|$) - [R=404,L,NC]
 # nuevo5: the shop answers for these directories themselves, as for a category of the same name
 RewriteRule ^(build|docs|plugin-sdk|snippets|tests|tools)/$ shopware.php [PT,L,QSA]
 # nuevo5: uploaded and generated files are never executed (media/ has the same rule in its own .htaccess)
-RewriteRule ^(files|web)/.*\.ph(p[0-9]?|tml|ar|ps)(/|$) - [R=404,L,NC]
+RewriteRule ^(files|web)/.*\.(ph(p[0-9]?|tml|t|ar|ps)|shtml)(/|$) - [R=404,L,NC]
 
 RewriteRule shopware.dll shopware.php
 RewriteRule files/documents/.* engine [NC,L]
@@ -63,7 +65,15 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization},L]
     # nuevo5: sources of the new backend; the built files are below web/admin/
     RedirectMatch 404 ^(.*)/admin-app(/|$)
     # nuevo5: files of updates and backups
-    RedirectMatch 404 ^(.*)/files/(update|backup)(/|$)
+    RedirectMatch 404 ^(.*)/(files/(update|backup)|update-assets)(/|$)
+    # nuevo5: PHP files of the shop, the installer and the updater are only loaded by the files a browser may open:
+    # shopware.php, recovery/install/index.php, ping.php and check.php, recovery/update/index.php. Plugins (custom/ and
+    # engine/Shopware/Plugins/Community/ and Local/) may still have files of their own that are opened directly.
+    RedirectMatch 404 (?i)/engine/(?!Shopware/Plugins/(Community|Local)/).+\.ph(p[0-9]?|tml|t|ar|ps)(/|$)
+    RedirectMatch 404 (?i)/recovery/(?!(install/(index|ping|check)|update/index)\.php(/|$)).+\.ph(p[0-9]?|tml|t|ar|ps)(/|$)
+    RedirectMatch 404 (?i)/themes/(Backend|Frontend/(Bare|Nuevo5|Responsive))/.+\.ph(p[0-9]?|tml|t|ar|ps)(/|$)
+    # nuevo5: descriptions, lock files, dumps and logs of plugins, themes and the shop
+    RedirectMatch 404 (?i)/(custom|engine|recovery|themes)/.+\.(md|neon|yaml|lock|sql|sh|log|phar)$
     # nuevo5: no source maps (production builds have none; also covers the optional map of the theme compiler)
     RedirectMatch 404 \.map$
 </IfModule>
@@ -156,8 +166,23 @@ DirectoryIndex shopware.php
 # AddType x-mapp-php7 .php
 # AddHandler x-mapp-php7.php
 
+# nuevo5: with "nosniff" (below) the browser takes scripts and styles only with the right type. Not every server knows it
+# for all files of plugins and themes.
+<IfModule mod_mime.c>
+    AddType text/javascript .js .mjs
+    AddType text/css .css
+    AddType application/json .json .map
+    AddType image/svg+xml .svg
+    AddType image/webp .webp
+    AddType image/avif .avif
+    AddType font/woff2 .woff2
+</IfModule>
+
 <IfModule mod_headers.c>
-    Header append X-Frame-Options SAMEORIGIN
+    # nuevo5: the same as in nginx.conf.dist. A page that sends one of them itself keeps its value, so none is sent twice.
+    Header always set X-Frame-Options SAMEORIGIN "expr=-z resp('X-Frame-Options')"
+    Header always set X-Content-Type-Options nosniff "expr=-z resp('X-Content-Type-Options')"
+    Header always set Referrer-Policy strict-origin-when-cross-origin "expr=-z resp('Referrer-Policy')"
     # Uncomment the following line to enable HSTS (https://en.wikipedia.org/wiki/HTTP_Strict_Transport_Security) and force clients to use HTTPS for at least one year (31536000 seconds)
     # Header always set Strict-Transport-Security "max-age=31536000"
 </IfModule>

@@ -43,6 +43,40 @@ class SnippetTest extends Enlight_Components_Test_Controller_TestCase
     }
 
     /**
+     * The export writes a file for each namespace.
+     */
+    public function testNamespaceHasToFitAFile(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $rows = static fn (): array => $connection->fetchAllAssociative("SELECT id, namespace, name, value, dirty FROM s_core_snippets WHERE name LIKE 'n5marker%' ORDER BY id");
+        $snippet = ['name' => 'n5marker', 'shopId' => 1, 'localeId' => 1, 'value' => 'neu'];
+
+        $result = $this->callBackend('snippet/createSnippet', $snippet + ['namespace' => 'test/../marker']);
+        static::assertFalse($result['success']);
+        static::assertContains($result['message'], ['The namespace is not valid.', 'Der Namespace ist nicht gültig.']);
+        // One of several
+        $result = $this->callBackend('snippet/createSnippet', [$snippet + ['namespace' => 'test/marker'], $snippet + ['namespace' => '../marker']]);
+        static::assertFalse($result['success']);
+        static::assertSame([], $rows());
+
+        $result = $this->callBackend('snippet/createSnippet', $snippet + ['namespace' => 'test/marker']);
+        static::assertTrue($result['success']);
+        $stored = $rows();
+        static::assertCount(1, $stored);
+
+        $id = (int) $stored[0]['id'];
+        $result = $this->callBackend('snippet/updateSnippet', ['id' => $id, 'namespace' => '../marker', 'value' => 'anders'] + $snippet);
+        static::assertFalse($result['success']);
+        static::assertSame($stored, $rows());
+
+        // A stored namespace may stay
+        $connection->update('s_core_snippets', ['namespace' => 'test/../old'], ['id' => $id]);
+        $result = $this->callBackend('snippet/updateSnippet', ['id' => $id, 'namespace' => 'test/../old', 'value' => 'anders'] + $snippet);
+        static::assertTrue($result['success']);
+        static::assertSame('anders', $rows()[0]['value']);
+    }
+
+    /**
      * @param array<string, mixed> $params
      */
     #[DataProvider('listParameterProvider')]

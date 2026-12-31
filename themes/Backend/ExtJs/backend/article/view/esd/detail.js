@@ -316,6 +316,7 @@ Ext.define('Shopware.apps.Article.view.esd.Detail', {
             enablePreviewImage: false,
             dropZoneText: me.snippets.fileUpload.dropZoneText,
             listeners: {
+                // The component itself shows the message of the server
                 uploadFailed: function (response) {
                     if (!response.hasOwnProperty('fileExists')) {
                         return;
@@ -328,7 +329,7 @@ Ext.define('Shopware.apps.Article.view.esd.Detail', {
                         return;
                     }
 
-                    Ext.Msg.alert('{s name="esd/detail/rename/title"}Upload{/s}', Ext.String.format(me.snippets.fileUpload.renameMessage, response.newName));
+                    Ext.Msg.alert('{s name="esd/detail/rename/title"}Upload{/s}', Ext.String.format(me.snippets.fileUpload.renameMessage, Ext.String.htmlEncode(response.newName)));
                 }
             }
         });

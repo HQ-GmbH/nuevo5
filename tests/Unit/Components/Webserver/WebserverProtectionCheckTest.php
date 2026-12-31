@@ -159,6 +159,41 @@ class WebserverProtectionCheckTest extends TestCase
         static::assertSame('/vendor/composer/installed.json', $delivered['vendor']['path']);
     }
 
+    public function testProgramFiles(): void
+    {
+        foreach (['engine/Nuevo5/Components/Webserver/webserver-probe.php' => 'core_php', 'recovery/update/src/webserver-probe.php' => 'updater_php'] as $file => $key) {
+            mkdir(\dirname($this->root . '/' . $file), 0777, true);
+            copy(__DIR__ . '/../../../../' . $file, $this->root . '/' . $file);
+            ob_start();
+            require $this->root . '/' . $file;
+            $output = (string) ob_get_clean();
+
+            $blocked = array_column($this->check(static fn (): Response => new Response(404))->run(), null, 'key');
+            static::assertSame('ok', $blocked[$key]['status']);
+            // Executed or delivered as text
+            foreach ([$output, (string) file_get_contents($this->root . '/' . $file)] as $body) {
+                $delivered = array_column($this->check(static fn (): Response => new Response(200, [], $body))->run(), null, 'key');
+                static::assertSame('error', $delivered[$key]['status']);
+            }
+        }
+    }
+
+    public function testUpdateFilesAndPluginDocuments(): void
+    {
+        mkdir($this->root . '/update-assets');
+        mkdir($this->root . '/custom/plugins/Foo Bar', 0777, true);
+        file_put_contents($this->root . '/custom/plugins/Foo Bar/README.md', '# Foo');
+
+        $blocked = array_column($this->check(static fn (): Response => new Response(404))->run(), null, 'key');
+        static::assertSame('ok', $blocked['update_assets']['status']);
+        static::assertSame('ok', $blocked['plugin_docs']['status']);
+        static::assertContains('https://shop.example/sub/custom/plugins/Foo%20Bar/README.md', $this->requested);
+        static::assertSame([], glob($this->root . '/update-assets/*') ?: []);
+
+        $delivered = array_column($this->check(static fn (): Response => new Response(200, [], '# Foo'))->run(), null, 'key');
+        static::assertSame('error', $delivered['plugin_docs']['status']);
+    }
+
     /**
      * @param callable(RequestInterface): Response $answer
      */

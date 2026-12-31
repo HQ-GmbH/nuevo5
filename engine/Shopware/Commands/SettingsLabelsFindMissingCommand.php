@@ -95,16 +95,12 @@ class SettingsLabelsFindMissingCommand extends ShopwareCommand implements Comple
             $target = null;
         }
         $dir = $this->container->get('application')->DocPath($target);
-        if (!file_exists($dir) || !is_writable($dir)) {
-            $old = umask(0);
-            if (!mkdir($dir, 0777, true) && !is_dir($dir)) {
-                throw new RuntimeException(sprintf('Directory "%s" was not created', $dir));
-            }
-            chmod($dir, 0777);
-            umask($old);
+        // The umask of the server decides about the rights; an existing directory keeps its own
+        if (!is_dir($dir) && !@mkdir($dir, 0777, true) && !is_dir($dir)) {
+            throw new RuntimeException(sprintf('Directory "%s" was not created', $dir));
         }
         if (!is_writable($dir)) {
-            $output->writeln('<error>Output dir ' . $input->getOption('file') . ' is not writable, aborting</error>');
+            $output->writeln('<error>Output dir ' . $dir . ' is not writable, aborting</error>');
 
             return 1;
         }

@@ -25,6 +25,9 @@
  * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Http\FileUpload;
+use Nuevo5\Components\Http\FileUploadException;
+use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Resource\Media;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -135,7 +138,7 @@ class Shopware_Controllers_Api_Media extends Shopware_Controllers_Api_Rest
     /**
      * @param array<string, mixed> $params
      *
-     * @throws Exception
+     * @throws CustomValidationException
      *
      * @return array<string, mixed>
      */
@@ -143,13 +146,13 @@ class Shopware_Controllers_Api_Media extends Shopware_Controllers_Api_Rest
     {
         // Check for a POSTed file
         if ($this->Request()->files->has('file')) {
-            $file = $this->Request()->files->get('file');
+            try {
+                $file = FileUpload::single($this->Request()->files, 'file');
+            } catch (FileUploadException $exception) {
+                throw new CustomValidationException($exception->getMessage());
+            }
             $fileExtension = $file->getClientOriginalExtension();
             $fileName = $file->getClientOriginalName();
-
-            if ($file->getError() !== UPLOAD_ERR_OK) {
-                throw new \Exception(sprintf('Could not upload file "%s"', $file->getClientOriginalName()));
-            }
 
             // use custom name if provided
             if (!empty($params['name'])) {

@@ -9,6 +9,21 @@
 # im Wurzelverzeichnis der Domain; bei einem Unterverzeichnis den Pfad vor jede Regel setzen.
 # In den http-Block der nginx-Konfiguration einbinden, z. B. als /etc/nginx/sites-available/nuevo5.
 
+# Sicherheitsheader: Sendet eine Seite des Shops einen davon selbst, gilt ihr Wert (leerer Wert: nginx sendet nichts).
+# So steht keiner doppelt in der Antwort.
+map $upstream_http_x_frame_options $nuevo5_frame_options {
+    ''      SAMEORIGIN;
+    default '';
+}
+map $upstream_http_x_content_type_options $nuevo5_content_type_options {
+    ''      nosniff;
+    default '';
+}
+map $upstream_http_referrer_policy $nuevo5_referrer_policy {
+    ''      strict-origin-when-cross-origin;
+    default '';
+}
+
 server {
     listen 80;                                  # ANPASSEN: im Betrieb nur HTTPS (listen 443 ssl; ssl_certificate …)
     server_name shop.example;                   # ANPASSEN
@@ -24,9 +39,9 @@ server {
 
     # Sicherheitsheader. nginx erbt add_header nicht in Blöcke mit eigenem add_header; die Blöcke unten, die
     # Header setzen, wiederholen diese Zeilen deshalb.
-    add_header X-Frame-Options SAMEORIGIN always;
-    add_header X-Content-Type-Options nosniff always;
-    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header X-Frame-Options $nuevo5_frame_options always;
+    add_header X-Content-Type-Options $nuevo5_content_type_options always;
+    add_header Referrer-Policy $nuevo5_referrer_policy always;
     # Erst einschalten, wenn der Shop dauerhaft nur über HTTPS läuft:
     # add_header Strict-Transport-Security "max-age=31536000" always;
 
@@ -62,6 +77,7 @@ server {
     location ^~ /files/backup/ { return 404; }
     # Neue Dateien eines Updates, bevor der Updater sie einsetzt
     location ^~ /files/update/ { return 404; }
+    location ^~ /update-assets/ { return 404; }
     location ^~ /media/temp/ { return 404; }
     # Bibliotheken, Werkzeuge, Konsole
     location ^~ /vendor/ { return 404; }
@@ -71,6 +87,7 @@ server {
     location ~ ^/engine/Library/(?!(ExtJs|TinyMce)/) { return 404; }
     location ^~ /recovery/common/vendor/ { return 404; }
     location ^~ /recovery/common/src/ { return 404; }
+    location ^~ /recovery/tests/ { return 404; }
     location ^~ /recovery/install/data/ { return 404; }
     location ^~ /recovery/update/data/ { return 404; }
     # Nur im Repository bzw. für Entwicklung und Build
@@ -123,7 +140,9 @@ server {
     # Versteckte Dateien und Versionsverwaltung (.git, .env, .htaccess …), außer /.well-known/
     location ~ /\.(?!well-known/) { return 404; }
     # Jede andere PHP-Datei: nie ausführen, nie als Text ausliefern
-    location ~* \.ph(p\d?|tml|ar|ps)(/|$) { return 404; }
+    location ~* \.ph(p\d?|tml|t|ar|ps)(/|$) { return 404; }
+    # Hochgeladene und erzeugte Dateien mit Server-Befehlen (alte Adressen auf .shtml beantwortet weiter der Shop)
+    location ~* ^/(files|web)/.*\.shtml(/|$) { return 404; }
     # Konfiguration, Vorlagen, Dokumentation, Sperrdateien, Source-Maps
     location ~* \.(tpl|yml|yaml|ini|dist|neon|lock|md|map|sql|sh|log|phar)$ { return 404; }
     location ~ ^/(composer\.json|eula[^/]*\.txt)$ { return 404; }
@@ -142,9 +161,9 @@ server {
         try_files $uri =404;
         expires 1y;
         add_header Cache-Control public always;
-        add_header X-Frame-Options SAMEORIGIN always;
-        add_header X-Content-Type-Options nosniff always;
-        add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header X-Frame-Options $nuevo5_frame_options always;
+        add_header X-Content-Type-Options $nuevo5_content_type_options always;
+        add_header Referrer-Policy $nuevo5_referrer_policy always;
     }
 
     # SVG nie mit Skripten
@@ -153,23 +172,23 @@ server {
         expires 1M;
         add_header Content-Security-Policy "script-src 'none'" always;
         add_header Cache-Control public always;
-        add_header X-Frame-Options SAMEORIGIN always;
-        add_header X-Content-Type-Options nosniff always;
-        add_header Referrer-Policy strict-origin-when-cross-origin always;
+        add_header X-Frame-Options $nuevo5_frame_options always;
+        add_header X-Content-Type-Options $nuevo5_content_type_options always;
+        add_header Referrer-Policy $nuevo5_referrer_policy always;
     }
 
     # Medien: fehlende Dateien liefert der Shop (z. B. aus einem externen Speicher)
     location ^~ /media/ {
-        location ~* \.ph(p\d?|tml|ar|ps)(/|$) { return 404; }
+        location ~* \.(ph(p\d?|tml|t|ar|ps)|shtml)(/|$) { return 404; }
         location ~ /\. { return 404; }
         location ~* \.svg$ {
             try_files $uri /shopware.php?controller=Media&action=fallback&$args;
             expires 1M;
             add_header Content-Security-Policy "script-src 'none'" always;
             add_header Cache-Control public always;
-            add_header X-Frame-Options SAMEORIGIN always;
-            add_header X-Content-Type-Options nosniff always;
-            add_header Referrer-Policy strict-origin-when-cross-origin always;
+            add_header X-Frame-Options $nuevo5_frame_options always;
+            add_header X-Content-Type-Options $nuevo5_content_type_options always;
+            add_header Referrer-Policy $nuevo5_referrer_policy always;
         }
         try_files $uri /shopware.php?controller=Media&action=fallback&$args;
         expires 1M;

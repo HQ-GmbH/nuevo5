@@ -75,6 +75,15 @@ class EmotionTest extends Enlight_Components_Test_Controller_TestCase
         static::assertTrue($this->callBackend('emotion/save', ['name' => 'Gleiches Gerät', 'device' => '1'] + $emotion)['alreadyExists']);
     }
 
+    public function testFailedExportShowsNoDetails(): void
+    {
+        $this->callBackend('emotion/export', ['emotionId' => 999999999]);
+
+        static::assertSame(500, $this->Response()->getHttpResponseCode());
+        static::assertStringStartsWith('text/plain', (string) $this->Response()->getHeader('content-type'));
+        static::assertSame('The shopping world could not be exported. The log contains the reason.', $this->Response()->getBody());
+    }
+
     private function countViewports(int $emotionId): int
     {
         return (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_emotion_element_viewports WHERE emotionID = ?', [$emotionId]);

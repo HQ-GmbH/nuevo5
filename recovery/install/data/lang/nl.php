@@ -128,6 +128,7 @@ EOT
     'configuration_admin_language_de' => 'Deutsch',
     'configuration_admin_language_en' => 'English',
     'configuration_admin_password' => 'Beheerderswachtwoord:',
+    'configuration_admin_password_length' => 'Het wachtwoord moet minstens %s tekens lang zijn.',
 
     'finish_header' => 'Installatie afgesloten',
     'finish_info' => 'nuevo5 is geïnstalleerd!',

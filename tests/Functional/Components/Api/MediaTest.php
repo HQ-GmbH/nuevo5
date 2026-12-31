@@ -31,10 +31,12 @@ namespace Shopware\Tests\Functional\Components\Api;
 
 use Exception;
 use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionMethod;
 use Shopware\Bundle\MediaBundle\Exception\MediaFileExtensionNotAllowedException;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Resource\Media;
+use Symfony\Component\Filesystem\Filesystem;
 
 class MediaTest extends TestCase
 {
@@ -231,6 +233,27 @@ class MediaTest extends TestCase
         $this->expectException(CustomValidationException::class);
         $this->expectExceptionMessage('No valid media type');
         $this->resource->load('data:' . $mediaType . ';base64,' . base64_encode('n5'), 'n5-image');
+    }
+
+    /**
+     * Only the media types of the list are accepted.
+     */
+    public function testMediaTypeHasToBeASupportedImageType(): void
+    {
+        $directory = sys_get_temp_dir() . '/n5-media-' . bin2hex(random_bytes(8));
+        // An existing directory stays as it is
+        mkdir($directory . '/n5-image.png', 0700, true);
+        try {
+            (new ReflectionMethod(Media::class, 'uploadBase64File'))
+                ->invoke($this->resource, 'data:image/png/n5;base64,' . base64_encode('n5'), $directory, 'n5-image');
+            static::fail('The media type was not refused');
+        } catch (CustomValidationException $exception) {
+            static::assertStringContainsString('No valid media type', $exception->getMessage());
+            static::assertSame(['.', '..', 'n5-image.png'], scandir($directory));
+            static::assertSame(['.', '..'], scandir($directory . '/n5-image.png'));
+        } finally {
+            (new Filesystem())->remove($directory);
+        }
     }
 
     public function testNothingStaysBehindForAMissingFile(): void

@@ -128,6 +128,7 @@ EOT
     'configuration_admin_language_de' => 'Allemand',
     'configuration_admin_language_en' => 'Anglais',
     'configuration_admin_password' => 'Mot de passe de l\'administrateur:',
+    'configuration_admin_password_length' => 'Le mot de passe doit contenir au moins %s caractères.',
 
     'finish_header' => 'Installation terminée',
     'finish_info' => 'nuevo5 a été installé!',

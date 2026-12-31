@@ -31,6 +31,8 @@ use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Tools\Pagination\Paginator;
+use Nuevo5\Components\Http\FileUpload;
+use Nuevo5\Components\Http\FileUploadException;
 use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\AttributeBundle\Service\DataPersister;
@@ -54,7 +56,6 @@ use Shopware\Models\Emotion\Template;
 use Shopware\Models\Shop\Shop;
 use Shopware\Models\User\User;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 
 class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_ExtJs implements CSRFWhitelistAware
@@ -307,7 +308,10 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
         try {
             $exportFilePath = $exporter->export($emotionId);
         } catch (Exception $e) {
-            echo $e->getMessage();
+            $this->container->get('corelogger')->error($e->getMessage(), ['exception' => $e]);
+            $this->Response()->setStatusCode(500);
+            $this->Response()->setHeader('content-type', 'text/plain; charset=utf-8', true);
+            echo 'The shopping world could not be exported. The log contains the reason.';
 
             return;
         }
@@ -330,7 +334,14 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
      */
     public function uploadAction()
     {
-        $file = Request::createFromGlobals()->files->get('emotionfile');
+        try {
+            $file = FileUpload::single($this->Request()->files, 'emotionfile');
+        } catch (FileUploadException $exception) {
+            $this->View()->assign(['success' => false, 'message' => $exception->translated($this->get('snippets'))]);
+
+            return;
+        }
+
         $fileSystem = $this->container->get('file_system');
 
         if ($file->getClientMimeType() !== 'application/zip' && strtolower($file->getClientOriginalExtension()) !== 'zip') {

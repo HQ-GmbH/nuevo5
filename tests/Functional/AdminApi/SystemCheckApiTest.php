@@ -33,6 +33,7 @@ use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
 use RuntimeException;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
  * System check through the Admin API (docs/backend/system-check.md): every data check with a record of its own that is
@@ -47,6 +48,14 @@ class SystemCheckApiTest extends TestCase
     protected function setUp(): void
     {
         $this->connection = $this->getContainer()->get(Connection::class);
+    }
+
+    public function testOnlyTheUsualHeadersOfAProxyAreTrusted(): void
+    {
+        static::assertSame(
+            Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_PORT,
+            $this->getContainer()->getParameter('shopware.trustedheaderset')
+        );
     }
 
     public function testRoutesNeedTheirPrivileges(): void

@@ -38,7 +38,7 @@ class WebserverCheckCommand extends ShopwareCommand
     {
         $this
             ->setName('nuevo5:webserver:check')
-            ->setDescription('Checks from the outside that the web server blocks paths that must never be delivered (admin-app/, var/, documents, .git, .env).');
+            ->setDescription('Checks from the outside that the web server blocks paths that must never be delivered (admin-app/, var/, documents, .git, .env, PHP files of the shop and the updater).');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int

@@ -36,7 +36,9 @@ use Shopware\Recovery\Common\DumpIterator;
 use Shopware\Recovery\Common\IOHelper;
 use Shopware\Recovery\Install\DatabaseFactory;
 use Shopware\Recovery\Install\DatabaseInteractor;
+use Shopware\Recovery\Install\Service\AdminPassword;
 use Shopware\Recovery\Install\Service\AdminService;
+use Shopware\Recovery\Install\Service\ConfigPermissions;
 use Shopware\Recovery\Install\Service\ConfigWriter;
 use Shopware\Recovery\Install\Service\CurrencyService;
 use Shopware\Recovery\Install\Service\DatabaseMigrations;
@@ -55,6 +57,7 @@ use Shopware\Recovery\Install\Struct\Locale;
 use Shopware\Recovery\Install\Struct\Shop;
 use Shopware\Recovery\Install\Struct\ShopwareEdition;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -97,6 +100,11 @@ class InstallCommand extends Command
             $output,
             $this->getHelper('question')
         );
+
+        if (!$this->IOHelper->isInteractive() && !$input->getOption('skip-admin-creation')) {
+            // Before anything is written
+            AdminPassword::check($input->getOption('admin-password'), 'The option --admin-password needs at least %s characters.');
+        }
 
         /** @var Container $container */
         $container = $this->container = $this->getApplication()->getContainer();
@@ -199,6 +207,9 @@ class InstallCommand extends Command
         if ($this->IOHelper->isInteractive()) {
             $this->IOHelper->writeln('<info>Shop successfully installed.</info>');
         }
+        foreach ((new ConfigPermissions(SW_PATH))->hint(SW_PATH . '/config.php') as $line) {
+            $this->IOHelper->writeln(OutputFormatter::escape($line));
+        }
 
         return 0;
     }
@@ -293,7 +304,9 @@ class InstallCommand extends Command
         $question = new Question('Admin email (your.email@shop.com): ', 'your.email@shop.com');
         $adminEmail = $this->IOHelper->ask($question);
 
-        $question = new Question('Admin password (demo): ', 'demo');
+        $question = new Question(sprintf('Admin password (at least %d characters, not shown): ', AdminPassword::MIN_LENGTH), $adminUser->password);
+        $question->setHidden(true);
+        $question->setValidator(static fn (mixed $answer): string => AdminPassword::check($answer));
         $adminPassword = $this->IOHelper->ask($question);
 
         $adminLocale = $this->askForAdminLocale(Locale::getValidLocales());

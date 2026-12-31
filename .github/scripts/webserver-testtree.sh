@@ -8,7 +8,7 @@
 
 # Test tree: PHP files print who answered, all other files a marker that must not reach the client
 file() { mkdir -p "$(dirname "$root/$1")"; printf '%s' "${2:-SECRET $1}" > "$root/$1"; }
-file shopware.php '<?php echo "FRONT ", $_SERVER["REQUEST_URI"];'
+file shopware.php '<?php if (isset($_GET["own-headers"])) { header("X-Frame-Options: DENY"); header("X-Content-Type-Options: nosniff"); header("Referrer-Policy: no-referrer"); } echo "FRONT ", $_SERVER["REQUEST_URI"];'
 file recovery/install/index.php '<?php echo "INSTALL";'
 file recovery/install/ping.php '<?php echo "PING";'
 file recovery/install/check.php '<?php echo "CHECK";'
@@ -16,7 +16,15 @@ file recovery/install/src/Foo.php '<?php echo "EXECUTED";'
 file recovery/install/data/install.lock
 file recovery/install/assets/app.css 'PUBLIC'
 file recovery/update/index.php '<?php echo "UPDATE";'
+file recovery/install/templates/finish.php '<?php echo "EXECUTED";'
 file recovery/update/data/state.json
+file recovery/update/src/Utils.php '<?php echo "EXECUTED";'
+file recovery/update/config/config.php '<?php echo "EXECUTED";'
+file recovery/common/autoload.php '<?php echo "EXECUTED";'
+file recovery/common/src/IOHelper.php '<?php echo "EXECUTED";'
+file recovery/tests/bootstrap.php '<?php echo "EXECUTED";'
+file update-assets/cleanup.txt
+file update-assets/code.php '<?php echo "EXECUTED";'
 file admin-app/package.json
 file admin-app/src/main.ts
 file web/admin/index.html 'PUBLIC'
@@ -38,6 +46,8 @@ file media/image/b.svg '<svg xmlns="http://www.w3.org/2000/svg"/>'
 file media/image/evil.php '<?php echo "EXECUTED";'
 file media/image/evil.phtml '<?php echo "EXECUTED";'
 file media/image/evil2.PHP '<?php echo "EXECUTED";'
+file media/image/evil.pht '<?php echo "EXECUTED";'
+file media/image/evil.shtml
 file media/temp/upload.png
 file vendor/autoload.php '<?php echo "EXECUTED";'
 file vendor/lib/README.md
@@ -50,6 +60,7 @@ file engine/Library/TinyMce/tiny_mce.js 'PUBLIC'
 file engine/Library/TinyMce/themes/advanced/link.htm 'PUBLIC'
 file engine/Library/TinyMce/evil.php '<?php echo "EXECUTED";'
 file engine/Shopware/Kernel.php '<?php echo "EXECUTED";'
+file engine/Shopware/Plugins/Default/Core/Foo/Bootstrap.php '<?php echo "EXECUTED";'
 file engine/Shopware/Plugins/Default/Core/Foo/plugin.xml
 file engine/Shopware/Plugins/Default/Core/Foo/plugin.png 'PUBLIC'
 file custom/plugins/Foo/plugin.xml
@@ -62,7 +73,14 @@ file custom/plugins/Foo/Resources/admin/main-Ab12.js 'PUBLIC'
 file custom/plugins/Foo/Resources/admin/main-Ab12.js.map
 file custom/plugins/Foo/Resources/admin/style.css 'PUBLIC'
 file custom/project/Bar/Resources/admin/pages/page.js 'PUBLIC'
+for extension in js mjs css json svg webp avif woff2; do
+    file "custom/plugins/Foo/Resources/types/file.$extension" 'PUBLIC'
+done
+file custom/plugins/Foo/Resources/types/file.min.js 'PUBLIC'
+file custom/plugins/Foo/README.md
+file custom/project/Bar/docs/notes.MD
 file custom/plugins/Foo/Foo.php '<?php echo "EXECUTED";'
+file themes/Frontend/Responsive/Theme.php '<?php echo "EXECUTED";'
 file themes/Frontend/Foo/package.json
 file themes/Frontend/Foo/Gruntfile.js
 file themes/Frontend/Foo/frontend/_public/src/js/a.js 'PUBLIC'
@@ -90,7 +108,10 @@ file config.php~
 file files/downloads/manual.zip 'PUBLIC'
 file files/evil.php '<?php echo "EXECUTED";'
 file files/evil.phtml '<?php echo "EXECUTED";'
+file files/evil.pht '<?php echo "EXECUTED";'
+file files/evil.shtml
 file web/evil.php '<?php echo "EXECUTED";'
+file web/evil.shtml
 file custom/plugins/Foo/Foo.php.orig
 file recovery/common/vendor/composer/installed.json
 file sbom/composer.cdx.json
@@ -158,6 +179,30 @@ expect() {
         echo "FAIL $path: header '$header' missing"; failed=1; return
     fi
     echo "ok   $path → $code"
+}
+
+# expect_header <path> <header> <value>: the header is sent exactly once and with this value
+expect_header() {
+    local path="$1" header="$2" value="$3" found
+    curl -s -o /dev/null -D "$work/head" "http://127.0.0.1:$port$path"
+    found="$(tr -d '\r' < "$work/head" | sed -n "s/^$header: *//Ip" | paste -sd'|' -)"
+    if [ "$found" != "$value" ]; then
+        echo "FAIL $path: $header '$found', expected '$value'"; failed=1; return
+    fi
+    echo "ok   $path: $header $value"
+}
+
+# expect_headers <base path>: the same security headers from both web servers, those of a page of the shop come first
+expect_headers() {
+    local path
+    for path in "$1/" "$1/web/cache/1429684458_t22_s1.css" "$1/media/image/b.svg" "$1/media/image/a.png" "$1/composer.json"; do
+        expect_header "$path" X-Frame-Options SAMEORIGIN
+        expect_header "$path" X-Content-Type-Options nosniff
+        expect_header "$path" Referrer-Policy strict-origin-when-cross-origin
+    done
+    expect_header "$1/page?own-headers=1" X-Frame-Options DENY
+    expect_header "$1/page?own-headers=1" X-Content-Type-Options nosniff
+    expect_header "$1/page?own-headers=1" Referrer-Policy no-referrer
 }
 
 # expect_encoding <path> <Accept-Encoding of the browser> <expected Content-Encoding, "-" for none>: also checks that

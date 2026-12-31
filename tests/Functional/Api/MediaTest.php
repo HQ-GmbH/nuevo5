@@ -31,6 +31,7 @@ namespace Shopware\Tests\Functional\Api;
 
 use Nuevo5\Components\Api\ApiFileSource;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Components\Api\Resource\Media as MediaResource;
 use Shopware\Models\Media\Media;
@@ -382,6 +383,30 @@ class MediaTest extends AbstractApiTestCase
         static::assertFalse($result['success']);
 
         static::assertArrayHasKey('message', $result);
+    }
+
+    #[DataProvider('incompleteUploads')]
+    public function testIncompleteUploadIsRefused(?int $error, bool $several, string $message): void
+    {
+        $file = new UploadedFile(__DIR__ . '/fixtures/' . self::UPLOAD_FILE_NAME . '.jpg', self::UPLOAD_FILE_NAME . '.jpg', null, $error, true);
+
+        $this->authenticatedApiRequest('POST', '/api/media/', ['album' => -1, 'description' => 'n5'], null, ['file' => $several ? [$file, $file] : $file]);
+        $response = $this->client->getResponse();
+
+        static::assertSame(400, $response->getStatusCode());
+        $result = json_decode((string) $response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        static::assertFalse($result['success']);
+        static::assertSame($message, $result['message']);
+    }
+
+    /**
+     * @return iterable<string, array{int|null, bool, string}>
+     */
+    public static function incompleteUploads(): iterable
+    {
+        yield 'too large' => [UPLOAD_ERR_INI_SIZE, false, 'The file is larger than the upload limit of the server.'];
+        yield 'interrupted' => [UPLOAD_ERR_PARTIAL, false, 'The file was not transferred completely. Please try again.'];
+        yield 'several files' => [null, true, 'No file was received. Please send exactly one file.'];
     }
 
     public function testMediaUploadTraversal(): void

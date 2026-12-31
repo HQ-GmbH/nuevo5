@@ -72,6 +72,10 @@ export default {
           vcs: 'Versionsverwaltung',
           env: 'Zugangsdaten der Umgebung',
           vendor: 'Bibliotheken',
+          core_php: 'PHP-Dateien des Shops',
+          updater_php: 'PHP-Dateien des Updaters',
+          update_assets: 'Dateien eines Updates',
+          plugin_docs: 'Beschreibungen von Plugins',
           source_map: 'Quelltext der Designs',
         },
         status: {
@@ -651,6 +655,10 @@ export default {
           vcs: 'Version control',
           env: 'Credentials of the environment',
           vendor: 'Libraries',
+          core_php: 'PHP files of the shop',
+          updater_php: 'PHP files of the updater',
+          update_assets: 'Files of an update',
+          plugin_docs: 'Descriptions of plugins',
           source_map: 'Source of the themes',
         },
         status: {

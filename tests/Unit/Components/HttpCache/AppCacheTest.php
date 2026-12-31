@@ -34,6 +34,7 @@ use Closure;
 use Enlight_Controller_Request_RequestTestCase;
 use Enlight_Controller_Response_ResponseTestCase;
 use LogicException;
+use Nuevo5\Components\Http\ProxyHeaders;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Shopware\Bundle\CookieBundle\CookieGroupCollection;
@@ -83,6 +84,34 @@ class AppCacheTest extends TestCase
         $appCache->handle($request);
 
         static::assertEquals('slt', $request->cookies->get('nocache'));
+    }
+
+    /**
+     * nuevo5: the cache removes the headers of unknown servers, the system check still sees what they sent.
+     */
+    public function testHeadersOfAnUnknownServerInFrontAreKnownToTheSystemCheck(): void
+    {
+        $received = null;
+        $kernel = static::createStub(Kernel::class);
+        $kernel->method('getCacheDir')->willReturn(sys_get_temp_dir());
+        $kernel->method('getContainer')->willReturn(static::createStub(ContainerInterface::class));
+        $kernel->method('handle')->willReturnCallback(static function (Request $request) use (&$received): Response {
+            $received = $request;
+
+            return new Response();
+        });
+        $request = Request::create('http://shop.example/backend/', server: [
+            'REMOTE_ADDR' => '192.0.2.10',
+            'HTTP_FORWARDED' => 'proto=https',
+            'HTTP_X_FORWARDED_HOST' => 'www.shop.example',
+        ]);
+
+        (new AppCache($kernel, ['ignored_url_parameters' => [], 'lookup_optimization' => true]))->handle($request);
+
+        static::assertInstanceOf(Request::class, $received);
+        static::assertNull($received->headers->get('X-Forwarded-Host'));
+        $sent = ProxyHeaders::of($received);
+        static::assertSame(['https', 'www.shop.example', false], [$sent->forwardedProtocol, $sent->host, $sent->isHostTrusted]);
     }
 
     /**

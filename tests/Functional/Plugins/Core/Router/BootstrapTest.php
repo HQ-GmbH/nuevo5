@@ -33,8 +33,10 @@ use Doctrine\DBAL\Connection;
 use Enlight_Controller_EventArgs;
 use Enlight_Controller_Request_RequestTestCase;
 use Enlight_Controller_Response_ResponseTestCase;
+use Nuevo5\Components\Http\ProxyHeaders;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
+use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 use Symfony\Component\HttpFoundation\Response;
 
 class BootstrapTest extends TestCase
@@ -56,6 +58,69 @@ class BootstrapTest extends TestCase
 
         static::assertSame(Response::HTTP_MOVED_PERMANENTLY, $response->getStatusCode());
         static::assertSame('shopware.php/www.test.de', $response->getHeader('location'));
+    }
+
+    /**
+     * The host named by a server in front of the shop counts only if the settings know this server.
+     */
+    public function testForwardedHostOfKnownServers(): void
+    {
+        $forwarded = SymfonyRequest::HEADER_X_FORWARDED_FOR | SymfonyRequest::HEADER_X_FORWARDED_HOST;
+        $proxies = SymfonyRequest::getTrustedProxies();
+        $headers = SymfonyRequest::getTrustedHeaderSet();
+        $shopHost = (string) $this->getContainer()->get('shop')->getHost();
+        try {
+            foreach ([
+                'known server' => [['192.0.2.10'], $forwarded, $shopHost],
+                'no server' => [[], $forwarded, 'intern.example'],
+                'other server' => [['192.0.2.11'], $forwarded, 'intern.example'],
+                'header not named' => [['192.0.2.10'], SymfonyRequest::HEADER_X_FORWARDED_FOR, 'intern.example'],
+            ] as $case => [$trusted, $set, $expected]) {
+                SymfonyRequest::setTrustedProxies($trusted, $set);
+                $request = new Enlight_Controller_Request_RequestTestCase();
+                $request->server->set('REMOTE_ADDR', '192.0.2.10');
+                $request->setHttpHost('intern.example');
+                $request->headers->set('X-Forwarded-Host', $shopHost);
+                $request->server->set('HTTP_X_FORWARDED_HOST', $shopHost);
+                $request->setRequestUri('/');
+                $this->getContainer()->get('plugins')->Core()->Router()->onRouteStartup(new Enlight_Controller_EventArgs([
+                    'request' => $request,
+                    'response' => new Enlight_Controller_Response_ResponseTestCase(),
+                ]));
+
+                static::assertSame($expected, $request->getHttpHost(), $case);
+            }
+        } finally {
+            // @phpstan-ignore argument.type (the value Symfony itself has returned)
+            SymfonyRequest::setTrustedProxies($proxies, $headers);
+        }
+    }
+
+    /**
+     * A redirect to the address the browser already uses would never end.
+     */
+    public function testNoRedirectToTheAddressOfTheBrowser(): void
+    {
+        $shopHost = (string) $this->getContainer()->get('shop')->getHost();
+        foreach ([
+            'browser uses the address of the shop' => [$shopHost, false],
+            'the same in capital letters' => [strtoupper($shopHost), false],
+            'browser uses another address' => ['www.other.example', true],
+            'no server in front' => [null, true],
+        ] as $case => [$forwardedHost, $isRedirect]) {
+            $browser = SymfonyRequest::create('http://intern.example/', server: $forwardedHost !== null ? ['HTTP_X_FORWARDED_HOST' => $forwardedHost] : []);
+            // The HTTP cache remembers the header and removes it
+            ProxyHeaders::remember($browser);
+            $request = new Enlight_Controller_Request_RequestTestCase();
+            ProxyHeaders::copy($browser, $request);
+            $request->setHttpHost('intern.example');
+            $request->setRequestUri('/');
+            $response = new Enlight_Controller_Response_ResponseTestCase();
+            $this->getContainer()->get('plugins')->Core()->Router()->onRouteShutdown(new Enlight_Controller_EventArgs(['request' => $request, 'response' => $response]));
+
+            static::assertSame($isRedirect, $response->isRedirection(), $case);
+            static::assertSame('intern.example', $request->getHttpHost(), $case);
+        }
     }
 
     /**

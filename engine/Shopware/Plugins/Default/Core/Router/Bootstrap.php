@@ -26,6 +26,7 @@
  */
 
 use Enlight_Controller_Request_Request as Request;
+use Nuevo5\Components\Http\ProxyHeaders;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Routing\Context;
@@ -35,6 +36,7 @@ use Shopware\Models\Customer\Group as CustomerGroup;
 use Shopware\Models\Shop\Shop;
 use Shopware\Models\Shop\Template;
 use Symfony\Component\HttpFoundation\Cookie;
+use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 
 class Shopware_Plugins_Core_Router_Bootstrap extends Shopware_Components_Plugin_Bootstrap
 {
@@ -86,7 +88,8 @@ class Shopware_Plugins_Core_Router_Bootstrap extends Shopware_Components_Plugin_
         // Update path info
         $request->setPathInfo($this->createPathInfo($request, $shop));
 
-        $host = $request->getHeader('X_FORWARDED_HOST');
+        // nuevo5: only from a server of "trustedproxies" (config.php)
+        $host = $request instanceof SymfonyRequest && ProxyHeaders::isHostTrusted($request) ? $request->getHeader('X_FORWARDED_HOST') : null;
         if ($host !== null && $host === $shop->getHost()) {
             // If the base path is null, set it to empty string. Otherwise the request will try to assemble the base path. On a reverse proxy setup with varnish this will fail on virtual URLs like /en
             // The X-Forwarded-Host header is only set in such environments
@@ -117,7 +120,7 @@ class Shopware_Plugins_Core_Router_Bootstrap extends Shopware_Components_Plugin_
         }
 
         $shop = $this->get('shop');
-        if ($request->getHttpHost() !== $shop->getHost()) {
+        if ($request->getHttpHost() !== $shop->getHost() && !$this->isShopHostInBrowser($request, $shop)) {
             if ($request->isSecure()) {
                 $newPath = 'https://' . $shop->getHost() . $request->getRequestUri();
             } else {
@@ -425,6 +428,16 @@ class Shopware_Plugins_Core_Router_Bootstrap extends Shopware_Components_Plugin_
                 && $request->getPost('__redirect') !== null
             )
         ;
+    }
+
+    /**
+     * nuevo5: a server in front of the shop that is missing in "trustedproxies" (config.php) says that the browser
+     * already uses the address of the shop. A redirect to it would come back here again and again. Nothing else follows
+     * from the header; the system check names the missing entry.
+     */
+    private function isShopHostInBrowser(Request $request, Shop $shop): bool
+    {
+        return $request instanceof SymfonyRequest && ProxyHeaders::of($request)->host === strtolower((string) $shop->getHost());
     }
 
     /**

@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-31; see CHANGELOG.md and the Git history for details.
+ *
  */
 
 //{namespace name="backend/media_manager/view/replace"}
@@ -336,19 +339,19 @@ Ext.define('Shopware.apps.MediaManager.view.replace.Upload', {
                             case 'Shopware\\Bundle\\MediaBundle\\Exception\\WrongMediaTypeForReplaceException':
                                 me.showMessage(
                                     me.config.fileUploadErrorMessageTitle,
-                                    Ext.String.format(me.config.fileUploadWrongTypeErrorMessage, responseText.exception.requiredType)
+                                    Ext.String.format(me.config.fileUploadWrongTypeErrorMessage, Ext.String.htmlEncode(responseText.exception.requiredType))
                                 );
                                 break;
                             case 'Shopware\\Bundle\\MediaBundle\\Exception\\MediaFileExtensionIsBlacklistedException':
                             case 'Shopware\\Bundle\\MediaBundle\\Exception\\MediaFileExtensionNotAllowedException':
                                 me.showMessage(
                                     me.config.fileUploadErrorMessageTitle,
-                                    Ext.String.format(me.config.fileUploadExtensionError, responseText.exception.extension)
+                                    Ext.String.format(me.config.fileUploadExtensionError, Ext.String.htmlEncode(responseText.exception.extension))
                                 );
                                 break;
                         }
                     } else {
-                        me.showMessage(me.config.fileUploadErrorMessageTitle, responseText.message);
+                        me.showMessage(me.config.fileUploadErrorMessageTitle, Ext.String.htmlEncode(responseText.message));
                     }
 
                     me.fireEvent('upload-error', me, me.value[me.index], me.index);

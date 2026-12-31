@@ -72,6 +72,8 @@ class BackendScriptsTest extends Enlight_Components_Test_Controller_TestCase
             'text: Ext.String.simpleHtml(me.helpText),',
             'me.tinymce.setContent(me.cleanEditorHtml(html));',
             'if (/^on/.test(name) || ',
+            // Uploads show the reason named by the server
+            'Ext.String.htmlEncode(response.message)',
         ] as $expected) {
             static::assertStringContainsString($expected, $body);
         }
@@ -112,6 +114,7 @@ class BackendScriptsTest extends Enlight_Components_Test_Controller_TestCase
         yield 'customer streams' => ['customer', 'view/customer_stream/listing', 'Ext.String.htmlEncode('];
         yield 'categories' => ['category', 'view/category/tree', 'return Ext.String.htmlEncode(value);'];
         yield 'ESD' => ['article', 'controller/esd', 'Ext.String.htmlEncode(rawData.message)'];
+        yield 'snippets' => ['snippet', 'controller/main', 'record.phantom = false;'];
         yield 'product properties' => ['article', 'view/detail/properties', 'Ext.String.htmlEncode(value.value)'];
         yield 'users' => ['UserManager', 'view/user/list', '{name:htmlEncode}'];
         yield 'order filter' => ['order', 'view/list/filter', '{description:htmlEncode}'];
@@ -119,6 +122,8 @@ class BackendScriptsTest extends Enlight_Components_Test_Controller_TestCase
         yield 'shopping worlds' => ['emotion', 'view/list/grid', "Ext.String.htmlEncode(values.children[0].get('emotionGroup'))"];
         yield 'theme' => ['theme', 'view/list/theme', "/shop-themes', '_blank')"];
         yield 'partner' => ['partner', 'controller/partner', 'Ext.String.htmlEncode(mappingData[0])'];
+        yield 'media replacement' => ['MediaManager', 'view/replace/upload', 'Ext.String.htmlEncode('];
+        yield 'ESD upload' => ['article', 'view/esd/detail', 'Ext.String.htmlEncode('];
         yield 'album' => ['MediaManager', 'view/album/setting', '{value:htmlEncode}'];
     }
 }

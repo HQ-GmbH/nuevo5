@@ -120,6 +120,8 @@ Schalte noch keine Besucher auf Varnish um.
 
 Ohne `trustedproxies` erkennt der Shop HTTPS nicht. Die Folge sind Links mit `http://`, und als Adresse aller Besucher gilt die von Varnish.
 
+Der Shop liest von diesen Adressen nur `X-Forwarded-For`, `-Host`, `-Proto` und `-Port`. Für die Einrichtung hier reicht das, `trustedheaderset` bleibt weg. Sendet ein anderer Proxy vor dem Shop nur `Forwarded`, gehört dazu `'trustedheaderset' => \Symfony\Component\HttpFoundation\Request::HEADER_FORWARDED`.
+
 **6. Im Backend** unter *Einstellungen > System > Performance*:
 
 - Produktivmodus einschalten (Plugin „HttpCache“). Ohne ihn erlaubt der Shop kein Speichern.
@@ -221,4 +223,4 @@ Für Betreiber, die die Konfiguration ändern, und für Entwickler. Ein Vergleic
 
 ## English summary
 
-[`varnish.vcl.dist`](../../varnish.vcl.dist) is a configuration for Varnish 7 in front of the shop (tested with 7.1.1, not run with 6.0 LTS). It delivers the same pages as the built-in cache without starting PHP. Copy the file, adjust everything marked `ADJUST`, switch off the built-in cache (`'httpcache' => ['enabled' => false]`), set `trustedproxies`, switch on the production mode and enter the address of Varnish itself in the performance settings. The system check reports a cache server that cannot be reached or refuses to clear pages. Visitors who only browse benefit most; for visitors with items in the basket the complete page is hardly faster, because the basket always comes from the shop. If the shop fails, stored pages are shown for up to 6 hours after they have expired.
+[`varnish.vcl.dist`](../../varnish.vcl.dist) is a configuration for Varnish 7 in front of the shop (tested with 7.1.1, not run with 6.0 LTS). It delivers the same pages as the built-in cache without starting PHP. Copy the file, adjust everything marked `ADJUST`, switch off the built-in cache (`'httpcache' => ['enabled' => false]`), set `trustedproxies` (the shop then reads `X-Forwarded-For`, `-Host`, `-Proto` and `-Port`; `trustedheaderset` is needed only for a proxy that sends other headers), switch on the production mode and enter the address of Varnish itself in the performance settings. The system check reports a cache server that cannot be reached or refuses to clear pages. Visitors who only browse benefit most; for visitors with items in the basket the complete page is hardly faster, because the basket always comes from the shop. If the shop fails, stored pages are shown for up to 6 hours after they have expired.

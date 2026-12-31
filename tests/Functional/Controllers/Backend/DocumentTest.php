@@ -18,16 +18,22 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Enlight_Components_Test_Controller_TestCase;
+use Enlight_Controller_Exception;
+use Enlight_Controller_Request_RequestTestCase;
 use Nuevo5\AdminApi\Http\FrameResponse;
+use ReflectionClass;
+use Shopware\Tests\Functional\Traits\BackendRoleTrait;
 use Shopware\Tests\Functional\Traits\ClassicBackendTrait;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
+use Shopware_Controllers_Backend_Document;
 
 /**
  * Values entered for a document are plain text.
  */
 class DocumentTest extends Enlight_Components_Test_Controller_TestCase
 {
+    use BackendRoleTrait;
     use ClassicBackendTrait;
     use ContainerTrait;
     use DatabaseTransactionBehaviour;
@@ -58,5 +64,39 @@ class DocumentTest extends Enlight_Components_Test_Controller_TestCase
         static::assertStringContainsString('24.12.2026 &lt;i&gt;marker-date&lt;/i&gt;', $html);
         static::assertStringContainsString("Größe &lt;i&gt;marker-comment&lt;/i&gt;<br>\nZwei", $html);
         static::assertSame(FrameResponse::POLICY, $this->Response()->getHeader('content-security-policy'));
+    }
+
+    /**
+     * A document that is no preview is stored for the order, this needs the right to change orders.
+     */
+    public function testOnlyThePreviewIsOpenedWithoutTokenAndWithTheRightToRead(): void
+    {
+        $controller = (new ReflectionClass(Shopware_Controllers_Backend_Document::class))->newInstanceWithoutConstructor();
+        foreach ([[[], []], [['preview' => '0'], []], [['preview' => '1'], ['index']]] as [$params, $expected]) {
+            $request = new Enlight_Controller_Request_RequestTestCase();
+            $request->setParams($params);
+            $controller->setRequest($request);
+            static::assertSame($expected, $controller->getWhitelistedCSRFActions());
+        }
+
+        $documents = fn (): array => $this->getContainer()->get('dbal_connection')->fetchAllAssociative('SELECT * FROM s_order_documents ORDER BY id');
+        $before = $documents();
+        $this->signInWithRole($this->createRole(['order' => ['read']]));
+
+        $this->resetWithRights();
+        try {
+            $this->dispatch('/backend/document/index?id=57&typ=1&renderer=html');
+            static::fail('The document was not refused');
+        } catch (Enlight_Controller_Exception $exception) {
+            static::assertSame(401, $exception->getCode());
+        }
+        static::assertSame($before, $documents());
+
+        $this->resetWithRights();
+        $this->dispatch('/backend/document/index?id=57&typ=1&renderer=html&preview=1');
+        $body = $this->Response()->getBody();
+        static::assertIsString($body);
+        static::assertStringContainsString('<html', $body);
+        static::assertSame($before, $documents());
     }
 }

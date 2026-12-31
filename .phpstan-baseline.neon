@@ -23275,12 +23275,6 @@ parameters:
 			path: engine/Shopware/Components/Snippet/DatabaseHandler.php
 
 		-
-			rawMessage: 'Method Shopware\Components\Snippet\DatabaseHandler::dumpFromDatabase() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: engine/Shopware/Components/Snippet/DatabaseHandler.php
-
-		-
 			rawMessage: 'Method Shopware\Components\Snippet\DatabaseHandler::loadToDatabase() has no return type specified.'
 			identifier: missingType.return
 			count: 1

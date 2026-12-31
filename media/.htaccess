@@ -1,5 +1,5 @@
 # nuevo5: uploaded files are never executed
-<FilesMatch "(?i)\.ph(p[0-9]?|tml|ar|ps)$">
+<FilesMatch "(?i)\.(ph(p[0-9]?|tml|t|ar|ps)|shtml)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>

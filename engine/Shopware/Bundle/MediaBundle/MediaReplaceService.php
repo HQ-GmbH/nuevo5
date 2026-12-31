@@ -89,6 +89,11 @@ class MediaReplaceService implements MediaReplaceServiceInterface
             throw new InvalidArgumentException(sprintf('Media with id %s not found', $mediaId));
         }
 
+        // Files the shop or a plugin created itself are no uploads, but have no error
+        if ($file->getError() !== UPLOAD_ERR_OK) {
+            throw new UnexpectedValueException('The file was not transferred completely.');
+        }
+
         $filePath = $file->getRealPath();
         if (!\is_string($filePath)) {
             throw new UnexpectedValueException(sprintf('Could not get path of file "%s"', $file->getFilename()));

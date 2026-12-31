@@ -30,11 +30,43 @@ declare(strict_types=1);
 namespace Shopware\Components\Captcha;
 
 use Enlight_Controller_Request_Request;
+use Enlight_Template_Manager;
 use Shopware\Components\Random;
+use Shopware_Components_Config;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 class LegacyCaptcha extends AbstractCaptcha
 {
+    public const SESSION_KEY = __CLASS__ . '_solutions';
     public const CAPTCHA_METHOD = 'legacy';
+
+    /**
+     * Captchas a session can have open at the same time, e.g. in several tabs
+     */
+    private const MAX_OPEN = 51;
+
+    /**
+     * Wrong answers per image, afterwards a new one is needed
+     */
+    private const MAX_ATTEMPTS = 5;
+
+    private const ATTEMPTS_KEY = __CLASS__ . '_attempts';
+
+    private const LENGTH = 5;
+
+    private ContainerInterface $container;
+
+    /**
+     * The container is optional, as plugins may create the captcha with the two arguments it had before.
+     */
+    public function __construct(
+        Shopware_Components_Config $config,
+        Enlight_Template_Manager $templateManager,
+        ?ContainerInterface $container = null
+    ) {
+        $this->container = $container ?? Shopware()->Container();
+        parent::__construct($config, $templateManager);
+    }
 
     /**
      * {@inheritdoc}
@@ -42,12 +74,26 @@ class LegacyCaptcha extends AbstractCaptcha
     public function validate(Enlight_Controller_Request_Request $request)
     {
         if (!empty($this->config->get('CaptchaColor'))) {
-            $captchaString = $request->get('sCaptcha');
-            $captcha = str_replace(' ', '', strtolower($captchaString));
+            $captcha = $request->get('sCaptcha');
             $rand = $request->get('sRand');
-            if (empty($rand) || !str_starts_with(md5($rand), $captcha)) {
+            $session = $this->container->get('session');
+            $solutions = $session->get(self::SESSION_KEY, []);
+            if (!\is_string($captcha) || !\is_string($rand) || !isset($solutions[$rand])) {
                 return false;
             }
+            $answer = str_replace(' ', '', strtolower($captcha));
+            if (!hash_equals($solutions[$rand], $answer)) {
+                // An empty field is no attempt
+                if ($answer !== '') {
+                    $this->countWrongAnswer($rand, $solutions);
+                }
+
+                return false;
+            }
+
+            // Each captcha can be used once
+            unset($solutions[$rand]);
+            $session->set(self::SESSION_KEY, $solutions);
         }
 
         return true;
@@ -60,8 +106,7 @@ class LegacyCaptcha extends AbstractCaptcha
     {
         $rand = Random::getAlphanumericString(32);
 
-        $string = md5($rand);
-        $string = substr($string, 0, 5);
+        $string = Random::getString(self::LENGTH, '0123456789abcdef');
 
         $imgResource = $this->getImageResource($string);
 
@@ -70,6 +115,12 @@ class LegacyCaptcha extends AbstractCaptcha
         $img = (string) ob_get_clean();
         unset($imgResource);
         $img = base64_encode($img);
+
+        // The form only knows the name of the captcha ("sRand"), the solution stays in the session
+        $session = $this->container->get('session');
+        $solutions = \array_slice($session->get(self::SESSION_KEY, []), 1 - self::MAX_OPEN, null, true);
+        $solutions[$rand] = $string;
+        $session->set(self::SESSION_KEY, $solutions);
 
         return [
             'img' => $img,
@@ -83,5 +134,21 @@ class LegacyCaptcha extends AbstractCaptcha
     public function getName()
     {
         return self::CAPTCHA_METHOD;
+    }
+
+    /**
+     * @param array<string, string> $solutions
+     */
+    private function countWrongAnswer(string $rand, array $solutions): void
+    {
+        $session = $this->container->get('session');
+        // Counters of captchas that are used or replaced are not needed any more
+        $attempts = array_intersect_key($session->get(self::ATTEMPTS_KEY, []), $solutions);
+        $attempts[$rand] = ($attempts[$rand] ?? 0) + 1;
+        if ($attempts[$rand] >= self::MAX_ATTEMPTS) {
+            unset($solutions[$rand], $attempts[$rand]);
+            $session->set(self::SESSION_KEY, $solutions);
+        }
+        $session->set(self::ATTEMPTS_KEY, $attempts);
     }
 }

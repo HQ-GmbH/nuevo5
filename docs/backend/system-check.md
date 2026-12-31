@@ -48,6 +48,12 @@ Modulname `system-check`. Endpunkte: [`../admin-api/system-check.md`](../admin-a
 
 `config-permissions` nennt die Schlüsseldatei mit dem Code `shared` (Hinweis), wenn andere Benutzer des Servers sie lesen können und sich das ohne gemeinsame Gruppe von Webserver und Konsole nicht ändern lässt, sonst mit `readable`.
 
+## Vorgeschaltete Server
+
+`trusted-headers` warnt mit dem Code `all`, wenn `trustedproxies` gesetzt ist und `trustedheaderset` neben `Forwarded` auch `X-Forwarded-…` nennt (z. B. `-1`), und mit `host`, wenn ein Server in `X-Forwarded-Host` einen anderen Host nennt als in `Host` und der Shop ihn nicht auswertet (Server fehlt in `trustedproxies` oder die Kopfzeile in `trustedheaderset`). `no_entry` meldet eine Anfrage mit `Forwarded` oder `X-Forwarded-…`, wenn `trustedproxies` leer ist; nicht aber, wenn der Webserver die Angaben schon übernommen hat (`REMOTE_ADDR` ist die erste Adresse in `X-Forwarded-For`, Host und HTTPS stimmen). Die Prüfung ist `webOnly`, weil `REMOTE_ADDR` in `trustedproxies` nur bei einer Anfrage einen Wert hat.
+
+`https-backend` unterscheidet nach der Kopfzeile, die `https` meldet: `proxy` bei `X-Forwarded-Proto`, `proxy_forwarded` bei `Forwarded`; dann braucht es zusätzlich `trustedheaderset`. Beide Prüfungen lesen die Kopfzeilen, wie sie ankamen (`Nuevo5\Components\Http\ProxyHeaders`), weil der HTTP-Cache nicht vertrauenswürdige entfernt.
+
 ## Anschluss für Plugins
 
 Plugins nutzen `Nuevo5\PluginSdk\Check\PluginCheck` mit dem Tag `nuevo5.plugin_sdk.system_check`: [`../plugins/systempruefung.md`](../plugins/systempruefung.md). `SystemCheckProvider` und `SystemCheck` bleiben intern, weil die Texte der Kernprüfungen in der Oberfläche liegen.

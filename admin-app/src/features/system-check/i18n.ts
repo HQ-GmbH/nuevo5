@@ -476,7 +476,18 @@ export default {
           finding: {
             no_https: 'Du benutzt das Backend gerade ohne Verschlüsselung.',
             proxy: 'Die Verbindung ist wohl verschlüsselt, der Shop erkennt es aber nicht. Trage die Adresse des vorgeschalteten Servers unter „trustedproxies“ in die Datei „config.php“ ein.',
+            proxy_forwarded: 'Die Verbindung ist wohl verschlüsselt, der Shop erkennt es aber nicht. Der vorgeschaltete Server nennt es nur in der Kopfzeile „Forwarded“. Trage in die Datei „config.php“ seine Adresse unter „trustedproxies“ ein und unter „trustedheaderset“ den Wert „\\Symfony\\Component\\HttpFoundation\\Request::HEADER_FORWARDED“.',
             local: 'Das Backend läuft auf diesem Rechner ohne Verschlüsselung. Zum Testen ist das in Ordnung.',
+          },
+        },
+        'trusted-headers': {
+          title: 'Angaben vorgeschalteter Server',
+          meaning: 'Steht ein Proxy oder Lastverteiler vor dem Shop, nennt er ihm Adresse und Verschlüsselung der Besucher. Der Shop soll nur die Kopfzeilen auswerten, die dieser Server selbst setzt.',
+          advice: 'Wertet der Shop beide Arten aus, entferne „trustedheaderset“ aus der Datei „config.php“. Dann gelten nur die üblichen Kopfzeilen „X-Forwarded-For“, „-Host“, „-Proto“ und „-Port“. Sendet dein Server nur „Forwarded“, trage dort „\\Symfony\\Component\\HttpFoundation\\Request::HEADER_FORWARDED“ ein.',
+          finding: {
+            all: 'Der Shop wertet „Forwarded“ und die Kopfzeilen „X-Forwarded-…“ zugleich aus.',
+            host: 'Ein vorgeschalteter Server nennt in „X-Forwarded-Host“ eine andere Adresse des Shops, der Shop wertet sie aber nicht aus. Gehört der Server zu deinem Shop, trage seine Adresse in der Datei „config.php“ unter „trustedproxies“ ein.',
+            no_entry: 'Diese Anfrage kam wohl über einen vorgeschalteten Server, in der Datei „config.php“ fehlt aber „trustedproxies“. Der Shop kann dann die Adresse dieses Servers für die aller Besucher halten. Gehört der Server zu deinem Shop, trage seine Adresse dort ein.',
           },
         },
         'config-permissions': {
@@ -1308,7 +1319,18 @@ export default {
           finding: {
             no_https: 'You are using the backend without encryption right now.',
             proxy: 'The connection is probably encrypted, but the shop does not recognise it. Enter the address of the server in front of it below "trustedproxies" in the file "config.php".',
+            proxy_forwarded: 'The connection is probably encrypted, but the shop does not recognise it. The server in front of it says so only in the header "Forwarded". In the file "config.php", enter its address below "trustedproxies" and the value "\\Symfony\\Component\\HttpFoundation\\Request::HEADER_FORWARDED" below "trustedheaderset".',
             local: 'The backend runs on this computer without encryption. That is fine for testing.',
+          },
+        },
+        'trusted-headers': {
+          title: 'Details from servers in front of the shop',
+          meaning: 'A proxy or load balancer in front of the shop tells it the address and the encryption of the visitors. The shop should read only the headers that this server sets itself.',
+          advice: 'If the shop reads both kinds, remove "trustedheaderset" from the file "config.php". Then only the usual headers "X-Forwarded-For", "-Host", "-Proto" and "-Port" apply. If your server sends only "Forwarded", enter "\\Symfony\\Component\\HttpFoundation\\Request::HEADER_FORWARDED" there.',
+          finding: {
+            all: 'The shop reads "Forwarded" and the headers "X-Forwarded-…" at the same time.',
+            host: 'A server in front of the shop names another address of the shop in "X-Forwarded-Host", but the shop does not use it. If the server belongs to your shop, enter its address below "trustedproxies" in the file "config.php".',
+            no_entry: 'This request probably came through a server in front of the shop, but "trustedproxies" is missing in the file "config.php". The shop may then take the address of this server for that of every visitor. If the server belongs to your shop, enter its address there.',
           },
         },
         'config-permissions': {

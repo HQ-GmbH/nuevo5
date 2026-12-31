@@ -981,6 +981,7 @@
         <service id="shopware.captcha.legacy_captcha" class="Shopware\Components\Captcha\LegacyCaptcha">
             <argument type="service" id="Shopware_Components_Config"/>
             <argument type="service" id="Enlight_Template_Manager"/>
+            <argument type="service" id="service_container"/>
 
             <tag name="shopware.captcha"/>
         </service>

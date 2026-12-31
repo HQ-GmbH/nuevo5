@@ -27,7 +27,7 @@ iframe { border: 0 none !important; width: 100%; height: 100%; }
         currentTabState = 'active';
     });
 
-    var userName = '{$user->name}',
+    var userName = '{$user->name|escape:'javascript'}',
         maxParameterLength = '{$maxParameterLength}';
 
     Ext.define('Shopware.app.Application', {

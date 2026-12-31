@@ -250,6 +250,45 @@ XML;
         static::assertSame(['shopware_storefront.list_product_service', 'Shopware\\Components\\Foo'], Checker::coreServiceOverrides($xml));
     }
 
+    /**
+     * @param array<string, mixed>  $config
+     * @param array<string, string> $server
+     */
+    #[DataProvider('proxies')]
+    public function testProxyInFrontOfTheShop(array $config, array $server, bool $isConsole, ?string $status, bool $isForwardedOnly = false): void
+    {
+        $result = Checker::proxy($config, $server, $isConsole);
+        static::assertSame($status, $result[0] ?? null);
+        if ($result !== null) {
+            static::assertStringContainsString("'trustedproxies' => ['127.0.0.1']", $result[2]);
+            static::assertSame($isForwardedOnly, str_contains($result[2], 'trustedheaderset'));
+        }
+    }
+
+    /**
+     * @return Generator<string, array{0: array<string, mixed>, 1: array<string, string>, 2: bool, 3: string|null, 4?: bool}>
+     */
+    public static function proxies(): Generator
+    {
+        yield 'no proxy' => [[], ['REMOTE_ADDR' => '192.0.2.1'], false, null];
+        yield 'host' => [[], ['HTTP_X_FORWARDED_HOST' => 'shop.example'], false, STATUS_WARNING];
+        yield 'encryption' => [['trustedproxies' => []], ['HTTP_X_FORWARDED_PROTO' => 'https'], false, STATUS_WARNING];
+        yield 'visitor' => [[], ['HTTP_X_FORWARDED_FOR' => '192.0.2.1', 'HTTP_FORWARDED' => 'for=192.0.2.1'], false, STATUS_WARNING];
+        yield 'only Forwarded' => [[], ['HTTP_FORWARDED' => 'for=192.0.2.1;proto=https'], false, STATUS_WARNING, true];
+        yield 'entry in config.php' => [['trustedproxies' => ['127.0.0.1']], ['HTTP_X_FORWARDED_HOST' => 'shop.example'], false, null];
+        $visitor = ['REMOTE_ADDR' => '192.0.2.1', 'HTTP_X_FORWARDED_FOR' => '192.0.2.1', 'HTTP_HOST' => 'shop.example', 'HTTPS' => 'on'];
+        yield 'web server knows the visitor' => [[], $visitor, false, null];
+        yield 'web server knows the visitor, all headers' => [[], ['HTTP_X_FORWARDED_FOR' => '192.0.2.1, 198.51.100.7', 'HTTP_X_FORWARDED_HOST' => 'Shop.example', 'HTTP_X_FORWARDED_PROTO' => 'https', 'HTTP_FORWARDED' => 'for=192.0.2.1;proto=https'] + $visitor, false, null];
+        yield 'web server knows the visitor, IPv6' => [[], ['REMOTE_ADDR' => '2001:db8::1', 'HTTP_X_FORWARDED_FOR' => '2001:DB8:0::1'] + $visitor, false, null];
+        yield 'web server names the proxy' => [[], ['REMOTE_ADDR' => '198.51.100.7'] + $visitor, false, STATUS_WARNING];
+        yield 'two proxies with the same address' => [[], ['REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '192.0.2.1, 127.0.0.1'] + $visitor, false, STATUS_WARNING];
+        yield 'other host' => [[], ['HTTP_X_FORWARDED_HOST' => 'www.shop.example'] + $visitor, false, STATUS_WARNING];
+        yield 'encryption not known' => [[], ['HTTPS' => 'off', 'HTTP_X_FORWARDED_PROTO' => 'https'] + $visitor, false, STATUS_WARNING];
+        yield 'encryption not known, Forwarded' => [[], ['HTTPS' => '', 'HTTP_FORWARDED' => 'for=192.0.2.1;proto=https'] + $visitor, false, STATUS_WARNING];
+        yield 'command line' => [[], [], true, STATUS_OK];
+        yield 'command line, entry in config.php' => [['trustedproxies' => ['127.0.0.1']], [], true, null];
+    }
+
     public function testAdminPathSegments(): void
     {
         static::assertSame(['admin', 'admin-api', 'admin-app'], Checker::adminPathSegments([]));

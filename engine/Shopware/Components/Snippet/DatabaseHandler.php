@@ -32,8 +32,10 @@ use Enlight_Components_Snippet_Namespace;
 use Enlight_Config_Adapter_DbTable;
 use Enlight_Config_Adapter_File;
 use Exception;
+use Psr\Log\LoggerInterface;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Snippet\Writer\DatabaseWriter;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Finder\Finder;
 
@@ -151,12 +153,16 @@ class DatabaseHandler
      * @param string      $localeName
      *
      * @throws Exception
+     *
+     * @return bool false if a directory is missing or not writable, so files were not written
      */
     public function dumpFromDatabase($snippetsDir, $localeName)
     {
         $snippetsDir = $this->kernelRoot . '/' . $snippetsDir . '/';
         if (!file_exists($snippetsDir)) {
-            return;
+            $this->printWarning('<error>The directory ' . OutputFormatter::escape($snippetsDir) . ' does not exist, nothing was written</error>');
+
+            return false;
         }
 
         $snippetRepository = $this->em->getRepository('Shopware\Models\Snippet\Snippet');
@@ -168,6 +174,7 @@ class DatabaseHandler
 
         $outputAdapter = new Enlight_Config_Adapter_File([
             'configDir' => $snippetsDir . '/',
+            'logger' => static fn (): LoggerInterface => Shopware()->Container()->get('corelogger'),
         ]);
         $inputAdapter = new Enlight_Config_Adapter_DbTable([
             'db' => $this->db,
@@ -186,7 +193,7 @@ class DatabaseHandler
         if (\count($namespaces) == 0) {
             $this->printWarning('<error>No snippets found for the given locale(s)</error>');
 
-            return;
+            return true;
         }
 
         $data = [];
@@ -194,6 +201,11 @@ class DatabaseHandler
         foreach ($namespaces as $namespace) {
             if (!\array_key_exists($namespace, $data)) {
                 $data[$namespace] = true;
+                if (!Enlight_Config_Adapter_File::isWritableName((string) $namespace)) {
+                    // A namespace that cannot be a file does not stop the others
+                    $this->printWarning('<error>Skipped the namespace ' . OutputFormatter::escape((string) json_encode($namespace, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)) . ', it is not a valid file name</error>');
+                    continue;
+                }
                 $content = new Enlight_Components_Snippet_Namespace([
                     'adapter' => $inputAdapter,
                     'name' => $namespace,
@@ -206,6 +218,11 @@ class DatabaseHandler
                 $outputAdapter->write($content, true);
             }
         }
+        foreach ($outputAdapter->getSkippedDirectories() as $directory) {
+            $this->printWarning('<error>The directory ' . OutputFormatter::escape($directory) . ' is not writable, its files were not written</error>');
+        }
+
+        return $outputAdapter->getSkippedDirectories() === [];
     }
 
     /**

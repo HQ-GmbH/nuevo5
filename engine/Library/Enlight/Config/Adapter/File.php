@@ -64,6 +64,20 @@ class Enlight_Config_Adapter_File extends Enlight_Config_Adapter
     protected $_nameSuffix;
 
     /**
+     * Returns the logger, option "logger". It is only fetched if there is something to log.
+     *
+     * @var (Closure(): Psr\Log\LoggerInterface)|null
+     */
+    private ?Closure $logger = null;
+
+    /**
+     * Directories that have been reported already
+     *
+     * @var array<string, true>
+     */
+    private array $reportedDirectories = [];
+
+    /**
      * Sets the options from an array.
      *
      * @return Enlight_Config_Adapter
@@ -81,6 +95,9 @@ class Enlight_Config_Adapter_File extends Enlight_Config_Adapter
                     break;
                 case 'configType':
                     $this->{'_' . $key} = (string) $option;
+                    break;
+                case 'logger':
+                    $this->logger = $option;
                     break;
                 default:
                     break;
@@ -133,9 +150,19 @@ class Enlight_Config_Adapter_File extends Enlight_Config_Adapter
     }
 
     /**
+     * Whether a file below the config dir can have this name
+     */
+    public static function isWritableName(string $name): bool
+    {
+        return preg_match('/[\x00-\x1F\x7F]/', $name) !== 1 && !\in_array('..', explode('/', str_replace('\\', '/', $name)), true);
+    }
+
+    /**
      * Saves the data changes to the data store.
      *
      * @param bool $forceWrite
+     *
+     * @throws Enlight_Config_Exception if the name does not belong to a file below the config dir
      *
      * @return Enlight_Config_Adapter_File
      */
@@ -151,6 +178,10 @@ class Enlight_Config_Adapter_File extends Enlight_Config_Adapter
             return $this;
         }
 
+        if (!self::isWritableName((string) $config->getName())) {
+            throw new Enlight_Config_Exception('The name of the config contains a parent directory or control characters.');
+        }
+
         if (!empty($section)) {
             $base = $this->readBase($filename);
             $sectionName = $section;
@@ -160,14 +191,14 @@ class Enlight_Config_Adapter_File extends Enlight_Config_Adapter
         }
 
         $dir = \dirname($filename);
-        if (!file_exists($dir) || !is_writable($dir)) {
-            $old = umask(0);
-            mkdir($dir, 0777, true);
-            chmod($dir, 0777);
-            umask($old);
+        if (!is_dir($dir)) {
+            // The umask of the server decides about the rights; existing directories keep theirs
+            @mkdir($dir, 0777, true);
         }
 
         if (!is_writable($dir)) {
+            $this->reportDirectory($dir);
+
             return $this;
         }
 
@@ -180,6 +211,16 @@ class Enlight_Config_Adapter_File extends Enlight_Config_Adapter
         $writer->write();
 
         return $this;
+    }
+
+    /**
+     * Directories that were not writable, their files are missing.
+     *
+     * @return list<string>
+     */
+    public function getSkippedDirectories(): array
+    {
+        return array_map('strval', array_keys($this->reportedDirectories));
     }
 
     /**
@@ -243,5 +284,20 @@ class Enlight_Config_Adapter_File extends Enlight_Config_Adapter
         }
 
         return $base;
+    }
+
+    /**
+     * Files of this directory are left out. One entry is enough, an export writes many files.
+     */
+    private function reportDirectory(string $dir): void
+    {
+        if (isset($this->reportedDirectories[$dir])) {
+            return;
+        }
+        $this->reportedDirectories[$dir] = true;
+        if ($this->logger === null) {
+            return;
+        }
+        ($this->logger)()->error('The directory "{directory}" is not writable, its files were not written.', ['directory' => $dir]);
     }
 }

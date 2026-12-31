@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-31; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Recovery\Install\Service;
@@ -74,6 +77,10 @@ class ConfigWriter
         }
 
         $template = '<?php return ' . var_export($config, true) . ';';
+        // nuevo5: before the password is in it. If it cannot be created, the next line says so.
+        if (is_file($databaseConfigFile) || @touch($databaseConfigFile)) {
+            (new ConfigPermissions(\dirname($databaseConfigFile)))->restrict($databaseConfigFile);
+        }
         if (!file_put_contents($databaseConfigFile, $template)) {
             throw new RuntimeException("Could not write config: $databaseConfigFile");
         }

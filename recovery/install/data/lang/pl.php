@@ -128,6 +128,7 @@ EOT
     'configuration_admin_language_de' => 'Niemiecki',
     'configuration_admin_language_en' => 'Angielski',
     'configuration_admin_password' => 'Hasło administratora:',
+    'configuration_admin_password_length' => 'Hasło musi mieć co najmniej %s znaków.',
 
     'finish_header' => 'Instalacja zakończona',
     'finish_info' => 'Pomyślnie zainstalowałeś nuevo5!',

@@ -86,6 +86,8 @@ expect /engine/Library/TinyMce/themes/advanced/link.htm 200 'PUBLIC'
 expect /files/downloads/manual.zip 200 'PUBLIC'
 expect /.well-known/security.txt 200 'PUBLIC'
 expect /license.txt 200 'PUBLIC'
+# Old addresses: the shop answers
+expect /page.shtml 200 'FRONT /page.shtml'
 # Directories of the repository: the shop answers, so that a category may have the same name
 for path in /docs/BACKEND-ARCHITEKTUR.md /tests/x.txt /build/x.txt /tools/x.txt /snippets/frontend.ini /tools/ /tools/hammer /plugin-sdk/ /plugin-sdk/x.txt /plugin-sdk/admin/index.d.ts; do
     expect "$path" 200 "FRONT $path"
@@ -97,20 +99,24 @@ for path in /admin-app /admin-app/ /admin-app/package.json /admin-app/src/main.t
     /custom/plugins/Foo/Resources/admin/main-Ab12.js.map \
     /web/cache/config_1.json /web/cache/all.less \
     /var/cache/production/container.php /var/log/production.log /var/plugin-migration/jobs/1/upload.zip \
-    /files/documents/invoice.pdf /files/backup/dump.sql /files/update/files/shopware.php /files/update/update.json /media/temp/upload.png /media/image/evil.php /media/image/evil.phtml /media/image/evil2.PHP \
+    /files/documents/invoice.pdf /files/backup/dump.sql /files/update/files/shopware.php /files/update/update.json /media/temp/upload.png /media/image/evil.php /media/image/evil.phtml /media/image/evil2.PHP /media/image/evil.pht /media/image/evil.shtml \
     /vendor/autoload.php /vendor/lib/README.md /vendor-bin/cs/composer.json /bin/console \
     /engine/Library/Zend/Db.php /engine/Library/Zend/Locale/Data/de.xml /engine/Library/TinyMce/evil.php \
-    /engine/Shopware/Kernel.php /engine/Shopware/Plugins/Default/Core/Foo/plugin.xml \
+    /engine/Shopware/Kernel.php /engine/Shopware/Plugins/Default/Core/Foo/Bootstrap.php /engine/Shopware/Plugins/Default/Core/Foo/plugin.xml \
+    /themes/Frontend/Responsive/Theme.php /update-assets/cleanup.txt /update-assets/code.php /custom/plugins/Foo/README.md /custom/project/Bar/docs/notes.MD \
+    /recovery/install/templates/finish.php /recovery/update/src/Utils.php /recovery/update/config/config.php \
+    /recovery/common/autoload.php /recovery/common/src/IOHelper.php /recovery/tests/bootstrap.php \
     /custom/plugins/Foo/plugin.xml /custom/plugins/Foo/Resources/config.xml /custom/plugins/Foo/Resources/acl.xml /custom/plugins/Foo/Foo.php \
     /themes/Frontend/Foo/package.json /themes/Frontend/Foo/Gruntfile.js /themes/Frontend/Foo/frontend/index/index.tpl \
     /.env /.git/HEAD /.htaccess /config.php /config.php.dist /composer.json /composer.lock /README.md \
     /UPGRADE-5.7.md /nginx.conf.dist /autoload.php /CHANGELOG.md /_sql/migrations/1.sql /sbom/composer.cdx.json \
     /shop.sql /backup.tar.gz /shop.zip /config.php.bak /config.php~ /custom/plugins/Foo/Foo.php.orig \
-    /files/evil.php /files/evil.phtml /web/evil.php /recovery/common/vendor/composer/installed.json \
+    /files/evil.php /files/evil.phtml /files/evil.pht /files/evil.shtml /web/evil.php /web/evil.shtml /recovery/common/vendor/composer/installed.json \
     /recovery/install/src/Foo.php /recovery/install/data/install.lock /recovery/update/data/state.json; do
     expect "$path" 404
 done
 expect /autodiscover/autodiscover.xml 403
+expect_headers ''
 
 # Compression: text files with gzip, nothing twice, fonts not at all. Brotli needs a module that Ubuntu does not load.
 for path in /web/cache/1429684458_t22_text.css /web/cache/1429684458_t22_text.js \

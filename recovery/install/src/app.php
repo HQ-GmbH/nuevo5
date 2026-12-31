@@ -34,6 +34,7 @@ use Shopware\Recovery\Install\DatabaseFactory;
 use Shopware\Recovery\Install\MenuHelper;
 use Shopware\Recovery\Install\Requirements;
 use Shopware\Recovery\Install\RequirementsPath;
+use Shopware\Recovery\Install\Service\AdminPassword;
 use Shopware\Recovery\Install\Service\AdminService;
 use Shopware\Recovery\Install\Service\ConfigWriter;
 use Shopware\Recovery\Install\Service\CurrencyService;
@@ -420,6 +421,7 @@ $app->map('/configuration/', function () use ($app, $translationService, $contai
 
         $hasErrors = false;
         try {
+            AdminPassword::check($adminUser->password, $translationService->t('configuration_admin_password_length'));
             $adminService->createAdmin($adminUser);
             $adminService->addWidgets($adminUser);
             $shopService->updateShop($shop);

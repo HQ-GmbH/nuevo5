@@ -82,7 +82,8 @@ $app->hook('slim.before.dispatch', function () use ($app, $container) {
     $selectedLanguage = Utils::getLanguage($app->request, $lang);
     $language = require __DIR__ . "/../data/lang/$selectedLanguage.php";
 
-    $clientIp = Utils::getRealIpAddr();
+    $ipCheckEnabled = (bool) $app->config('check.ip');
+    $clientIp = Utils::getRealIpAddr($ipCheckEnabled ? Utils::getTrustedProxies(SW_PATH) : []);
 
     // nuevo5: only whoever has started the update in the new backend, or can read the files of the shop
     $codeFile = new AccessCodeFile(UPDATE_IS_MANUAL ? UPDATE_ASSET_PATH : \dirname(UPDATE_META_FILE));
@@ -111,7 +112,6 @@ $app->hook('slim.before.dispatch', function () use ($app, $container) {
     $app->view()->set('language', $language);
     $app->view()->set('selectedLanguage', $selectedLanguage);
 
-    $ipCheckEnabled = (bool) $app->config('check.ip');
     if ($ipCheckEnabled && !Utils::isAllowed($clientIp)) {
         $app->view()->setData('filePath', UPDATE_PATH . '/allowed_ip.txt');
 

@@ -55,7 +55,7 @@ use SplFileInfo;
 use Throwable;
 use UnexpectedValueException;
 
-const CHECK_VERSION = '1.2.0';
+const CHECK_VERSION = '1.3.0';
 
 /** Upstream base of nuevo5 and its highest upstream migration (see _sql/migrations in the nuevo5 repository). */
 const BASE_VERSION = '5.7.20';
@@ -1737,6 +1737,7 @@ final class Checker
             return;
         }
         $this->connectDatabase();
+        $this->checkProxy();
         $this->checkShopwareVersion();
         $this->checkDatabase();
         $this->checkPhp();
@@ -1879,6 +1880,72 @@ final class Checker
         }
 
         return $collisions;
+    }
+
+    /**
+     * Whether config.php names the server in front of the shop. Only a request from the browser shows such a server: the
+     * assistant runs there, the command line cannot know it.
+     *
+     * @param array<string, mixed> $config contents of config.php
+     * @param array<string, mixed> $server $_SERVER
+     *
+     * @return array{string, string, string}|null status, message, advice; null if there is nothing to say
+     */
+    public static function proxy(array $config, array $server, bool $isConsole): ?array
+    {
+        if (!empty($config['trustedproxies'])) {
+            return null;
+        }
+        $entry = 'die Adresse des Proxys in config.php unter „trustedproxies“ eintragen, zum Beispiel \'trustedproxies\' => [\'127.0.0.1\'].';
+        if ($isConsole) {
+            return [STATUS_OK, 'In config.php steht kein Proxy. Ob einer vor dem Shop steht, ist auf der Kommandozeile nicht zu erkennen.', 'Nur bei einem Proxy oder Lastverteiler vor dem Shop: vor dem Umstieg ' . $entry];
+        }
+        $isForwarded = !empty($server['HTTP_FORWARDED']);
+        $isUsual = !empty($server['HTTP_X_FORWARDED_HOST']) || !empty($server['HTTP_X_FORWARDED_PROTO']) || !empty($server['HTTP_X_FORWARDED_FOR']);
+        if ((!$isForwarded && !$isUsual) || self::isProxyAppliedByWebserver($server)) {
+            return null;
+        }
+        $advice = 'Vor dem Umstieg ' . $entry . ' Die Adresse nennt der Hoster oder wer den Proxy eingerichtet hat.';
+        if (!$isUsual) {
+            $advice .= ' Dieser Proxy sendet nur die Kopfzeile „Forwarded“. Dafür nach dem Umstieg auch „trustedheaderset“ eintragen, siehe Umstiegsleitfaden, Abschnitt 8.';
+        }
+
+        return [STATUS_WARNING, 'Diese Anfrage kam wohl über einen Proxy oder Lastverteiler, in config.php fehlt aber seine Adresse. nuevo5 wertet seine Angaben zu Adresse und Verschlüsselung nur mit diesem Eintrag aus. Ohne ihn können Links mit http beginnen, und der Shop kann die Adresse des Proxys für die aller Besucher halten.', $advice];
+    }
+
+    /**
+     * The web server has already evaluated the headers of the proxy, e.g. nginx with "realip": address, host and
+     * encryption of the request are those of the visitor. The first address is the visitor; the last one can be a second
+     * server in front, e.g. Varnish behind nginx.
+     *
+     * @param array<string, mixed> $server $_SERVER
+     */
+    private static function isProxyAppliedByWebserver(array $server): bool
+    {
+        $value = static function (string $name) use ($server): string {
+            return strtolower(trim((string) ($server[$name] ?? '')));
+        };
+        $address = @inet_pton($value('REMOTE_ADDR'));
+        $visitor = @inet_pton(trim(explode(',', $value('HTTP_X_FORWARDED_FOR'))[0]));
+        $scheme = \in_array($value('HTTPS'), ['', 'off'], true) ? 'http' : 'https';
+        $protocols = [$value('HTTP_X_FORWARDED_PROTO')];
+        if (preg_match('/^[^,]*\bproto="?(\w+)/', $value('HTTP_FORWARDED'), $match) === 1) {
+            $protocols[] = $match[1];
+        }
+
+        return $address !== false
+            && $address === $visitor
+            && \in_array($value('HTTP_X_FORWARDED_HOST'), ['', $value('HTTP_HOST')], true)
+            && array_diff($protocols, ['', $scheme]) === [];
+    }
+
+    private function checkProxy(): void
+    {
+        $result = self::proxy($this->config, $_SERVER, \PHP_SAPI === 'cli');
+        if ($result !== null) {
+            [$status, $message, $advice] = $result;
+            $this->report->add('Shop', $status, 'Proxy vor dem Shop', $message, $advice);
+        }
     }
 
     private function checkEnvironment(): void
@@ -3019,6 +3086,7 @@ final class Feedback
         'Zweite Konfigurationsdatei' => 'zweite-konfiguration',
         'Datenbankverbindung' => 'datenbank-verbindung',
         'config.php' => 'config-php',
+        'Proxy vor dem Shop' => 'proxy',
         'nuevo5 bereits eingespielt' => 'nuevo5-vorhanden',
         'Shopware-Version' => 'shopware-version',
         'Abfrage nicht möglich' => 'datenbank-abfrage',

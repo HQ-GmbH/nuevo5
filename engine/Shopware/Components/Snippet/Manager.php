@@ -22,8 +22,12 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-31; see CHANGELOG.md and the Git history for details.
  */
 
+use Psr\Log\LoggerInterface;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Snippet\DbAdapter;
 use Shopware\Models\Plugin\Plugin;
@@ -91,6 +95,7 @@ class Shopware_Components_Snippet_Manager extends Enlight_Components_Snippet_Man
             $this->fileAdapter = new Enlight_Config_Adapter_File([
                 'configDir' => $configDir,
                 'allowWrites' => $snippetConfig['writeToIni'],
+                'logger' => static fn (): LoggerInterface => Shopware()->Container()->get('corelogger'),
             ]);
         }
 

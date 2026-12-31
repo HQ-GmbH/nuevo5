@@ -43,7 +43,7 @@ final class ArticleEsdInput
      * File extensions refused for uploads into the ESD folder, as Shopware_Controllers_Backend_Article::$esdFileUploadBlacklist
      * (extended by plugins through the filter event of the Ext JS controller). "" stands for a file without extension.
      */
-    public const BLOCKED_EXTENSIONS = ['php', 'php3', 'php4', 'php5', 'phtml', 'cgi', 'pl', 'sh', 'com', 'bat', '', 'py', 'rb'];
+    public const BLOCKED_EXTENSIONS = ['php', 'php3', 'php4', 'php5', 'php6', 'php7', 'php8', 'phps', 'phtml', 'pht', 'phar', 'shtml', 'cgi', 'pl', 'sh', 'com', 'bat', '', 'py', 'rb'];
 
     /**
      * Event of the Ext JS controller that filters the list of refused extensions.

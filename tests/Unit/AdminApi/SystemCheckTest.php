@@ -35,6 +35,7 @@ use Nuevo5\AdminApi\SystemCheck\SystemCheckOverview;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckProvider;
 use Nuevo5\AdminApi\SystemCheck\SystemCheckRegistry;
 use Nuevo5\Components\Config\Secret\SecretKeyFile;
+use Nuevo5\Components\Http\ProxyHeaders;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadObstacle;
 use Nuevo5\PluginSdk\Check\PluginCheckFinding;
 use Nuevo5\PluginSdk\Check\PluginCheckInfo;
@@ -217,6 +218,78 @@ class SystemCheckTest extends TestCase
         static::assertSame('no_https', $code(Request::create('http://shop.example/')));
         static::assertSame('local', $code(Request::create('http://localhost:8000/')));
         static::assertSame('proxy', $code(Request::create('http://shop.example/', server: ['HTTP_X_FORWARDED_PROTO' => 'https'])));
+        static::assertSame('proxy_forwarded', $code(Request::create('http://shop.example/', server: ['HTTP_FORWARDED' => 'for=192.0.2.60;proto=https;host=shop.example, for=192.0.2.61'])));
+        static::assertSame('no_https', $code(Request::create('http://shop.example/', server: ['HTTP_FORWARDED' => 'for=192.0.2.60;proto=http'])));
+    }
+
+    /**
+     * The HTTP cache removes the headers of unknown servers, the hints know them all the same.
+     */
+    public function testHeadersOfTheServerInFront(): void
+    {
+        $https = static fn (Request $request): ?string => ([...SecurityChecks::httpsBackend(new CheckContext($request))][0] ?? null)?->code;
+        $host = static fn (?Request $request): ?string => ([...SecurityChecks::forwardedHost(new CheckContext($request))][0] ?? null)?->code;
+
+        $request = Request::create('http://shop.example/', server: ['HTTP_FORWARDED' => 'proto=https', 'HTTP_X_FORWARDED_HOST' => 'www.shop.example']);
+        ProxyHeaders::remember($request);
+        $request->headers->remove('Forwarded');
+        $request->headers->remove('X-Forwarded-Host');
+        static::assertSame('proxy_forwarded', $https($request));
+        static::assertSame('host', $host($request));
+
+        static::assertNull($host(null));
+        static::assertNull($host(Request::create('http://shop.example/')));
+        static::assertSame('no_entry', $host(Request::create('http://shop.example/', server: ['HTTP_X_FORWARDED_HOST' => 'Shop.example'])));
+        static::assertSame('no_entry', $host(Request::create('http://shop.example/', server: ['HTTP_X_FORWARDED_FOR' => '192.0.2.60'])));
+
+        $proxies = Request::getTrustedProxies();
+        $headers = Request::getTrustedHeaderSet();
+        try {
+            Request::setTrustedProxies(['127.0.0.1'], Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST);
+            static::assertNull($host(Request::create('http://shop.example/', server: ['HTTP_X_FORWARDED_FOR' => '192.0.2.60', 'HTTP_X_FORWARDED_HOST' => 'www.shop.example'])));
+        } finally {
+            // @phpstan-ignore argument.type (the value Symfony itself has returned)
+            Request::setTrustedProxies($proxies, $headers);
+        }
+    }
+
+    /**
+     * @param array<string, string> $server
+     */
+    #[DataProvider('visitorAddresses')]
+    public function testServerInFrontIsKnownToTheWebserver(string $url, array $server, ?string $expected): void
+    {
+        $request = Request::create($url, server: $server + ['REMOTE_ADDR' => '192.0.2.60']);
+        static::assertSame($expected, ([...SecurityChecks::forwardedHost(new CheckContext($request))][0] ?? null)?->code);
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, string>, string|null}>
+     */
+    public static function visitorAddresses(): iterable
+    {
+        $https = 'https://shop.example/';
+        yield 'address of the visitor' => [$https, ['HTTP_X_FORWARDED_FOR' => '192.0.2.60'], null];
+        yield 'all headers' => [$https, ['HTTP_X_FORWARDED_FOR' => '192.0.2.60, 198.51.100.7', 'HTTP_X_FORWARDED_HOST' => 'Shop.example', 'HTTP_X_FORWARDED_PROTO' => 'https', 'HTTP_FORWARDED' => 'for=192.0.2.60;proto=https'], null];
+        yield 'IPv6' => [$https, ['REMOTE_ADDR' => '2001:db8::1', 'HTTP_X_FORWARDED_FOR' => '2001:DB8:0::1'], null];
+        yield 'address of the proxy' => [$https, ['HTTP_X_FORWARDED_FOR' => '198.51.100.7'], 'no_entry'];
+        yield 'two servers with the same address' => [$https, ['REMOTE_ADDR' => '127.0.0.1', 'HTTP_X_FORWARDED_FOR' => '192.0.2.60, 127.0.0.1'], 'no_entry'];
+        yield 'no address' => [$https, ['REMOTE_ADDR' => '', 'HTTP_X_FORWARDED_PROTO' => 'https'], 'no_entry'];
+        yield 'other host' => [$https, ['HTTP_X_FORWARDED_FOR' => '192.0.2.60', 'HTTP_X_FORWARDED_HOST' => 'www.shop.example'], 'host'];
+        yield 'encryption not known' => ['http://shop.example/', ['HTTP_X_FORWARDED_FOR' => '192.0.2.60', 'HTTP_X_FORWARDED_PROTO' => 'https'], 'no_entry'];
+        yield 'encryption not known, Forwarded' => ['http://shop.example/', ['HTTP_X_FORWARDED_FOR' => '192.0.2.60', 'HTTP_FORWARDED' => 'for=192.0.2.60;proto=https'], 'no_entry'];
+    }
+
+    public function testTrustedHeaders(): void
+    {
+        $code = static fn (array $proxies, int $headers): ?string => ([...SecurityChecks::trustedHeaders($proxies, $headers)][0] ?? null)?->code;
+        $forwardedFor = Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_PORT;
+        static::assertNull($code([], -1), 'without a server in front no header counts');
+        static::assertSame('all', $code(['127.0.0.1'], -1));
+        static::assertSame('all', $code(['127.0.0.1'], $forwardedFor | Request::HEADER_FORWARDED));
+        static::assertNull($code(['127.0.0.1'], $forwardedFor));
+        static::assertNull($code(['127.0.0.1'], $forwardedFor | Request::HEADER_X_FORWARDED_PREFIX));
+        static::assertNull($code(['127.0.0.1'], Request::HEADER_FORWARDED));
     }
 
     public function testLeftoverFiles(): void

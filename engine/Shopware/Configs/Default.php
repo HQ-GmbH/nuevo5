@@ -34,6 +34,7 @@ use Shopware\Components\Api\Exception\OrmException;
 use Shopware\Components\Api\Exception\ParameterMissingException;
 use Shopware\Components\Api\Exception\PrivilegeException;
 use Shopware\Components\Api\Exception\ValidationException;
+use Symfony\Component\HttpFoundation\Request;
 
 if (file_exists($this->DocPath() . 'config_' . $this->Environment() . '.php')) {
     $customConfig = $this->loadConfig($this->DocPath() . 'config_' . $this->Environment() . '.php');
@@ -57,9 +58,13 @@ return array_replace_recursive([
     /*
      * For more information on working with reverse proxies and trusted headers see
      * https://symfony.com/doc/current/deployment/proxies.html
+     *
+     * "trustedheaderset" names the headers the shop reads from these servers. It should name only those that they set
+     * or remove themselves. If they send "Forwarded" only:
+     * \Symfony\Component\HttpFoundation\Request::HEADER_FORWARDED
      */
     'trustedproxies' => [],
-    'trustedheaderset' => -1,
+    'trustedheaderset' => Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_HOST | Request::HEADER_X_FORWARDED_PROTO | Request::HEADER_X_FORWARDED_PORT,
 
     'filesystem' => [
         'private' => [

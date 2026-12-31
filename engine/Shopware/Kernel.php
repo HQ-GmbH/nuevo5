@@ -40,6 +40,7 @@ use Nuevo5\Components\Cache\CacheDirectory;
 use Nuevo5\Components\Cache\CacheFingerprint;
 use Nuevo5\Components\DependencyInjection\Compiler\ControllerServiceArgumentsTagPass;
 use Nuevo5\Components\DependencyInjection\ContainerCache;
+use Nuevo5\Components\Http\ProxyHeaders;
 use Nuevo5\Components\Newsletter\OneClickUnsubscribe;
 use Nuevo5\PluginSdk\Internal\ChangeCollector;
 use Nuevo5\PluginSdk\Internal\ChangeDispatcher;
@@ -280,6 +281,7 @@ class Kernel extends SymfonyKernel
         $enlightRequest = EnlightRequest::createFromGlobals();
         $enlightRequest->setContent($request->getContent());
         $enlightRequest->setFiles($request->files->all());
+        ProxyHeaders::copy($request, $enlightRequest);
 
         return $enlightRequest;
     }
