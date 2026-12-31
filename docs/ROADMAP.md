@@ -503,7 +503,7 @@ Entschieden am 31.12.2026, Stand: in Arbeit seit 31.12.2026. Die Open Source Sec
 
 - **Grundstufe** mit der Beta: Es fehlen nur die Punkte, die ein veröffentlichtes Release brauchen.
 - **Silber** ist das Ziel zu Release 1.0. Geplant sind:
-  - Tests für mindestens 80 % der Anweisungen des PHP-Kerns, nach der Beta (31.12.2026: 77 %; Messumfang und Verlauf: [Testabdeckung](./TESTABDECKUNG.md))
+  - Tests für mindestens 80 % der Anweisungen des PHP-Kerns, nach der Beta (31.12.2026: 76,5 %; Messumfang und Verlauf: [Testabdeckung](./TESTABDECKUNG.md))
   - Beschreibung, wie das Projekt entscheidet und wer welche Aufgabe hat (umgesetzt: [Projektorganisation](./PROJEKTORGANISATION.md))
   - Vertretung: Eine zweite Person kann das Projekt innerhalb einer Woche allein weiterführen
   - Kurzanleitung für den Einstieg

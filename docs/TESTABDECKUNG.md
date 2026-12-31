@@ -12,6 +12,9 @@ Diese Seite zeigt, welchen Teil des PHP-Kerns die automatischen Tests ausführen
 | Datum | Stand | Gesamt | `engine/Nuevo5` | `engine/Shopware` | `engine/Library/Enlight` | Quelle |
 | --- | --- | --- | --- | --- | --- | --- |
 | 31.12.2026 | [`01bcbc3a`](https://github.com/HQ-GmbH/nuevo5/commit/01bcbc3a) | **77,0 %** (136.456 von 177.264 Anweisungen) | 93,3 % (72.032 von 77.223) | 64,0 % (61.195 von 95.605) | 72,8 % (3.229 von 4.436) | eigene Messung vor dem ersten Lauf in der CI |
+| 31.12.2026 | [`3dccec46`](https://github.com/HQ-GmbH/nuevo5/commit/3dccec46) | **76,5 %** (135.598 von 177.236 Anweisungen) | 93,1 % (71.889 von 77.195) | 63,3 % (60.480 von 95.605) | 72,8 % (3.229 von 4.436) | [erster Lauf in der CI](https://github.com/HQ-GmbH/nuevo5/actions/runs/52952011226) |
+
+Maßgeblich ist der Wert aus der CI. Der Unterschied von 0,5 Prozentpunkten liegt fast ganz bei den Konsolenbefehlen (`engine/Shopware/Commands`, `engine/Nuevo5/Commands`), die in der CI weniger mitgezählt werden. Die Ursache ist noch offen.
 
 Neue Zeilen kommen zu jedem Release und bei deutlichen Änderungen dazu, auch wenn der Wert sinkt. Die Einzelwerte jeder Messung stehen in der Zusammenfassung der [Läufe auf GitHub](https://github.com/HQ-GmbH/nuevo5/actions/workflows/coverage.yml).
 
@@ -31,7 +34,7 @@ Eine ausgeführte Anweisung ist noch keine geprüfte Anweisung. Der Wert zeigt, 
 
 ## Ziel
 
-Mindestens **80 %** des PHP-Kerns, das sind auf dem Stand vom 31.12.2026 rund 5.400 Anweisungen mehr. Die Arbeit daran beginnt nach der Beta 1.0.0. Neue Tests sollen zuerst dort entstehen, wo ein Fehler am meisten schadet, nicht dort, wo sich der Wert am leichtesten heben lässt:
+Mindestens **80 %** des PHP-Kerns, das sind auf dem Stand vom 31.12.2026 rund 6.200 Anweisungen mehr. Die Arbeit daran beginnt nach der Beta 1.0.0. Neue Tests sollen zuerst dort entstehen, wo ein Fehler am meisten schadet, nicht dort, wo sich der Wert am leichtesten heben lässt:
 
 1. Rechteprüfung im Backend und Anmeldung
 2. Verschlüsselung gespeicherter Zugangsdaten und Umgang mit Passwörtern
@@ -48,7 +51,7 @@ This page shows which part of the PHP core is executed by the automated tests, h
 
 - **Scope:** the whole PHP core including legacy code: `engine/Nuevo5` (new code), `engine/Shopware` (mostly taken over from Shopware 5) and `engine/Library/Enlight` (framework of Shopware 5). Files without tests count as 0 %. Only plugins installed later are excluded (`engine/Shopware/Plugins/Community` and `engine/Shopware/Plugins/Local`), see `tests/phpunit.xml.dist` and `tests/phpunit_unit.xml.dist`.
 - **Not included:** JavaScript and Vue, installer, updater, templates, third-party libraries and the tools in `tools/`. Tests that need a search server are not part of the measurement.
-- **Method:** the workflow ["Testabdeckung"](../.github/workflows/coverage.yml) runs the unit and functional tests with Xdebug every Sunday and merges the reports. It counts statements. The first row was measured by us before the first run in the CI. The figures of every measurement are in the summary of the [runs on GitHub](https://github.com/HQ-GmbH/nuevo5/actions/workflows/coverage.yml).
+- **Method:** the workflow ["Testabdeckung"](../.github/workflows/coverage.yml) runs the unit and functional tests with Xdebug every Sunday and merges the reports. It counts statements. The first row was measured by us before the first run in the CI; the CI value is authoritative. The difference of 0.5 percentage points is almost entirely in the console commands, the cause is still open. The figures of every measurement are in the summary of the [runs on GitHub](https://github.com/HQ-GmbH/nuevo5/actions/workflows/coverage.yml).
 - **Updates:** a new row is added for every release and for significant changes, also if the value drops.
 - **Limits:** an executed statement is not a verified statement. The value shows where tests are missing; it does not prove that the rest is free of errors or secure.
-- **Goal:** at least **80 %** of the PHP core, about 5,400 more statements as of 31.12.2026. The work starts after the beta 1.0.0, first where an error does the most harm: permission checks in the backend and login; encryption of stored credentials and handling of passwords; pages that can be reached without login, such as the withdrawal form; checkout, documents and e-invoices. A first measurement for JavaScript and Vue follows after that.
+- **Goal:** at least **80 %** of the PHP core, about 6,200 more statements as of 31.12.2026. The work starts after the beta 1.0.0, first where an error does the most harm: permission checks in the backend and login; encryption of stored credentials and handling of passwords; pages that can be reached without login, such as the withdrawal form; checkout, documents and e-invoices. A first measurement for JavaScript and Vue follows after that.
