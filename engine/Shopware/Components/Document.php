@@ -27,8 +27,8 @@
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\OptimisticLockException;
-use Nuevo5\Components\Document\DocumentLock;
 use Nuevo5\Components\Document\DocumentBusyException;
+use Nuevo5\Components\Document\DocumentLock;
 use Nuevo5\Components\Document\DocumentLockedException;
 use Nuevo5\Components\Document\DocumentLog;
 use Nuevo5\Components\EInvoice\EInvoiceService;
