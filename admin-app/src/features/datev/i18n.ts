@@ -7,7 +7,7 @@ const de = {
   datev: {
     title: 'DATEV-Export',
     settingsTitle: 'DATEV-Einstellungen',
-    intro: 'Rechnungen, Gutschriften und Stornorechnungen eines Zeitraums als Buchungsstapel für DATEV (Format EXTF). Prüfe erst die Vorschau, dann exportiere. Der endgültige Export schreibt die Belege fest: Danach lassen sie sich nicht mehr ändern oder löschen.',
+    intro: 'Rechnungen, Gutschriften und Stornorechnungen eines Zeitraums als Buchungsstapel für DATEV (Format EXTF). Prüfe erst die Vorschau, dann exportiere. Der endgültige Export merkt sich die Belege als exportiert: Spätere Exporte enthalten nur noch neue. Ändern oder löschen lassen sich Belege schon ab dem Erstellen nicht mehr.',
     settingsIntro: 'Berater- und Mandantennummer bekommst du von deiner Steuerberatung. Wähle zuerst den Kontenrahmen: Dann sind die üblichen Konten vorbelegt.',
     suggestionsTitle: 'Die Konten sind Vorschläge',
     suggestions: 'Wir haben die Konten nach dem DATEV-Standardkontenrahmen vorbelegt. Bitte stimme sie mit deiner Buchhaltung bzw. Steuerberatung ab und passe sie hier an. Das Info-Symbol an jedem Konto erklärt, wofür es gebraucht wird.',
@@ -256,7 +256,7 @@ const de = {
       debtorCount: 'Debitoren: {written} geliefert, {unchanged} unverändert seit dem letzten endgültigen Export.',
       finalConfirm: {
         title: 'Endgültig exportieren und festschreiben?',
-        text: 'Alle Belege von {from} bis {to}, die noch nicht exportiert sind, werden exportiert und festgeschrieben. Danach lassen sie sich nicht mehr ändern oder löschen; Korrekturen nur mit Gutschrift oder Stornorechnung.',
+        text: 'Alle Belege von {from} bis {to}, die noch nicht exportiert sind, werden exportiert und festgeschrieben. Spätere Exporte enthalten sie nicht mehr; Korrekturen nur mit Gutschrift oder Stornorechnung.',
         confirm: 'Exportieren und festschreiben',
         cancel: 'Abbrechen',
       },
@@ -350,7 +350,7 @@ const en: typeof de = {
   datev: {
     title: 'DATEV export',
     settingsTitle: 'DATEV settings',
-    intro: 'Invoices, credit notes and cancellation invoices of a period as booking batch for DATEV (EXTF format). Check the preview first, then export. The final export locks the documents: they can no longer be changed or deleted.',
+    intro: 'Invoices, credit notes and cancellation invoices of a period as booking batch for DATEV (EXTF format). Check the preview first, then export. The final export marks the documents as exported: later exports only contain new ones. Documents cannot be changed or deleted from the moment they are created.',
     settingsIntro: 'You get the adviser and client numbers from your tax adviser. Choose the chart of accounts first: the usual accounts are then filled in.',
     suggestionsTitle: 'The accounts are suggestions',
     suggestions: 'The accounts are filled in by the DATEV standard chart of accounts. Please agree them with your accounting or tax adviser and adjust them here. The info icon at each account explains what it is for.',
@@ -599,7 +599,7 @@ const en: typeof de = {
       debtorCount: 'Debtors: {written} delivered, {unchanged} unchanged since the last final export.',
       finalConfirm: {
         title: 'Export finally and lock?',
-        text: 'All documents from {from} to {to} not yet exported are exported and locked. They can then no longer be changed or deleted; corrections only with a credit note or cancellation invoice.',
+        text: 'All documents from {from} to {to} not yet exported are exported and locked. Later exports no longer contain them; corrections only with a credit note or cancellation invoice.',
         confirm: 'Export and lock',
         cancel: 'Cancel',
       },

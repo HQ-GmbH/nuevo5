@@ -1306,6 +1306,14 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
                 ]);
 
                 return;
+            } catch (DocumentBusyException) {
+                $this->restoreLocale($previousLocale);
+                $this->View()->assign([
+                    'success' => false,
+                    'message' => $this->get('snippets')->getNamespace('backend/order/controller/main')->get('order_busy', DocumentBusyException::MESSAGE),
+                ]);
+
+                return;
             }
         }
 

@@ -26,6 +26,7 @@
  */
 
 use Nuevo5\AdminApi\Http\FrameResponse;
+use Nuevo5\Components\Document\DocumentBusyException;
 use Nuevo5\Components\Document\DocumentLockedException;
 use Nuevo5\Components\Document\DocumentLockMessages;
 use Nuevo5\Components\Pdf\DocumentComment;
@@ -85,6 +86,10 @@ class Shopware_Controllers_Backend_Document extends Enlight_Controller_Action im
             $this->Response()->setHttpResponseCode(409);
             $this->Response()->headers->set('content-type', 'text/plain; charset=utf-8', true);
             $this->Response()->setContent(DocumentLockMessages::translate($this->get('snippets'), $exception));
+        } catch (DocumentBusyException) {
+            $this->Response()->setHttpResponseCode(409);
+            $this->Response()->headers->set('content-type', 'text/plain; charset=utf-8', true);
+            $this->Response()->setContent((string) $this->get('snippets')->getNamespace('backend/order/controller/main')->get('order_busy', DocumentBusyException::MESSAGE));
         }
     }
 
