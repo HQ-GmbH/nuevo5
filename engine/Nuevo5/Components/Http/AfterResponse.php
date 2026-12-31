@@ -55,6 +55,14 @@ final class AfterResponse
     }
 
     /**
+     * False if {@see self::run()} works at once and the visitor waits.
+     */
+    public function isPossible(): bool
+    {
+        return $this->isPossible;
+    }
+
+    /**
      * @param string           $name for the log
      * @param Closure(): mixed $work
      */

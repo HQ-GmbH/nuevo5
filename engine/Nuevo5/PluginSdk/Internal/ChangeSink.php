@@ -19,7 +19,8 @@ declare(strict_types=1);
 namespace Nuevo5\PluginSdk\Internal;
 
 /**
- * Takes the changes of the core besides the listeners of plugins, within the transaction that saves them: the webhooks.
+ * Takes the changes of the core besides the listeners of plugins, within the transaction that saves them: the webhooks
+ * and the search ({@see ChangeSinks}).
  */
 interface ChangeSink
 {

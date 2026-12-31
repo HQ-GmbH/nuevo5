@@ -48,6 +48,8 @@ class Shopware_Plugins_Core_RebuildIndex_Bootstrap extends Shopware_Components_P
      */
     public const STRATEGY_LIVE = 3;
 
+    private const REFRESH_SECONDS = 60.0;
+
     /**
      * Returns capabilities so the plugin is default not installable and hidden in the plugin manager
      */
@@ -155,6 +157,16 @@ class Shopware_Plugins_Core_RebuildIndex_Bootstrap extends Shopware_Components_P
     public function refreshSearchIndex(Enlight_Event_EventArgs $arguments)
     {
         $strategy = Shopware()->Config()->get('searchRefreshStrategy', self::STRATEGY_LIVE);
+
+        // nuevo5: with "at once" the background runs do this every minute; this is for shops that only call this cron job
+        if ((int) $strategy === self::STRATEGY_LIVE && !$this->get('service_container')->getParameter('shopware.es.enabled')) {
+            $indexer = $this->get(SearchIndexer::class);
+            if ($indexer instanceof SearchIndexer && !$indexer->buildIfDue()) {
+                $indexer->refreshChanges(self::REFRESH_SECONDS);
+            }
+
+            return true;
+        }
 
         if ($strategy !== self::STRATEGY_CRON_JOB) {
             return true;

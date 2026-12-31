@@ -113,6 +113,7 @@ EOT
     'database-import_header' => 'Installatie',
     'database-import_progress' => 'Voortgang: ',
     'database-import-hint' => 'De database moet leeg zijn. Het installatieprogramma vervangt geen bestaande shop.',
+    'database-import_error_empty' => 'De database is intussen leeg. Laad de pagina opnieuw om de installatie opnieuw te beginnen.',
     'migration_counter_text_migrations' => 'Database wordt bijgewerkt',
     'migration_counter_text_snippets' => 'Sjablonen worden bijgewerkt',
     'migration_update_success' => 'Database is geïmporteerd!',

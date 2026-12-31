@@ -30,10 +30,16 @@ namespace Shopware\Bundle\SearchBundleDBAL\SearchTerm;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DBALException;
+use Nuevo5\AdminApi\Runs\BackgroundRuns;
 use Nuevo5\Components\Dbal\GroupedResult;
 use Nuevo5\Components\Dbal\ShopLock;
+use Nuevo5\Components\Http\AfterResponse;
+use Nuevo5\Components\Search\SearchIndexChanges;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Shopware\Components\MemoryLimit;
 use Shopware_Components_Config;
+use Throwable;
 
 class SearchIndexer implements SearchIndexerInterface
 {
@@ -54,6 +60,40 @@ class SearchIndexer implements SearchIndexerInterface
     private const LOCK = 'nuevo5_search_index';
 
     /**
+     * How long a rebuild waits for another one
+     */
+    private const LOCK_SECONDS = 600;
+
+    private const STRATEGY_LIVE = 3;
+
+    /**
+     * With more articles no visitor waits for the daily rebuild if it can be done elsewhere
+     */
+    private const LARGE = 1000;
+
+    /**
+     * Time a search may spend on changed articles; the rest follows with the next one or in the background
+     */
+    private const SEARCH_SECONDS = 0.2;
+
+    /**
+     * One page searches several times, e.g. for the filters: with a long backlog only the first one works on it
+     */
+    private const PAUSE_SECONDS = 5.0;
+
+    private const CHANGES_PER_STEP = 100;
+
+    /**
+     * If no background worker has started for this long, there is none
+     */
+    private const WORKER_SECONDS = 600;
+
+    /**
+     * An interrupted rebuild is repeated after this time, also the first one after the update to this version
+     */
+    private const RETRY_SECONDS = 600;
+
+    /**
      * Columns of s_categories whose translation has another name
      */
     private const CATEGORY_TRANSLATION_KEYS = ['meta_title' => 'metatitle'];
@@ -66,11 +106,18 @@ class SearchIndexer implements SearchIndexerInterface
 
     private int $batchSize;
 
+    private bool $isScheduled = false;
+
+    private float $pausedUntil = 0.0;
+
     public function __construct(
         Shopware_Components_Config $config,
         Connection $connection,
         TermHelperInterface $termHelper,
-        int $batchSize = 4000
+        int $batchSize = 4000,
+        private readonly ?SearchIndexChanges $changes = null,
+        private readonly ?AfterResponse $afterResponse = null,
+        private readonly ?LoggerInterface $logger = null
     ) {
         $this->config = $config;
         $this->connection = $connection;
@@ -78,43 +125,127 @@ class SearchIndexer implements SearchIndexerInterface
         $this->batchSize = $batchSize > 0 ? $batchSize : 4000;
     }
 
+    /**
+     * nuevo5: called before every search. Changed articles are read again at once; a whole rebuild only happens here if
+     * nothing could be found otherwise, the shop is small or there is nobody else to do it.
+     */
     public function validate()
     {
-        $strategy = $this->config->get('searchRefreshStrategy', 3);
-
-        // Search index refresh strategy is configured for "live refresh"?
-        if ($strategy !== 3) {
+        if (!$this->isLive()) {
             return;
         }
 
-        $interval = (int) $this->config->get('cacheSearch');
-
-        if (empty($interval) || $interval < 360) {
-            $interval = 86400;
-        }
-
-        $sql = "
-            SELECT NOW() AS current, cf.value AS last, (SELECT 1 FROM s_search_index LIMIT 1) AS not_force
-            FROM s_core_config_elements ce, s_core_config_values cf
-            WHERE ce.name = 'fuzzysearchlastupdate'
-            AND cf.element_id = ce.id
-            AND cf.shop_id = 1
-        ";
-        $result = $this->connection->fetchAllAssociative($sql);
-
-        if (empty($result) || !isset($result[0])) {
-            $this->buildUnlessRunning();
+        $state = $this->state();
+        if (!$state['filled']) {
+            if ($state['hasArticles']) {
+                $this->buildUnlessRunning();
+            }
 
             return;
         }
 
-        $result = $result[0];
-
-        $last = !empty($result['last']) ? unserialize($result['last'], ['allowed_classes' => false]) : null;
-
-        if (empty($last) || empty($result['not_force']) || strtotime($last) < strtotime($result['current']) - $interval) {
-            $this->buildUnlessRunning();
+        if ($state['changed'] && microtime(true) > $this->pausedUntil) {
+            $end = microtime(true) + self::SEARCH_SECONDS;
+            try {
+                $this->refreshChanges(self::SEARCH_SECONDS);
+                if (microtime(true) > $end) {
+                    $this->pausedUntil = microtime(true) + self::PAUSE_SECONDS;
+                }
+            } catch (Throwable $exception) {
+                // The search still finds everything else
+                $this->logger?->error('Search index: changed articles could not be read.', ['exception' => $exception]);
+                $this->pausedUntil = microtime(true) + self::PAUSE_SECONDS;
+            }
         }
+
+        if ($state['due']) {
+            $this->renew();
+        }
+    }
+
+    /**
+     * Whether the index follows the changes by itself (basic setting "searchRefreshStrategy").
+     */
+    public function isLive(): bool
+    {
+        return (int) $this->config->get('searchRefreshStrategy', self::STRATEGY_LIVE) === self::STRATEGY_LIVE;
+    }
+
+    /**
+     * Whether the whole index has to be built again.
+     */
+    public function isDue(): bool
+    {
+        $state = $this->state();
+
+        return $state['hasArticles'] && ($state['due'] || !$state['filled']);
+    }
+
+    public function hasChanges(): bool
+    {
+        return $this->state()['changed'];
+    }
+
+    /**
+     * @return bool false if there was nothing to do or another process is at work
+     */
+    public function buildIfDue(): bool
+    {
+        if (!ShopLock::acquire($this->connection, self::LOCK)) {
+            return false;
+        }
+        try {
+            if (!$this->isDue()) {
+                return false;
+            }
+            $this->build();
+
+            return true;
+        } finally {
+            ShopLock::release($this->connection, self::LOCK);
+        }
+    }
+
+    /**
+     * Reads the changed articles, variants, manufacturers and categories again for about the given time, at least one
+     * step. Filler words stay out as after the last rebuild.
+     *
+     * @return int changes worked on
+     */
+    public function refreshChanges(float $seconds): int
+    {
+        if ($this->changes === null || !ShopLock::acquire($this->connection, self::LOCK)) {
+            return 0;
+        }
+        $count = 0;
+        $end = microtime(true) + $seconds;
+        try {
+            // Asked again with the lock: a rebuild may have been interrupted
+            if (!$this->state()['changed']) {
+                return 0;
+            }
+            $tables = $this->getSearchTables();
+            do {
+                $next = $this->changes->next(self::CHANGES_PER_STEP);
+                if ($next['notes'] === []) {
+                    break;
+                }
+                $this->connection->beginTransaction();
+                try {
+                    $this->refreshElements($tables, $next['elements']);
+                    $this->changes->forget($next['notes']);
+                    $this->connection->commit();
+                } catch (Throwable $exception) {
+                    $this->connection->rollBack();
+                    throw $exception;
+                }
+                $count += \count($next['notes']);
+            } while (microtime(true) < $end);
+        } finally {
+            ShopLock::release($this->connection, self::LOCK);
+        }
+
+        return $count;
     }
 
     public function build()
@@ -122,7 +253,23 @@ class SearchIndexer implements SearchIndexerInterface
         MemoryLimit::setMinimumMemoryLimit(1024 * 1024 * 512);
         @set_time_limit(0);
 
+        // The same connection may hold the lock already, e.g. in a background run
+        if (!ShopLock::acquire($this->connection, self::LOCK, self::LOCK_SECONDS)) {
+            throw new RuntimeException('Another process is building the search index.');
+        }
+        try {
+            $this->buildAll();
+        } finally {
+            ShopLock::release($this->connection, self::LOCK);
+        }
+    }
+
+    private function buildAll(): void
+    {
         $this->setNextUpdateTimestamp();
+        // Changes saved until now are part of the rebuild
+        $notes = $this->changes?->notes() ?? [];
+        $this->connection->executeStatement('DELETE FROM s_nuevo5_search_filler_words');
 
         // Truncate search index table (using DELETE to avoid committing database transactions in tests)
         $this->connection->executeStatement('DELETE FROM `s_search_index`');
@@ -136,118 +283,257 @@ class SearchIndexer implements SearchIndexerInterface
          */
         $tables = $this->getSearchTables();
 
-        if (!empty($tables)) {
-            foreach ($tables as $table) {
-                // Set primary key
-                $table['elementID'] = empty($table['foreign_key']) && $table['table'] !== 's_articles' ? 'articleID' : 'id';
-
-                if ($table['table'] === 's_articles_attributes') {
-                    $table['elementID'] = '(SELECT articleID FROM s_articles_details WHERE id = articledetailsID LIMIT 1)';
-                }
-
-                // Build sql query to fetch values from this table
-                $sql = 'SELECT ' . $table['elementID'] . ' as id, ' . $table['fields'] . ' FROM ' . $table['table'];
-
-                // If any "where" condition is set, add to query
-                if (!empty($table['where'])) {
-                    $sql .= ' WHERE ' . $table['where'];
-                }
-
-                // Get all fields & values from current table
-                $getTableKeywords = $this->connection->fetchAllAssociative($sql);
-
-                if ($table['table'] === 's_categories') {
-                    $getTableKeywords = $this->mapCategoryKeywords($getTableKeywords);
-                }
-
-                // nuevo5: rows without an article, e.g. free text fields of deleted variants. As the last row they kept the
-                // keywords collected before from being written.
-                $getTableKeywords = array_values(array_filter($getTableKeywords, static fn (array $row): bool => $row['id'] !== null));
-
-                // If no result, return
-                if (empty($getTableKeywords)) {
-                    continue;
-                }
-
-                // Build array from columns fieldIDs, fields and do_not_split
-                $fieldIds = explode(', ', $table['fieldIDs']);
-                $fieldNames = explode(', ', $table['fields']);
-                $doNotSplits = explode(', ', $table['doNotSplit']);
-                $fields = [];
-                foreach ($fieldIds as $key => $fieldId) {
-                    $fields[$fieldId] = ['fieldName' => $fieldNames[$key], 'doNotSplit' => $doNotSplits[$key]];
-                }
-
-                $keywords = [];
-                $sqlIndex = [];
-
-                // Go through every row of result
-                foreach ($getTableKeywords as $currentRow => $row) {
-                    // Go through every column of result
-                    foreach ($fields as $fieldID => $field) {
-                        if ((string) $row[$field['fieldName']] === '') {
-                            // nuevo5: without splitting, an empty column would become an empty keyword of the article
-                            continue;
-                        }
-
-                        $field_keywords = [$row[$field['fieldName']]];
-
-                        if (!(bool) $field['doNotSplit']) {
-                            // Split string from column into keywords
-                            $field_keywords = $this->termHelper->splitTerm($row[$field['fieldName']]);
-                        }
-
-                        if (empty($field_keywords)) {
-                            continue;
-                        }
-
-                        foreach ($field_keywords as &$keyword) {
-                            $keyword = $this->connection->quote($keyword);
-                            $keywords[] = $keyword;
-                        }
-                        unset($keyword);
-
-                        // SQL-queries to fill s_search_index
-                        $sqlIndex[] = 'SELECT sk.id as keywordID, ' . $row['id'] . ' as elementID, ' . $fieldID . ' as fieldID '
-                            . 'FROM s_search_keywords sk '
-                            . 'WHERE sk.keyword IN (' . implode(', ', $field_keywords) . ')';
-                    }
-
-                    // If no new keywords were found, proceed with next table
-                    if (empty($keywords)) {
-                        continue;
-                    }
-
-                    // If last row or more than 5000 keywords fetched, write results to index
-                    if ($currentRow == \count($getTableKeywords) - 1 || \count($keywords) > $this->batchSize) {
-                        $keywords = array_unique($keywords); // Remove duplicates
-                        $sql_keywords = 'INSERT IGNORE INTO `s_search_keywords` (`keyword`) VALUES';
-                        $sql_keywords .= ' (' . implode('), (', $keywords) . ')';
-
-                        // Insert Keywords
-                        $this->connection->executeStatement($sql_keywords);
-
-                        $keywords = [];
-
-                        // Update index
-                        $sqlIndex = implode("\n\nUNION ALL\n\n", $sqlIndex);
-                        $sqlIndex = "INSERT IGNORE INTO s_search_index (keywordID, elementID, fieldID)\n\n" . $sqlIndex;
-
-                        $this->connection->executeStatement($sqlIndex);
-                        $sqlIndex = [];
-                    }
-                }
-            }
+        foreach ($tables as $table) {
+            $this->indexTable($table);
         }
 
         $this->cleanupIndex();
 
         $this->cleanupKeywords();
+
+        $this->connection->insert('s_nuevo5_search_filler_words', ['field_id' => 0, 'keyword' => '']);
+        $this->changes?->forget($notes);
     }
 
     /**
-     * nuevo5: every request comes here, so simultaneous ones built the index at the same time and failed with a duplicate
-     * key or a deadlock. In a new shop without articles that happened with every page.
+     * The daily rebuild: in large shops the background worker does it, else it follows after the answer was sent.
+     */
+    private function renew(): void
+    {
+        if ($this->connection->fetchOne('SELECT 1 FROM s_articles LIMIT 1 OFFSET ' . self::LARGE) !== false) {
+            if ($this->hasWorker()) {
+                return;
+            }
+            if ($this->afterResponse?->isPossible()) {
+                if (!$this->isScheduled) {
+                    $this->isScheduled = true;
+                    $this->afterResponse->run('Rebuilding the search index', fn (): bool => $this->buildIfDue());
+                }
+
+                return;
+            }
+        }
+        $this->buildIfDue();
+    }
+
+    /**
+     * Whether the cron job or the console worker continues the runs in the background ({@see BackgroundRuns}).
+     */
+    private function hasWorker(): bool
+    {
+        return $this->connection->fetchOne(
+            'SELECT 1 FROM ' . BackgroundRuns::WORKER_TABLE . ' WHERE started_at > ? LIMIT 1',
+            [date('Y-m-d H:i:s', time() - self::WORKER_SECONDS)]
+        ) !== false;
+    }
+
+    /**
+     * "changed" only if the filler words of the last rebuild are known: with one of them, only the articles read since
+     * would be found.
+     *
+     * @return array{filled: bool, hasArticles: bool, changed: bool, due: bool}
+     */
+    private function state(): array
+    {
+        $row = $this->connection->fetchAssociative("
+            SELECT NOW() AS now,
+                (SELECT v.value FROM s_core_config_values v INNER JOIN s_core_config_elements e ON e.id = v.element_id
+                    WHERE e.name = 'fuzzysearchlastupdate' AND v.shop_id = 1 LIMIT 1) AS last,
+                (SELECT 1 FROM s_search_index LIMIT 1) AS filled,
+                (SELECT 1 FROM s_articles LIMIT 1) AS articles,
+                (SELECT 1 FROM s_nuevo5_search_filler_words WHERE field_id = 0) AS complete,
+                (SELECT 1 FROM s_nuevo5_search_index_changes LIMIT 1) AS changed
+        ") ?: [];
+
+        $interval = (int) $this->config->get('cacheSearch');
+        if ($interval < 360) {
+            $interval = 86400;
+        }
+        $last = !empty($row['last']) ? unserialize($row['last'], ['allowed_classes' => false]) : null;
+        $age = \is_string($last) && $last !== '' ? strtotime((string) $row['now']) - (int) strtotime($last) : null;
+        $isComplete = !empty($row['complete']);
+
+        return [
+            'filled' => !empty($row['filled']),
+            'hasArticles' => !empty($row['articles']),
+            'changed' => $isComplete && !empty($row['changed']),
+            'due' => $age === null || $age > $interval || (!$isComplete && $age > self::RETRY_SECONDS),
+        ];
+    }
+
+    /**
+     * @param array<array<string, mixed>> $tables
+     * @param array<string, list<int>>    $elements ids by kind, {@see SearchIndexChanges}
+     */
+    private function refreshElements(array $tables, array $elements): void
+    {
+        $variants = $elements[SearchIndexChanges::VARIANT] ?? [];
+        if ($variants !== []) {
+            // The free text fields of the variants count for the article
+            $elements[SearchIndexChanges::ARTICLE] = array_values(array_unique([
+                ...$elements[SearchIndexChanges::ARTICLE] ?? [],
+                ...array_map(intval(...), $this->connection->fetchFirstColumn(
+                    'SELECT DISTINCT articleID FROM s_articles_details WHERE id IN (?)',
+                    [$variants],
+                    [ArrayParameterType::INTEGER]
+                )),
+            ]));
+        }
+
+        foreach ($tables as $table) {
+            $ids = $elements[self::recordsOf($table)] ?? [];
+            if ($ids === []) {
+                continue;
+            }
+            $this->connection->executeStatement(
+                'DELETE FROM s_search_index WHERE elementID IN (?) AND fieldID IN (?)',
+                [$ids, explode(', ', $table['fieldIDs'])],
+                [ArrayParameterType::INTEGER, ArrayParameterType::INTEGER]
+            );
+            $this->indexTable($table, $ids);
+        }
+    }
+
+    /**
+     * Kind of the records the entries of a table belong to; empty for a table of a plugin that is assigned in another
+     * way, whose changes the next rebuild reads.
+     *
+     * @param array<string, mixed> $table
+     */
+    private static function recordsOf(array $table): string
+    {
+        return empty($table['foreign_key']) ? SearchIndexChanges::ARTICLE : match ($table['table']) {
+            's_articles_details' => SearchIndexChanges::VARIANT,
+            's_articles_supplier' => SearchIndexChanges::MANUFACTURER,
+            's_categories' => SearchIndexChanges::CATEGORY,
+            default => '',
+        };
+    }
+
+    /**
+     * Writes the words of a table to the index.
+     *
+     * @param array<string, mixed> $table
+     * @param list<int>|null       $ids   only these records, {@see self::recordsOf()}; null: all
+     */
+    private function indexTable(array $table, ?array $ids = null): void
+    {
+        // Set primary key
+        $table['elementID'] = empty($table['foreign_key']) && $table['table'] !== 's_articles' ? 'articleID' : 'id';
+
+        if ($table['table'] === 's_articles_attributes') {
+            $table['elementID'] = '(SELECT articleID FROM s_articles_details WHERE id = articledetailsID LIMIT 1)';
+        }
+
+        // Build sql query to fetch values from this table
+        $sql = 'SELECT ' . $table['elementID'] . ' as id, ' . $table['fields'] . ' FROM ' . $table['table'];
+
+        // If any "where" condition is set, add to query
+        if (!empty($table['where'])) {
+            $sql .= ' WHERE (' . $table['where'] . ')';
+        }
+        if ($ids !== null) {
+            $column = $table['elementID'];
+            $list = implode(', ', $ids);
+            if ($table['table'] === 's_articles_attributes') {
+                // Not with the subquery above, which would be run for every row of the table
+                $column = 'articledetailsID';
+                $list = 'SELECT id FROM s_articles_details WHERE articleID IN (' . $list . ')';
+            }
+            $sql .= (empty($table['where']) ? ' WHERE ' : ' AND ') . $column . ' IN (' . $list . ')';
+        }
+
+        // Get all fields & values from current table
+        $getTableKeywords = $this->connection->fetchAllAssociative($sql);
+
+        if ($table['table'] === 's_categories') {
+            $getTableKeywords = $this->mapCategoryKeywords($getTableKeywords);
+        }
+
+        // nuevo5: rows without an article, e.g. free text fields of deleted variants. As the last row they kept the
+        // keywords collected before from being written.
+        $getTableKeywords = array_values(array_filter($getTableKeywords, static fn (array $row): bool => $row['id'] !== null));
+
+        // If no result, return
+        if (empty($getTableKeywords)) {
+            return;
+        }
+
+        // Build array from columns fieldIDs, fields and do_not_split
+        $fieldIds = explode(', ', $table['fieldIDs']);
+        $fieldNames = explode(', ', $table['fields']);
+        $doNotSplits = explode(', ', $table['doNotSplit']);
+        $fields = [];
+        foreach ($fieldIds as $key => $fieldId) {
+            $fields[$fieldId] = ['fieldName' => $fieldNames[$key], 'doNotSplit' => $doNotSplits[$key]];
+        }
+
+        $keywords = [];
+        $sqlIndex = [];
+
+        // Go through every row of result
+        foreach ($getTableKeywords as $currentRow => $row) {
+            // Go through every column of result
+            foreach ($fields as $fieldID => $field) {
+                if ((string) $row[$field['fieldName']] === '') {
+                    // nuevo5: without splitting, an empty column would become an empty keyword of the article
+                    continue;
+                }
+
+                $field_keywords = [$row[$field['fieldName']]];
+
+                if (!(bool) $field['doNotSplit']) {
+                    // Split string from column into keywords
+                    $field_keywords = $this->termHelper->splitTerm($row[$field['fieldName']]);
+                }
+
+                if (empty($field_keywords)) {
+                    continue;
+                }
+
+                foreach ($field_keywords as &$keyword) {
+                    $keyword = $this->connection->quote($keyword);
+                    $keywords[] = $keyword;
+                }
+                unset($keyword);
+
+                // SQL-queries to fill s_search_index
+                $sqlIndex[] = 'SELECT sk.id as keywordID, ' . $row['id'] . ' as elementID, ' . $fieldID . ' as fieldID '
+                    . 'FROM s_search_keywords sk '
+                    . 'WHERE sk.keyword IN (' . implode(', ', $field_keywords) . ')'
+                    // A rebuild removes the filler words at the end
+                    . ($ids !== null ? ' AND NOT EXISTS (SELECT 1 FROM s_nuevo5_search_filler_words fw WHERE fw.field_id = ' . (int) $fieldID . ' AND fw.keyword = sk.keyword)' : '');
+            }
+
+            // If no new keywords were found, proceed with next table
+            if (empty($keywords)) {
+                continue;
+            }
+
+            // If last row or more than 5000 keywords fetched, write results to index
+            if ($currentRow == \count($getTableKeywords) - 1 || \count($keywords) > $this->batchSize) {
+                $keywords = array_unique($keywords); // Remove duplicates
+                $sql_keywords = 'INSERT IGNORE INTO `s_search_keywords` (`keyword`) VALUES';
+                $sql_keywords .= ' (' . implode('), (', $keywords) . ')';
+
+                // Insert Keywords
+                $this->connection->executeStatement($sql_keywords);
+
+                $keywords = [];
+
+                // Update index
+                $sqlIndex = implode("\n\nUNION ALL\n\n", $sqlIndex);
+                $sqlIndex = "INSERT IGNORE INTO s_search_index (keywordID, elementID, fieldID)\n\n" . $sqlIndex;
+
+                $this->connection->executeStatement($sqlIndex);
+                $sqlIndex = [];
+            }
+        }
+    }
+
+    /**
+     * nuevo5: every search comes here, so simultaneous ones built the index at the same time and failed with a duplicate
+     * key or a deadlock.
      */
     private function buildUnlessRunning(): void
     {
@@ -351,6 +637,10 @@ class SearchIndexer implements SearchIndexerInterface
                 WHERE keywordID=? AND fieldID=?
             ';
             $this->connection->executeStatement($sql, [$delete['keywordID'], $delete['fieldID']]);
+            $this->connection->executeStatement(
+                'INSERT IGNORE INTO s_nuevo5_search_filler_words (field_id, keyword) VALUES (?, ?)',
+                [$delete['fieldID'], $delete['keyword']]
+            );
         }
     }
 

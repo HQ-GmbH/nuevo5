@@ -66,6 +66,25 @@ Beide Sortierungen brauchen neue Felder im Index: `manufacturerSortName` und `de
 
 Artikellisten liegen im HTTP-Cache. Eine geänderte Lieferzeit, ein geänderter Bestand oder ein erreichtes Erscheinungsdatum verändert die Reihenfolge einer schon gespeicherten Seite erst, wenn sie erneuert wird (siehe [`http-cache.md`](./http-cache.md)), wie bei der Sortierung nach Lagerbestand. Änderungen an der Sortierung selbst erneuern den Cache sofort.
 
+## Suchindex aktuell halten
+
+Grundeinstellung `searchRefreshStrategy`, nur für die Suche in der Datenbank:
+
+| Wert | Bedeutung |
+|---|---|
+| 3, „Sofort“ (Vorgabe) | geänderte Datensätze werden einzeln neu gelesen, dazu ein ganzer Neuaufbau nach `cacheSearch` (Vorgabe ein Tag) |
+| 2, „Per Cronjob“ | nur der Cronjob `Shopware_CronJob_RefreshSearchIndex` baut neu |
+| 1, „Von Hand“ | nur der Neuaufbau unter „Wartungsläufe“ oder `bin/console sw:refresh:search:index` |
+
+So arbeitet „Sofort“:
+
+- Beim Speichern merkt `Nuevo5\Components\Search\SearchIndexChanges` in derselben Transaktion vor, welcher Artikel, welche Variante, welcher Hersteller oder welche Kategorie neu zu lesen ist (`s_nuevo5_search_index_changes`). Das gilt für beide Backends, REST-API, Import und Massenbearbeitung. Preise, Bestand, Bilder und Zuordnungen stehen nicht im Index und werden nicht vorgemerkt; aktiv, Kategorie und Hersteller liest die Suche immer aus den Artikeln.
+- Jede Suche liest zuerst die vorgemerkten Datensätze, höchstens rund 0,2 Sekunden lang. Den Rest, z. B. nach einem Import, erledigen die nächsten Suchen und jede Minute die [Hintergrundverarbeitung](./background-runs.md) (`SearchIndexUpkeep`).
+- Wörter, die der letzte Neuaufbau als Füllwörter entfernt hat, bleiben auch beim einzelnen Lesen draußen (`s_nuevo5_search_filler_words`). Neu berechnet werden sie beim ganzen Neuaufbau.
+- Der ganze Neuaufbau läuft bei mehr als 1.000 Artikeln in der Hintergrundverarbeitung. Hat sie in den letzten zehn Minuten nicht gearbeitet, folgt er nach dem Ausliefern der Seite; nur wo der Server das nicht kann (z. B. mod_php) und ohne Cronjob wartet ein Besucher darauf.
+
+Nach dem Wechsel von „Per Cronjob“ oder „Von Hand“ auf „Sofort“ einmal neu aufbauen: Vorher wurde nichts vorgemerkt. Skripte, die Artikel mit eigenem SQL ändern, meldet der Kern nicht; ihre Änderungen findet die Suche nach dem nächsten Neuaufbau.
+
 ## Sicherheit
 
 - Der Suchindexer und die Attribut-Klassen setzen Namen ohne Maskierung in SQL ein. Deshalb kommen Tabellen nur aus `s_search_tables`, Spalten nur aus dem Schema der Datenbank, und jede Spalte wird vor dem Speichern mit einer Abfrage erprobt.
@@ -88,4 +107,4 @@ Ein Plugin mit eigenem Filter braucht nichts zu ändern. Seine Einstellungen än
 
 ## Tests
 
-`tests/Unit/AdminApi/SearchSettingsTest.php`, `tests/Functional/AdminApi/SearchSettingsApiTest.php`, `admin-app/tests/searchSettings.test.ts`, `admin-app/tests/searchSettingsPages.test.ts`. Sortierungen nach Hersteller und Lieferzeit: `tests/Functional/Components/DeliveryTime/DeliveryTimeKeyTest.php`, `tests/Functional/Bundle/SearchBundle/Sorting/`, `tests/Unit/Bundle/SearchBundleES/SortingHandlerTest.php`, `tests/Unit/Bundle/ESIndexingBundle/Product/ProductSortingLoaderTest.php`.
+Suchindex: `tests/Functional/Bundle/SearchBundleDBAL/SearchIndexerTest.php`, `SearchIndexChangesTest.php`. `tests/Unit/AdminApi/SearchSettingsTest.php`, `tests/Functional/AdminApi/SearchSettingsApiTest.php`, `admin-app/tests/searchSettings.test.ts`, `admin-app/tests/searchSettingsPages.test.ts`. Sortierungen nach Hersteller und Lieferzeit: `tests/Functional/Components/DeliveryTime/DeliveryTimeKeyTest.php`, `tests/Functional/Bundle/SearchBundle/Sorting/`, `tests/Unit/Bundle/SearchBundleES/SortingHandlerTest.php`, `tests/Unit/Bundle/ESIndexingBundle/Product/ProductSortingLoaderTest.php`.

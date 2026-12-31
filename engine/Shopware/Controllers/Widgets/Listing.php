@@ -28,6 +28,7 @@ declare(strict_types=1);
  */
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\HttpCache\PersonalAnswer;
 use Nuevo5\Components\Legal\FacetValues;
 use Shopware\Bundle\SearchBundle\CriteriaRequestHandler\FacetCriteriaRequestHandler;
 use Shopware\Bundle\SearchBundle\ProductSearchInterface;
@@ -219,6 +220,8 @@ class Shopware_Controllers_Widgets_Listing extends Enlight_Controller_Action
     {
         $searchTerm = $this->Request()->getParam('sSearch');
         if ($searchTerm !== null) {
+            // nuevo5: not stored, like the search page itself, else new articles are missing from the filters and further pages
+            PersonalAnswer::mark($this->Request());
             $result = $this->fetchSearchListing();
             $this->setSearchResultResponse($result);
 

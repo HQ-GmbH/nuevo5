@@ -41,6 +41,7 @@
             <argument type="service" id="Shopware\Bundle\StoreFrontBundle\Service\Core\CoreCache" />
             <argument type="service" id="Shopware_Components_Config" />
             <argument type="service" id="Shopware\Bundle\SearchBundleDBAL\SearchTerm\KeywordFinder" />
+            <argument type="service" id="Doctrine\DBAL\Connection" />
         </service>
 
         <service id="shopware_searchdbal.keyword_finder_dbal" class="Shopware\Bundle\SearchBundleDBAL\SearchTerm\KeywordFinder">
@@ -54,6 +55,9 @@
             <argument type="service" id="Doctrine\DBAL\Connection" />
             <argument type="service" id="Shopware\Bundle\SearchBundleDBAL\SearchTerm\TermHelperInterface" />
             <argument>%shopware.search.indexer.batchsize%</argument>
+            <argument type="service" id="Nuevo5\Components\Search\SearchIndexChanges" />
+            <argument type="service" id="Nuevo5\Components\Http\AfterResponse" />
+            <argument type="service" id="corelogger" />
         </service>
 
         <service id="shopware_searchdbal.search_term_helper" class="Shopware\Bundle\SearchBundleDBAL\SearchTerm\TermHelper">

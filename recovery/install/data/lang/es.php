@@ -113,6 +113,7 @@ EOT
     'database-import_header' => 'Instalación',
     'database-import_progress' => 'Progreso: ',
     'database-import-hint' => 'La base de datos debe estar vacía. El instalador no sustituye una tienda existente.',
+    'database-import_error_empty' => 'Entretanto se ha vaciado la base de datos. Vuelve a cargar la página para empezar de nuevo la instalación.',
     'migration_counter_text_migrations' => 'Se actualizará la base de datos',
     'migration_counter_text_snippets' => 'Se actualizarán los bloques de texto',
     'migration_update_success' => 'La base de datos se ha importado correctamente.',

@@ -554,6 +554,7 @@
             <argument type="service" id="PDO"/>
             <argument type="service" id="Shopware\Components\Model\CategoryDenormalization"/>
             <argument type="service" id="Shopware\Bundle\AttributeBundle\Service\DataPersister"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeReports"/>
         </service>
 
         <service id="categorydenormalization" class="Shopware\Components\Model\CategoryDenormalization">
@@ -1268,6 +1269,17 @@
         </service>
 
         <service id="shopware.components.stream_protocol_validator" class="Shopware\Components\StreamProtocolValidator"/>
+        <!-- nuevo5: changes the search index in the database has to follow -->
+        <service id="Nuevo5\Components\Search\SearchIndexChanges" class="Nuevo5\Components\Search\SearchIndexChanges">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="config"/>
+            <argument type="service" id="corelogger"/>
+            <argument>%shopware.es.enabled%</argument>
+        </service>
+        <service id="Nuevo5\Components\Search\CategorySubscriber" class="Nuevo5\Components\Search\CategorySubscriber">
+            <argument type="service_closure" id="Nuevo5\Components\Search\SearchIndexChanges"/>
+            <tag name="doctrine.event_subscriber"/>
+        </service>
         <service id="Nuevo5\Components\Http\AfterResponse" class="Nuevo5\Components\Http\AfterResponse">
             <argument type="service" id="service_container"/>
             <argument type="service" id="events"/>

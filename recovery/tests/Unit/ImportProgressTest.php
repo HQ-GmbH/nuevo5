@@ -48,8 +48,7 @@ class ImportProgressTest extends TestCase
             static::assertFalse($progress->start($step, true, $connection, $this->database()), $step);
             static::assertFalse($progress->start($step, false, $connection, $this->database()), $step);
         }
-        static::assertFalse($progress->isDone($connection));
-        static::assertFalse($progress->isDone(null));
+        static::assertFalse($progress->isDone($connection, $this->database()));
         static::assertSame([], $this->session);
     }
 
@@ -64,12 +63,12 @@ class ImportProgressTest extends TestCase
         static::assertTrue($this->progress()->start(ImportProgress::DATABASE, true, $connection, $this->database()), 'again after an interruption');
 
         foreach ([ImportProgress::DATABASE, ImportProgress::MIGRATIONS, ImportProgress::SNIPPETS] as $step) {
-            static::assertFalse($this->progress()->isDone($connection));
+            static::assertFalse($this->progress()->isDone($connection, $this->database()));
             static::assertSame($step, $this->progress()->next($connection, $this->database()));
             static::assertTrue($this->progress()->start($step, false, $connection, $this->database()));
             $this->progress()->finish($step);
         }
-        static::assertTrue($this->progress()->isDone($connection));
+        static::assertTrue($this->progress()->isDone($connection, $this->database()));
         static::assertFalse($this->progress()->start(ImportProgress::DATABASE, true, $connection, $this->database()), 'the new shop is not replaced either');
         static::assertSame(ImportProgress::DONE, $this->progress()->next($connection, $this->database()));
     }
@@ -81,9 +80,36 @@ class ImportProgressTest extends TestCase
             $this->progress()->finish($step);
         }
         $this->hasTables = true;
-        static::assertFalse($this->progress()->isDone($this->connection('other')));
+        static::assertFalse($this->progress()->isDone($this->connection('other'), $this->database()));
         static::assertNull($this->progress()->next($this->connection('other'), $this->database()));
-        static::assertTrue($this->progress()->isDone($this->connection('shop')));
+        static::assertTrue($this->progress()->isDone($this->connection('shop'), $this->database()));
+    }
+
+    public function testEmptiedDatabaseStartsAgain(): void
+    {
+        $connection = $this->connection('shop');
+        $steps = [ImportProgress::DATABASE, ImportProgress::MIGRATIONS, ImportProgress::SNIPPETS];
+        foreach ([...$steps, ImportProgress::DONE] as $reached) {
+            $this->session = [];
+            $this->hasTables = false;
+            $this->progress()->start(ImportProgress::DATABASE, true, $connection, $this->database());
+            $this->hasTables = true;
+            foreach (\array_slice($steps, 0, (int) array_search($reached, ImportProgress::STEPS, true)) as $step) {
+                $this->progress()->finish($step);
+            }
+            static::assertSame($reached, $this->progress()->next($connection, $this->database()));
+
+            // A migration failed, the database was emptied for another attempt
+            $this->hasTables = false;
+            static::assertSame(ImportProgress::DATABASE, $this->progress()->next($connection, $this->database()), $reached);
+            static::assertFalse($this->progress()->isDone($connection, $this->database()), $reached);
+            foreach ($steps as $step) {
+                static::assertFalse($this->progress()->start($step, false, $connection, $this->database()), $reached . ': ' . $step);
+            }
+            static::assertTrue($this->progress()->start(ImportProgress::DATABASE, true, $connection, $this->database()), $reached);
+            $this->hasTables = true;
+            static::assertSame(ImportProgress::DATABASE, $this->progress()->next($connection, $this->database()), $reached);
+        }
     }
 
     /**

@@ -14,7 +14,7 @@ Stand: 31.12.2026 · **Unverbindlich:** Die Roadmap beschreibt Vorhaben und Reih
   - Verbindungen zur shopware AG (Store, Update, Tracking) abgeschaltet
   - neutrale Grafiken
 - **PHP:** Der Upstream-Stand verlangte PHP 7.4–8.2 (PHP 8.2 erhält ab 01.01.2027 keine Sicherheitsupdates mehr). Seit B2 verlangt der Kern PHP 8.3–8.5 (empfohlen 8.4).
-- **Abhängigkeiten:** `composer audit` meldet bekannte Sicherheitslücken, vor allem in Guzzle und in Symfony-4.4-Komponenten. Für Symfony 4.4 gibt es keine Fixes mehr.
+- **Abhängigkeiten:** Der Upstream-Stand enthielt Pakete mit bekannten Sicherheitslücken, vor allem Guzzle und Komponenten von Symfony 4.4, für das es keine Fixes mehr gibt. Sie sind ersetzt; den aktuellen Stand nennt [`SECURITY.md`](../SECURITY.md), Abschnitt 7.1.
 - **Backend:** Die Backend-Oberfläche beruht auf Ext JS 4.1 (GPL-3.0) aus dem Jahr 2012. Dafür gibt es keine Updates mehr.
 
 ## Erstes Release: Umfang und Reihenfolge

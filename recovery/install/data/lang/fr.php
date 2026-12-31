@@ -113,6 +113,7 @@ EOT
     'database-import_header' => 'Installation',
     'database-import_progress' => 'Progression: ',
     'database-import-hint' => 'La base de données doit être vide. Le programme d\'installation ne remplace pas une boutique existante.',
+    'database-import_error_empty' => 'La base de données a été vidée entre-temps. Rechargez la page pour recommencer l’installation.',
     'migration_counter_text_migrations' => 'Mise à jour de la base de données',
     'migration_counter_text_snippets' => 'Mise à jour des modules de textes',
     'migration_update_success' => 'Base de données importée!',

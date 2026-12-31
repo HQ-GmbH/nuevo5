@@ -52,6 +52,11 @@ class SearchTermQueryBuilder implements SearchTermQueryBuilderInterface
     private $keywordFinder;
 
     /**
+     * @var SearchIndexerInterface
+     */
+    private $searchIndexer;
+
+    /**
      * @var TermHelperInterface
      */
     private $termHelper;
@@ -66,9 +71,8 @@ class SearchTermQueryBuilder implements SearchTermQueryBuilderInterface
         $this->config = $config;
         $this->connection = $connection;
         $this->keywordFinder = $keywordFinder;
+        $this->searchIndexer = $searchIndexer;
         $this->termHelper = $termHelper;
-
-        $searchIndexer->validate();
     }
 
     /**
@@ -81,6 +85,10 @@ class SearchTermQueryBuilder implements SearchTermQueryBuilderInterface
      */
     public function buildQuery($term)
     {
+        // nuevo5: with every search instead of once with the service, so that a long process sees changes as well and
+        // pages without a search do not pay for it
+        $this->searchIndexer->validate();
+
         $keywords = $this->keywordFinder->getKeywordsOfTerm($term);
 
         if (empty($keywords)) {

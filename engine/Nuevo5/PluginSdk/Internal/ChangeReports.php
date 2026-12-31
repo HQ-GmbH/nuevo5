@@ -18,7 +18,9 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginSdk\Internal;
 
+use Closure;
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Search\SearchIndexChanges;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Event\ChangeType;
 use Psr\Log\LoggerInterface;
@@ -60,10 +62,14 @@ final class ChangeReports
         's_articles_supplier_attributes' => ChangedEntity::Manufacturer,
     ];
 
+    /**
+     * @param (Closure(): SearchIndexChanges)|null $search
+     */
     public function __construct(
         private readonly ChangeCollector $collector,
         private readonly Connection $connection,
         private readonly LoggerInterface $logger,
+        private readonly ?Closure $search = null,
     ) {
     }
 
@@ -130,6 +136,18 @@ final class ChangeReports
     {
         if (isset(self::TRANSLATIONS[$type])) {
             $this->updated(self::TRANSLATIONS[$type], [$key], 'translations');
+        } elseif ($type === 'category') {
+            $this->category((int) $key);
+        }
+    }
+
+    /**
+     * Name or keywords of a category saved past the models. Only the search hears of it, plugins and webhooks do not.
+     */
+    public function category(int $id): void
+    {
+        if ($this->search !== null && $id > 0) {
+            ($this->search)()->categories([$id]);
         }
     }
 }

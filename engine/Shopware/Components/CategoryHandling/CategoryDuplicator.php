@@ -27,6 +27,7 @@
 
 namespace Shopware\Components\CategoryHandling;
 
+use Nuevo5\PluginSdk\Internal\ChangeReports;
 use PDO;
 use RuntimeException;
 use Shopware\Bundle\AttributeBundle\Service\DataPersisterInterface;
@@ -52,7 +53,8 @@ class CategoryDuplicator
     public function __construct(
         PDO $connection,
         CategoryDenormalization $categoryDenormalization,
-        DataPersisterInterface $attributePersister
+        DataPersisterInterface $attributePersister,
+        private readonly ?ChangeReports $changes = null
     ) {
         $this->connection = $connection;
         $this->categoryDenormalization = $categoryDenormalization;
@@ -98,6 +100,8 @@ class CategoryDuplicator
         );
         $insertStmt->execute(array_values($originalCategory));
         $newCategoryId = (int) $this->connection->lastInsertId();
+
+        $this->changes?->category($newCategoryId);
 
         $this->rebuildPath($newCategoryId);
 

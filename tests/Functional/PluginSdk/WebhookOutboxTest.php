@@ -61,6 +61,7 @@ class WebhookOutboxTest extends TestCase
 
     protected function tearDown(): void
     {
+        $this->getContainer()->get('config')->offsetSet('searchRefreshStrategy', 3);
         $this->getContainer()->get(WebhookOutbox::class)->reset();
         $this->changes->take(true);
         $this->connection->executeStatement('DELETE e FROM s_nuevo5_webhook_event e INNER JOIN s_nuevo5_webhook_delivery d ON d.event_id = e.id WHERE d.webhook_id = ?', [self::WEBHOOK]);
@@ -118,6 +119,7 @@ class WebhookOutboxTest extends TestCase
     public function testNoQueryWithoutAWebhook(): void
     {
         $this->useWebhooks([]);
+        $this->getContainer()->get('config')->offsetSet('searchRefreshStrategy', 2); // else the search wants to know as well
         static::assertFalse($this->changes->isActive());
         // The first look of a request asks the settings the shop has read anyway
         $this->getContainer()->get('config')->offsetSet(WebhookSettings::SETTING, false);

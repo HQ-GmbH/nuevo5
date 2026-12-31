@@ -49,6 +49,12 @@
             <tag name="nuevo5.background_run_handler"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\SearchSettings\SearchIndexUpkeep" class="Nuevo5\AdminApi\SearchSettings\SearchIndexUpkeep">
+            <argument type="service_closure" id="shopware_searchdbal.search_indexer"/>
+            <argument>%shopware.es.enabled%</argument>
+            <tag name="nuevo5.background_run_handler"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\SearchSettings\SearchSettingsPages" class="Nuevo5\AdminApi\SearchSettings\SearchSettingsPages">
             <tag name="nuevo5.admin_api.settings_page_provider"/>
         </service>

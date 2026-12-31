@@ -27,6 +27,7 @@
 
 namespace Shopware\Bundle\SearchBundleDBAL\SearchTerm;
 
+use Doctrine\DBAL\Connection;
 use Shopware\Bundle\SearchBundleDBAL\KeywordFinderInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\CacheInterface;
 use Shopware_Components_Config;
@@ -54,7 +55,8 @@ class CacheKeywordFinder implements KeywordFinderInterface
     public function __construct(
         CacheInterface $cache,
         Shopware_Components_Config $config,
-        KeywordFinderInterface $keywordFinder
+        KeywordFinderInterface $keywordFinder,
+        private readonly ?Connection $connection = null
     ) {
         $this->cache = $cache;
         $this->config = $config;
@@ -68,7 +70,10 @@ class CacheKeywordFinder implements KeywordFinderInterface
      */
     public function getKeywordsOfTerm($term)
     {
-        $id = md5('Shopware_Modules_Search_' . $term);
+        // nuevo5: a new word in the index has the highest id. Former results are not used any more then, else a new article
+        // would be missing until they expire.
+        $newest = (string) $this->connection?->fetchOne('SELECT MAX(id) FROM s_search_keywords');
+        $id = md5('Shopware_Modules_Search_' . $term . ($newest !== '' ? '_' . $newest : ''));
 
         if (($keywords = $this->cache->fetch($id)) !== false) {
             return $keywords;

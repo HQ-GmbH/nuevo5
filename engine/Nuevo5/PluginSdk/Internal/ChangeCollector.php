@@ -27,10 +27,10 @@ use Symfony\Contracts\Service\ServiceProviderInterface;
 
 /**
  * Collects the changes of a request, a command or a step of a background run until {@see ChangeDispatcher} delivers
- * them. Changes within a transaction count once the outermost transaction is committed. The webhooks get them right
+ * them. Changes within a transaction count once the outermost transaction is committed. The webhooks and the search get them right
  * before that commit, so that both are saved or neither ({@see ChangeSink}).
  *
- * Without listeners and webhooks nothing is collected. Places of the core that need extra queries for a report ask
+ * Without listeners and sinks nothing is collected. Places of the core that need extra queries for a report ask
  * {@see self::isActive()} first.
  */
 final class ChangeCollector implements TransactionObserver
@@ -69,8 +69,8 @@ final class ChangeCollector implements TransactionObserver
      * @param ServiceProviderInterface<ChangeListener> $listeners  only their number counts: this service is created with
      *                                                             the database connection, which {@see PluginServices} needs
      * @param Closure(): ChangeDispatcher              $dispatcher delivers at the end of PHP what is left then
-     * @param (Closure(): ChangeSink)|null             $sink       the webhooks
-     * @param bool                                     $sinkUsable false if config.php forbids webhooks
+     * @param (Closure(): ChangeSink)|null             $sink       the webhooks and the search ({@see ChangeSinks})
+     * @param bool                                     $sinkUsable false if it must not be created
      */
     public function __construct(
         ServiceProviderInterface $listeners,
@@ -84,7 +84,7 @@ final class ChangeCollector implements TransactionObserver
 
     /**
      * Whether somebody may want to hear of changes. Asked when the connection is created and cannot be used yet; whether
-     * a webhook is in use shows with the first change.
+     * a sink is in use shows with the first change.
      */
     public function mayBeActive(): bool
     {
@@ -214,7 +214,7 @@ final class ChangeCollector implements TransactionObserver
     }
 
     /**
-     * If writing for the webhooks fails, the level stays open: the caller rolls it back.
+     * If writing to a sink fails, the level stays open: the caller rolls it back.
      */
     public function transactionCommitting(int $level): void
     {
@@ -284,7 +284,7 @@ final class ChangeCollector implements TransactionObserver
             $this->grouped ??= new ChangeSet();
             $this->grouped->append($set);
         } elseif (!$this->active) {
-            // Only the webhooks wanted to know
+            // Only the sinks wanted to know
             return;
         } else {
             $this->accepted ??= new ChangeSet();

@@ -4,9 +4,9 @@
 *Independent open-source further development based on Shopware 5*
 
 > [!WARNING]
-> **Vorabversion – nicht für den Produktivbetrieb.** nuevo5 ist eine Entwicklungs- und Testversion, eine stabile Version gibt es noch nicht. Die Abhängigkeiten enthalten bekannte Sicherheitslücken, die erst mit späteren Phasen der Roadmap behoben werden; Einzelheiten und der Meldeweg für Sicherheitslücken stehen in [`SECURITY.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/SECURITY.md). Bitte nur in Testumgebungen einsetzen.
+> **Vorabversion – nicht für den Produktivbetrieb.** nuevo5 ist eine Entwicklungs- und Testversion, eine stabile Version gibt es noch nicht. Zu den Paketen in den Sperrdateien war bei der letzten Prüfung (31.12.2026) kein Hinweis auf eine Sicherheitslücke offen. Das klassische Backend enthält ältere Bibliotheken (Ext JS 4.1, TinyMCE 3.5), für die es keine Updates mehr gibt; Einzelheiten und der Meldeweg für Sicherheitslücken stehen in [`SECURITY.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/SECURITY.md). Bitte nur in Testumgebungen einsetzen.
 >
-> ***Pre-release – not for production use.** nuevo5 is a development and test version; there is no stable version yet. Its dependencies contain known security vulnerabilities that will only be fixed in later phases of the roadmap; see [`SECURITY.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/SECURITY.md) for details and for how to report vulnerabilities. Use it in test environments only.*
+> ***Pre-release – not for production use.** nuevo5 is a development and test version; there is no stable version yet. No security advisory was open for the packages in the lock files at the last check (31 December 2026). The classic backend contains old libraries (Ext JS 4.1, TinyMCE 3.5) that no longer receive updates; see [`SECURITY.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/SECURITY.md) for details and for how to report vulnerabilities. Use it in test environments only.*
 
 > **Hinweis:** Dieses Projekt ist eine von der HQ GmbH initiierte und unabhängig betreute Open-Source-Fortentwicklung auf Basis von Shopware 5. Es ist kein offizielles Produkt der shopware AG. Die Nennung der Marke Shopware dient der Beschreibung der Herkunft und, soweit nachgewiesen, der Kompatibilität der Software.
 >

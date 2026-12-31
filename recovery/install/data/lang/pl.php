@@ -113,6 +113,7 @@ EOT
     'database-import_header' => 'Instalacja',
     'database-import_progress' => 'Postęp: ',
     'database-import-hint' => 'Baza danych musi być pusta. Instalator nie zastępuje istniejącego sklepu.',
+    'database-import_error_empty' => 'Baza danych została w międzyczasie opróżniona. Odśwież stronę, aby rozpocząć instalację od nowa.',
     'migration_counter_text_migrations' => 'Aktualizacja bazy danych',
     'migration_counter_text_snippets' => 'Aktualizowanie modułów tekstowych',
     'migration_update_success' => 'Baza danych pomyślnie zaimportowana!',

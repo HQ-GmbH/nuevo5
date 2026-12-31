@@ -91,8 +91,15 @@ final class PerformanceFields
         'similarValidationTime' => ['group' => 'recommendations', 'type' => 'number', 'options' => self::WHOLE_NUMBER, 'min' => 1, 'max' => 365, 'visibleWhen' => self::SIMILAR, 'label' => ['Auswertung erneuern nach (Tagen)', 'Renew the evaluation after (days)']],
         'similarRefreshStrategy' => ['group' => 'recommendations', 'visibleWhen' => self::SIMILAR, 'label' => ['Auswertung aktualisieren', 'Update the evaluation']] + self::STRATEGY,
 
-        'searchRefreshStrategy' => ['group' => 'search', 'label' => ['Suchindex aktualisieren', 'Update the search index']] + self::STRATEGY,
-        'cachesearch' => ['group' => 'search', 'type' => 'interval', 'min' => 3600, 'label' => ['Suchindex erneuern nach', 'Renew the search index after'], 'help' => ['Neue Artikel findet die Suche spätestens nach dieser Zeit. Mindestens eine Stunde.', 'The search finds new products after this time at the latest. At least one hour.']],
+        'searchRefreshStrategy' => ['group' => 'search', 'label' => ['Suchindex aktualisieren', 'Update the search index'], 'choices' => [
+            [3, ['Sofort nach jeder Änderung (empfohlen)', 'At once after every change (recommended)']],
+            [2, ['Nur per Cronjob', 'Only by cron job']],
+            [1, ['Nur von Hand', 'Only by hand']],
+        ], 'help' => [
+            '„Sofort“ findet neue und geänderte Artikel gleich nach dem Speichern. „Per Cronjob“ und „von Hand“ zeigen sie erst nach dem nächsten Neuaufbau.',
+            '"At once" finds new and changed products right after saving. "By cron job" and "by hand" show them only after the next rebuild.',
+        ]] + self::STRATEGY,
+        'cachesearch' => ['group' => 'search', 'type' => 'interval', 'min' => 3600, 'label' => ['Suchindex erneuern nach', 'Renew the search index after'], 'help' => ['Mit „Sofort“ baut der Shop den Index nach dieser Zeit einmal ganz neu, in großen Shops im Hintergrund. Mindestens eine Stunde.', 'With "at once" the shop rebuilds the whole index after this time, in large shops in the background. At least one hour.']],
         'traceSearch' => ['group' => 'search', 'type' => 'boolean', 'label' => ['Suchbegriffe für die Statistik speichern', 'Store search terms for the statistics'], 'help' => ['Grundlage der Auswertung „Beliebte Suchbegriffe“.', 'Basis of the report "popular search terms".']],
 
         'seoRefreshStrategy' => ['group' => 'seo', 'label' => ['SEO-URLs aktualisieren', 'Update the SEO URLs']] + self::STRATEGY,

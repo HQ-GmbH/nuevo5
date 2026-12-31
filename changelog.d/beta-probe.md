@@ -42,7 +42,21 @@
 - **Englische Bestellbestätigung** (2026-12-31; `recovery/install/data/sql/en.sql`): Ort und Land der Rechnungsadresse stehen in neuen Shops in eigenen Zeilen.
   *English order confirmation: city and country of the billing address are on separate lines in new shops.*
 
+- **Neue Artikel sofort in der Suche** (2026-12-31; neu `engine/Nuevo5/Components/Search/`, `SearchIndexUpkeep.php`, Migration 3381; `SearchIndexer.php`, `SearchTermQueryBuilder.php`, `CacheKeywordFinder.php`, `RebuildIndex/Bootstrap.php`, `Widgets/Listing.php`): Mit der Vorgabe „Sofort“ fehlten neue und geänderte Artikel bis zu 24 Stunden. Jetzt liest die Suche in der Datenbank nur die geänderten Datensätze neu. Den ganzen Neuaufbau großer Shops macht die Hintergrundverarbeitung.
+  *New and changed products are found right after saving; only the changed records are read again. Large shops rebuild the whole index in the background.*
+- **Installer nach geleerter Datenbank** (2026-12-31; `recovery/install/src/Service/ImportProgress.php`, `app.php`): beginnt wieder von vorn, auch wenn er schon weiter war. Die Sitzung hält auf dem Server so lange wie das Cookie, zwei Stunden.
+  *The installer starts again if the database has been emptied, and keeps its session for two hours.*
+- **Bankverbindung im Mailfuß neuer Shops** (2026-12-31; Migration 3382, `recovery/install/data/sql/en.sql`): steht dort nur, wenn sie eingetragen ist, wirkt ohne Leeren des Caches und steht bei Vorkasse nicht doppelt in der Bestellbestätigung. Neue englische Shops haben jetzt einen englischen Mailfuß.
+  *New shops: the mail footer names the bank account only if there is one, without clearing the cache and not twice for prepayment. New English shops have an English footer.*
+- **Texte** (2026-12-31; `tools/umstieg/nuevo5-umstieg.php`, `README.md`, `docs/ROADMAP.md`): Einzahl in der Meldung nach dem Rückweg, Stand der Abhängigkeiten wie in `SECURITY.md`.
+  *Texts: singular in the message after going back, state of the dependencies as in SECURITY.md.*
+
 ## HANDBUCH: Betreiberinnen und Betreiber
+### Suche ohne Suchserver
+- Vorgabe „Sofort nach jeder Änderung“: Neue, geänderte, aktivierte, deaktivierte und gelöschte Artikel stimmen in der Suche gleich nach dem Speichern. Nach großen Importen dauert es kurz, bis alles auffindbar ist; mit eingerichteten Cronjobs läuft das im Hintergrund.
+- Wo: „Einstellungen“ > „Performance“ > Suche. Nach dem Wechsel von „Nur per Cronjob“ oder „Nur von Hand“ auf „Sofort“ den Suchindex einmal unter „Wartungsläufe“ neu aufbauen.
+- Skripte, die Artikel direkt in die Datenbank schreiben: Die Suche zeigt das erst nach dem nächsten Neuaufbau (täglich oder von Hand).
+
 ### Cronjobs
 - Neuer Shop: Solange der Server die Cronjobs noch nie aufgerufen hat, zeigen Startseite, Systemprüfung und Einrichtung einen blauen Hinweis „noch nicht eingerichtet“ mit dem Weg zur Anleitung. „Die Cronjobs stehen“ erscheint erst, wenn schon einmal welche liefen.
 

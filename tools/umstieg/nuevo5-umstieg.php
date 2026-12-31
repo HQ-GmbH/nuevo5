@@ -1243,7 +1243,7 @@ final class Assistant
         $this->open();
         $documents = $this->lostDocuments();
         if ($documents > 0) {
-            $state->note(sprintf('In files/documents %s seit der Sicherung, zu %s es keine Bestellung mehr gibt. Bewahre sie auf: Du brauchst sie, um diese Bestellungen neu zu erfassen, und als Beleg.', $documents === 1 ? 'liegt 1 PDF' : 'liegen ' . $documents . ' PDF', $documents === 1 ? 'dem' : 'denen'));
+            $state->note(sprintf('In files/documents %s seit der Sicherung, zu %s es keine Bestellung mehr gibt. %s neu zu erfassen, und als Beleg.', $documents === 1 ? 'liegt 1 PDF' : 'liegen ' . $documents . ' PDF', $documents === 1 ? 'dem' : 'denen', $documents === 1 ? 'Bewahre es auf: Du brauchst es, um diese Bestellung' : 'Bewahre sie auf: Du brauchst sie, um diese Bestellungen'));
         }
         $state->data['phase'] = 'returned';
         $state->data['finished'] = gmdate('Y-m-d\TH:i:s\Z');

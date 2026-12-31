@@ -50,6 +50,8 @@ use Shopware\Recovery\Install\Struct\DatabaseConnectionInformation;
 use Slim\Slim;
 use voku\helper\AntiXSS;
 
+const SESSION_SECONDS = 7200;
+
 $config = require __DIR__ . '/../config/production.php';
 $container = new Container();
 $container->register(new ContainerProvider($config));
@@ -63,8 +65,12 @@ $app->config('cookies.path', $sessionPath);
 
 if (!isset($_SESSION)) {
     session_cache_limiter(false);
-    // The installation can only be finished in the session that started it
-    session_set_cookie_params(7200, $sessionPath);
+    // The installation can only be finished in the session that started it: the server keeps it as long as the cookie.
+    // The directory of the sessions stays as it is, so a system that cleans it itself still uses the value of its php.ini.
+    if ((int) ini_get('session.gc_maxlifetime') < SESSION_SECONDS) {
+        ini_set('session.gc_maxlifetime', (string) SESSION_SECONDS);
+    }
+    session_set_cookie_params(SESSION_SECONDS, $sessionPath);
     session_start();
 }
 
@@ -178,13 +184,15 @@ function databaseError(Exception $e, TranslationService $translations): string
 }
 
 /**
- * Answer of a request of the import that is not allowed: the database contains a shop
+ * Answer of a request of the import that is not allowed: the database contains a shop or has been emptied meanwhile
  */
 function refuseImport(Slim $app, Container $container): void
 {
     $app->response()->body(json_encode([
         'success' => false,
-        'errorMsg' => $container->offsetGet('translation.service')->t('database-configuration_error_shop'),
+        'errorMsg' => $container->offsetGet('translation.service')->t(
+            $container->offsetGet('database.service')->containsShopTables() ? 'database-configuration_error_shop' : 'database-import_error_empty'
+        ),
     ]));
 }
 
@@ -227,7 +235,7 @@ $app->view()->setData('app', $app);
 $app->view()->setData('error', false);
 $app->view()->setData('parameters', $_SESSION['parameters']);
 
-$app->setCookie('installed-locale', localeForLanguage($selectedLanguage), time() + 7200, '/');
+$app->setCookie('installed-locale', localeForLanguage($selectedLanguage), time() + SESSION_SECONDS, '/');
 
 $app->add(new XssMiddleware());
 
@@ -432,7 +440,7 @@ $app->map('/configuration/', function () use ($app, $translationService, $contai
         return;
     }
 
-    if (!$importProgress->isDone($_SESSION['databaseConnectionInfo'])) {
+    if (!$importProgress->isDone($_SESSION['databaseConnectionInfo'], $container->offsetGet('database.service'))) {
         $app->redirect($app->urlFor('database-import'));
     }
 
@@ -502,7 +510,7 @@ $app->map('/configuration/', function () use ($app, $translationService, $contai
 })->name('configuration')->via('GET', 'POST');
 
 $app->map('/finalize/', function () use ($app, $container, $importProgress) {
-    if (!$importProgress->isDone($_SESSION['databaseConnectionInfo'] ?? null)) {
+    if (!isset($_SESSION['databaseConnectionInfo']) || !$importProgress->isDone($_SESSION['databaseConnectionInfo'], $container->offsetGet('database.service'))) {
         $app->redirect($app->urlFor('database-import'));
     }
 
@@ -515,7 +523,7 @@ $app->map('/finalize/', function () use ($app, $container, $importProgress) {
 })->name('finalize')->via('GET', 'POST');
 
 $app->map('/finish/', function () use ($app, $menuHelper, $container, $importProgress) {
-    if (!$importProgress->isDone($_SESSION['databaseConnectionInfo'] ?? null)) {
+    if (!isset($_SESSION['databaseConnectionInfo']) || !$importProgress->isDone($_SESSION['databaseConnectionInfo'], $container->offsetGet('database.service'))) {
         $app->redirect($app->urlFor('database-import'));
     }
 

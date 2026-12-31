@@ -1928,3 +1928,24 @@ UPDATE `s_premium_holidays` SET `name` = 'Christmas Eve' WHERE `id` = '20';
 UPDATE `s_premium_holidays` SET `name` = 'Christmas Day' WHERE `id` = '21';
 UPDATE `s_premium_holidays` SET `name` = 'Boxing Day' WHERE `id` = '22';
 UPDATE `s_premium_holidays` SET `name` = 'New Year''s Eve' WHERE `id` = '23';
+
+-- footer of the mails, see _sql/migrations/3382-mail-footer-bank-account.php --
+UPDATE `s_core_config_elements` SET `value` = 's:218:"Kind regards
+
+Your team at {$sConfig.shopName}
+
+{$sConfig.address}
+{if $sConfig.bankAccount && (!isset($additional.payment.name) || $additional.payment.name != "prepayment")}
+
+Bank account:
+{$sConfig.bankAccount}
+{/if}";' WHERE `name` = 'emailfooterplain';
+UPDATE `s_core_config_elements` SET `value` = 's:279:"<br/>
+Kind regards<br/><br/>
+Your team at {$sConfig.shopName}</div>
+
+{$sConfig.address|escape|nl2br}<br/>
+{if $sConfig.bankAccount && (!isset($additional.payment.name) || $additional.payment.name != "prepayment")}<br/>
+Bank account:<br/>
+{$sConfig.bankAccount|escape|nl2br}
+{/if}";' WHERE `name` = 'emailfooterhtml';

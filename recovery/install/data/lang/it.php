@@ -113,6 +113,7 @@ EOT
     'database-import_header' => 'Installazione',
     'database-import_progress' => 'Stato: ',
     'database-import-hint' => 'Il database deve essere vuoto. Il programma di installazione non sostituisce un negozio esistente.',
+    'database-import_error_empty' => 'Nel frattempo il database è stato svuotato. Ricarica la pagina per ricominciare l’installazione.',
     'migration_counter_text_migrations' => 'Aggiornamento banca dati eseguito',
     'migration_counter_text_snippets' => 'Aggiornamento testi automatici in corso',
     'migration_update_success' => 'Importazione della banca dati riuscita!',

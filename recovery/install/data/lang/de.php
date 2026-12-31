@@ -109,6 +109,7 @@ return [
     'database-import_header' => 'Installation',
     'database-import_progress' => 'Fortschritt: ',
     'database-import-hint' => 'Die Datenbank muss leer sein. Einen vorhandenen Shop ersetzt der Installer nicht.',
+    'database-import_error_empty' => 'Die Datenbank ist inzwischen leer. Lade die Seite neu, dann beginnt die Installation von vorn.',
     'migration_counter_text_migrations' => 'Datenbank wird eingerichtet',
     'migration_counter_text_snippets' => 'Textbausteine werden eingerichtet',
     'migration_update_success' => 'Die Datenbank ist eingerichtet.',

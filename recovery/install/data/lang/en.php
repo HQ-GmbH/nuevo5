@@ -109,6 +109,7 @@ return [
     'database-import_header' => 'Installation',
     'database-import_progress' => 'Progress: ',
     'database-import-hint' => 'The database must be empty. The installer never replaces an existing shop.',
+    'database-import_error_empty' => 'The database has been emptied in the meantime. Reload the page to start the installation again.',
     'migration_counter_text_migrations' => 'Setting up the database',
     'migration_counter_text_snippets' => 'Setting up the text snippets',
     'migration_update_success' => 'The database is set up.',

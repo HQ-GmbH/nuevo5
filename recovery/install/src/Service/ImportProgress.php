@@ -50,13 +50,8 @@ final class ImportProgress
      */
     public function next(DatabaseConnectionInformation $connection, DatabaseService $database): ?string
     {
-        $own = $this->ownStep($connection);
-        if ($own === null || $own === self::DATABASE) {
-            // Nothing or only the first step, which can start again: it creates its tables anew
-            return $own !== null || !$database->containsShopTables() ? self::DATABASE : null;
-        }
-
-        return $own;
+        // An emptied database starts again, however far the installation was
+        return $database->containsShopTables() ? $this->ownStep($connection) : self::DATABASE;
     }
 
     /**
@@ -65,7 +60,7 @@ final class ImportProgress
     public function start(string $step, bool $fromBeginning, DatabaseConnectionInformation $connection, DatabaseService $database): bool
     {
         if ($step !== self::DATABASE || !$fromBeginning) {
-            return $this->ownStep($connection) === $step;
+            return $this->ownStep($connection) === $step && $database->containsShopTables();
         }
         if ($this->next($connection, $database) !== self::DATABASE) {
             return false;
@@ -80,9 +75,9 @@ final class ImportProgress
         $this->session[self::KEY]['step'] = self::STEPS[(int) array_search($step, self::STEPS, true) + 1];
     }
 
-    public function isDone(?DatabaseConnectionInformation $connection): bool
+    public function isDone(DatabaseConnectionInformation $connection, DatabaseService $database): bool
     {
-        return $connection !== null && $this->ownStep($connection) === self::DONE;
+        return $this->next($connection, $database) === self::DONE;
     }
 
     private function ownStep(DatabaseConnectionInformation $connection): ?string
