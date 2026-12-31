@@ -1537,6 +1537,8 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 - **Nutzungs-Tracking entfernt:** `StoreClient::doTrackEvent()` (Einrichtungsassistent) und `Notification::doTrackEvent()` (Installer) senden nichts mehr; die Methoden bleiben aus Kompatibilitätsgründen erhalten. Der Konstruktor von `StoreClient` nimmt keinen `UniqueIdGeneratorInterface` mehr entgegen (Plugin-Bruch „gering“).
 
 ### Behoben
+- **Testshop-Prüfung** (2026-12-31; `build/testshop/admin.py`, `build/testshop/storefront.py`, `build/testshop/README.md`): Kommt keine eigene Testbestellung zustande, bearbeitet das Skript keine andere Bestellung mehr. Gleichzeitige Läufe verwenden verschiedene Testkunden.
+  *Test shop check: only edits its own test order.*
 - **Umstiegs-Assistent unter PHP 7.4 schneller** (2026-12-31; `tools/umstieg/nuevo5-umstieg.php`): Das Entpacken des Pakets dauerte mit PHP 7.4 fast eine Stunde, der Shop war so lange geschlossen. Dazu Fehlerkorrekturen in den Seiten des Assistenten: Plugin-Liste auf dem Handy lesbar, Bestätigung nach einem Abbruch, Hinweise zum Zwischenspeicher des Browsers und zur PHP-Version der Domain.
   *Unpacking the package with PHP 7.4 no longer takes almost an hour; small corrections in the pages of the migration assistant.*
 - **Paketbau aus einem nicht lesbaren Ordner** (2026-12-31; `build/update/package.sh`): Der Bau brach ab, wenn der Benutzer den Ordner nicht lesen durfte, aus dem er gestartet wurde.
