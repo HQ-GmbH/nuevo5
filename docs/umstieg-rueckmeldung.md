@@ -53,7 +53,7 @@ Umstiegs-Check und Umstiegs-Assistent erstellen auf Wunsch eine kurze Datei für
 | `stand` | Text oder null | wie weit der Umstieg ist: `geprueft`, `vorbereitung`, `updater`, `umgestellt`, `rueckweg` (läuft), `zurueck` (alter Stand läuft wieder), `abgebrochen` |
 | `versionen` | Objekt | `shopware`, `php` (bei der Prüfung), `php_neu` (nach dem Umstieg), `datenbank` (`MySQL`, `MariaDB`), `datenbank_version`, `nuevo5` (Version des Pakets); jeweils Text oder null |
 | `kerndateien` | Objekt oder null | Anzahl der Abweichungen von Shopware 5.7.20: `geaendert`, `fehlend`, `zusaetzlich`; null: nicht verglichen |
-| `plugins` | Liste | höchstens `100` Plugins mit `name`, `version` (Text oder null), `aktiv` (true oder false), `befund` (`geht`, `geht nach Anpassung`, `blockiert` oder null) und `gruende` (höchstens `20` Kennungen) |
+| `plugins` | Liste | höchstens `100` Plugins mit `name`, `version` (Text oder null), `aktiv` (true oder false), `befund` (`geht`, `geht nach Anpassung`, `blockiert` oder null) und `gruende` (höchstens `20` Kennungen). Leer auch, wenn die Prüfung die Datenbank nicht lesen konnte, siehe `datenbank-verbindung`, `datenbank-abfrage` und `config-php` |
 | `weitere_plugins` | Zahl | installierte Plugins, die nicht mehr in die Liste passten |
 | `warnungen`, `blocker` | Listen | Kennungen, jede höchstens einmal |
 

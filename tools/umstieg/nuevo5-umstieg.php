@@ -2674,7 +2674,7 @@ final class Pages
         $isSame = $isUnknown ? version_compare(\PHP_VERSION, TARGET_PHP, '<') : strncmp($php, \PHP_VERSION, 3) === 0;
         $this->page('Der alte Stand ist zurück', '<p class="good">Dateien und Datenbank sind wieder auf dem Stand der Sicherung. Auch die Plugins sind wieder ein- oder ausgeschaltet wie vorher.</p>' . $this->notes()
             . ($isSame ? '<p>PHP ' . \PHP_VERSION . ($isUnknown ? ' passt zu Shopware 5.7.' : ' ist wieder die Version von vorher.') . '</p>' . $this->form('reopen', 'Shop öffnen')
-                : '<h2>Jetzt PHP zurückstellen</h2><p>' . ($isUnknown ? 'Hier läuft PHP ' . \PHP_VERSION : 'Vorher lief der Shop mit PHP ' . self::e((string) $php) . ', jetzt mit ' . \PHP_VERSION) . '. Shopware 5.7 läuft offiziell nur bis PHP 8.2. Stelle in der Verwaltung deines Hosters wieder die alte Version ein.</p><p><a class="button" href="' . self::e(basename(__FILE__)) . '">Noch einmal prüfen</a></p>'));
+                : '<h2>Jetzt PHP zurückstellen</h2><p>' . ($isUnknown ? 'Hier läuft PHP ' . \PHP_VERSION : 'Vorher lief der Shop mit PHP ' . self::e((string) $php) . ', jetzt mit ' . \PHP_VERSION) . '. Shopware 5.7 läuft offiziell nur bis PHP 8.2. Stelle in der Verwaltung deines Hosters wieder die alte Version ein.</p><p><a class="button" href="' . self::e(basename(__FILE__)) . '">Noch einmal prüfen</a></p>') . $this->feedbackHint());
     }
 
     private function returnedPage(): void
@@ -2737,7 +2737,7 @@ final class Pages
     {
         $canGoOn = $this->assistant->state !== null && \in_array($this->assistant->state()->data['phase'], ['forward', 'back'], true);
         $this->page('Das ging nicht', '<p class="bad" role="alert">' . self::e($message) . '</p><p><a class="button" href="' . self::e(basename(__FILE__) . ($canGoOn ? '?weiter' : '')) . '">' . ($canGoOn ? 'Weitermachen' : 'Zurück') . '</a></p>'
-            . ($canGoOn ? $this->ways() : ''));
+            . ($canGoOn ? $this->ways() . $this->feedbackHint() : ''));
     }
 
     private function form(string $action, string $button, string $fields = '', string $class = ''): string
@@ -2849,10 +2849,12 @@ final class Console
             return 2;
         } catch (Problem $e) {
             fwrite(\STDERR, "\n" . $e->getMessage() . "\n");
+            $this->feedbackHintAfterFailure($command);
 
             return 1;
         } catch (Throwable $e) {
             fwrite(\STDERR, "\n" . Pages::unexpected($e) . "\n");
+            $this->feedbackHintAfterFailure($command);
 
             return 1;
         }
@@ -2927,6 +2929,16 @@ final class Console
     private function feedbackHint(): void
     {
         $this->line("\nWie lief es? Freiwillig, gesendet wird nichts: php nuevo5-umstieg.php rueckmeldung");
+    }
+
+    /**
+     * Only where a migration or the way back got stuck, not after a mistyped option.
+     */
+    private function feedbackHintAfterFailure(string $command): void
+    {
+        if (\in_array($command, ['umstieg', 'zurueck'], true)) {
+            $this->feedbackHint();
+        }
     }
 
     private function feedback(string $file): int

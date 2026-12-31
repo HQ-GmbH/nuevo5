@@ -808,13 +808,13 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Eigenes Recht seit 23.12.2026: Kunden, Bestellungen und abgebrochene Bestellungen exportieren nur Rollen mit `customer`, `order` bzw. `canceledorder` `export` („Kundenliste exportieren“, „Bestellliste exportieren“, „Liste der abgebrochenen Bestellungen exportieren“). Rollen, die die Listen vorher lesen durften, haben es beim Update bekommen. Nimm es denen, die nur nachsehen sollen (*Benutzer und Rollen*).
 - Aufbewahrung des Protokolls: „Grundeinstellungen“ > „Log“ > „Protokoll der Exporte aufbewahren (Tage)“. Neue Shops 365 Tage; bestehende Shops behalten die Frist ihres Backend-Protokolls, bis du eine andere einträgst. 0 = nie löschen. Die Frist gehört ins Verzeichnis der Verarbeitungstätigkeiten.
 
-### Stapelläufe: Bestellungen im Hintergrund bearbeiten (Vorschau)
+### Stapelläufe: Bestellungen im Hintergrund bearbeiten
 
 <a id="stapellaeufe"></a>
 
 - Was: Die Stapelverarbeitung der Bestellungen (Status, Dokumente, E-Mails) läuft auf dem Server weiter, auch wenn der Browser geschlossen wird.
 - Starten: in der Bestellliste Bestellungen wählen, „Stapelverarbeitung“, Schalter „Im Hintergrund ausführen“. Ab 11 Bestellungen ist er vorausgewählt; kleinere Mengen laufen sofort im Fenster wie bisher. Höchstens 5000 Bestellungen je Lauf.
-- Ansehen: „Bestellungen (Vorschau)“ > „Stapelläufe“. Je Lauf Fortschritt und Ergebnis je Bestellung, „Nur Bestellungen mit Hinweisen“, vorbereitete E-Mails einzeln ansehen und senden, alle Dokumente als PDF (je 200 Bestellungen eine Datei).
+- Ansehen: „Bestellungen“ > „Stapelläufe“. Je Lauf Fortschritt und Ergebnis je Bestellung, „Nur Bestellungen mit Hinweisen“, vorbereitete E-Mails einzeln ansehen und senden, alle Dokumente als PDF (je 200 Bestellungen eine Datei).
 - „Anhalten“ und „Lauf abbrechen“ wirken nach der Bestellung, die gerade bearbeitet wird. Ein angehaltener Lauf lässt sich fortsetzen, ein abgebrochener nicht. War der Server vorher mitten in einer Bestellung ausgefallen, steht sie nach dem Abbrechen bei den Hinweisen: vor einem neuen Lauf ansehen.
 - „Unklar, bitte prüfen“: Wurde der Server mitten in einer Bestellung unterbrochen, steht manchmal nicht fest, ob eine E-Mail angekommen oder ein Dokument vollständig ist. Es wird dann nichts wiederholt, sonst bekäme ein Kunde zwei E-Mails oder eine Bestellung zwei Rechnungen. Im E-Mail-Protokoll oder am Dokument nachsehen; danach „Ist angekommen“ wählen oder die E-Mail von Hand senden.
 - Ist ein Dokument „vielleicht unvollständig“, fehlt ihm nach der Unterbrechung vielleicht die Nummer oder die Datei. Vor dem Weitergeben öffnen. Bei Buchungsbelegen das weitere Vorgehen mit der Steuerberatung klären, denn die Nummer kann vergeben sein.
@@ -830,10 +830,10 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 
 - Auch die Stapelverarbeitung der Bestellungen läuft darüber (Stand 22.12.2026), siehe [Stapelläufe](#stapellaeufe).
 
-### Kategorien im neuen Backend (Vorschau)
+### Kategorien im neuen Backend
 
 - Was: Kategorien suchen, anlegen, verschieben, bearbeiten und löschen. Artikel zuordnen, Sortierungen und Filter der Liste, Sortieren von Hand und Duplizieren vorerst im klassischen Modul.
-- Wo: Menü „Kategorien (Vorschau)“ unter „Artikel“; Einstieg für das klassische Modul oben auf der Seite.
+- Wo: Menü „Kategorien“ unter „Artikel“; Einstieg für das klassische Modul oben auf der Seite.
 - Verschieben: Eintrag mit der Maus ziehen oder die Schaltflächen rechts benutzen. Vor dem Wechsel in eine andere Kategorie wird gefragt. Unterkategorien und Artikel wandern mit, alte Adressen leiten weiter.
 - Große Umzüge laufen im Hintergrund (Cronjob der Hintergrundverarbeitung nötig); die Seite zeigt den Stand. Hält ein Fehler den Lauf an, setzt „Zuordnungen reparieren“ auf der Kategorieseite ihn fort.
 - Erste Unterkategorie: Sie übernimmt die Artikel der Kategorie darüber. Die Seite nennt vorher die Anzahl.
@@ -897,7 +897,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 
 <a id="eigenschaften"></a>
 - Was: Merkmale von Artikeln, die der Shop auf der Artikelseite zeigt und in Listen als Filter anbietet, z. B. Farbe oder Material.
-- Wo: neues Backend, „Eigenschaften (Vorschau)“ unter „Artikel“. Das klassische Modul bleibt erreichbar.
+- Wo: neues Backend, „Eigenschaften“ unter „Artikel“. Das klassische Modul bleibt erreichbar.
 - Drei Begriffe: Ein **Set** (z. B. „Kissen“) fasst Eigenschaften zusammen, ein Artikel hat höchstens ein Set. Eine **Eigenschaft** (z. B. „Farbe“) kann in mehreren Sets stehen. Ein **Wert** (z. B. „rot“) gehört zu einer Eigenschaft. Im klassischen Modul heißen sie Set, Gruppe und Option.
 - Einrichten: Eigenschaft anlegen, Werte eintragen, Set anlegen und die Eigenschaften hinzufügen, dann am Artikel das Set und die Werte wählen.
 - Sortierung der Werte: gilt je Set. Alphabetisch (9 cm vor 10 cm), nach Zahlenwert (auch mit Komma) oder in eigener Reihenfolge. Die eigene Reihenfolge steht auf der Seite der Eigenschaft unter „Reihenfolge ändern“.
@@ -911,7 +911,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 
 <a id="grundeinstellungen-im-neuen-backend"></a>
 - Was: Name und Anschrift des Shops, E-Mail-Versand, Anmeldung und Registrierung, Warenkorb und Kasse, Datenschutz, SEO und alle weiteren Grundeinstellungen.
-- Wo: Neues Backend > Einstellungen > Grundeinstellungen (Vorschau). Das klassische Modul bleibt daneben verfügbar.
+- Wo: Neues Backend > Einstellungen > Alle Einstellungen. Das klassische Modul bleibt daneben verfügbar.
 - Suchen: Ein Wort genügt, z. B. „Gutschein“ oder „Captcha“. Unter jedem Treffer stehen die gefundenen Felder.
 - Mehrere Shops: Oben den Shop wählen. Felder ohne eigenen Wert übernehmen den des Hauptshops; „Zurücksetzen“ entfernt den eigenen Wert. Einige Felder gelten für alle Shops und sind nur beim ersten Shop änderbar.
 - Vor folgenreichen Änderungen fragt das Backend nach, z. B. beim Wartungsmodus oder beim Abschalten der Widerrufsfunktion.
@@ -946,7 +946,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 
 <a id="freitextfelder-verwalten"></a>
 - Was: eigene Felder für Artikel, Kunden, Bestellungen und viele andere Datensätze, z. B. „Material“ oder „Pflegehinweis“.
-- Wo: neues Backend, „Freitextfelder (Vorschau)“ unter „Einstellungen“. Das klassische Modul bleibt erreichbar.
+- Wo: neues Backend, „Freitextfelder“ unter „Einstellungen“. Das klassische Modul bleibt erreichbar.
 - Anlegen: Bereich wählen, „Neues Feld“, Bezeichnung eingeben, Art der Eingabe wählen, speichern. Danach steht das Feld im Formular des Datensatzes. Damit der Shop den Wert zeigt, muss das Theme das Feld ausgeben.
 - Technischer Name: entsteht aus der Bezeichnung und heißt so in Theme, Import und Export. Nach einer Umbenennung müssen Theme, Plugins und Importdateien angepasst werden.
 - Drei Gruppen: eigene Felder (alles änderbar), vorbereitete Felder wie `attr1` (einrichten ja, umbenennen und löschen nein) und Felder von Plugins oder vom Shop (nur ansehen).
@@ -1086,7 +1086,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 ### Shops und Sprachshops
 
 <a id="shops-und-sprachshops"></a>
-- Wo: Neues Backend > Einstellungen > Grundeinstellungen > „Shops“ (Vorschau). Das Formular im klassischen Backend bleibt.
+- Wo: Neues Backend > Einstellungen > Shops. Das Formular im klassischen Backend bleibt.
 - Eigenständiger Shop: eigene Domain oder eigener Pfad, eigenes Design, eigene Kategorien. Sprachshop: gehört zu einem Shop und übernimmt Domain, Design, Währungen und Kundenbereich.
 - Neuen Shop anlegen: Er beginnt inaktiv. Erst alles einrichten, dann einschalten.
 - Neue Domain: Vor dem Speichern den angebotenen Prüflink öffnen. Erscheint die Anmeldung des Backends ohne Warnung, zeigt die Domain auf diesen Server und das Zertifikat passt.
@@ -1107,7 +1107,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Mit einer Datei arbeiten: „Zum Übersetzen exportieren“, in Excel bearbeiten, „Importieren“. Vor dem Speichern zeigt eine Vorschau, was neu, geändert, unverändert oder abgelehnt ist. Exportiere vorher, denn ein Import lässt sich nicht zurücknehmen. Große Dateien brauchen den Cronjob der Hintergrundverarbeitung.
 - Rechte: `snippet` mit `read`, `create`, `update` und `delete`; der Import braucht `create` und `update`.
 
-### Inhaltstypen im neuen Backend (Vorschau)
+### Inhaltstypen im neuen Backend
 
 <a id="inhaltstypen-neues-backend"></a>
 - Wozu: eigene Inhalte mit eigenen Feldern, z. B. FAQ, Rezepte, Filialen. Wo: Einstellungen > Inhaltstypen. Die Einträge pflegst du über den Menüpunkt des Typs.
@@ -1156,7 +1156,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 
 <a id="plugins-verwalten"></a>
 - Was: Plugins installieren, einschalten, aktualisieren und entfernen; neue Plugins als ZIP-Datei hochladen.
-- Wo: neues Backend → Einstellungen → „Plugin Manager (Vorschau)“. Der klassische Plugin-Manager bleibt erreichbar.
+- Wo: neues Backend → Einstellungen → „Plugin Manager“. Der klassische Plugin-Manager bleibt erreichbar.
 - Neues Plugin: „Plugin hochladen“, ZIP-Datei wie vom Hersteller geliefert wählen, Ergebnis der Prüfung lesen, übernehmen, installieren, aktivieren. Beim Prüfen ändert sich am Shop noch nichts.
 - Nur Plugins aus vertrauenswürdiger Quelle hochladen: Ein Plugin hat Zugriff auf den ganzen Shop. Die Prüfung findet Fehler, keine bösen Absichten.
 - Neue Version: genauso hochladen, danach „Aktualisieren“. Vorher eine Datensicherung anlegen; zurück zur alten Version geht es sonst oft nicht.
@@ -1257,7 +1257,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Rechte: Ressource `blog` mit `read`, `create`, `update`, `delete` und `comments`. Ohne `comments` sieht eine Rolle nur die Zahl der offenen Kommentare.
 - Sichtbarkeit: Der Shop zeigt einen Artikel, wenn er aktiv ist, sein Anzeigedatum erreicht ist und seine Kategorie für Shop und Kundengruppe freigegeben ist. Das gilt für Liste, Artikelseite, Kommentare, Einkaufswelten, Suche und Sitemap. Vorher ist auch die direkte Adresse nicht erreichbar.
 
-### Einträge der Inhaltstypen im neuen Backend (Vorschau)
+### Einträge der Inhaltstypen im neuen Backend
 
 <a id="inhaltstypen-eintraege"></a>
 - Wo: Menüpunkt des Inhaltstyps, z. B. Inhalte > FAQ, oder „Einträge öffnen“ unter Einstellungen > Inhaltstypen.
@@ -1560,7 +1560,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 
 <a id="einkaufswelten-freie-flaechen"></a>
 - Was: Freie Flächen einer Einkaufswelt zeigen Artikel aus Product Streams oder Kategorien. Fest gesetzte Elemente bleiben an ihrem Platz.
-- Wo: im neuen Backend unter „Freie Flächen“ einer Einkaufswelt (Vorschau). Das klassische Modul zeigt die Einstellung nicht, behält sie aber beim Speichern und Kopieren.
+- Wo: im neuen Backend unter „Freie Flächen“ einer Einkaufswelt. Das klassische Modul zeigt die Einstellung nicht, behält sie aber beim Speichern und Kopieren.
 - Ein Artikel erscheint je Welt nur einmal, auch neben einem fest gesetzten.
 - Neue Artikel erscheinen spätestens nach einer Stunde, nach dem Leeren des Shop-Caches sofort.
 - Grenzen: nicht mit dem Aufbau „Mosaik“ (Masonry), höchstens fünf Quellen, 100 Artikel auf einmal, 500 insgesamt.
@@ -1568,7 +1568,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Product Streams auszuwählen braucht das Recht, sie zu sehen. Ohne dieses Recht bleiben gewählte Streams erhalten, die Auswahl nennt den Grund.
 - Schritt für Schritt: `docs/backend/emotion-autofill-guide.md`.
 
-### Einkaufswelten im neuen Backend (Vorschau)
+### Einkaufswelten im neuen Backend
 
 <a id="einkaufswelten-oberflaeche"></a>
 - Wo: „Marketing“ → „Einkaufswelten“. Das klassische Modul öffnest du von dort mit „Im klassischen Backend öffnen“.
@@ -2713,16 +2713,16 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
   - Bilder, Tabellen und Ausrichtung kann der Editor auch (seit 22.12.2026). Enthält ein Wert anderes Markup, das er nicht kennt (z. B. Kommentare oder weitere Styles), öffnet das Feld im Quelltext und der Umschalter bleibt gesperrt. Ein Hinweis nennt das Markup. Grund: Der Editor würde es beim Speichern entfernen.
   - Beim Speichern aus dem Editor wird das Markup vereinheitlicht, z. B. `<b>` zu `<strong>`. Felder, die nicht geändert werden, bleiben unverändert.
   - Bibliothek: Tiptap 3 (MIT), lokal ausgeliefert, kein CDN. Fundstellen: `admin-app/src/components/HtmlEditor.vue`, `admin-app/src/html.ts`.
-- Nicht im neuen Backend: Medienauswahl, Baumauswahl, Schaltflächen und Felder mit eigenem Ext-JS-Code. Ein Hinweis nennt sie und führt zum Plugin-Manager im klassischen Backend.
+- Nicht im neuen Backend: Baumauswahl, Schaltflächen und Felder mit eigenem Ext-JS-Code. Ein Hinweis nennt sie und führt zum Plugin-Manager im klassischen Backend.
 - Rechte: wie im klassischen Backend das Recht „config“ (lesen bzw. ändern).
 - Über die Admin-API: `GET`/`PUT /admin-api/v1/plugins/{name}/config`, auch mit Zugangsschlüssel. Einzelheiten: `docs/admin-api/plugin-config.md`.
 
 <a id="kunden-vorschau"></a>
 
 <a id="kunden-vorschau"></a>
-### Kunden im neuen Backend (Vorschau)
+### Kunden im neuen Backend
 
-- Was: Kundenliste im neuen Backend unter „Kunden (Vorschau)“ (Stand 17.12.2026, Schritt C3a1). Detailansicht, Adressen, Bestellungen, Aktionen und Customer Streams folgen (C3a2 bis C3a7); bis dahin über den Link auf der Seite im Kundenmodul des klassischen Backends.
+- Was: Kundenliste im neuen Backend unter „Kunden“ (Stand 17.12.2026, Schritt C3a1). Detailansicht, Adressen, Bestellungen, Aktionen und Customer Streams folgen (C3a2 bis C3a7); bis dahin über den Link auf der Seite im Kundenmodul des klassischen Backends.
 - Standard bleibt vorerst das klassische Kundenmodul, bis die neue Seite in den Dev-Shops geprüft ist.
 - Suche: Kundennummer, E-Mail-Adresse, Firma, Vor- und Nachname, PLZ und Ort der Standard-Rechnungsadresse.
 - Filter: dieselben Textfelder einzeln, Kundengruppe, Shop, Land, erstes und letztes Login ab, gesperrt bis spätestens, Geburtstag von/bis, aktiv, Gast, Newsletter.
@@ -2743,9 +2743,9 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Über die Admin-API: `GET /admin-api/v1/customers` usw. Einzelheiten: `docs/admin-api/customers.md`.
 
 <a id="customer-streams-vorschau"></a>
-### Customer Streams im neuen Backend (Vorschau)
+### Customer Streams im neuen Backend
 
-- Was: Customer Streams im neuen Backend unter „Customer Streams (Vorschau)“ (Stand 17.12.2026, Schritt C3a6). Standard bleibt das klassische Kundenmodul (Reiter Customer Streams), bis die neue Seite in den Dev-Shops geprüft ist.
+- Was: Customer Streams im neuen Backend unter „Customer Streams“ (Stand 17.12.2026, Schritt C3a6).
 - Liste: Name mit Beschreibung, Art (dynamisch, statisch, eingefroren), Einfrierzeitpunkt, Anzahl Kunden und Newsletter-Empfänger; Suche und Sortierung; Löschen nach Bestätigung (die Zuordnung der Kunden geht verloren).
 - „Kunden analysieren“: berechnet die Kennzahlen der noch nicht analysierten Kunden und indiziert danach alle dynamischen, nicht eingefrorenen Streams, jeweils in Schritten mit Fortschrittsanzeige. Daneben steht der Zeitpunkt der letzten Analyse. Die Seite muss dabei geöffnet bleiben.
 - „Umsatz je Stream“: Tabelle mit dem Umsatz der letzten zwölf Monate je Stream und für Kunden ohne Stream. Ein Kunde in mehreren Streams zählt in jedem davon.
@@ -2758,9 +2758,9 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Über die Admin-API: `GET /admin-api/v1/customer-streams` usw. Einzelheiten: `docs/admin-api/customer-streams.md`.
 
 <a id="bestellungen-vorschau"></a>
-### Bestellungen im neuen Backend (Vorschau)
+### Bestellungen im neuen Backend
 
-- Was: Bestellübersicht und Bestellseite im neuen Backend unter „Bestellungen (Vorschau)“ (Stand 18.12.2026, Schritte C3b1 bis C3b7). Standard bleibt das klassische Bestellmodul, bis die neuen Seiten in den Dev-Shops geprüft sind.
+- Was: Bestellübersicht und Bestellseite im neuen Backend unter „Bestellungen“ (Stand 18.12.2026, Schritte C3b1 bis C3b7).
 - Liste: Bestellzeit, Bestellnummer, Kunde (mit Firma), Betrag in der Währung der Bestellung, Bestell- und Zahlungsstatus, Zahlungs- und Versandart, Shop; Sortierung und Seiten. Abgebrochene Bestellungen (Modul „Abbruch-Analyse“) stehen nicht in der Liste.
 - Filter: Zeitraum (der Tag „bis“ zählt ganz mit), Bestell- und Zahlungsstatus, Zahlungs- und Versandart (inaktive sind gekennzeichnet), Shop, Kundengruppe, Land der Rechnungs- und der Lieferadresse, Hersteller und Artikelnummer der Positionen, Partner. Der Filter-Knopf zeigt, wie viele Filter gesetzt sind.
 - Suche: Bestellnummer, Transaktions-ID, Kommentare, Kundennummer, E-Mail-Adresse, Name und Firma, Rechnungs- und Lieferadresse, Dokumentnummern.
@@ -2790,9 +2790,9 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Über die Admin-API: `GET /admin-api/v1/orders` usw. Einzelheiten: `docs/admin-api/orders.md`.
 
 <a id="artikel-vorschau"></a>
-### Artikel im neuen Backend (Vorschau)
+### Artikel im neuen Backend
 
-- Was: Artikelübersicht im neuen Backend unter „Artikel (Vorschau)“ (Stand 19.12.2026, Schritt C3c1), wie „Artikel > Übersicht“ im klassischen Backend, und Artikelseite mit Stammdaten, Preisen, Kategorien, Bildern und Varianten (Schritte C3c2 bis C3c11, siehe unten), dazu erweiterter Filter und Massenbearbeitung (C3c12, siehe unten) sowie Zeilenbearbeitung und Freitextfelder als Spalten (C3c13, Stand 20.12.2026, siehe unten). Was fehlt (z. B. die geteilte Ansicht), bleibt im klassischen Backend (über das Stiftsymbol bzw. den Link auf der Seite). Standard bleibt das klassische Artikelmodul, bis die neuen Seiten in den Dev-Shops geprüft sind.
+- Was: Artikelübersicht im neuen Backend unter „Artikel“ (Stand 19.12.2026, Schritt C3c1), wie „Artikel > Übersicht“ im klassischen Backend, und Artikelseite mit Stammdaten, Preisen, Kategorien, Bildern und Varianten (Schritte C3c2 bis C3c11, siehe unten), dazu erweiterter Filter und Massenbearbeitung (C3c12, siehe unten) sowie Zeilenbearbeitung und Freitextfelder als Spalten (C3c13, Stand 20.12.2026, siehe unten). Was fehlt (z. B. die geteilte Ansicht), bleibt im klassischen Backend (über das Stiftsymbol bzw. den Link auf der Seite).
 - Zeilen: eine Zeile je Variante. Ohne „Varianten anzeigen“ nur Hauptvarianten (einfache Artikel und Standardvarianten); mit dem Schalter alle Varianten und die Spalte „Variante aktiv“.
 - Spalten: Artikelnummer, Artikelname mit Variantentext (bei Varianten ohne eigenen Text die Namen der Optionen), Hersteller, aktiv, Preis (brutto, Kundengruppe „EK“ ab Menge 1, ohne Währung), Steuer, Lagerbestand (grün über null, sonst rot und fett), Info (ohne Bild, hat Varianten, ohne Kategorie). Über „Spalten“ zusätzlich ID, Pseudopreis, Mindestbestand, EAN, Herstellernummer, Abverkauf, hervorheben, angelegt am, Erscheinungsdatum; die Auswahl merkt sich der Browser.
 - Suche: Artikelname, Artikelnummer, Hersteller.
@@ -2807,7 +2807,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Über die Admin-API: `GET /admin-api/v1/articles` usw. Einzelheiten: `docs/admin-api/articles.md`.
 
 <a id="artikelseite-vorschau"></a>
-### Artikelseite: Stammdaten und Preise (Vorschau)
+### Artikelseite: Stammdaten und Preise
 
 - Was: Seite eines Artikels im neuen Backend (Stand 19.12.2026, Schritte C3c2 und C3c3), aufgerufen aus der Artikelübersicht oder über „Artikel anlegen“. Bearbeitet den Artikel und seine Hauptvariante; alles andere über „Im klassischen Modul öffnen“.
 - Stammdaten: Name, Artikelnummer, Hersteller (auswählen oder neuen Namen eintippen; ein neuer Hersteller wird angelegt), zusätzlicher Text, Steuersatz, aktiv, hervorheben, EAN, Herstellernummer, angelegt am, Erscheinungsdatum, Pseudo-Verkäufe, Template, gesperrte Kundengruppen, Preisgruppe, E-Mail-Benachrichtigung.
@@ -2830,7 +2830,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Über die Admin-API: `GET`/`PUT /admin-api/v1/articles/{id}`, `POST /admin-api/v1/articles`, `POST /admin-api/v1/articles/{id}/duplicate`, `GET /admin-api/v1/articles/{id}/price-history` usw. Einzelheiten: `docs/admin-api/articles.md`.
 
 <a id="artikel-varianten"></a>
-### Artikelseite: Varianten und Konfigurator (Vorschau)
+### Artikelseite: Varianten und Konfigurator
 
 - Was: Bereich „Varianten“ unten auf der Artikelseite im neuen Backend (Stand 19.12.2026, Schritt C3c6), wie der Reiter „Varianten“ im klassischen Artikelmodul.
 - Konfigurator: Gruppen hinzufügen (vorhandene wählen oder neue anlegen), je Gruppe Optionen wählen oder neu anlegen. Reihenfolge der Gruppen mit den Pfeilen nach oben/unten, der Optionen mit den Pfeilen nach vorne/hinten. Die Reihenfolge gilt im ganzen Shop, Namen von Gruppen und Optionen ebenso (wie im klassischen Modul). Art des Konfigurators: Standard, Auswahl oder Bild. „Konfigurator speichern“ speichert Auswahl, Art, Abhängigkeiten und Aufpreise; die Varianten ändern sich erst beim Erzeugen.
@@ -2851,7 +2851,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Fundstellen im Code: `engine/Nuevo5/AdminApi/Controller/ArticleConfiguratorController.php`, `engine/Nuevo5/AdminApi/Controller/ArticleVariantController.php`, `engine/Nuevo5/AdminApi/Article/`, `admin-app/src/features/articles/components/VariantsTab.vue`, `admin-app/src/features/articles/articleVariants.ts`.
 - Über die Admin-API: `/admin-api/v1/articles/configurator/…`, `/admin-api/v1/articles/{id}/configurator`, `/admin-api/v1/articles/{id}/variants…`. Einzelheiten: `docs/admin-api/article-variants.md`.
 <a id="artikel-kategorien-bilder"></a>
-### Artikelseite: Kategorien und Bilder (Vorschau)
+### Artikelseite: Kategorien und Bilder
 
 - Was: Karten „Kategorien“ und „Bilder“ auf der Artikelseite im neuen Backend (Stand 19.12.2026, Schritte C3c4 und C3c5), nur bei gespeicherten Artikeln. Jede Karte hat ihr eigenes „Speichern“ und „Verwerfen“; Änderungen an Stammdaten oder Preisen werden damit nicht gespeichert und umgekehrt.
 - Kategorien: Liste der zugeordneten Kategorien mit Pfad und „Entfernen“. Zuordnen über die Suche (ab 2 Zeichen, Treffer mit Pfad) oder über den Kategoriebaum: Ebenen klappen per Pfeil auf und laden erst dann nach, große Ebenen mit „Weitere laden“.
@@ -2872,7 +2872,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Über die Admin-API: `GET`/`PUT /admin-api/v1/articles/{id}/categories`, `GET`/`PUT /admin-api/v1/articles/{id}/images`, `GET`/`POST /admin-api/v1/articles/media`, `GET /admin-api/v1/articles/category-tree`, `GET /admin-api/v1/articles/category-search`. Einzelheiten: `docs/admin-api/articles.md`.
 
 <a id="artikelseite-eigenschaften-crossselling-recht"></a>
-### Artikelseite: Eigenschaften, Cross-Selling, Links, Downloads und rechtliche Angaben (Vorschau)
+### Artikelseite: Eigenschaften, Cross-Selling, Links, Downloads und rechtliche Angaben
 
 - Was: drei weitere Karten auf der Artikelseite im neuen Backend (Stand 19.12.2026, Schritte C3c7 bis C3c9): „Eigenschaften“, „Cross-Selling, Links und Downloads“ und „Rechtliche Angaben“. Jede Karte hat einen eigenen Knopf „Speichern“ und speichert nur ihren Teil; „Verwerfen“ setzt die Karte auf den gespeicherten Stand zurück.
 - Eigenschaften: Set wählen, dann je Eigenschaft Werte wählen oder einen neuen Wert eintippen und mit Enter übernehmen. Neue Werte werden erst beim Speichern angelegt (im klassischen Modul sofort). Gibt es den Text schon, wird der vorhandene Wert genommen. Die Werte erscheinen in der Reihenfolge des Shops (Sortierung der Gruppe). Wechselt die Gruppe, fallen beim Speichern die Werte der Eigenschaften weg, die nicht zur neuen Gruppe gehören; die Karte weist vorher darauf hin. Sets und Eigenschaften selbst werden im neuen Backend unter „Eigenschaften“ angelegt (seit 22.12.2026).
@@ -2891,7 +2891,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Über die Admin-API: `GET`/`PUT /admin-api/v1/articles/{id}/properties`, `…/cross-selling`, `…/legal`, `GET /admin-api/v1/articles/media?type=any`, `POST /admin-api/v1/articles/media` mit `purpose=download` usw. Einzelheiten: `docs/admin-api/articles.md`, Abschnitt „Eigenschaften, Cross-Selling, Links, Downloads und rechtliche Angaben“.
 
 <a id="artikelseite-uebersetzungen-seo-vorschau"></a>
-### Artikelseite: Übersetzungen, SEO und Vorschau im Shop (Vorschau)
+### Artikelseite: Übersetzungen, SEO und Vorschau im Shop
 
 - Was: zwei weitere Karten auf der Artikelseite im neuen Backend (Stand 19.12.2026, Schritt C3c10): „Übersetzungen“ und „SEO und Vorschau im Shop“.
 - Übersetzungen: oben den Shop wählen (alle Shops außer dem Standard-Shop; Sprachshops stehen unter ihrem Hauptshop, „übersetzt“ zeigt, ob es schon eine Übersetzung gibt). Dann Artikelname, Beschreibung, Verpackungseinheit, Lieferzeit, Meta-Titel, Kurzbeschreibung (im Shop die Meta-Beschreibung), Keywords, übersetzbare Freitextfelder (z. B. Warnhinweise), Bezeichnungen von Links und Downloads und die Titel der Bilder eintragen. Unter jedem Feld steht das Original. Ein leeres Feld heißt: Der Shop zeigt das Original oder, wenn eingestellt, die Übersetzung des Ersatz-Shops (die Karte nennt ihn). „Speichern“ speichert die Texte dieses Shops.
@@ -2909,9 +2909,9 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Fundstellen im Code: `engine/Nuevo5/AdminApi/Controller/ArticleTranslationController.php`, `ArticleSeoController.php`, `engine/Nuevo5/Components/ArticlePreview/`, `engine/Nuevo5/Frontend/ArticlePreviewController.php`, `admin-app/src/features/articles/components/ArticleTranslationsTab.vue`, `ConfiguratorTranslations.vue`, `ArticleSeoTab.vue`.
 - Über die Admin-API: `GET /admin-api/v1/articles/{id}/translations`, `GET`/`PUT …/translations/{shopId}`, `GET`/`PUT …/translations/{shopId}/variants`, `GET`/`PUT …/translations/{shopId}/configurator`, `GET …/seo`, `POST …/preview`. Einzelheiten: `docs/admin-api/articles.md`.
 <a id="artikel-massenbearbeitung"></a>
-### Artikelübersicht: erweiterter Filter und Massenbearbeitung (Vorschau)
+### Artikelübersicht: erweiterter Filter und Massenbearbeitung
 
-- Was: in „Artikel (Vorschau)“ der „Erweiterte Filter“ (Filterbaukasten mit Vorlagen) und „Mehrere Artikel bearbeiten“ (Stand 19.12.2026, Schritt C3c12), statt Abfragesprache, gespeicherter Filter, „Mehrfachänderung“ und Sicherungen des klassischen Moduls.
+- Was: in „Artikel“ der „Erweiterte Filter“ (Filterbaukasten mit Vorlagen) und „Mehrere Artikel bearbeiten“ (Stand 19.12.2026, Schritt C3c12), statt Abfragesprache, gespeicherter Filter, „Mehrfachänderung“ und Sicherungen des klassischen Moduls.
 - Erweiterter Filter: „Bedingung hinzufügen“, Feld wählen (Artikel, Variante, Preise, Freitextfelder), Vergleich und Wert. Oben wählen, ob alle oder mindestens eine Bedingung zutreffen müssen; „Gruppe hinzufügen“ für eine Untergruppe mit eigener Verknüpfung (z. B. „aktiv und (Lagerbestand höchstens 0 oder Abverkauf)“). „Filter anwenden“ übernimmt die Bedingungen in die Liste; sie gelten zusätzlich zu den Filtern und der Suche oben. Unvollständige Bedingungen werden nicht angewendet.
 - Werte: Zahlen mit Komma oder Punkt; Preise je Kundengruppe ab Menge 1, so wie die Kundengruppe sie eingibt (brutto oder netto); „ist nicht gleich“, „enthält nicht“ und „ist keins von“ treffen auch Artikel ohne Wert; Kategorien mit mindestens 2 Zeichen suchen, Unterkategorien zählen mit.
 - Vorlagen: „Als Vorlage speichern“ mit Namen, wahlweise für alle Benutzer sichtbar; über „Filtervorlage“ laden, „Vorlage ändern“ (übernimmt die aktuellen Bedingungen, Name, Sichtbarkeit) und „Vorlage löschen“. Private Vorlagen sieht nur, wer sie gespeichert hat. Die gespeicherten Filter des klassischen Moduls werden nicht übernommen.
@@ -2929,9 +2929,9 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Über die Admin-API: `GET /admin-api/v1/articles?conditions=…`, `/admin-api/v1/articles/filter-fields`, `…/filter-templates`, `…/mass-edit/…`. Einzelheiten: `docs/admin-api/article-mass-edit.md`.
 
 <a id="artikel-zeilenbearbeitung"></a>
-### Artikelübersicht: Zeilenbearbeitung und Freitextfelder als Spalten (Vorschau)
+### Artikelübersicht: Zeilenbearbeitung und Freitextfelder als Spalten
 
-- Was: in „Artikel (Vorschau)“ Werte direkt in der Zeile ändern und Freitextfelder als Spalten zeigen (Stand 20.12.2026, Schritt C3c13), wie „Artikel > Übersicht“ im klassischen Backend.
+- Was: in „Artikel“ Werte direkt in der Zeile ändern und Freitextfelder als Spalten zeigen (Stand 20.12.2026, Schritt C3c13), wie „Artikel > Übersicht“ im klassischen Backend.
 - Zeile bearbeiten: Symbol „Zeile bearbeiten“ am Ende der Zeile (statt Doppelklick im klassischen Modul). Die sichtbaren, änderbaren Spalten werden zu Eingabefeldern: Artikelnummer, Name, aktiv, Variante aktiv, Preis, Lagerbestand, dazu, wenn eingeblendet, Pseudopreis, Mindestbestand, EAN, Herstellernummer, Abverkauf, hervorheben, Erscheinungsdatum und Freitextfelder. Nicht änderbar: ID, Hersteller, Steuer, angelegt, Info; dafür die Artikelseite.
 - Bedienung: Enter oder Haken speichert, Escape oder Kreuz verwirft; eine andere Zeile zu öffnen verwirft die offene. Der Fokus springt ins erste Feld, danach zurück auf das Symbol der Zeile; das Ergebnis wird für Screenreader angesagt. Fehler stehen am Feld (z. B. „Diese Artikelnummer ist schon vergeben.“).
 - Preise: Preis und Pseudopreis der Kundengruppe „Shopkunden“ (EK) ab Menge 1, brutto wie in der Liste; gibt die Kundengruppe netto ein, wird umgerechnet. Pseudopreis leer lassen entfernt ihn.
@@ -2962,7 +2962,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 <a id="artikel-import-export"></a>
 ### Import und Export von Artikeln (CSV, XLSX, Vorschau)
 
-- Was: Artikel aus einer CSV- oder Excel-Datei (XLSX) anlegen und ändern, Artikel als Datei exportieren (Stand 20.12.2026, erste Stufe). Ersetzt das Plugin „Import/Export“ der shopware AG, das nicht mitgeliefert wird. Import: neues Backend, Menü „Artikel importieren“ (auch „Artikel (Vorschau)“ > „Import/Export“). Export: „Artikel (Vorschau)“ > „Import/Export“ > „Gewählte exportieren“ oder „Alle Treffer exportieren“ (Filter, Suche und erweiterter Filter gelten; ohne „Varianten anzeigen“ nur Hauptvarianten).
+- Was: Artikel aus einer CSV- oder Excel-Datei (XLSX) anlegen und ändern, Artikel als Datei exportieren (Stand 20.12.2026, erste Stufe). Ersetzt das Plugin „Import/Export“ der shopware AG, das nicht mitgeliefert wird. Import: neues Backend, Menü „Artikel importieren“ (auch „Artikel“ > „Import/Export“). Export: „Artikel“ > „Import/Export“ > „Gewählte exportieren“ oder „Alle Treffer exportieren“ (Filter, Suche und erweiterter Filter gelten; ohne „Varianten anzeigen“ nur Hauptvarianten).
 - Ablauf Import: 1. Datei wählen (die erste Zeile enthält die Spaltennamen), 2. Spalten den Feldern zuordnen (Vorschlag nach Spaltennamen, auch deutsch/englisch; Vorlage wählen oder speichern), Optionen, 3. Testlauf: jede Zeile wird wie auf der Artikelseite geprüft, ohne zu speichern; Ergebnis je Zeile „Neu“, „Geändert“ (mit vorher → nachher), „Unverändert“, „Fehler“ (Feld und Grund), „Übersprungen“, 4. „Jetzt importieren“ nach Bestätigung, mit Fortschritt und „Anhalten“. Testlauf und Import laufen im Hintergrund, siehe [Hintergrundverarbeitung](#hintergrundverarbeitung). Zeilen mit Fehlern werden übersprungen.
 - Erkannt wird jeder Artikel an der Artikelnummer der Variante. Nur zugeordnete Spalten ändern etwas; leere Zellen ändern nichts (Option „Leere Zellen: Feld leeren“ leert Texte, EAN, Pseudopreis usw.).
 - Felder: Artikelname, aktiv, hervorheben, Hersteller, Steuersatz (nur beim Anlegen), Kurzbeschreibung, Beschreibung, Keywords, Meta-Titel, Kategorien (IDs, getrennt durch `|`), Variante aktiv, Lagerbestand, Mindestbestand, Abverkauf, versandkostenfrei, Lieferzeit, Erscheinungsdatum, Gewicht, Einkaufspreis, EAN, Herstellernummer, Verpackungseinheit, Mindest-/Maximalabnahme, Staffelung, Preis und Pseudopreis je Kundengruppe, rechtliche Angaben (Produktkennung, Warnhinweise, Garantie in Jahren, Hinweis „schnell verderblich“) und Freitextfelder. An jedem Feld erklärt ein Info-Symbol Inhalt und Format.
@@ -2993,7 +2993,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Über die Admin-API: `/admin-api/v1/articles/import-export/fields`, `/admin-api/v1/articles/import/…`, `/admin-api/v1/articles/export/…`. Einzelheiten: `docs/admin-api/article-import-export.md`.
 
 <a id="artikelseite-esd-statistik"></a>
-### Artikelseite: Download (ESD) und Statistik (Vorschau)
+### Artikelseite: Download (ESD) und Statistik
 
 - Was: zwei weitere Karten auf der Artikelseite im neuen Backend (Stand 19.12.2026, Schritt C3c11): „Download (ESD)“ und „Statistik“. Anders als die übrigen Karten speichert „Download (ESD)“ jede Aktion sofort, wie der Reiter „ESD“ im klassischen Modul.
 - Download anlegen: „Variante als Download anlegen“, Variante wählen (bei vielen Varianten über die Suche), „Anlegen“. Je Variante gibt es einen Download.

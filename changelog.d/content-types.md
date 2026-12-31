@@ -9,7 +9,7 @@
 | Inhaltstypen im neuen Backend: anlegen, ändern, löschen, mit Vorschau der Folgen und Reparatur | umgesetzt | Betreiber | 2026-12-31 | [Inhaltstypen](docs/handbuch/STICHPUNKTE.md#inhaltstypen-neues-backend) |
 
 ## HANDBUCH: Betreiberinnen und Betreiber
-### Inhaltstypen im neuen Backend (Vorschau)
+### Inhaltstypen im neuen Backend
 <!-- ersetzt -->
 <a id="inhaltstypen-neues-backend"></a>
 - Wozu: eigene Inhalte mit eigenen Feldern, z. B. FAQ, Rezepte, Filialen. Wo: Einstellungen > Inhaltstypen. Die Einträge pflegst du über den Menüpunkt des Typs.
