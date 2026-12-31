@@ -232,6 +232,33 @@ class FilterTest extends TestCase
     }
 
     /**
+     * Fixed results: an update of the filter library must not change these passwords.
+     */
+    #[DataProvider('unchangedPasswordProvider')]
+    public function testCommonPasswordsStayUnchanged(string $password): void
+    {
+        $filterPassword = new ReflectionMethod(Shopware_Plugins_Frontend_InputFilter_Bootstrap::class, 'filterPassword');
+
+        static::assertSame($password, $filterPassword->invoke(null, $password, '/(?!x)x/', [], []));
+    }
+
+    /**
+     * @return array<array{string}>
+     */
+    public static function unchangedPasswordProvider(): array
+    {
+        return [
+            ['Sommer2026!'],
+            ['Grüße-aus_Köln#7'],
+            ['50%&mehr$'],
+            ['1<2<3 & "x"'],
+            ["O'Neil/(4+5)=9"],
+            ['correct horse battery staple'],
+            ['пароль-密码-€42'],
+        ];
+    }
+
+    /**
      * @return array<array{string}>
      */
     public static function passwordProvider(): array
