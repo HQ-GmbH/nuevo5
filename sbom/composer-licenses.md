@@ -1,6 +1,6 @@
 # Composer-Abhängigkeiten (Laufzeit)
 
-Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `8c079134d12699e28d185b71f8c36c65`). Nicht von Hand bearbeiten.
+Erzeugt mit `php .github/scripts/sbom.php generate` aus `composer.lock` (content-hash `2abdb2005cfc5509c2c34c92bd8dce46`). Nicht von Hand bearbeiten.
 Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Lizenzrichtlinie und Ausnahmen: [`.github/license-policy.json`](../.github/license-policy.json).
 
 | Paket | Version | Lizenz laut Paket |
@@ -123,7 +123,9 @@ Maschinenlesbar: [`composer.cdx.json`](./composer.cdx.json) (CycloneDX 1.5). Liz
 | `symfony/var-dumper` | 7.4.26 | MIT |
 | `symfony/var-exporter` | 7.4.27 | MIT |
 | `symfony/web-link` | 7.4.27 | MIT |
-| `voku/anti-xss` | 4.1.50 | MIT |
-| `voku/portable-ascii` | 2.1.1 | MIT |
-| `voku/portable-utf8` | 6.1.2 | (Apache-2.0 or GPL-2.0) |
+| `voku/anti-xss` | 4.2.6 | MIT |
+| `voku/portable-ascii` | 3.1.6 | MIT |
+| `voku/portable-ascii-mapping-data` | 1.0.4 | MIT |
+| `voku/portable-utf8` | 7.2.5 | (Apache-2.0 or GPL-2.0) |
+| `voku/portable-utf8-emoji-data` | 1.1.1 | (Apache-2.0 OR GPL-2.0-only) |
 | `wikimedia/less.php` | 5.5.2 | Apache-2.0 |

@@ -1,7 +1,7 @@
 {
     "bomFormat": "CycloneDX",
     "specVersion": "1.5",
-    "serialNumber": "urn:uuid:263e00ed-a69d-5a7f-a406-2482dc376859",
+    "serialNumber": "urn:uuid:56962e88-7153-5c39-a7c1-c3a7812de15c",
     "version": 1,
     "metadata": {
         "component": {
@@ -25,7 +25,7 @@
         "properties": [
             {
                 "name": "composer:content-hash",
-                "value": "8c079134d12699e28d185b71f8c36c65"
+                "value": "2abdb2005cfc5509c2c34c92bd8dce46"
             },
             {
                 "name": "scope",
@@ -2840,10 +2840,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/voku/anti-xss@4.1.50",
+            "bom-ref": "pkg:composer/voku/anti-xss@4.2.6",
             "name": "voku/anti-xss",
-            "version": "4.1.50",
-            "purl": "pkg:composer/voku/anti-xss@4.1.50",
+            "version": "4.2.6",
+            "purl": "pkg:composer/voku/anti-xss@4.2.6",
             "licenses": [
                 {
                     "license": {
@@ -2855,7 +2855,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/voku/anti-xss.git",
-                    "comment": "reference 50c82fd627da92c634bca97e235af71286ecd664"
+                    "comment": "reference 8846cec7a9e3e3dc3cbfedf9f1020494adab6c15"
                 },
                 {
                     "type": "website",
@@ -2865,10 +2865,10 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/voku/portable-ascii@2.1.1",
+            "bom-ref": "pkg:composer/voku/portable-ascii@3.1.6",
             "name": "voku/portable-ascii",
-            "version": "2.1.1",
-            "purl": "pkg:composer/voku/portable-ascii@2.1.1",
+            "version": "3.1.6",
+            "purl": "pkg:composer/voku/portable-ascii@3.1.6",
             "licenses": [
                 {
                     "license": {
@@ -2880,7 +2880,7 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/voku/portable-ascii.git",
-                    "comment": "reference 8e1051fe39379367aecf014f41744ce7539a856f"
+                    "comment": "reference 4a9461d70717925e7b374f7a50dd0398afdac64a"
                 },
                 {
                     "type": "website",
@@ -2890,10 +2890,35 @@
         },
         {
             "type": "library",
-            "bom-ref": "pkg:composer/voku/portable-utf8@6.1.2",
+            "bom-ref": "pkg:composer/voku/portable-ascii-mapping-data@1.0.4",
+            "name": "voku/portable-ascii-mapping-data",
+            "version": "1.0.4",
+            "purl": "pkg:composer/voku/portable-ascii-mapping-data@1.0.4",
+            "licenses": [
+                {
+                    "license": {
+                        "id": "MIT"
+                    }
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/voku/portable-ascii-mapping-data.git",
+                    "comment": "reference 8ad385f78df1d590611a0c5e58d29e0b4fb96f3c"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/voku/portable-ascii-mapping-data"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/voku/portable-utf8@7.2.5",
             "name": "voku/portable-utf8",
-            "version": "6.1.2",
-            "purl": "pkg:composer/voku/portable-utf8@6.1.2",
+            "version": "7.2.5",
+            "purl": "pkg:composer/voku/portable-utf8@7.2.5",
             "licenses": [
                 {
                     "expression": "(Apache-2.0 OR GPL-2.0)"
@@ -2903,11 +2928,34 @@
                 {
                     "type": "vcs",
                     "url": "https://github.com/voku/portable-utf8.git",
-                    "comment": "reference c072f687403282e752fba14e432127ed9b6013cb"
+                    "comment": "reference bff1484676f1ddf8045da6468a6892d894e996af"
                 },
                 {
                     "type": "website",
                     "url": "https://github.com/voku/portable-utf8"
+                }
+            ]
+        },
+        {
+            "type": "library",
+            "bom-ref": "pkg:composer/voku/portable-utf8-emoji-data@1.1.1",
+            "name": "voku/portable-utf8-emoji-data",
+            "version": "1.1.1",
+            "purl": "pkg:composer/voku/portable-utf8-emoji-data@1.1.1",
+            "licenses": [
+                {
+                    "expression": "(Apache-2.0 OR GPL-2.0-only)"
+                }
+            ],
+            "externalReferences": [
+                {
+                    "type": "vcs",
+                    "url": "https://github.com/voku/portable-utf8-emoji-data.git",
+                    "comment": "reference 5cd35a19a013db191ae28d44f0e0c86b1a84deeb"
+                },
+                {
+                    "type": "website",
+                    "url": "https://github.com/voku/portable-utf8-emoji-data"
                 }
             ]
         },

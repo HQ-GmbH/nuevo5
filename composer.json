@@ -94,7 +94,7 @@
         "symfony/serializer": "^7.4",
         "symfony/validator": "^7.4",
         "symfony/web-link": "^7.4",
-        "voku/anti-xss": "~4.1.50",
+        "voku/anti-xss": "^4.2.6",
         "wikimedia/less.php": "5.5.2"
     },
     "replace": {
