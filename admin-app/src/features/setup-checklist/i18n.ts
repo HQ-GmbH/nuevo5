@@ -96,6 +96,7 @@ const de = {
         finding: {
           no_method: 'Es gibt keine aktive Zahlungsart.',
           no_bank_account: 'Vorkasse ist aktiv, aber die Bankverbindung für die Bestellbestätigung fehlt. | Vorkasse ist aktiv, aber in {count} Shops fehlt die Bankverbindung für die Bestellbestätigung.',
+          bank_placeholder: 'Bei Vorkasse nennt die Bestellbestätigung noch „###“ statt deiner Bankverbindung. Ersetze die Platzhalter in der E-Mail-Vorlage „sORDER“, auch in den Übersetzungen.',
           'payment-unusable': 'Eine aktive Zahlungsart kann niemand benutzen. | {count} aktive Zahlungsarten kann niemand benutzen.',
         },
       },
@@ -112,7 +113,7 @@ const de = {
       cronjobs: {
         title: 'Cronjobs',
         why: 'Sie erledigen Regelmäßiges im Hintergrund, z. B. Suchindex, Sitemap und Aufräumen. Der Server muss sie anstoßen; ob sie laufend laufen, zeigt die Systemprüfung.',
-        finding: { never_started: 'Seit mindestens 30 Tagen ist kein Cronjob gestartet.' },
+        finding: { not_set_up: 'Die Cronjobs sind noch nicht eingerichtet: Der Server hat sie noch nie aufgerufen.', never_started: 'Seit mindestens 30 Tagen ist kein Cronjob gestartet.' },
       },
     },
     page: {
@@ -125,6 +126,7 @@ const de = {
       taxes: 'Steuern öffnen',
       shippingMethods: 'Versandkosten öffnen',
       paymentMethods: 'Zahlungsarten öffnen',
+      mailTemplates: 'E-Mail-Vorlagen öffnen',
       newArticle: 'Artikel anlegen',
       articles: 'Artikel öffnen',
       shops: 'Shops öffnen',
@@ -244,6 +246,7 @@ const en: typeof de = {
         finding: {
           no_method: 'There is no active payment method.',
           no_bank_account: 'Prepayment is active, but the bank details for the order confirmation are missing. | Prepayment is active, but in {count} shops the bank details for the order confirmation are missing.',
+          bank_placeholder: 'For prepayment the order confirmation still says "###" instead of your bank details. Replace the placeholders in the e-mail template "sORDER", also in the translations.',
           'payment-unusable': 'Nobody can use an active payment method. | Nobody can use {count} active payment methods.',
         },
       },
@@ -260,7 +263,7 @@ const en: typeof de = {
       cronjobs: {
         title: 'Cron jobs',
         why: 'They do regular work in the background, e.g. search index, sitemap and cleaning up. The server has to start them; the system check shows whether they keep running.',
-        finding: { never_started: 'No cron job has started for at least 30 days.' },
+        finding: { not_set_up: 'The cron jobs are not set up yet: the server has never called them.', never_started: 'No cron job has started for at least 30 days.' },
       },
     },
     page: {
@@ -273,6 +276,7 @@ const en: typeof de = {
       taxes: 'Open taxes',
       shippingMethods: 'Open shipping costs',
       paymentMethods: 'Open payment methods',
+      mailTemplates: 'Open e-mail templates',
       newArticle: 'Create article',
       articles: 'Open articles',
       shops: 'Open shops',

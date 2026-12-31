@@ -62,7 +62,6 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Question\ChoiceQuestion;
-use Symfony\Component\Console\Question\ConfirmationQuestion;
 use Symfony\Component\Console\Question\Question;
 
 class InstallCommand extends Command
@@ -117,6 +116,10 @@ class InstallCommand extends Command
 
         $this->checkRequirements();
 
+        if ($input->getOption('no-skip-import')) {
+            $this->IOHelper->writeln('The option --no-skip-import no longer has any effect. The installer never replaces a shop.');
+        }
+
         $connectionInfo = new DatabaseConnectionInformation();
         $connectionInfo = $this->getConnectionInfoFromConfig(SW_PATH . '/config.php', $connectionInfo);
         $connectionInfo = $this->getConnectionInfoFromArgs($input, $connectionInfo);
@@ -128,9 +131,7 @@ class InstallCommand extends Command
         $shop = new Shop();
         $shop = $this->getShopInfoFromArgs($input, $shop);
         $shop = $this->getShopInfoFromInteractiveShell($shop);
-        if ($shop->basePath) {
-            $shop->basePath = '/' . trim($shop->basePath, '/');
-        }
+        $shop->basePath = self::normalizeBasePath($shop->basePath);
 
         if ($this->IOHelper->isInteractive() && !$this->webserverCheck($container, $shop)) {
             $this->IOHelper->writeln('This is no problem if the web server is not set up yet or the address is not reachable from here.');
@@ -151,9 +152,7 @@ class InstallCommand extends Command
         $conn = $this->initDatabaseConnection($connectionInfo, $container);
         $databaseService = new DatabaseService($conn);
 
-        $skipImport = $databaseService->containsShopwareSchema()
-            && !$input->getOption('no-skip-import')
-            && $this->shouldSkipImport($connectionInfo->databaseName);
+        $this->ensureNoShopExists($databaseService, (string) $connectionInfo->databaseName);
 
         $databaseService->createDatabase($connectionInfo->databaseName);
         $databaseService->selectDatabase($connectionInfo->databaseName);
@@ -162,11 +161,9 @@ class InstallCommand extends Command
         $configWriter = $this->container->offsetGet('config.writer');
         $configWriter->writeConfig($connectionInfo);
 
-        if (!$skipImport) {
-            $this->importDatabase();
-            $this->applyMigrations();
-            $this->importSnippets();
-        }
+        $this->importDatabase();
+        $this->applyMigrations();
+        $this->importSnippets();
 
         $shopService = new ShopService($conn, $container['uniqueid.generator']);
         $shopService->updateShop($shop);
@@ -436,20 +433,25 @@ class InstallCommand extends Command
     }
 
     /**
-     * @throws RuntimeException without a dialog: nobody can say what happens to the existing shop
+     * The installer never replaces a shop, whatever the options or answers are.
+     *
+     * @throws RuntimeException
      */
-    protected function shouldSkipImport(string $databaseName): bool
+    protected function ensureNoShopExists(DatabaseService $databaseService, string $databaseName): void
     {
-        if (!$this->IOHelper->isInteractive()) {
-            throw new RuntimeException(sprintf('The database "%s" already contains a shop. Nothing was changed. Use an empty database, or --no-skip-import to replace all data in it.', $databaseName));
+        if ($databaseService->containsShopTables()) {
+            throw new RuntimeException(sprintf('The database "%s" already contains tables of a shop. Nothing was changed. The installer never replaces a shop: please use an empty database.', $databaseName));
         }
+    }
 
-        $question = new ConfirmationQuestion(
-            'The database already contains nuevo5 tables. Keep them and skip the import? "no" replaces all data. (yes/no) [yes] ',
-            true
-        );
+    /**
+     * "/" and "" both mean that the shop is not in a subdirectory.
+     */
+    protected static function normalizeBasePath(?string $basePath): string
+    {
+        $basePath = trim((string) $basePath, ' /');
 
-        return (bool) $this->IOHelper->ask($question);
+        return $basePath === '' ? '' : '/' . $basePath;
     }
 
     /**
@@ -510,6 +512,7 @@ class InstallCommand extends Command
         }
 
         $databaseService->selectDatabase($databaseName);
+        $this->ensureNoShopExists($databaseService, (string) $databaseName);
 
         if (!$databaseInteractor->continueWithExistingTables($databaseName, $pdo)) {
             $IOHelper->writeln('Installation aborted.');
@@ -622,7 +625,7 @@ class InstallCommand extends Command
                 'no-skip-import',
                 null,
                 InputOption::VALUE_NONE,
-                'Import the data even if the database already contains a shop. This replaces all of its data.'
+                'No longer has any effect: the installer only works with a database without a shop.'
             )
         ;
     }

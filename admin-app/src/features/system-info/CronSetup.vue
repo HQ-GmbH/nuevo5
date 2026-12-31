@@ -5,7 +5,7 @@
 <script setup lang="ts">
 // Whether the server calls the cron jobs, what is missing, and how to set it up.
 import { mdiContentCopy } from '@mdi/js';
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { CronStatus } from '../../api/types/system-info';
 import { formatDateTime, formatNumber } from '../../format';
@@ -20,7 +20,10 @@ const { data, error, busy, load } = useLoad<CronStatus>(() => '/cronjobs/status'
 onMounted(load);
 
 const working = computed(() => data.value !== null && data.value.lastStartAt !== null && data.value.overdue === 0);
+/** Nothing has failed, only the setup is missing */
+const isNew = computed(() => data.value !== null && data.value.lastStartAt === null);
 const help = ref(false);
+watch(isNew, (value) => { help.value = value; });
 const copied = ref<'command' | 'url' | null>(null);
 
 async function copy(what: 'command' | 'url', text: string): Promise<void> {
@@ -36,14 +39,15 @@ async function refresh(): Promise<void> {
 <template>
   <LoadState :busy="busy && data === null" :error="error" @retry="load" />
   <template v-if="data">
-    <v-alert :type="working ? 'success' : 'warning'" variant="tonal" class="mb-3" role="status" :title="t(working ? 'cronjobs.setup.working' : data.lastStartAt === null ? 'cronjobs.setup.never' : 'cronjobs.setup.late')">
+    <v-alert :type="working ? 'success' : isNew ? 'info' : 'warning'" variant="tonal" class="mb-3" role="status" :title="t(working ? 'cronjobs.setup.working' : isNew ? 'cronjobs.setup.never' : 'cronjobs.setup.late')">
       <p v-if="data.lastStartAt" class="mb-1">{{ t('cronjobs.setup.last', { time: formatDateTime(data.lastStartAt) }) }}</p>
-      <p v-if="data.overdue > 0" class="mb-1">{{ t('cronjobs.setup.overdue', { count: formatNumber(data.overdue, 0) }, data.overdue) }}</p>
+      <p v-if="isNew" class="mb-1">{{ t('cronjobs.setup.neverText') }}</p>
+      <p v-else-if="data.overdue > 0" class="mb-1">{{ t('cronjobs.setup.overdue', { count: formatNumber(data.overdue, 0) }, data.overdue) }}</p>
       <v-btn size="small" variant="text" :aria-expanded="help ? 'true' : 'false'" @click="help = !help">{{ t(help ? 'cronjobs.setup.hide' : 'cronjobs.setup.show') }}</v-btn>
       <v-btn size="small" variant="text" :loading="busy" @click="refresh">{{ t('cronjobs.setup.refresh') }}</v-btn>
     </v-alert>
     <v-alert v-if="data.blocked > 0" type="error" variant="tonal" class="mb-3" :title="t('cronjobs.setup.blocked', { count: formatNumber(data.blocked, 0) }, data.blocked)">{{ t('cronjobs.setup.blockedText') }}</v-alert>
-    <v-alert v-if="data.background.problem" type="error" variant="tonal" class="mb-3" role="alert" :title="t('cronjobs.background.title')">
+    <v-alert v-if="data.background.problem && !(isNew && data.background.problem === 'not_running')" type="error" variant="tonal" class="mb-3" role="alert" :title="t('cronjobs.background.title')">
       <p class="mb-1">{{ t(`cronjobs.background.${data.background.problem}`) }}</p>
       <p class="mb-1">{{ t('cronjobs.background.effect') }}</p>
       <p v-if="data.background.pending > 0" class="mb-1">{{ t('cronjobs.background.pending', { count: formatNumber(data.background.pending, 0) }, data.background.pending) }}</p>

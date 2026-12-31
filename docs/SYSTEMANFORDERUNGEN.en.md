@@ -2,7 +2,7 @@
 
 *German version: [SYSTEMANFORDERUNGEN.md](./SYSTEMANFORDERUNGEN.md)*
 
-As of 23 December 2026 (database from MySQL 8.0 or MariaDB 10.6, recommended MySQL 8.4 or MariaDB 10.11). nuevo5 is a development and test version without a release. The information applies to the current state of `main` and may change until the first release.
+As of 23 December 2026 (database from MySQL 8.0 or MariaDB 10.6, recommended MySQL 8.4 or MariaDB 10.11). nuevo5 is a development and test version; there is no stable version yet. The information applies to the current state of `main` and may change until the first stable version.
 
 The authoritative sources are the system check in [`engine/Shopware/Components/Check/Data/System.xml`](../engine/Shopware/Components/Check/Data/System.xml) (installer, updater, system info in the backend) and the platform entries in [`composer.json`](../composer.json). This page summarises them. Whenever one of the two files changes, this page is updated in the same pull request (see `docs/RELEASE-CHECKLISTE.md`, in German).
 

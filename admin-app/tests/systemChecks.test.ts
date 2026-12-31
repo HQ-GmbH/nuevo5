@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { createSSRApp } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import type { CheckEntry, RecordType } from '../src/api/types/system-check';
-import { batches, merge, outdated, recordPage, runnable, sortEntries, statusOf, urgent, worst } from '../src/features/system-check/checks';
+import { batches, merge, needsCronSetup, outdated, recordPage, runnable, sortEntries, statusOf, urgent, worst } from '../src/features/system-check/checks';
 import texts from '../src/features/system-check/i18n';
 import { requirementValue, useCheckTexts } from '../src/features/system-check/texts';
 import { i18n } from '../src/i18n';
@@ -57,6 +57,11 @@ describe('system check', () => {
     expect(urgent({ closed: true, cron: 'error', top })).toEqual(['maintenance-mode', 'cron', 'a', 'b', 'c']);
     expect(urgent({ closed: false, cron: 'error', top: [entry('cron', { status: 'error' })] })).toEqual(['cron']);
     expect(urgent({ closed: false, cron: 'ok', top })).toEqual(['a', 'b', 'c']);
+  });
+
+  it('tells a new shop calmly to set up the cron jobs', () => {
+    expect((['ok', 'hint', 'unknown', 'warning', 'error'] as const).filter((cron) => needsCronSetup({ cron }))).toEqual(['hint']);
+    expect(urgent({ closed: false, cron: 'hint', top: [] })).toEqual([]);
   });
 
   it('links records to their pages', () => {

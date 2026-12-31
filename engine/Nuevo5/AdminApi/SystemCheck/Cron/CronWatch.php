@@ -37,6 +37,11 @@ class CronWatch
     public const CRON = 'cron';
 
     /**
+     * Due jobs, and none has ever started: the server does not call them yet, e.g. in a new shop
+     */
+    public const NOT_SET_UP = 'not_set_up';
+
+    /**
      * A job has been working for hours
      */
     public const LONG = 'long';
@@ -131,16 +136,20 @@ class CronWatch
             }
         }
 
+        $reason = $background['problem'];
+        // Everything that waits only waits for the setup
+        $missing = $lastStart === null && ($late !== [] || $reason === 'not_running');
         $halted = false;
-        if ($late !== []) {
-            $halted = !$busy && ($lastStart === null || strtotime($lastStart) < $now - $threshold);
+        if ($missing) {
+            array_unshift($problems, self::general(self::NOT_SET_UP, null, null, max(1, \count($late))));
+        } elseif ($late !== []) {
+            $halted = !$busy && strtotime((string) $lastStart) < $now - $threshold;
             array_unshift($problems, $halted
                 ? self::general(self::CRON, null, $lastStart, \count($late))
                 : self::general(self::STARVING, null, min($late), \count($late)));
         }
-        $reason = $background['problem'];
         // Not another problem, only its consequence
-        $known = ($halted && $reason === 'not_running') || ($reason === 'blocked' && \in_array($background['jobId'], $hanging, true));
+        $known = (($halted || $missing) && $reason === 'not_running') || ($reason === 'blocked' && \in_array($background['jobId'], $hanging, true));
         if ($reason !== null && !$known) {
             $problems[] = self::general(self::BACKGROUND, $reason, null, 1);
         }
@@ -149,7 +158,7 @@ class CronWatch
     }
 
     /**
-     * Nothing or an important part stands still; everything else concerns single jobs.
+     * Nothing or an important part stands still; everything else concerns single jobs or the setup of a new shop.
      */
     public static function isSerious(string $type): bool
     {

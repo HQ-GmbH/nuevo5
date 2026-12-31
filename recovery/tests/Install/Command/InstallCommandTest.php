@@ -29,12 +29,18 @@ declare(strict_types=1);
 
 namespace Shopware\Recovery\Tests\Install\Command;
 
+use PDO;
+use PDOStatement;
 use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Pimple\Container;
+use ReflectionMethod;
 use RuntimeException;
 use Shopware\Recovery\Common\IOHelper;
 use Shopware\Recovery\Install\Command\InstallCommand;
+use Shopware\Recovery\Install\DatabaseInteractor;
+use Shopware\Recovery\Install\Service\DatabaseService;
 use Shopware\Recovery\Install\Struct\AdminUser;
 use Shopware\Recovery\Install\Struct\DatabaseConnectionInformation;
 use Shopware\Recovery\Install\Struct\Shop;
@@ -75,14 +81,73 @@ class InstallCommandTest extends TestCase
         $executeStartMessage->call(new InstallCommand());
     }
 
-    public function testExistingShopIsNotOverwrittenWithoutADialog(): void
+    /**
+     * With and without a dialog: there is no question whose answer could replace the shop.
+     */
+    #[DataProvider('dialogs')]
+    public function testExistingShopIsNeverReplaced(bool $interactive): void
     {
-        $ioHelper = static::createStub(IOHelper::class);
-        $ioHelper->method('isInteractive')->willReturn(false);
+        $ioHelper = static::createMock(IOHelper::class);
+        $ioHelper->method('isInteractive')->willReturn($interactive);
+        $ioHelper->expects(static::never())->method('ask');
+        $check = fn (string|false $table) => $this->initializeCommandAndCall($ioHelper, static::createStub(Container::class), 'ensureNoShopExists', [$this->database($table), 'shop'])->call(new InstallCommand());
 
+        $check(false);
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('The database "shop" already contains a shop. Nothing was changed.');
-        $this->initializeCommandAndCall($ioHelper, static::createStub(Container::class), 'shouldSkipImport', ['shop'])->call(new InstallCommand());
+        $this->expectExceptionMessage('The database "shop" already contains tables of a shop. Nothing was changed.');
+        $check('s_articles');
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function dialogs(): iterable
+    {
+        yield 'dialog' => [true];
+        yield 'options only' => [false];
+    }
+
+    public function testDatabaseThatExistsIsNotChangedInTheDialog(): void
+    {
+        $statement = static::createStub(PDOStatement::class);
+        $statement->method('fetch')->willReturn(['SCHEMA_NAME' => 'shop']);
+        $connection = static::createMock(PDO::class);
+        $connection->method('prepare')->willReturn($statement);
+        $connection->expects(static::never())->method('exec');
+        $ioHelper = static::createStub(IOHelper::class);
+        $ioHelper->method('ask')->willReturn('shop');
+
+        static::assertSame('shop', (new DatabaseInteractor($ioHelper))->createDatabase($connection));
+    }
+
+    /**
+     * Scripts for Shopware 5 may still pass it.
+     */
+    public function testFormerOptionIsStillAccepted(): void
+    {
+        $command = new InstallCommand();
+        static::assertTrue($command->getDefinition()->hasOption('no-skip-import'));
+        static::assertStringContainsString('No longer has any effect', $command->getDefinition()->getOption('no-skip-import')->getDescription());
+    }
+
+    #[DataProvider('basePaths')]
+    public function testBasePath(?string $entered, string $expected): void
+    {
+        static::assertSame($expected, (new ReflectionMethod(InstallCommand::class, 'normalizeBasePath'))->invoke(null, $entered));
+    }
+
+    /**
+     * @return iterable<string, array{string|null, string}>
+     */
+    public static function basePaths(): iterable
+    {
+        yield 'not given' => [null, ''];
+        yield 'empty' => ['', ''];
+        yield 'root' => ['/', ''];
+        yield 'several slashes' => ['//', ''];
+        yield 'without slash' => ['shop', '/shop'];
+        yield 'with slashes' => ['/shop/', '/shop'];
+        yield 'two levels' => ['/a/b/', '/a/b'];
     }
 
     public function testAllMissingValuesAreNamedAtOnce(): void
@@ -104,5 +169,15 @@ class InstallCommandTest extends TestCase
         $shop->locale = 'en_GB';
         $validate([$database, $shop, $admin]);
         $validate([$database, $shop, null]);
+    }
+
+    private function database(string|false $table): DatabaseService
+    {
+        $statement = static::createStub(PDOStatement::class);
+        $statement->method('fetchColumn')->willReturn($table);
+        $connection = static::createStub(PDO::class);
+        $connection->method('query')->willReturn($statement);
+
+        return new DatabaseService($connection);
     }
 }

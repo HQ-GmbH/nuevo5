@@ -4,9 +4,9 @@
 *Independent open-source further development based on Shopware 5*
 
 > [!WARNING]
-> **Vorabversion – nicht für den Produktivbetrieb.** nuevo5 ist eine Entwicklungs- und Testversion ohne Release. Die Abhängigkeiten enthalten bekannte Sicherheitslücken, die erst mit späteren Phasen der Roadmap behoben werden; Einzelheiten und der Meldeweg für Sicherheitslücken stehen in [`SECURITY.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/SECURITY.md). Bitte nur in Testumgebungen einsetzen.
+> **Vorabversion – nicht für den Produktivbetrieb.** nuevo5 ist eine Entwicklungs- und Testversion, eine stabile Version gibt es noch nicht. Die Abhängigkeiten enthalten bekannte Sicherheitslücken, die erst mit späteren Phasen der Roadmap behoben werden; Einzelheiten und der Meldeweg für Sicherheitslücken stehen in [`SECURITY.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/SECURITY.md). Bitte nur in Testumgebungen einsetzen.
 >
-> ***Pre-release – not for production use.** nuevo5 is a development and test version without a release. Its dependencies contain known security vulnerabilities that will only be fixed in later phases of the roadmap; see [`SECURITY.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/SECURITY.md) for details and for how to report vulnerabilities. Use it in test environments only.*
+> ***Pre-release – not for production use.** nuevo5 is a development and test version; there is no stable version yet. Its dependencies contain known security vulnerabilities that will only be fixed in later phases of the roadmap; see [`SECURITY.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/SECURITY.md) for details and for how to report vulnerabilities. Use it in test environments only.*
 
 > **Hinweis:** Dieses Projekt ist eine von der HQ GmbH initiierte und unabhängig betreute Open-Source-Fortentwicklung auf Basis von Shopware 5. Es ist kein offizielles Produkt der shopware AG. Die Nennung der Marke Shopware dient der Beschreibung der Herkunft und, soweit nachgewiesen, der Kompatibilität der Software.
 >
@@ -16,7 +16,7 @@
 
 ## Status: Entwicklungs- und Testversion / Development and test version
 
-nuevo5 ist eine **Entwicklungs- und Testversion**. Es gibt noch kein Release. Der Code beruht auf dem Upstream-Release Shopware 5.7.20 und wird schrittweise verändert. Ziel ist, den Kern unter aktuellen PHP-Versionen (8.3 bis 8.5) lauffähig zu machen. Dieses Ziel ist **noch nicht erreicht**. Testsuite und Referenz-Testset laufen seit 13.12.2026 in der CI vollständig auf PHP 8.3, 8.4 und 8.5, gegen eine Standardinstallation mit Demodaten (siehe „Grenzen der Tests“); die Lauffähigkeit eines echten Shops unter PHP 8.3 bis 8.5 ist damit **nicht geprüft und wird nicht zugesagt**.
+nuevo5 ist eine **Entwicklungs- und Testversion**. Eine stabile Version gibt es noch nicht; Testversionen stehen, sobald sie erschienen sind, unter [Releases](https://github.com/HQ-GmbH/nuevo5/releases) als „Pre-release“. Der Code beruht auf dem Upstream-Release Shopware 5.7.20 und wird schrittweise verändert. Installation und Standardfunktionen laufen mit PHP 8.3, 8.4 und 8.5: Testsuite und Referenz-Testset laufen seit 13.12.2026 in der CI vollständig auf PHP 8.3, 8.4 und 8.5, gegen eine Standardinstallation mit Demodaten (siehe „Grenzen der Tests“); Shops mit eigenen Plugins, Themes und Anpassungen sind damit **nicht geprüft**, ihre Lauffähigkeit wird **nicht zugesagt**.
 
 **PHP-Version:** Installation und Betrieb setzen seit 13.12.2026 **PHP 8.3** voraus (erlaubt: 8.3, 8.4, 8.5; empfohlen: **8.4**). PHP 7.4 bis 8.2 werden nicht mehr unterstützt. Alle Systemanforderungen (PHP-Erweiterungen, Datenbank ab MySQL 8.0 oder MariaDB 10.6, empfohlen MySQL 8.4 oder MariaDB 10.11, Webserver) stehen in [`docs/SYSTEMANFORDERUNGEN.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/docs/SYSTEMANFORDERUNGEN.md). Die Composer-Sperrdatei ist für PHP 8.3 aufgelöst.
 
@@ -24,17 +24,16 @@ Dieser Stand ist **nicht für den Produktivbetrieb freigegeben**. Über den Eins
 
 **Vorhaben** *(unverbindlich, ohne Zusage zu Zeitpunkt oder Umfang)*:
 
-* Installierbarkeit unter PHP 8.3 bis 8.5 (Composer-Abhängigkeiten, Versionsprüfungen).
-* Behebung von Funktionsblockern (z. B. Plugin-Schema mit aktuellem libxml2).
-* Abbau von PHP-8.4-Deprecations im Kern.
+* Ausbau des neuen Backends und der Werkzeuge zum Anpassen von Plugins.
+* Umstieg an echten Shops erproben.
 * Sicherheitsupdates der Abhängigkeiten.
-* Rechtliche Pflichten für Shops seit dem Supportende (z. B. E-Rechnung, Widerrufsbutton) als abschaltbare Funktionen.
+* Neue rechtliche Pflichten für Shops als abschaltbare Funktionen.
 
-Reihenfolge und weitere Vorhaben (u. a. neues Backend, Modernisierung von Symfony, Doctrine, Smarty und Zend Framework): [`docs/ROADMAP.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/docs/ROADMAP.md). Wer entscheidet und wer welche Aufgabe hat: [`docs/PROJEKTORGANISATION.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/docs/PROJEKTORGANISATION.md) (also in English).
+Reihenfolge und weitere Vorhaben: [`docs/ROADMAP.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/docs/ROADMAP.md). Wer entscheidet und wer welche Aufgabe hat: [`docs/PROJEKTORGANISATION.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/docs/PROJEKTORGANISATION.md) (also in English).
 
 Änderungen gegenüber Shopware 5.7.20 stehen in [`CHANGELOG.md`](./CHANGELOG.md). Die ursprüngliche README des Upstream-Projekts liegt unverändert unter [`docs/UPSTREAM-README.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/docs/UPSTREAM-README.md).
 
-*nuevo5 is a **development and test version**. There is no release yet. The code is based on the upstream release Shopware 5.7.20 and is being changed step by step. The goal is to make the core run on current PHP versions (8.3 to 8.5). This goal has **not been reached yet**. Since 13 December 2026 the test suite and the reference test set run completely in the CI on PHP 8.3, 8.4 and 8.5, against a standard installation with demo data (see “Limits of testing”); operability of a real shop on PHP 8.3 to 8.5 is therefore **neither tested nor promised**. Installation requires **PHP 8.3** or later since 13 December 2026 (allowed: 8.3, 8.4, 8.5; recommended: **8.4**); PHP 7.4 to 8.2 are no longer supported. The database must be MySQL 8.0 or MariaDB 10.6 or later. All system requirements are listed in [`docs/SYSTEMANFORDERUNGEN.en.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/docs/SYSTEMANFORDERUNGEN.en.md). This version is **not released for production use**; operators decide on use in a live shop at their own responsibility. Planned work (non-binding, no commitment regarding timing or scope): installability on PHP 8.3 to 8.5, fixing functional blockers (e.g. the plugin schema with current libxml2), removing PHP 8.4 deprecations in the core, security updates of dependencies, legal requirements for shops added since the end of support (e.g. e-invoicing, withdrawal button) as optional features; order and further plans (including a new backend) in [`docs/ROADMAP.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/docs/ROADMAP.md). Changes compared with Shopware 5.7.20 are listed in [`CHANGELOG.md`](./CHANGELOG.md); the original upstream README is kept unchanged in [`docs/UPSTREAM-README.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/docs/UPSTREAM-README.md).*
+*nuevo5 is a **development and test version**. There is no stable version yet; test versions are listed under [Releases](https://github.com/HQ-GmbH/nuevo5/releases) as pre-releases once they are published. The code is based on the upstream release Shopware 5.7.20 and is being changed step by step. Installation and standard functions run on PHP 8.3, 8.4 and 8.5: since 13 December 2026 the test suite and the reference test set run completely in the CI on PHP 8.3, 8.4 and 8.5, against a standard installation with demo data (see “Limits of testing”); shops with their own plugins, themes and custom code are **not tested** by this, and it is **not promised** that they run. Installation requires **PHP 8.3** or later since 13 December 2026 (allowed: 8.3, 8.4, 8.5; recommended: **8.4**); PHP 7.4 to 8.2 are no longer supported. The database must be MySQL 8.0 or MariaDB 10.6 or later. All system requirements are listed in [`docs/SYSTEMANFORDERUNGEN.en.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/docs/SYSTEMANFORDERUNGEN.en.md). This version is **not released for production use**; operators decide on use in a live shop at their own responsibility. Planned work (non-binding, no commitment regarding timing or scope): extending the new backend and the tools for adapting plugins, trying out the migration with real shops, security updates of dependencies, new legal requirements for shops as optional features; order and further plans in [`docs/ROADMAP.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/docs/ROADMAP.md). Changes compared with Shopware 5.7.20 are listed in [`CHANGELOG.md`](./CHANGELOG.md); the original upstream README is kept unchanged in [`docs/UPSTREAM-README.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/docs/UPSTREAM-README.md).*
 
 ### Schnellstart / Quick start
 
@@ -44,9 +43,9 @@ Aus dem Quellcode zum laufenden Testshop, Demodaten und Tests: [`docs/SCHNELLSTA
 
 ### Testversion 1.0.0-beta / Test version 1.0.0-beta
 
-Für die Woche ab 18.01.2027 ist eine öffentliche Testversion geplant, nur zum Testen und nicht für echte Shops. Voraussetzungen, Installation, Umstieg an einer Kopie, bekannte Lücken und wie Du Fehler meldest: [`docs/BETA.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/docs/BETA.md).
+Die erste öffentliche Testversion ist nur zum Testen da, nicht für echte Shops. Die Pakete stehen unter [Releases](https://github.com/HQ-GmbH/nuevo5/releases), sobald sie erschienen ist. Voraussetzungen, Installation, Umstieg an einer Kopie, bekannte Lücken und wie Du Fehler meldest: [`docs/BETA.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/docs/BETA.md).
 
-*A public test version is planned for the week of 18 January 2027, for testing only and not for live shops. Requirements, installation, migration of a copy, known gaps and how to report bugs: [`docs/BETA.en.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/docs/BETA.en.md).*
+*The first public test version is for testing only, not for live shops. The packages are listed under [Releases](https://github.com/HQ-GmbH/nuevo5/releases) once it is published. Requirements, installation, migration of a copy, known gaps and how to report bugs: [`docs/BETA.en.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/docs/BETA.en.md).*
 
 ### Grenzen der Tests / Limits of testing
 
@@ -63,9 +62,9 @@ Deshalb gilt: **Vor jedem Einsatz in einer Testumgebung mit dem eigenen Plugin- 
 
 ### Umstieg von Shopware 5 / Migrating from Shopware 5
 
-Shopware 5.7.20 läuft offiziell bis PHP 8.2, nuevo5 braucht PHP 8.3 bis 8.5. Software und PHP-Version wechseln deshalb in einem Schritt. Vorher prüft der **Umstiegs-Check** [`tools/umstiegs-check/nuevo5-umstiegs-check.php`](./tools/umstiegs-check/nuevo5-umstiegs-check.php) den bestehenden Shop, nur lesend und auf der Kommandozeile (`php nuevo5-umstiegs-check.php`). Die Schritte mit Sicherung und Rückweg stehen in der Anleitung [`docs/handbuch/umstieg-von-shopware-5.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/docs/handbuch/umstieg-von-shopware-5.md). Beides ist in Arbeit; bis zu einem Release nur in Testkopien verwenden.
+Shopware 5.7.20 läuft offiziell bis PHP 8.2, nuevo5 braucht PHP 8.3 bis 8.5. Software und PHP-Version wechseln deshalb in einem Schritt. Vorher prüft der **Umstiegs-Check** [`tools/umstiegs-check/nuevo5-umstiegs-check.php`](./tools/umstiegs-check/nuevo5-umstiegs-check.php) den bestehenden Shop, nur lesend und auf der Kommandozeile (`php nuevo5-umstiegs-check.php`). Die Schritte mit Sicherung und Rückweg stehen in der Anleitung [`docs/handbuch/umstieg-von-shopware-5.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/docs/handbuch/umstieg-von-shopware-5.md). Beides ist in Arbeit; bis zur ersten stabilen Version nur in Testkopien verwenden.
 
-*Shopware 5.7.20 officially runs up to PHP 8.2, nuevo5 requires PHP 8.3 to 8.5, so software and PHP version are switched in one step. The read-only **migration check** [`tools/umstiegs-check/nuevo5-umstiegs-check.php`](./tools/umstiegs-check/nuevo5-umstiegs-check.php) examines the existing shop on the command line beforehand; the steps including backup and way back are described in [`docs/handbuch/umstieg-von-shopware-5.en.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/docs/handbuch/umstieg-von-shopware-5.en.md). Both are work in progress; use them in test copies only until a release.*
+*Shopware 5.7.20 officially runs up to PHP 8.2, nuevo5 requires PHP 8.3 to 8.5, so software and PHP version are switched in one step. The read-only **migration check** [`tools/umstiegs-check/nuevo5-umstiegs-check.php`](./tools/umstiegs-check/nuevo5-umstiegs-check.php) examines the existing shop on the command line beforehand; the steps including backup and way back are described in [`docs/handbuch/umstieg-von-shopware-5.en.md`](https://github.com/HQ-GmbH/nuevo5/blob/main/docs/handbuch/umstieg-von-shopware-5.en.md). Both are work in progress; use them in test copies only until the first stable version.*
 
 ## Fragen und Probleme / Questions and problems
 

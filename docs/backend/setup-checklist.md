@@ -20,10 +20,10 @@ Modulname `setup-checklist`. Endpunkte: [`../admin-api/setup-checklist.md`](../a
 | `document-logo` | `config` / `read` | der Bereich „Logo“ der Rechnung zeigt nichts: kein Bild, kein Text, kein Hintergrundbild (je aktivem Shop, ein eigenes Logo des Shops zählt) | |
 | `taxes` | `config` / `read` | kein Steuersatz | |
 | `shipping` | `shipping` / `read` | keine aktive Versandart, oder nur die der Installation mit ihrem Preis | `shipping-incomplete`, `country-without-shipping` |
-| `payment` | `payment` / `read` | keine aktive Zahlungsart; Vorkasse aktiv ohne Bankverbindung | `payment-unusable` |
+| `payment` | `payment` / `read` | keine aktive Zahlungsart; Vorkasse aktiv ohne Bankverbindung oder mit „###“ in der Bestellbestätigung (Vorlage `sORDER` samt Übersetzungen) | `payment-unusable` |
 | `articles` | `article` / `read` | kein Artikel, oder keiner ist aktiv | |
 | `https` | `config` / `read` | | `https-shop` |
-| `cronjobs` | `config` / `read` | seit 30 Tagen ist kein Cronjob gestartet; die Installation enthält alte Startzeiten | |
+| `cronjobs` | `config` / `read` | noch nie ist ein Cronjob gestartet (mitgelieferte Startzeiten von 2010 zählen nicht), oder seit 30 Tagen keiner | |
 
 - Findet der Punkt selbst etwas, laufen seine Systemprüfungen nicht: Ohne Versandart wäre auch jedes Land ohne Versandart.
 - Ein Punkt, der sich nicht lesen lässt, hat den Status `unknown`; die übrigen stimmen trotzdem.

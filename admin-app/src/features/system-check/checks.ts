@@ -78,6 +78,11 @@ export function urgent(summary: Pick<CheckSummary, 'closed' | 'cron' | 'top'>): 
   return [...new Set([...(summary.closed ? ['maintenance-mode'] : []), ...(summary.cron === 'error' ? ['cron'] : []), ...summary.top.map((entry) => entry.key)])];
 }
 
+/** The server has never called the cron jobs, e.g. in a new shop: only this is a hint, see CronChecks. */
+export function needsCronSetup(summary: Pick<CheckSummary, 'cron'>): boolean {
+  return summary.cron === 'hint';
+}
+
 export function merge(entries: readonly CheckEntry[], changed: readonly CheckEntry[]): CheckEntry[] {
   return entries.map((entry) => changed.find((item) => item.key === entry.key) ?? entry);
 }

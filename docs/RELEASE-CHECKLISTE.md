@@ -79,7 +79,7 @@ Damit Shops das Release aus dem Backend einspielen können ([`backend/software-u
 - [ ] Version mit Zusatz, z. B. `1.0.0-beta.1`; auf GitHub als „Pre-release“ gekennzeichnet, nicht als „Latest“.
 - [ ] Beschreibung (`update.json`) nur unter der Adresse für Vorabversionen, nie unter der für stabile ([Vorabversionen](../build/update/README.md#vorabversionen)). Ohne Schlüssel im Code gibt es keine Beschreibung; Tester spielen Updates von Hand ein.
 - [ ] Update von der vorigen Vorabversion geprüft.
-- [ ] [`BETA.md`](./BETA.md) passt zur Version, die Liste der Lücken ist aktuell. Hinweise „noch kein Release“ in `README.md`, `SECURITY.md`, `docs/SYSTEMANFORDERUNGEN.md` und im Handbuch zum Umstieg angepasst.
+- [ ] [`BETA.md`](./BETA.md) passt zur Version, die Liste der Lücken ist aktuell. Hinweise auf Testversionen („noch keine stabile Version“) in `README.md`, `SECURITY.md`, `docs/SYSTEMANFORDERUNGEN.md` und im Handbuch zum Umstieg angepasst.
 - [ ] Beim ersten stabilen Release: `minimumVersion` ist die erste Beta; ein Shop mit der letzten Vorabversion wurde darauf aktualisiert.
 
 ## 3. Nachweise am Release ablegen

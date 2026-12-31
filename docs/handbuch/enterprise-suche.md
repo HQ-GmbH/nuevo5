@@ -6,7 +6,7 @@ Stand: 22.12.2026 · Diese Anleitung beschreibt das mitgelieferte Plugin „HQ E
 *English summary at the end.*
 
 > [!WARNING]
-> **Entwicklungsstand (31.12.2026):** nuevo5 ist noch nicht erschienen. Das Plugin ist an nuevo5 angepasst und durch automatische Tests geprüft, am 22.12.2026 außerdem mit einem echten OpenSearch 3.10.1 (nicht in der CI). Vor dem Einsatz im Live-Shop bitte in einem Testshop prüfen.
+> **Entwicklungsstand (31.12.2026):** Eine stabile Version von nuevo5 gibt es noch nicht. Das Plugin ist an nuevo5 angepasst und durch automatische Tests geprüft, am 22.12.2026 außerdem mit einem echten OpenSearch 3.10.1 (nicht in der CI). Vor dem Einsatz im Live-Shop bitte in einem Testshop prüfen.
 
 ## Inhalt
 

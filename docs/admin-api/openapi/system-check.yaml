@@ -48,7 +48,7 @@ paths:
       summary: Whether the cron jobs run, for a monitoring from outside
       description: >-
         Needs only the privilege systeminfo/heartbeat. 200 if the cron jobs run, otherwise 503 with the code cron_late and the
-        kinds of problems (cron, long, starving, stuck, disabled, failed, background). Problems marked as intended do not
+        kinds of problems (cron, not_set_up, long, starving, stuck, disabled, failed, background). Problems marked as intended do not
         count. Let the monitoring fail twice in a row before it warns: after a restart all cron jobs are late for a moment.
       responses:
         '200':
@@ -381,7 +381,7 @@ components:
             type: object
             required: [type, jobId, jobName, firstSeenAt, notifiedAt]
             properties:
-              type: {enum: [cron, long, starving, stuck, disabled, failed, background]}
+              type: {enum: [cron, not_set_up, long, starving, stuck, disabled, failed, background]}
               jobId: {type: [integer, 'null']}
               jobName: {type: [string, 'null']}
               firstSeenAt: {type: [string, 'null'], format: date-time}

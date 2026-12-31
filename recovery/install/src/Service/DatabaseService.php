@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-31; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Recovery\Install\Service;
@@ -324,16 +327,12 @@ EOL;
     }
 
     /**
-     * @return bool
+     * Any table of a shop in the selected database, also of an installation that was interrupted.
      */
-    public function containsShopwareSchema()
+    public function containsShopTables(): bool
     {
-        try {
-            $this->connection->query('SELECT * FROM s_schema_version')->fetchAll();
+        $tables = $this->connection->query("SHOW TABLES LIKE 's\\_%'");
 
-            return true;
-        } catch (Exception $e) {
-            return false;
-        }
+        return $tables === false || $tables->fetchColumn() !== false;
     }
 }

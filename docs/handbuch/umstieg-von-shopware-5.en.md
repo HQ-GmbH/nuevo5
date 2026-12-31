@@ -6,7 +6,7 @@
 As of: 31 December 2026 · With the migration assistant you move a shop running Shopware 5.7 to nuevo5 yourself, in the browser or on the console. You do not need any programming skills. The assistant checks the shop, backs it up, switches off plugins that do not fit and takes you back to the old state if necessary.
 
 > [!WARNING]
-> **nuevo5 is a pre-release and not approved for production use** (see [`README.md`](../../README.md)). There is no release yet and therefore no migration package to download. Try the steps only in a **test copy** of your shop.
+> **nuevo5 is a pre-release and not approved for production use** (see [`README.md`](../../README.md)). There is no stable version yet. The package of a test version is listed under [Releases](https://github.com/HQ-GmbH/nuevo5/releases) as a pre-release once it is published. Try the steps only in a **test copy** of your shop.
 
 ## Contents
 

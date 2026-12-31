@@ -91,6 +91,11 @@ export default {
           'maintenance-mode': 'Ein Shop ist wegen Wartung gesperrt, niemand kann dort bestellen',
           cron: 'Die Cronjobs stehen',
         },
+        cronSetup: {
+          title: 'Die Cronjobs sind noch nicht eingerichtet',
+          text: 'Sie erledigen Aufgaben im Hintergrund, z. B. den Suchindex. Dafür muss der Server deinen Shop jede Minute aufrufen. Das richtest du einmal ein.',
+          open: 'Zur Anleitung',
+        },
       },
       dialog: {
         findings: 'Gefunden',
@@ -838,6 +843,7 @@ export default {
           meaning: 'Cronjobs erledigen Aufgaben im Hintergrund, z. B. E-Mails, Bestände und den Suchindex. Stehen sie, bleibt das alles liegen.',
           advice: 'Öffne die Cronjobs. Dort steht, wie der Server sie aufrufen muss und welcher Cronjob Hilfe braucht.',
           finding: {
+            not_set_up: 'Die Cronjobs sind noch nicht eingerichtet: Der Server hat sie noch nie aufgerufen. Die Seite „Cronjobs“ zeigt, wie es geht.',
             cron: 'Es startet kein Cronjob mehr. Letzter Start: {since}, überfällig: {jobs}.',
             long: 'Der Cronjob arbeitet seit {since} und wird nicht fertig. | {count} Cronjobs arbeiten seit Stunden und werden nicht fertig.',
             starving: 'Einige Cronjobs kommen nicht an die Reihe, obwohl andere starten. Überfällig: {jobs}, der älteste seit {since}.',
@@ -941,6 +947,11 @@ export default {
         item: {
           'maintenance-mode': 'A shop is closed for maintenance, nobody can order there',
           cron: 'The cron jobs have stopped',
+        },
+        cronSetup: {
+          title: 'The cron jobs are not set up yet',
+          text: 'They do work in the background, e.g. the search index. For this the server has to call your shop every minute. You set this up once.',
+          open: 'Show instructions',
         },
       },
       dialog: {
@@ -1689,6 +1700,7 @@ export default {
           meaning: 'Cron jobs do work in the background, e.g. e-mails, stock and the search index. If they stop, all of that stays undone.',
           advice: 'Open the cron jobs. There you see how the server has to call them and which cron job needs help.',
           finding: {
+            not_set_up: 'The cron jobs are not set up yet: the server has never called them. The page "Cron jobs" shows how to do it.',
             cron: 'No cron job starts any more. Last start: {since}, overdue: {jobs}.',
             long: 'The cron job has been working since {since} and does not finish. | {count} cron jobs have been working for hours and do not finish.',
             starving: 'Some cron jobs never get their turn although others start. Overdue: {jobs}, the oldest since {since}.',

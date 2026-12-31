@@ -121,6 +121,12 @@ class SetupChecklistApiTest extends TestCase
             $test->connection->executeStatement("UPDATE s_core_paymentmeans SET active = 1 WHERE name = 'prepayment'");
             $test->config('bankAccount', null);
         }, static fn (self $test) => $test->config('bankAccount', 'My bank')];
+        yield 'placeholder instead of the bank account' => ['payment', 'bank_placeholder', static function (self $test): void {
+            $test->connection->executeStatement("UPDATE s_core_paymentmeans SET active = 1 WHERE name = 'prepayment'");
+            $test->connection->executeStatement("UPDATE s_core_config_mails SET contentHTML = CONCAT(contentHTML, 'Konto: ###<br/>') WHERE name = 'sORDER'");
+        }, static function (self $test): void {
+            $test->connection->executeStatement("UPDATE s_core_config_mails SET contentHTML = REPLACE(contentHTML, '###', '1') WHERE name = 'sORDER'");
+        }];
         yield 'no active article' => ['articles', 'none_active', static function (self $test): void {
             $test->connection->executeStatement('UPDATE s_articles SET active = 0');
         }, static function (self $test): void {
@@ -131,11 +137,37 @@ class SetupChecklistApiTest extends TestCase
         }, static function (self $test): void {
             $test->connection->executeStatement('UPDATE s_core_shops SET secure = 1');
         }];
-        yield 'cron jobs of the installation' => ['cronjobs', 'never_started', static function (self $test): void {
-            $test->connection->executeStatement("UPDATE s_crontab SET `start` = '2010-10-16 12:26:44'");
+        yield 'cron jobs of the installation' => ['cronjobs', 'not_set_up', static function (self $test): void {
+            $test->connection->executeStatement("UPDATE s_crontab SET `start` = '2010-10-16 12:26:44', `end` = '2010-10-16 12:26:44'");
         }, static function (self $test): void {
             $test->connection->executeStatement('UPDATE s_crontab SET `start` = ? WHERE active = 1', [date('Y-m-d H:i:s', time() - 7200)]);
         }];
+    }
+
+    public function testCronjobsThatStoppedLongAgoAreSetUp(): void
+    {
+        $this->signIn();
+        $this->connection->executeStatement("UPDATE s_crontab SET `start` = '2025-01-01 00:00:00', `end` = '2025-01-01 00:00:00'");
+        static::assertSame(['never_started'], array_column($this->item('cronjobs')['findings'], 'code'));
+    }
+
+    public function testPlaceholderInTheTranslatedOrderConfirmation(): void
+    {
+        $this->signIn();
+        $this->connection->executeStatement("UPDATE s_core_paymentmeans SET active = 1 WHERE name = 'prepayment'");
+        $this->config('bankAccount', 'My bank');
+        static::assertNull($this->finding('payment', 'bank_placeholder'), 'the installation has none');
+
+        $this->connection->insert('s_core_translations', [
+            'objecttype' => 'config_mails',
+            'objectkey' => (int) $this->connection->fetchOne("SELECT id FROM s_core_config_mails WHERE name = 'sORDER'"),
+            'objectlanguage' => '98',
+            'objectdata' => serialize(['content' => "Our bank connection:\nAccount: ###\nBIN: ###"]),
+        ]);
+        static::assertNotNull($this->finding('payment', 'bank_placeholder'));
+
+        $this->connection->executeStatement("UPDATE s_core_paymentmeans SET active = 0 WHERE name = 'prepayment'");
+        static::assertNull($this->finding('payment', 'bank_placeholder'), 'nobody gets the text');
     }
 
     public function testPagesCountForEachShop(): void

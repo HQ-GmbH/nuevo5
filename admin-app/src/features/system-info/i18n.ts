@@ -453,7 +453,8 @@ export default {
       },
       setup: {
         working: 'Der Server ruft die Aufgaben auf.',
-        never: 'Der Server hat die Aufgaben noch nie aufgerufen.',
+        never: 'Die Cronjobs sind noch nicht eingerichtet.',
+        neverText: 'Der Server hat sie noch nie aufgerufen. So richtest du den Aufruf ein:',
         late: 'Der Server ruft die Aufgaben nicht regelmäßig auf.',
         last: 'Letzter Start einer Aufgabe: {time}.',
         overdue: 'Eine Aufgabe wartet seit über 15 Minuten. | {count} Aufgaben warten seit über 15 Minuten.',
@@ -1036,7 +1037,8 @@ export default {
       },
       setup: {
         working: 'The server calls the tasks.',
-        never: 'The server has never called the tasks.',
+        never: 'The cron jobs are not set up yet.',
+        neverText: 'The server has never called them. This is how you set up the call:',
         late: 'The server does not call the tasks regularly.',
         last: 'Last start of a task: {time}.',
         overdue: 'One task has been waiting for more than 15 minutes. | {count} tasks have been waiting for more than 15 minutes.',

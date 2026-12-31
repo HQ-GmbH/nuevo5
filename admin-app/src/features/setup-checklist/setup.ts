@@ -23,6 +23,7 @@ const PAGES: Readonly<Record<string, { to: RouteLocationRaw; right: readonly [st
   taxes: { to: { name: 'taxes' }, right: ['config', 'read'] },
   shippingMethods: { to: { name: 'shipping-methods' }, right: ['shipping', 'read'] },
   paymentMethods: { to: { name: 'payment-methods' }, right: ['payment', 'read'] },
+  mailTemplates: { to: { name: 'mail-templates' }, right: ['mail', 'read'] },
   newArticle: { to: { name: 'article-new' }, right: ['article', 'save'] },
   articles: { to: { name: 'articles' }, right: ['article', 'read'] },
   shops: { to: { name: 'shops' }, right: ['config', 'read'] },
@@ -42,7 +43,7 @@ const ITEMS: Readonly<Record<string, readonly string[]>> = {
   'document-logo': ['documents'],
   taxes: ['taxes'],
   shipping: ['shippingMethods'],
-  payment: ['paymentMethods', 'masterData'],
+  payment: ['paymentMethods', 'masterData', 'mailTemplates'],
   articles: ['newArticle', 'articles'],
   https: ['shops'],
   cronjobs: ['cronjobs'],
@@ -51,7 +52,7 @@ const ITEMS: Readonly<Record<string, readonly string[]>> = {
 /** Findings that are solved on one certain page of the item */
 const BY_FINDING: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   mail: { example_address: 'masterData', only_file: 'mailSettings', example_form: 'forms' },
-  payment: { no_method: 'paymentMethods', 'payment-unusable': 'paymentMethods', no_bank_account: 'masterData' },
+  payment: { no_method: 'paymentMethods', 'payment-unusable': 'paymentMethods', no_bank_account: 'masterData', bank_placeholder: 'mailTemplates' },
   articles: { no_article: 'newArticle', none_active: 'articles' },
 };
 

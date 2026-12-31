@@ -1,7 +1,7 @@
 <!-- nuevo5 – Copyright (c) 2026 HQ GmbH and contributors – SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception -->
 # Testversion 1.0.0-beta
 
-Stand: 31.12.2026 · Geplant für die Woche ab 18.01.2027, noch nicht erschienen. *English version: [BETA.en.md](./BETA.en.md)*
+Stand: 31.12.2026 · Die Dateien stehen unter [Releases](https://github.com/HQ-GmbH/nuevo5/releases), sobald die Testversion erschienen ist. *English version: [BETA.en.md](./BETA.en.md)*
 
 > [!WARNING]
 > **Nur zum Testen, nicht für echte Shops.** Die Beta kann Fehler haben, die Bestellungen, Preise oder Daten betreffen. Nimm sie nur in einer Testumgebung ohne echte Kunden und ohne echte Zahlungen.
@@ -33,8 +33,10 @@ Alle Einzelheiten: [Systemanforderungen](./SYSTEMANFORDERUNGEN.md).
 | `nuevo5-umstieg.php` | Assistent für den Umstieg |
 | `nuevo5-umstiegs-check.php` | nur die Prüfung vorab, für die Konsole |
 | `nuevo5-1.0.0-beta.1.sha256` | Prüfsummen |
+| `composer.cdx.json` | Stückliste der enthaltenen PHP-Bibliotheken (CycloneDX), zum Installieren nicht nötig |
+| `THIRD-PARTY-LICENSES.txt` | Lizenztexte dieser Bibliotheken, zum Installieren nicht nötig |
 
-Lade die Dateien nur aus den [Releases des Projekts auf GitHub](https://github.com/HQ-GmbH/nuevo5/releases); dort erscheint die Beta als „Pre-release“. Mit der Prüfsumme siehst Du, ob eine Datei vollständig und unverändert ist. Lege dafür die Datei `.sha256` in denselben Ordner:
+Lade die Dateien nur aus den [Releases des Projekts auf GitHub](https://github.com/HQ-GmbH/nuevo5/releases); dort ist eine Beta als „Pre-release“ gekennzeichnet. Mit der Prüfsumme siehst Du, ob eine Datei vollständig und unverändert ist. Lege dafür die Datei `.sha256` in denselben Ordner:
 
 - Linux: `sha256sum -c --ignore-missing nuevo5-1.0.0-beta.1.sha256`
 - macOS: `shasum -a 256 -c --ignore-missing nuevo5-1.0.0-beta.1.sha256`

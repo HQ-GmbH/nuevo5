@@ -325,12 +325,11 @@ Bank holder: {$sPaymentTable.bankholder}
 
 We will withdraw the money from your bank account within the next days.
 {/if}
-{if $additional.payment.name == "prepayment"}
+{if $additional.payment.name == "prepayment"}{if $sConfig.bankAccount}
 
 Our bank connection:
-Account: ###
-BIN: ###
-{/if}
+{$sConfig.bankAccount}
+{/if}{/if}
 
 
 Selected shipping type: {$sDispatch.name}
@@ -423,11 +422,10 @@ If you have any questions, do not hesitate to contact us.
         {/if}
         <br/>
         <br/>
-        {if $additional.payment.name == "prepayment"}
+        {if $additional.payment.name == "prepayment"}{if $sConfig.bankAccount}
         Our bank connection:<br/>
-        Account: ###<br/>
-        BIN: ###<br/>
-        {/if}
+        {$sConfig.bankAccount|escape|nl2br}<br/>
+        {/if}{/if}
         <br/>
         <br/>
         <strong>Selected shipping type:</strong> {$sDispatch.name}<br/>

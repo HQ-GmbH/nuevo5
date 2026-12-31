@@ -3,7 +3,7 @@
 
 *German version: [BETA.md](./BETA.md)*
 
-As of 31 December 2026 · Planned for the week of 18 January 2027, not yet published.
+As of 31 December 2026 · The files are listed under [Releases](https://github.com/HQ-GmbH/nuevo5/releases) once the test version is published.
 
 > [!WARNING]
 > **For testing only, not for live shops.** The beta may contain bugs that affect orders, prices or data. Use it only in a test environment without real customers and without real payments.
@@ -35,8 +35,10 @@ All details: [System requirements](./SYSTEMANFORDERUNGEN.en.md).
 | `nuevo5-umstieg.php` | migration assistant |
 | `nuevo5-umstiegs-check.php` | only the check beforehand, for the console |
 | `nuevo5-1.0.0-beta.1.sha256` | checksums |
+| `composer.cdx.json` | bill of materials of the PHP libraries included (CycloneDX), not needed for the installation |
+| `THIRD-PARTY-LICENSES.txt` | licence texts of these libraries, not needed for the installation |
 
-Download the files only from the [project's releases on GitHub](https://github.com/HQ-GmbH/nuevo5/releases); the beta will be published there as a pre-release. The checksum shows you whether a file is complete and unchanged. Put the `.sha256` file into the same folder:
+Download the files only from the [project's releases on GitHub](https://github.com/HQ-GmbH/nuevo5/releases); a beta is marked there as a pre-release. The checksum shows you whether a file is complete and unchanged. Put the `.sha256` file into the same folder:
 
 - Linux: `sha256sum -c --ignore-missing nuevo5-1.0.0-beta.1.sha256`
 - macOS: `shasum -a 256 -c --ignore-missing nuevo5-1.0.0-beta.1.sha256`

@@ -58,6 +58,11 @@ class CronjobRepository
     public const CORE_ACTIONS = ['cleanupcancelledbaskets', 'cleanupguestcustomers', 'nuevo5backgroundruns'];
 
     /**
+     * The installation delivers jobs with a start on 16 October 2010. No shop has run them then.
+     */
+    private const DELIVERED_START = '2010-10-16 23:59:59';
+
+    /**
      * Seconds a change waits for the end of a short run, e.g. of the background processing.
      */
     private const WAIT = 5;
@@ -114,6 +119,12 @@ class CronjobRepository
     public static function row(array $row): array
     {
         $working = (int) $row['working'] === 1;
+        $start = self::text($row['last_start']);
+        $end = self::text($row['last_end']);
+        // The end stays: without it the job would count as interrupted
+        if ($start !== null && $end !== null && $start <= self::DELIVERED_START) {
+            $start = null;
+        }
 
         return [
             'id' => (int) $row['id'],
@@ -121,8 +132,8 @@ class CronjobRepository
             'action' => (string) $row['action'],
             'data' => (string) $row['data'],
             'next' => self::text($row['next_run']),
-            'start' => self::text($row['last_start']),
-            'end' => self::text($row['last_end']),
+            'start' => $start,
+            'end' => $end,
             'interval' => (int) $row['run_interval'],
             'active' => (int) $row['active'] === 1,
             'disableOnError' => (int) $row['disable_on_error'] === 1,

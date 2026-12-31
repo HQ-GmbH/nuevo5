@@ -60,7 +60,11 @@ final class CronChecks implements SystemCheckProvider
         foreach ($this->watch->read($this->settings->read()['thresholdMinutes'], $context->now)['problems'] as $problem) {
             yield new CheckFinding(
                 $problem['type'],
-                CronWatch::isSerious($problem['type']) ? Severity::Error : Severity::Warning,
+                match (true) {
+                    $problem['type'] === CronWatch::NOT_SET_UP => Severity::Hint,
+                    CronWatch::isSerious($problem['type']) => Severity::Error,
+                    default => Severity::Warning,
+                },
                 $problem['type'] . ($problem['detail'] !== null ? '_' . $problem['detail'] : ''),
                 $problem['jobId'],
                 $problem['jobId'] > 0 ? RecordLabels::CRONJOB : null,

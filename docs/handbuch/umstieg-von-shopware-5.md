@@ -6,7 +6,7 @@
 Stand: 31.12.2026 · Mit dem Umstiegs-Assistenten stellst Du einen Shop mit Shopware 5.7 selbst auf nuevo5 um, im Browser oder auf der Konsole. Programmierkenntnisse brauchst Du nicht. Der Assistent prüft den Shop, sichert ihn, schaltet unpassende Plugins ab und bringt Dich bei Bedarf zum alten Stand zurück.
 
 > [!WARNING]
-> **nuevo5 ist eine Vorabversion und nicht für den Produktivbetrieb freigegeben** (siehe [`README.md`](../../README.md)). Es gibt noch kein Release und damit noch kein Umstiegs-Paket zum Herunterladen. Probiere die Schritte nur in einer **Testkopie** Deines Shops aus.
+> **nuevo5 ist eine Vorabversion und nicht für den Produktivbetrieb freigegeben** (siehe [`README.md`](../../README.md)). Eine stabile Version gibt es noch nicht. Das Paket einer Testversion steht, sobald sie erschienen ist, unter [Releases](https://github.com/HQ-GmbH/nuevo5/releases) als „Pre-release“. Probiere die Schritte nur in einer **Testkopie** Deines Shops aus.
 
 ## Inhalt
 

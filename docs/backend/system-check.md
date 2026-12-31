@@ -151,6 +151,7 @@ Ab Werk aus. Ein Lauf vergleicht die Cronjobs mit den gemerkten Problemen (`s_nu
 | Problem | Bedeutung | Gemeldet |
 |---|---|---|
 | `cron` | nichts startet mehr, obwohl Cronjobs länger als die Schwelle fällig sind | nach 10 Minuten Bestätigung |
+| `not_set_up` | noch nie ist ein Cronjob gestartet, der Server ruft sie nicht auf (neuer Shop). Nur ein Hinweis in Blau, mit Weg zur Anleitung | nach der Schwelle |
 | `long` | ein Cronjob arbeitet seit mehr als 6 Stunden | sofort |
 | `starving` | andere starten, einige nie | nach der Schwelle |
 | `stuck`, `disabled`, `failed` | abgebrochen, vom Shop abgeschaltet, mit Fehler beendet | nach der Schwelle |

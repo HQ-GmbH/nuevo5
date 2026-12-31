@@ -40,6 +40,7 @@ use Shopware\Recovery\Install\Service\ConfigWriter;
 use Shopware\Recovery\Install\Service\CurrencyService;
 use Shopware\Recovery\Install\Service\DatabaseService;
 use Shopware\Recovery\Install\Service\ExistingShop;
+use Shopware\Recovery\Install\Service\ImportProgress;
 use Shopware\Recovery\Install\Service\LocaleSettingsService;
 use Shopware\Recovery\Install\Service\RequiredFields;
 use Shopware\Recovery\Install\Service\ShopService;
@@ -62,7 +63,8 @@ $app->config('cookies.path', $sessionPath);
 
 if (!isset($_SESSION)) {
     session_cache_limiter(false);
-    session_set_cookie_params(600, $sessionPath);
+    // The installation can only be finished in the session that started it
+    session_set_cookie_params(7200, $sessionPath);
     session_start();
 }
 
@@ -76,6 +78,8 @@ if (!isset($_SESSION['databaseConnectionInfo']) && (new ExistingShop(SW_PATH))->
 if (!isset($_SESSION['parameters'])) {
     $_SESSION['parameters'] = [];
 }
+
+$importProgress = new ImportProgress($_SESSION);
 
 if (isset($_SESSION['databaseConnectionInfo'])) {
     $connectionInfo = $_SESSION['databaseConnectionInfo'];
@@ -171,6 +175,17 @@ function databaseError(Exception $e, TranslationService $translations): string
     } : null;
 
     return $key === null ? $message : $translations->t($key) . '<br><small>' . $message . '</small>';
+}
+
+/**
+ * Answer of a request of the import that is not allowed: the database contains a shop
+ */
+function refuseImport(Slim $app, Container $container): void
+{
+    $app->response()->body(json_encode([
+        'success' => false,
+        'errorMsg' => $container->offsetGet('translation.service')->t('database-configuration_error_shop'),
+    ]));
 }
 
 function prefixSessionVars(Slim $app, Container $container)
@@ -296,7 +311,7 @@ $app->map('/requirements/', function () use ($app, $container, $menuHelper) {
     ]);
 })->name('requirements')->via('GET', 'POST');
 
-$app->map('/database-configuration/', function () use ($app, $container, $menuHelper) {
+$app->map('/database-configuration/', function () use ($app, $container, $menuHelper, $importProgress) {
     $menuHelper->setCurrent('database-configuration');
 
     if (!$app->request()->isPost()) {
@@ -336,7 +351,12 @@ $app->map('/database-configuration/', function () use ($app, $container, $menuHe
 
     try {
         $databaseFactory = new DatabaseFactory();
-        $databaseFactory->createPDOConnection($connectionInfo); // check connection
+        $connection = $databaseFactory->createPDOConnection($connectionInfo); // check connection
+        if ($importProgress->next($connectionInfo, new DatabaseService($connection)) === null) {
+            $app->render('database-configuration.php', ['error' => $container->offsetGet('translation.service')->t('database-configuration_error_shop')]);
+
+            return;
+        }
     } catch (UnsupportedDatabaseVersionException $e) {
         $message = $e->format($container->offsetGet('translation.service')->t('database-configuration_version_error'));
         $app->render('database-configuration.php', ['error' => htmlspecialchars($message, ENT_QUOTES, 'UTF-8')]);
@@ -364,7 +384,7 @@ $app->map('/database-configuration/', function () use ($app, $container, $menuHe
     $app->redirect($menuHelper->getNextUrl());
 })->name('database-configuration')->via('GET', 'POST');
 
-$app->map('/database-import/', function () use ($app, $container, $menuHelper) {
+$app->map('/database-import/', function () use ($app, $container, $menuHelper, $importProgress) {
     $menuHelper->setCurrent('database-import');
 
     if ($app->request()->isPost()) {
@@ -372,8 +392,7 @@ $app->map('/database-import/', function () use ($app, $container, $menuHelper) {
     }
 
     try {
-        /** @var \PDO $connection */
-        $connection = $container->offsetGet('db');
+        $container->offsetGet('db');
     } catch (\Exception $e) {
         $menuHelper->setCurrent('database-configuration');
         $app->render(
@@ -384,15 +403,15 @@ $app->map('/database-import/', function () use ($app, $container, $menuHelper) {
         return;
     }
 
-    try {
-        $connection->query('SELECT * FROM s_schema_version')->fetchAll();
-        $hasSchema = true;
-    } catch (\Exception $e) {
-        $hasSchema = false;
+    $step = $importProgress->next($_SESSION['databaseConnectionInfo'], $container->offsetGet('database.service'));
+    if ($step === null) {
+        $menuHelper->setCurrent('database-configuration');
+        $app->render('database-configuration.php', ['error' => $container->offsetGet('translation.service')->t('database-configuration_error_shop')]);
+
+        return;
     }
 
-    $app->view()->set('hasSchema', $hasSchema);
-    $app->render('database-import.php');
+    $app->render('database-import.php', ['step' => $step]);
 })->name('database-import')->via('GET', 'POST');
 
 // nuevo5: the step for commercial Shopware editions (licence key of shopware AG) was removed;
@@ -401,7 +420,7 @@ $app->map('/edition/', function () use ($app) {
     $app->redirect($app->urlFor('configuration'));
 })->name('edition')->via('GET', 'POST');
 
-$app->map('/configuration/', function () use ($app, $translationService, $container, $menuHelper) {
+$app->map('/configuration/', function () use ($app, $translationService, $container, $menuHelper, $importProgress) {
     $menuHelper->setCurrent('configuration');
 
     try {
@@ -411,6 +430,10 @@ $app->map('/configuration/', function () use ($app, $translationService, $contai
         $app->render('database-configuration.php', ['error' => $container->offsetGet('translation.service')->t('error_required_fields')]);
 
         return;
+    }
+
+    if (!$importProgress->isDone($_SESSION['databaseConnectionInfo'])) {
+        $app->redirect($app->urlFor('database-import'));
     }
 
     if ($app->request()->isPost()) {
@@ -478,7 +501,11 @@ $app->map('/configuration/', function () use ($app, $translationService, $contai
     $app->render('/configuration.php', []);
 })->name('configuration')->via('GET', 'POST');
 
-$app->map('/finalize/', function () use ($app, $container) {
+$app->map('/finalize/', function () use ($app, $container, $importProgress) {
+    if (!$importProgress->isDone($_SESSION['databaseConnectionInfo'] ?? null)) {
+        $app->redirect($app->urlFor('database-import'));
+    }
+
     /** @var ThemeService $themeService */
     $themeService = $container->offsetGet('theme.service');
     $themeService->activateResponsiveTheme();
@@ -487,7 +514,11 @@ $app->map('/finalize/', function () use ($app, $container) {
     $app->redirect($app->urlFor('finish'));
 })->name('finalize')->via('GET', 'POST');
 
-$app->map('/finish/', function () use ($app, $menuHelper, $container) {
+$app->map('/finish/', function () use ($app, $menuHelper, $container, $importProgress) {
+    if (!$importProgress->isDone($_SESSION['databaseConnectionInfo'] ?? null)) {
+        $app->redirect($app->urlFor('database-import'));
+    }
+
     $menuHelper->setCurrent('finish');
 
     $basepath = str_replace('/recovery/install/index.php', '', $_SERVER['SCRIPT_NAME']);
@@ -517,7 +548,7 @@ $app->map('/finish/', function () use ($app, $menuHelper, $container) {
     $app->render('finish.php', ['url' => $schema . '://' . $_SERVER['HTTP_HOST'] . $basepath]);
 })->name('finish')->via('GET', 'POST');
 
-$app->map('/database-import/importDatabase', function () use ($app, $container) {
+$app->map('/database-import/importDatabase', function () use ($app, $container, $importProgress) {
     $response = $app->response();
     $request = $app->request();
     $response->header('Content-Type', 'application/json');
@@ -532,6 +563,12 @@ $app->map('/database-import/importDatabase', function () use ($app, $container) 
     $offset = (int) $request->get('offset', 0);
     $totalCount = (int) $request->get('totalCount', 0);
 
+    if (!$importProgress->start(ImportProgress::DATABASE, $offset === 0, $_SESSION['databaseConnectionInfo'], $container->offsetGet('database.service'))) {
+        refuseImport($app, $container);
+
+        return;
+    }
+
     if ($offset === 0) {
         $totalCount = $dump->count();
     }
@@ -544,7 +581,7 @@ $app->map('/database-import/importDatabase', function () use ($app, $container) 
 
     // For end users, we hide the error if we can not create the database or alter it.
     try {
-        $databaseService->createDatabase($_SESSION['parameters']['c_database_schema']);
+        $databaseService->createDatabase($_SESSION['databaseConnectionInfo']->databaseName);
     } catch (\Exception $e) {
     }
 
@@ -593,6 +630,10 @@ EOD;
         $dump->next();
     }
 
+    if (!$dump->valid()) {
+        $importProgress->finish(ImportProgress::DATABASE);
+    }
+
     $data = [
         'valid' => $dump->valid(),
         'offset' => $dump->key(),
@@ -603,10 +644,16 @@ EOD;
     $response->body(json_encode($data));
 })->via('GET', 'POST')->name('importDatabase');
 
-$app->map('/database-import/applyMigrations', function () use ($app, $container) {
+$app->map('/database-import/applyMigrations', function () use ($app, $container, $importProgress) {
     $response = $app->response();
     $response->header('Content-Type', 'application/json');
     $response->status(200);
+
+    if (!$importProgress->start(ImportProgress::MIGRATIONS, false, $_SESSION['databaseConnectionInfo'], $container->offsetGet('database.service'))) {
+        refuseImport($app, $container);
+
+        return;
+    }
 
     $offset = (int) $app->request()->get('offset', 0);
     try {
@@ -614,6 +661,9 @@ $app->map('/database-import/applyMigrations', function () use ($app, $container)
         $migrations = $container->offsetGet('database.migrations');
         $offset += $migrations->run(3.0);
         $left = $migrations->count();
+        if ($left === 0) {
+            $importProgress->finish(ImportProgress::MIGRATIONS);
+        }
         $data = [
             'valid' => $left > 0,
             'offset' => $offset,
@@ -631,10 +681,16 @@ $app->map('/database-import/applyMigrations', function () use ($app, $container)
     $response->body(json_encode($data));
 })->via('GET', 'POST')->name('applyMigrations');
 
-$app->map('/database-import/importSnippets', function () use ($app, $container) {
+$app->map('/database-import/importSnippets', function () use ($app, $container, $importProgress) {
     $response = $app->response();
     $response->header('Content-Type', 'application/json');
     $response->status(200);
+
+    if (!$importProgress->start(ImportProgress::SNIPPETS, false, $_SESSION['databaseConnectionInfo'], $container->offsetGet('database.service'))) {
+        refuseImport($app, $container);
+
+        return;
+    }
 
     /** @var \Shopware\Recovery\Common\DumpIterator $dump */
     $dump = $container->offsetGet('database.snippet_dump_iterator');
@@ -682,6 +738,10 @@ $app->map('/database-import/importSnippets', function () use ($app, $container) 
 
             return;
         }
+    }
+
+    if (!$dump->valid()) {
+        $importProgress->finish(ImportProgress::SNIPPETS);
     }
 
     $data = [

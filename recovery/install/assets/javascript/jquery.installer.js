@@ -210,6 +210,11 @@
         $('html').removeClass('no-js').addClass('js');
 
         $('#start-ajax').click(function () {
+            // An interrupted installation goes on with the step that is not finished
+            while (progressConfig[0].requestUrl !== $(this).data('step') && progressConfig.length > 1) {
+                progressConfig.shift();
+                counter++;
+            }
             startProgress(progressConfig);
             $('#start-ajax').prop('disabled', true);
             $('#back').addClass('disabled');
@@ -219,8 +224,6 @@
                 }
             });
             backButtonBlocked = true;
-
-            $('#skip-import').hide();
 
             $('.counter-container').removeClass('is--hidden').next('.progress-text').addClass('is--hidden');
 

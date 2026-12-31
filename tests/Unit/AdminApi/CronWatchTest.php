@@ -58,7 +58,12 @@ class CronWatchTest extends TestCase
         yield 'healthy' => [[[], ['next' => -600]], []];
         yield 'nothing starts' => [[['next' => -7200, 'start' => -10800]], ['cron']];
         yield 'just before the threshold' => [[['next' => -3500, 'start' => -10800]], []];
-        yield 'never started' => [[['next' => -7200, 'start' => null]], ['cron']];
+        yield 'never started' => [[['next' => -7200, 'start' => null]], ['not_set_up']];
+        yield 'new shop, nothing is late yet' => [[['start' => null]], ['not_set_up'], 'not_running', 1];
+        yield 'new shop, everything waits' => [[['next' => -7200, 'start' => null], ['next' => -9000, 'start' => null]], ['not_set_up'], 'not_running', 1];
+        yield 'new shop without the background processing' => [[['next' => -7200, 'start' => null]], ['not_set_up', 'background'], 'missing'];
+        yield 'new shop, nothing is due' => [[['start' => null]], []];
+        yield 'started once' => [[['next' => -7200, 'start' => null], ['start' => -90000]], ['cron'], 'not_running', 1];
         yield 'one works, so the call of the server works' => [[['next' => -7200], ['start' => -7200, 'end' => null, 'working' => true]], ['starving']];
         yield 'others start' => [[['next' => -7200, 'start' => -90000], ['start' => -60]], ['starving']];
         yield 'works for hours' => [[['start' => -22000, 'end' => null, 'working' => true]], ['long-1']];
@@ -72,6 +77,23 @@ class CronWatchTest extends TestCase
         yield 'background processing missing' => [[[]], ['background'], 'missing'];
         yield 'background processing stands with everything else' => [[['next' => -7200, 'start' => -10800]], ['cron'], 'not_running', 1];
         yield 'background processing was interrupted' => [[['end' => null, 'runEnded' => true]], ['stuck-1'], 'blocked', 1];
+    }
+
+    public function testDeliveredStartIsNoStart(): void
+    {
+        $row = [
+            'id' => '1', 'name' => 'Geburtstagsgruß', 'action' => 'birthday', 'data' => '', 'next_run' => '2010-10-16 23:42:58',
+            'last_start' => '2010-10-16 12:34:32', 'last_end' => '2010-10-16 12:34:32', 'run_interval' => '86400', 'active' => '1',
+            'disable_on_error' => '1', 'inform_template' => '', 'inform_mail' => '', 'plugin_id' => null, 'plugin_name' => null,
+            'plugin_label' => null, 'working' => '0', 'run_ended' => '0',
+        ];
+        static::assertNull(CronjobRepository::row($row)['start']);
+        static::assertSame(CronjobRepository::STATE_DUE, CronjobRepository::state(CronjobRepository::row($row)));
+        static::assertNotNull(CronjobRepository::row(['last_end' => null] + $row)['start'], 'an interrupted run stays one');
+        static::assertSame('2010-10-17 00:00:01', CronjobRepository::row(['last_start' => '2010-10-17 00:00:01'] + $row)['start']);
+        $found = CronWatch::find([CronjobRepository::row($row)], ['problem' => 'not_running', 'jobId' => 1], self::HOUR, time());
+        static::assertSame([CronWatch::NOT_SET_UP], array_column($found['problems'], 'type'));
+        static::assertFalse(CronWatch::isSerious(CronWatch::NOT_SET_UP));
     }
 
     public function testWorkingJobsAreNamed(): void

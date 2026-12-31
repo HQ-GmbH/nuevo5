@@ -80,9 +80,10 @@ Thumbs.db
 # nuevo5: packages of updates from the backend (docs/backend/software-updates.md)
 /var/updates/*
 
+/files/update/*
+
 # nuevo5: working files of the shop
 /var/nuevo5/*
-/files/update/*
 
 # User provided content
 /media/archive/*

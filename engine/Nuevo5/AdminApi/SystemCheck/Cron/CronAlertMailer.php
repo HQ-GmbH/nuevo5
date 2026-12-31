@@ -153,6 +153,7 @@ class CronAlertMailer
                 'confirmation' => 'Diese E-Mail bestätigt, dass Warnungen bei stehenden Cronjobs an diese Adresse ankommen. Du musst nichts tun.',
                 'problem' => [
                     CronWatch::CRON => 'Es startet kein Cronjob mehr. Letzter Start: {since}. Überfällig: {count}.',
+                    CronWatch::NOT_SET_UP => 'Die Cronjobs sind noch nicht eingerichtet: Der Server hat sie noch nie aufgerufen.',
                     CronWatch::LONG => 'Der Cronjob „{job}“ arbeitet seit {since} und wird nicht fertig.',
                     CronWatch::STARVING => 'Einige Cronjobs kommen nicht an die Reihe, obwohl andere starten. Überfällig: {count}, der älteste seit {since}.',
                     CronWatch::STUCK => 'Der Cronjob „{job}“ wurde abgebrochen und startet nicht wieder. Letzter Start: {since}.',
@@ -162,6 +163,7 @@ class CronAlertMailer
                 ],
                 'step' => [
                     CronWatch::CRON => 'Prüfe, ob der Server den Cronjob-Aufruf des Shops noch startet, oder frag deinen Hoster.',
+                    CronWatch::NOT_SET_UP => 'Richte den Aufruf auf dem Server ein. Die Anleitung steht im Backend unter „Cronjobs“.',
                     CronWatch::LONG => 'Prüfe auf dem Server, ob der Prozess hängt.',
                     CronWatch::STARVING => 'Prüfe, ob ein anderer Cronjob jedes Mal mit einem Fehler endet und so die übrigen aufhält.',
                     CronWatch::STUCK => 'Öffne den Cronjob im Backend und gib ihn wieder frei.',
@@ -185,6 +187,7 @@ class CronAlertMailer
             'confirmation' => 'This e-mail confirms that warnings about stopped cron jobs arrive at this address. You do not need to do anything.',
             'problem' => [
                 CronWatch::CRON => 'No cron job starts any more. Last start: {since}. Overdue: {count}.',
+                CronWatch::NOT_SET_UP => 'The cron jobs are not set up yet: the server has never called them.',
                 CronWatch::LONG => 'The cron job "{job}" has been working since {since} and does not finish.',
                 CronWatch::STARVING => 'Some cron jobs never get their turn although others start. Overdue: {count}, the oldest since {since}.',
                 CronWatch::STUCK => 'The cron job "{job}" was interrupted and does not start again. Last start: {since}.',
@@ -194,6 +197,7 @@ class CronAlertMailer
             ],
             'step' => [
                 CronWatch::CRON => 'Check whether the server still starts the cron call of the shop, or ask your hosting provider.',
+                CronWatch::NOT_SET_UP => 'Set up the call on the server. The instructions are in the backend under "Cron jobs".',
                 CronWatch::LONG => 'Check on the server whether the process hangs.',
                 CronWatch::STARVING => 'Check whether another cron job ends with an error every time and so holds up the others.',
                 CronWatch::STUCK => 'Open the cron job in the backend and release it.',

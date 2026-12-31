@@ -109,7 +109,7 @@ export interface CheckList<T> {
   data: T[];
 }
 
-export type CronProblemType = 'cron' | 'long' | 'starving' | 'stuck' | 'disabled' | 'failed' | 'background';
+export type CronProblemType = 'cron' | 'not_set_up' | 'long' | 'starving' | 'stuck' | 'disabled' | 'failed' | 'background';
 
 export interface CronAlert {
   active: boolean;

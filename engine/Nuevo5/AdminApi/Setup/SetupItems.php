@@ -370,7 +370,23 @@ class SetupItems
         }
         if (\in_array('prepayment', $methods, true)) {
             yield from self::inShops('no_bank_account', array_filter($this->settings->ofActiveShops('bankAccount'), self::isEmpty(...)));
+            if ($this->hasBankPlaceholder()) {
+                yield new SetupFinding('bank_placeholder');
+            }
         }
+    }
+
+    /**
+     * Order confirmations of older installations name "###" as bank account, in every language of the shop.
+     */
+    private function hasBankPlaceholder(): bool
+    {
+        return $this->connection->fetchOne(
+            "SELECT m.id FROM s_core_config_mails m
+               LEFT JOIN s_core_translations t ON t.objecttype = 'config_mails' AND t.objectkey = m.id AND t.objectdata LIKE :placeholder
+              WHERE m.name = 'sORDER' AND (m.content LIKE :placeholder OR m.contentHTML LIKE :placeholder OR t.id IS NOT NULL) LIMIT 1",
+            ['placeholder' => '%: ###%']
+        ) !== false;
     }
 
     /**
@@ -397,7 +413,9 @@ class SetupItems
     private function cronjobs(): iterable
     {
         $last = $this->cronStatus->read()['lastStartAt'];
-        if ($last === null || strtotime($last) < strtotime('-' . self::CRON_DAYS . ' days')) {
+        if ($last === null) {
+            yield new SetupFinding('not_set_up');
+        } elseif (strtotime($last) < strtotime('-' . self::CRON_DAYS . ' days')) {
             yield new SetupFinding('never_started');
         }
     }

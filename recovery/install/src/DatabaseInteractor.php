@@ -80,7 +80,10 @@ class DatabaseInteractor
         $databaseName = $this->askQuestion($question);
 
         $service = new DatabaseService($connection);
-        $service->createDatabase($databaseName);
+        // createDatabase() changes the character set of a database that exists
+        if (!$service->databaseExists($databaseName)) {
+            $service->createDatabase($databaseName);
+        }
 
         return $databaseName;
     }

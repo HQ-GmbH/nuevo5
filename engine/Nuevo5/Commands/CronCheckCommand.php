@@ -73,6 +73,7 @@ class CronCheckCommand extends ShopwareCommand
         foreach ($problems as $problem) {
             $output->writeln(match ($problem['type']) {
                 CronWatch::CRON => \sprintf('No cron job starts any more. Last start: %s, overdue: %d', $problem['since'] ?? 'never', $problem['count']),
+                CronWatch::NOT_SET_UP => 'The cron jobs are not set up yet: the server has never called them.',
                 CronWatch::LONG => \sprintf('Cron job %d "%s" has been working since %s', $problem['jobId'], $problem['jobName']['en'] ?? '', $problem['since']),
                 CronWatch::STARVING => \sprintf('%d cron job(s) never get their turn, the oldest is due since %s', $problem['count'], $problem['since']),
                 CronWatch::STUCK => \sprintf('Cron job %d "%s" was interrupted and does not start again', $problem['jobId'], $problem['jobName']['en'] ?? ''),

@@ -1,6 +1,6 @@
 # Featureliste nuevo5
 
-Diese Liste nennt die Funktionen und Änderungen von nuevo5 **gegenüber Shopware 5.7.20**. Sie beschreibt nicht den Funktionsumfang von Shopware 5 selbst. Der Stand ist eine Entwicklungs- und Testversion, es gibt noch kein Release.
+Diese Liste nennt die Funktionen und Änderungen von nuevo5 **gegenüber Shopware 5.7.20**. Sie beschreibt nicht den Funktionsumfang von Shopware 5 selbst. Der Stand ist eine Entwicklungs- und Testversion, eine stabile Version gibt es noch nicht.
 
 Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANWEISUNGEN.md), Abschnitt 11, bei jeder Änderung gepflegt, über ein Fragment in [`changelog.d/`](changelog.d/README.md) im selben PR: eine Zeile je Funktion, geänderte Funktionen werden aktualisiert, nicht doppelt eingetragen. Die Details stehen in den [Handbuch-Stichpunkten](docs/handbuch/STICHPUNKTE.md), die Änderungshistorie in [`CHANGELOG.md`](CHANGELOG.md), die Vorhaben in [`docs/ROADMAP.md`](docs/ROADMAP.md).
 

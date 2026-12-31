@@ -9,14 +9,26 @@
   *The migration check names your own lines in the section of .htaccess that the updater replaces.*
 
 ## CHANGELOG: Geändert
-- **Installer auf der Konsole** (2026-12-31; `recovery/install/src/Command/InstallCommand.php`, `recovery/common/src/IOHelper.php`): prüft Voraussetzungen und alle Angaben, bevor er etwas ändert, und nennt am Ende die Adressen von Shop und Backend. Enthält die Datenbank schon einen Shop, bricht er ohne Dialog ab; `--no-skip-import` ersetzt die Daten ausdrücklich. Die Frage nach einer kommerziellen Shopware-Edition samt Lizenzschlüssel entfällt.
-  *Console installer: checks requirements and all values first, never overwrites an existing shop without being told to, and no longer asks for a commercial Shopware edition.*
+- **Installer auf der Konsole** (2026-12-31; `recovery/install/src/Command/InstallCommand.php`, `recovery/common/src/IOHelper.php`): prüft Voraussetzungen und alle Angaben, bevor er etwas ändert, und nennt am Ende die Adressen von Shop und Backend. Die Frage nach einer kommerziellen Shopware-Edition samt Lizenzschlüssel entfällt.
+  *Console installer: checks requirements and all values first and no longer asks for a commercial Shopware edition.*
 - **Installer im Browser** (2026-12-31; `recovery/install/`, `engine/Shopware/Components/Check/Data/System.xml`): Fehlende PHP-Erweiterungen, ohne die der Shop nicht läuft, stoppen die Installation; Werte unter der Empfehlung stehen offen als Warnung da. Fehler der Datenbankverbindung sind übersetzt, die Vorauswahl von Sprache und Währung stimmt, E-Mail-Felder sind nicht mehr mit fremden Adressen gefüllt, und am Ende führt ein Knopf ins neue Backend.
   *Web installer: missing PHP extensions stop the installation, warnings are visible, database errors are translated, and the last page links to the new backend.*
+- **Der Installer ersetzt nie einen vorhandenen Shop** (2026-12-31; `recovery/install/`, neu `recovery/install/src/Service/ImportProgress.php`): Enthält die Datenbank schon Tabellen eines Shops, bricht er vor jeder Änderung ab, auf der Konsole und im Browser. `--no-skip-import` wirkt nicht mehr. Vorher zerstörte die Option den Shop und brach dann ab. Eine unterbrochene Installation im Browser geht in derselben Sitzung weiter.
+  *The installer never replaces an existing shop, on the console and in the browser. The option --no-skip-import has no effect any more.*
+- **Cronjobs in neuen Shops** (2026-12-31; `engine/Nuevo5/AdminApi/Cronjob/`, `engine/Nuevo5/AdminApi/SystemCheck/`, `engine/Nuevo5/AdminApi/Setup/SetupItems.php`, `admin-app/`): Hat der Server die Cronjobs noch nie aufgerufen, zeigt das neue Backend einen ruhigen Hinweis mit dem Weg zur Anleitung statt „Die Cronjobs stehen“. Mitgelieferte Startzeiten von 2010 gelten nicht mehr als letzter Lauf. Echte Ausfälle bleiben Fehler.
+  *New shops get a calm hint to set up the cron jobs instead of an error; delivered start times of 2010 no longer count as a run.*
+- **Englischer Bestellknopf „Buy now“** (2026-12-31; `snippets/frontend/checkout/confirm.ini`): statt „Send order“, damit die Zahlungspflicht erkennbar ist. Selbst geänderte Textbausteine bleiben.
+  *English order button "Buy now" instead of "Send order"; changed snippets stay.*
+- **Bankverbindung in der Bestellbestätigung** (2026-12-31; neu `_sql/migrations/3380-order-mail-bank-account.php`; `recovery/install/data/sql/en.sql`, `engine/Nuevo5/AdminApi/Setup/SetupItems.php`): Neue Shops nennen bei Vorkasse die Bankverbindung aus den Stammdaten statt „Konto: ###“, ohne Angabe nichts. Bestehende Shops behalten ihre Vorlage; die Einrichtungsliste meldet dort die Platzhalter.
+  *Order confirmation for prepayment: new shops use the bank account of the basic settings instead of "###"; the setup checklist reports the placeholder in existing shops.*
+- **Texte zu Testversionen** (2026-12-31; `README.md`, `SECURITY.md`, `docs/`): sagen einheitlich, dass es noch keine stabile Version gibt und wo Testversionen stehen; die Angaben zu PHP 8.3 bis 8.5 widersprechen sich nicht mehr.
+  *Documents state consistently that there is no stable version yet and where test versions are listed.*
 - **Pakete** (2026-12-31; `build/update/package.sh`, `build/update/README.md`, `.gitattributes`): Der Bau verlangt die Node.js-Version des Projekts, legt Stückliste und Lizenztexte daneben und lässt Prüfdateien der Bibliotheken weg.
   *Package build: requires the Node.js version of the project and adds the bill of materials and the licence texts.*
 
 ## CHANGELOG: Behoben
+- **Installation mit `--shop-path=/`** (2026-12-31; `recovery/install/src/Command/InstallCommand.php`): führte zu Adressen mit doppeltem Schrägstrich.
+  *Console installer: --shop-path=/ no longer leads to addresses with a double slash.*
 - **Paket für neue Shops ohne `.htaccess` und `config.php`** (2026-12-31; `build/update/package.sh`): Beide Dateien fehlten; Startseite und Installation gingen damit unter Apache nicht. Das Paket für Umstieg und Update enthält sie weiter nicht.
   *The package for new shops lacked .htaccess and config.php.*
 - **Suche in kleinen Shops** (2026-12-31; `engine/Shopware/Bundle/SearchBundleDBAL/SearchTerm/SearchIndexer.php`, `CacheKeywordFinder.php`): Wörter, die in fast allen Artikeln stehen, fallen erst ab mehr als 50 Treffern aus dem Suchindex. Vorher fand ein Shop mit einem einzigen Artikel nichts. Suchen ohne Treffer werden nicht mehr zwischengespeichert.
@@ -29,3 +41,22 @@
   *Migration assistant: clearer messages, and the way back points out number ranges and remaining PDF documents.*
 - **Englische Bestellbestätigung** (2026-12-31; `recovery/install/data/sql/en.sql`): Ort und Land der Rechnungsadresse stehen in neuen Shops in eigenen Zeilen.
   *English order confirmation: city and country of the billing address are on separate lines in new shops.*
+
+## HANDBUCH: Betreiberinnen und Betreiber
+### Cronjobs
+- Neuer Shop: Solange der Server die Cronjobs noch nie aufgerufen hat, zeigen Startseite, Systemprüfung und Einrichtung einen blauen Hinweis „noch nicht eingerichtet“ mit dem Weg zur Anleitung. „Die Cronjobs stehen“ erscheint erst, wenn schon einmal welche liefen.
+
+### Einrichtung des Shops
+- Zahlung: Ist Vorkasse aktiv, erinnert die Liste an die Bankverbindung in den Stammdaten. In älteren Shops meldet sie außerdem „###“ in der Bestellbestätigung (E-Mail-Vorlage `sORDER`, auch in Übersetzungen); das musst du selbst ersetzen.
+
+### Installer ersetzt keinen Shop
+- Was: Enthält die Datenbank schon Tabellen eines Shops, bricht der Installer vor jeder Änderung ab. Nimm eine leere Datenbank.
+- Gilt im Browser und auf der Konsole; die frühere Option `--no-skip-import` wirkt nicht mehr.
+- Unterbrochene Installation im Browser: in derselben Sitzung weitermachen. Sonst die Datenbank leeren und neu beginnen.
+
+### Backend-Update abgeschaltet
+<!-- ersetzt -->
+- Was: Das Update über das Backend (Plugin SwagUpdate) ist standardmäßig aus. Es hätte das Paket der shopware AG eingespielt und die Änderungen dieses Projekts überschrieben. Bei `update.enabled = false` sendet `UpdateCheck` keine Anfrage und bietet kein Update an.
+- Wo: Konfigurationsschlüssel `update.enabled` (Standard `false`), `update.url` (Standard `null`), `update.draft` (`false`), `update.prerelease` (`false`). Wieder einschalten nur mit einer kompatiblen eigenen Release-Quelle (`releases.json`) in `update.url`.
+- Grenzen: Eine Release-Quelle des Projekts gibt es noch nicht. Das Verhalten im Backend-Fenster bei abgeschaltetem Update ist zu verifizieren.
+- Fundstellen: `engine/Shopware/Configs/Default.php` (Block `update`), `engine/Shopware/Components/DependencyInjection/services.xml` (`%shopware.update.*%`), `engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/UpdateCheck.php`, `tests/Unit/Plugin/Backend/SwagUpdate/Components/UpdateSourceTest.php`.

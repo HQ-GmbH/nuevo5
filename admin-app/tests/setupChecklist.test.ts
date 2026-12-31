@@ -29,6 +29,7 @@ describe('setup checklist', () => {
   it('leads to the pages that solve what was found', () => {
     expect(names(item('mail', { findings: [found('only_file'), found('example_form')] }))).toEqual(['mailSettings', 'forms']);
     expect(names(item('payment', { findings: [found('no_bank_account')] }))).toEqual(['masterData']);
+    expect(names(item('payment', { findings: [found('bank_placeholder')] }))).toEqual(['mailTemplates']);
     expect(names(item('articles', { findings: [found('no_article')] }))).toEqual(['newArticle']);
     expect(names(item('mail', { status: 'done' }))).toEqual(['masterData']);
     expect(names(item('something-new'))).toEqual([]);
@@ -91,7 +92,7 @@ describe('texts', () => {
     expect([...source.matchAll(/new SetupItem\('([a-z-]+)'/g)].map((match) => match[1])).toEqual(Object.keys(itemsOf('de')));
     const codes = [
       ...[...source.matchAll(/(?:SetupFinding|counted|inShops)\('([a-z_]+)'/g)].map((match) => match[1]),
-      ...[...source.matchAll(/(?<!\[)'((?:no|none|default|example|only|never)_[a-z_]+)'/g)].map((match) => match[1]),
+      ...[...source.matchAll(/(?<!\[)'((?:no|not|none|default|example|only|never)_[a-z_]+)'/g)].map((match) => match[1]),
       ...[...source.matchAll(/'(shipping-incomplete|country-without-shipping|payment-unusable|https-shop)'/g)].map((match) => match[1]),
     ];
     const known = Object.values(itemsOf('de')).flatMap(({ finding }) => Object.keys(finding));

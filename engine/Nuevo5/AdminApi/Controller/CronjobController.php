@@ -330,7 +330,7 @@ final class CronjobController
             'interval' => $row['interval'],
             'nextRunAt' => CronStatus::time($row['next']),
             'lastStartAt' => CronStatus::time($row['start']),
-            'lastEndAt' => CronStatus::time($row['end']),
+            'lastEndAt' => $row['start'] !== null ? CronStatus::time($row['end']) : null,
             'state' => CronjobRepository::state($row),
             'blocked' => $row['end'] === null && $row['start'] !== null && !$row['working'],
             'safeToRelease' => $row['runEnded'],

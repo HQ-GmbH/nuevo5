@@ -35,17 +35,16 @@
             <form action="<?= $menuHelper->getNextUrl(); ?>">
                 <div class="actions clearfix">
                     <a href="<?= $menuHelper->getPreviousUrl(); ?>" id="back" class="btn btn-default btn-arrow-left"><?= $t->t('back'); ?></a>
-                    <?php if ($hasSchema): ?>
-                        <a href="<?= $menuHelper->getNextUrl(); ?>" id="skip-import" class="btn btn-default btn-arrow-right"><?= $t->t('database-import_skip_import'); ?></a>
-                    <?php endif; ?>
-                    <a href="<?= $menuHelper->getNextUrl(); ?>" class="btn btn-primary btn-arrow-right is--right is--hidden"><?= $t->t('forward'); ?></a>
+                    <a href="<?= $menuHelper->getNextUrl(); ?>" class="btn btn-primary btn-arrow-right is--right<?= $step !== 'done' ? ' is--hidden' : ''; ?>"><?= $t->t('forward'); ?></a>
                 </div>
             </form>
         </div>
 
-        <div class="progress-actions actions clearfix install-buttons is--right">
-            <button id="start-ajax" class="btn btn-primary is--right"><?= $t->t('start_installation'); ?></button>
-        </div>
+        <?php if ($step !== 'done'): ?>
+            <div class="progress-actions actions clearfix install-buttons is--right">
+                <button id="start-ajax" class="btn btn-primary is--right" data-step="<?= $step; ?>"><?= $t->t('start_installation'); ?></button>
+            </div>
+        <?php endif; ?>
     </div>
 </div>
 

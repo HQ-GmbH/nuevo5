@@ -4,7 +4,7 @@
 
 **Pflege:** Jede Änderung mit sichtbarer Wirkung aktualisiert diese Datei und [`FEATURELISTE.md`](../../FEATURELISTE.md), über ein Fragment in [`changelog.d/`](../../changelog.d/README.md) im selben PR (siehe [`.github/PROGRAMMIERANWEISUNGEN.md`](../../.github/PROGRAMMIERANWEISUNGEN.md), Abschnitt 11). Die Anker der Überschriften werden in der Featureliste verlinkt und dürfen nicht ohne Anpassung dort umbenannt werden.
 
-**Geltungsbereich:** Beschrieben sind nur die Änderungen von nuevo5 gegenüber Shopware 5.7.20, nicht der Funktionsumfang von Shopware 5 selbst. Stand: 2026-12-11 (Entwicklungs- und Testversion, noch kein Release).
+**Geltungsbereich:** Beschrieben sind nur die Änderungen von nuevo5 gegenüber Shopware 5.7.20, nicht der Funktionsumfang von Shopware 5 selbst. Stand: 2026-12-11 (Entwicklungs- und Testversion, noch keine stabile Version).
 
 **Hinweise:** Was nicht im Code geprüft wurde, ist mit „zu verifizieren“ markiert. Rechtliche Hinweise sind keine Rechtsberatung. Konfigurationsschlüssel stehen in `config.php` des Shops und überschreiben die Standardwerte aus `engine/Shopware/Configs/Default.php`.
 
