@@ -1935,8 +1935,9 @@ PHP;
             $path = $target . '/' . (strncmp($name, 'update-assets/', 14) === 0 ? '' : 'files/') . $name;
             Files::makeDirectory(\dirname($path));
             $stat = $zip->statName($name);
-            $stream = $zip->getStream($name);
-            $written = $stream !== false ? @file_put_contents($path, $stream) : false;
+            // PHP 7.4 opens the package again for every getStream(), about 0.1 s per file: only for files too large for the memory
+            $content = $stat !== false && $stat['size'] > 16777216 ? $zip->getStream($name) : $zip->getFromName($name);
+            $written = $content !== false ? @file_put_contents($path, $content) : false;
             if ($stat === false || $written !== $stat['size']) {
                 throw new Problem(sprintf('„%s“ konnte nicht entpackt werden. Vermutlich ist der Speicherplatz voll. Schaffe Platz und mache dann weiter.', $name));
             }
@@ -2482,12 +2483,13 @@ final class Pages
 
     private function startPage(): void
     {
-        $this->page('Willkommen', '<p>Der Assistent führt dich von Shopware 5.7 zu nuevo5. Er prüft zuerst den Shop und ändert dabei nichts.</p>'
+        $isCancelled = $this->assistant->state !== null && $this->assistant->state->data['phase'] === 'cancelled';
+        $this->page('Willkommen', ($isCancelled ? '<p class="good">Abgebrochen. Der Shop ist wieder offen, sonst wurde nichts geändert. <a href="./">Zum Shop</a></p>' : '') . '<p>Der Assistent führt dich von Shopware 5.7 zu nuevo5. Er prüft zuerst den Shop und ändert dabei nichts.</p>'
             . '<h2>Das brauchst du</h2><ul><li>das Paket von nuevo5 (Datei „nuevo5-….zip“), unverändert neben dem Assistenten hochgeladen</li>'
             . '<li>Zugang zur Verwaltung deines Hosters, um die PHP-Version umzustellen</li>'
             . '<li>eine ruhige Stunde: Der Shop ist während des Umstiegs geschlossen</li></ul>'
             . '<p>Probiere den Umstieg zuerst mit einer Kopie deines Shops aus.</p>'
-            . $this->form('check', 'Shop prüfen') . '<p>Die Prüfung dauert bis zu einer Minute.</p>');
+            . $this->form('check', 'Shop prüfen') . '<p>Die Prüfung dauert bis zu einer Minute.</p>' . ($isCancelled ? $this->feedbackHint() : ''));
     }
 
     private function checkPage(): void
@@ -2532,12 +2534,12 @@ final class Pages
             $fields .= '<p>Es sind keine eigenen Plugins aktiv.</p>';
         } else {
             $fields .= '<p>Angehakte Plugins schaltet der Assistent ab. Sie bleiben installiert, ihre Daten auch. Was nicht zu nuevo5 passt, ist schon angehakt: Es kann sonst den ganzen Shop lahmlegen. „geht“ heißt nur: Die Prüfung hat nichts gefunden, was dagegen spricht. Im Zweifel lieber abschalten und nach dem Umstieg einzeln wieder einschalten.</p>'
-                . '<table><caption>Aktive Plugins</caption><thead><tr><th>Abschalten</th><th>Plugin</th><th>Ergebnis</th><th>Lizenz</th></tr></thead><tbody>';
+                . '<table class="stack" role="table"><caption>Aktive Plugins</caption><thead role="rowgroup"><tr role="row"><th role="columnheader">Abschalten</th><th role="columnheader">Plugin</th><th role="columnheader">Ergebnis</th><th role="columnheader">Lizenz</th></tr></thead><tbody role="rowgroup">';
             foreach ($active as $plugin) {
                 $id = 'p-' . $plugin['name'];
-                $fields .= '<tr><td><input type="checkbox" name="disable[]" id="' . self::e($id) . '" value="' . self::e($plugin['name']) . '"' . (\in_array($plugin['name'], $data['disable'], true) ? ' checked' : '') . '></td>'
-                    . '<td><label for="' . self::e($id) . '">' . self::e($plugin['label'] !== '' ? $plugin['label'] : $plugin['name']) . '</label><br><small>' . self::e($plugin['name'] . ' ' . $plugin['version'] . ($plugin['author'] !== '' ? ', ' . $plugin['author'] : '')) . '</small></td>'
-                    . '<td>' . self::e($plugin['outcome']) . self::items($plugin['reasons']) . '</td><td>' . self::e($plugin['license']) . '</td></tr>';
+                $fields .= '<tr role="row"><td role="cell" data-label="Abschalten"><input type="checkbox" name="disable[]" id="' . self::e($id) . '" value="' . self::e($plugin['name']) . '"' . (\in_array($plugin['name'], $data['disable'], true) ? ' checked' : '') . '></td>'
+                    . '<td role="cell"><label for="' . self::e($id) . '">' . self::e($plugin['label'] !== '' ? $plugin['label'] : $plugin['name']) . '</label><br><small>' . self::e($plugin['name'] . ' ' . $plugin['version'] . ($plugin['author'] !== '' ? ', ' . $plugin['author'] : '')) . '</small></td>'
+                    . '<td role="cell" data-label="Ergebnis">' . self::e($plugin['outcome']) . self::items($plugin['reasons']) . '</td><td role="cell" data-label="Lizenz">' . self::e($plugin['license']) . '</td></tr>';
             }
             $fields .= '</tbody></table>';
         }
@@ -2658,7 +2660,7 @@ final class Pages
             $fields .= '<p><label for="' . $name . '">' . $label . ' (freiwillig)</label><textarea name="' . $name . '" id="' . $name . '" rows="5" maxlength="' . \Nuevo5\UmstiegsCheck\Feedback::MAX_TEXT . '" aria-describedby="private">' . self::e($values[$name]) . '</textarea></p>';
         }
         $fields .= '<p id="private" class="warn">Schreibe keine Zugangsdaten, Kundendaten, Namen oder Adressen in die Felder, auch nicht in kopierten Fehlermeldungen.</p>'
-            . '<h2>Das steht in der Datei</h2><p>Deine Texte kommen beim Herunterladen dazu. Plugins, die nicht allgemein bekannt sind, stehen nur mit einer Nummer darin. Name und Adresse des Shops, Pfade, Zugangsdaten, Kunden und Bestellungen fügt der Assistent nicht ein.</p>'
+            . '<h2>Das steht in der Datei</h2><p>Deine Texte siehst du hier nach „Vorschau erneuern“, in der Datei stehen sie immer. Plugins, die nicht allgemein bekannt sind, stehen nur mit einer Nummer darin. Name und Adresse des Shops, Pfade, Zugangsdaten, Kunden und Bestellungen fügt der Assistent nicht ein.</p>'
             . '<pre>' . self::e($feedback) . '</pre>'
             . '<p>' . self::e(\Nuevo5\UmstiegsCheck\Feedback::SUBMIT) . '</p>'
             . '<button name="load" value="1">Datei herunterladen</button> ';
@@ -2680,6 +2682,7 @@ final class Pages
     private function returnedPage(): void
     {
         $this->page('Shopware 5.7 läuft wieder', '<p class="good">Der Shop ist wieder offen. <a href="./">Zum Shop</a></p>' . $this->notes()
+            . '<p>Siehst du noch Bilder von nuevo5, zum Beispiel das Logo? Dein Browser hat sie gespeichert: Lade die Seite neu mit Strg+F5 (Mac: Cmd+Shift+R).</p>'
             . '<p>Du kannst den Umstieg jederzeit neu beginnen. Die Sicherung bleibt liegen, bis du sie löschst.</p><p><a class="button" href="?neu">Neu beginnen</a></p>'
             . $this->feedbackHint()
             . $this->form('cleanup', 'Assistent und Paket löschen', '<p><input type="checkbox" name="backup" id="backup"> <label for="backup">auch die Sicherung endgültig löschen</label></p>', 'quiet'));
@@ -2718,7 +2721,7 @@ final class Pages
 
     private function comparison(): string
     {
-        $html = '<table><thead><tr><th>Was</th><th>Vorher</th><th>Nachher</th><th></th></tr></thead><tbody>';
+        $html = '<table class="numbers"><thead><tr><th>Was</th><th>Vorher</th><th>Nachher</th><th></th></tr></thead><tbody>';
         foreach ($this->assistant->comparison() as $row) {
             $html .= '<tr><td>' . self::e($row['label']) . '</td><td>' . self::e($row['before'] ?? '–') . '</td><td>' . self::e($row['after'] ?? '–') . '</td><td>' . ($row['result'] === 'anders' ? '<strong>anders</strong>' : $row['result']) . '</td></tr>';
         }
@@ -2771,6 +2774,7 @@ final class Pages
             . 'button,.button{display:inline-block;font:inherit;font-weight:600;padding:.6rem 1.2rem;border:2px solid #1b5fc1;border-radius:.3rem;background:#1b5fc1;color:#fff;text-decoration:none;cursor:pointer;margin:1rem 0}.quiet{background:transparent;color:inherit}'
             . 'button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid;outline-offset:2px}textarea{display:block;font:inherit;width:100%;box-sizing:border-box}pre{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #8886;padding:.5rem 1rem}input:not([type=checkbox]):not([type=radio]):not([type=hidden]){display:block;font:inherit;padding:.5rem;width:100%;max-width:30rem;box-sizing:border-box}'
             . 'table{border-collapse:collapse;width:100%}caption{text-align:left}th,td{text-align:left;vertical-align:top;padding:.4rem .6rem;border-bottom:1px solid #8886}summary{cursor:pointer;font-weight:600;padding:.4rem 0}code{overflow-wrap:anywhere}li,td,p{overflow-wrap:anywhere}[aria-current]{font-weight:600}'
+            . '@media(max-width:37.5rem){.stack thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}.stack,.stack caption,.stack tbody,.stack tr,.stack td{display:block}.stack tr{border-bottom:1px solid #8886;padding:.5rem 0}.stack td{border:0;padding:.2rem 0}.stack [data-label]::before{content:attr(data-label) ": ";font-weight:600}.numbers{font-size:.875rem}.numbers th,.numbers td{padding:.4rem .3rem;overflow-wrap:normal}.numbers td:first-child{overflow-wrap:anywhere;hyphens:auto}}'
             . '</style></head><body><main><p>Umstieg auf nuevo5 · Assistent ' . VERSION . '</p><h1>' . self::e($title) . '</h1>' . $content . '</main></body></html>';
     }
 }
@@ -2936,7 +2940,8 @@ final class Console
      */
     private function feedbackHintAfterFailure(string $command): void
     {
-        if (\in_array($command, ['umstieg', 'zurueck'], true)) {
+        // Without a check there is nothing to report yet
+        if ($this->assistant->state !== null && \in_array($command, ['umstieg', 'zurueck'], true)) {
             $this->feedbackHint();
         }
     }

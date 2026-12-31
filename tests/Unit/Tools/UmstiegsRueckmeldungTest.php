@@ -230,11 +230,29 @@ class UmstiegsRueckmeldungTest extends TestCase
         ob_start();
         $hint->invoke(new Console($assistant), 'umstieg');
         static::assertStringContainsString('nuevo5-umstieg.php rueckmeldung', (string) ob_get_clean());
+        ob_start();
+        $hint->invoke(new Console(new Assistant($this->root . '/unchecked')), 'umstieg');
+        static::assertSame('', (string) ob_get_clean(), 'Without a check there is nothing to report');
 
         $assistant->state()->data['phase'] = 'forward';
         ob_start();
         (new ReflectionMethod(Pages::class, 'problem'))->invoke(new Pages($assistant), 'Test');
         static::assertStringContainsString('Rückmeldung ansehen', (string) ob_get_clean());
+    }
+
+    public function testCancellingIsConfirmed(): void
+    {
+        $assistant = $this->assistant();
+        $page = new ReflectionMethod(Pages::class, 'startPage');
+        ob_start();
+        $page->invoke(new Pages($assistant));
+        static::assertStringNotContainsString('Abgebrochen', (string) ob_get_clean());
+        $assistant->state()->data['phase'] = 'cancelled';
+        ob_start();
+        $page->invoke(new Pages($assistant));
+        $html = (string) ob_get_clean();
+        static::assertStringContainsString('Der Shop ist wieder offen', $html);
+        static::assertStringContainsString('Rückmeldung ansehen', $html);
     }
 
     public function testAssistantNamesTheStage(): void

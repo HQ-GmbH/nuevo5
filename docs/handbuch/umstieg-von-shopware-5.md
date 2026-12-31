@@ -122,7 +122,7 @@ Steht dort **„Eigene Änderungen an Kerndateien“**, hat jemand Programmdatei
 
 ## 7. Umstellen auf der Konsole
 
-Für alle mit SSH-Zugang. Arbeite als der Benutzer, dem die Dateien gehören, und im Verzeichnis des Shops.
+Für alle mit SSH-Zugang. Arbeite als der Benutzer, dem die Dateien gehören, und im Verzeichnis des Shops. Notiere Dir vorher die PHP-Version der Domain: Für den Rückweg brauchst Du sie wieder, und die Konsole kennt sie nicht.
 
 ```bash
 php nuevo5-umstieg.php pruefen     # ändert nichts
@@ -231,7 +231,9 @@ Der Rückweg geht ab dem Moment, in dem die Sicherung fertig ist: während des U
 3. Warten, bis „Der alte Stand ist zurück“ erscheint.
 4. PHP beim Hoster auf die alte Version zurückstellen; der Assistent nennt sie. Dann „Noch einmal prüfen“ und „Shop öffnen“.
 
-**Auf der Konsole:** `php nuevo5-umstieg.php zurueck`, danach PHP der Domain zurückstellen.
+**Auf der Konsole:** `php nuevo5-umstieg.php zurueck`, danach PHP der Domain auf die notierte Version zurückstellen.
+
+Siehst Du danach im Browser noch Bilder von nuevo5, etwa das Logo, hat er sie gespeichert. Lade die Seite neu mit Strg+F5 (Mac: Cmd+Shift+R).
 
 Dateien, die nuevo5 mitgebracht hat, entfernt der Assistent. Eigene Dateien, die nach der Sicherung dazugekommen sind, bleiben liegen, ebenso neue Bilder.
 

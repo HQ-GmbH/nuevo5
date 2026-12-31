@@ -122,7 +122,7 @@ If it says **“Eigene Änderungen an Kerndateien”** (own changes to core file
 
 ## 7. Migrating on the console
 
-For everyone with SSH access. Work as the user who owns the files, and in the directory of the shop.
+For everyone with SSH access. Work as the user who owns the files, and in the directory of the shop. Write down the PHP version of the domain beforehand: you need it for the way back, and the console does not know it.
 
 ```bash
 php nuevo5-umstieg.php pruefen     # changes nothing
@@ -231,7 +231,9 @@ The way back is available from the moment the backup is complete: during the mig
 3. Wait until “Der alte Stand ist zurück” (the old state is back) appears.
 4. At your hosting provider, set PHP back to the old version; the assistant names it. Then “Noch einmal prüfen” (check again) and “Shop öffnen” (open shop).
 
-**On the console:** `php nuevo5-umstieg.php zurueck`, then set the PHP of the domain back.
+**On the console:** `php nuevo5-umstieg.php zurueck`, then set the PHP of the domain back to the version you wrote down.
+
+If your browser still shows images of nuevo5 afterwards, such as the logo, it has stored them. Reload the page with Ctrl+F5 (Mac: Cmd+Shift+R).
 
 The assistant removes files that nuevo5 brought with it. Your own files that were added after the backup stay in place, and so do new images.
 

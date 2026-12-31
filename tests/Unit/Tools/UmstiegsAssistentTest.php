@@ -310,6 +310,22 @@ class UmstiegsAssistentTest extends TestCase
         yield 'without migrations' => [['update-assets/migrations/3000-a.php' => null], 'keine Änderungen für die Datenbank'];
     }
 
+    public function testPackageIsUnpackedCompletely(): void
+    {
+        $large = str_repeat('0123456789abcdef', 1100000);
+        $file = $this->package(['media/large.bin' => $large, 'media/small.txt' => 'content']);
+        $assistant = $this->assistant(Package::names($file));
+        static::assertNotNull($assistant->state);
+        $assistant->state->data['package']['sha256'] = hash_file('sha256', $file);
+        $this->repeat($assistant, 'unpack');
+
+        $target = $this->root . '/files/update/';
+        static::assertSame(hash('sha256', $large), hash_file('sha256', $target . 'files/media/large.bin'));
+        static::assertStringEqualsFile($target . 'files/media/small.txt', 'content');
+        static::assertStringEqualsFile($target . 'files/shopware.php', '');
+        static::assertStringEqualsFile($target . 'update-assets/version', "1.0.0\n");
+    }
+
     public function testRulesAreTheSameAsInNuevo5(): void
     {
         static::assertSame(
