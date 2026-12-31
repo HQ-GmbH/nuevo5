@@ -28,6 +28,7 @@
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\OptimisticLockException;
 use Nuevo5\Components\Document\DocumentLock;
+use Nuevo5\Components\Document\DocumentBusyException;
 use Nuevo5\Components\Document\DocumentLockedException;
 use Nuevo5\Components\Document\DocumentLog;
 use Nuevo5\Components\EInvoice\EInvoiceService;
@@ -321,6 +322,7 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
      *
      * @param string $_renderer optional define renderer (pdf,html,return)
      *
+     * @throws DocumentBusyException                                                     if another request is creating or deleting documents of the order for too long
      * @throws DocumentLockedException                                                   if the order has an accounting document of the type already
      * @throws Enlight_Event_Exception
      * @throws \Symfony\Component\DependencyInjection\Exception\InvalidArgumentException
