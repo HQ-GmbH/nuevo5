@@ -69,8 +69,13 @@ export function licenceText(licenses: Record<string, string> | readonly never[] 
 }
 
 const CODES: readonly string[] = [
-  'already_installed', 'consent_missing', 'install_failed', 'namespace_required', 'not_applied', 'not_installable', 'not_installed', 'not_writable', 'plugin_exists', 'size', 'too_many_jobs',
+  'aborted', 'already_installed', 'busy', 'cancelled', 'consent_missing', 'expired', 'install_failed', 'namespace_required', 'not_applied', 'not_installable', 'not_installed', 'not_writable', 'plugin_exists', 'size', 'too_many_jobs',
 ];
+
+/** Text key for the reason why a run in the background failed */
+export function runErrorKey(code: string | null): string {
+  return `migration.${code !== null && CODES.includes(code) ? `problem.${code}` : 'runError'}`;
+}
 
 /** Text key with values for a refusal of the server; null: another problem */
 export function migrationProblem(problem: Problem): [string, Record<string, string>] | null {

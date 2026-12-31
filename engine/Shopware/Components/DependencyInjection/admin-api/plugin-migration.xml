@@ -23,8 +23,17 @@
             <argument>%kernel.project_dir%</argument>
         </service>
 
+        <service id="Nuevo5\AdminApi\PluginMigration\PluginMigrationRuns" class="Nuevo5\AdminApi\PluginMigration\PluginMigrationRuns">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\PluginMigration\Job\MigrationJobs"/>
+            <argument type="service" id="Nuevo5\AdminApi\Runs\RunUsers"/>
+            <argument type="service" id="corelogger"/>
+            <tag name="nuevo5.background_run_handler"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Controller\PluginMigrationController" class="Nuevo5\AdminApi\Controller\PluginMigrationController">
             <argument type="service" id="Nuevo5\PluginMigration\Job\MigrationJobs"/>
+            <argument type="service" id="Nuevo5\AdminApi\PluginMigration\PluginMigrationRuns"/>
             <argument>%shopware.plugin_migration%</argument>
             <!-- Only built when installing: the plugin manager is not needed for the other requests -->
             <argument type="service_closure" id="Nuevo5\PluginMigration\Job\TestShopInstaller"/>

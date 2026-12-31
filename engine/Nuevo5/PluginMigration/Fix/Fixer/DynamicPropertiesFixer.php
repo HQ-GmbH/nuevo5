@@ -35,7 +35,7 @@ final class DynamicPropertiesFixer implements Fixer
         return new class($lines) extends LineVisitor {
             public function leaveNode(Node $node): null
             {
-                if ($node instanceof Stmt\Class_ && $node->name !== null && $this->onFindingLine($node)) {
+                if ($node instanceof Stmt\Class_ && $this->onFindingLine($node)) {
                     $node->attrGroups[] = new Node\AttributeGroup([new Node\Attribute(new Name\FullyQualified('AllowDynamicProperties'))]);
                     ++$this->changes;
                 }

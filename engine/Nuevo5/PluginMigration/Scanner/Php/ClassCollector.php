@@ -22,12 +22,14 @@ use PhpParser\Node;
 use PhpParser\Node\Name;
 use PhpParser\Node\Stmt\Class_;
 use PhpParser\Node\Stmt\ClassLike;
+use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Enum_;
 use PhpParser\Node\Stmt\Interface_;
 use PhpParser\NodeVisitorAbstract;
 
 /**
- * First pass over the files of a plugin: records the parents and interfaces of every declared class in the index.
+ * First pass over the files of a plugin: records the parents and interfaces of every declared class and the names
+ * of all methods in the index.
  * Runs after the name resolver.
  */
 final class ClassCollector extends NodeVisitorAbstract
@@ -38,6 +40,9 @@ final class ClassCollector extends NodeVisitorAbstract
 
     public function enterNode(Node $node): null
     {
+        if ($node instanceof ClassMethod) {
+            $this->index->addMethod($node->name->toString());
+        }
         if ($node instanceof ClassLike && $node->namespacedName instanceof Name) {
             $this->index->declare($node->namespacedName->toString());
         }

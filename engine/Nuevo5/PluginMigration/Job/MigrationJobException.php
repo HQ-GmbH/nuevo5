@@ -36,6 +36,7 @@ final class MigrationJobException extends RuntimeException
     public const NAMESPACE_REQUIRED = 'namespace_required';
     public const NOT_INSTALLED = 'not_installed';
     public const INSTALL_FAILED = 'install_failed';
+    public const EXPIRED = 'expired';
 
     /**
      * @param string|null $subject what the reason is about (path or technical message), for clients with texts of their own

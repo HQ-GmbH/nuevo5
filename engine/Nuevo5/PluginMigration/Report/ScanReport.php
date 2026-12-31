@@ -20,6 +20,7 @@ namespace Nuevo5\PluginMigration\Report;
 
 use Nuevo5\PluginMigration\Plugin\PluginInfo;
 use Nuevo5\PluginMigration\Rule\Outcome;
+use Nuevo5\PluginMigration\Rule\RuleSet;
 
 /**
  * Result of a scan: plugin metadata, findings and the files that were not analysed.
@@ -29,10 +30,10 @@ final class ScanReport
     public const FORMAT_VERSION = 1;
 
     /**
-     * @param list<Finding>         $findings sorted by file and line
-     * @param array<string, string> $skipped  reason by relative path (symbolic link, too large, …)
-     * @param bool                  $complete false if the scan stopped at the file limit
-     * @param list<string>          $phpFiles PHP files of the plugin that were analysed (without bundled libraries)
+     * @param list<Finding>         $findings        sorted by file and line
+     * @param array<string, string> $skipped         reason by relative path (symbolic link, too large, …)
+     * @param bool                  $complete        false if the scan stopped at the file limit
+     * @param array<string, true>   $declaredMethods lower-case names of the methods the plugin declares, for the fixers
      */
     public function __construct(
         public readonly PluginInfo $plugin,
@@ -40,7 +41,7 @@ final class ScanReport
         public readonly int $filesScanned,
         public readonly array $skipped = [],
         public readonly bool $complete = true,
-        public readonly array $phpFiles = [],
+        public readonly array $declaredMethods = [],
     ) {
     }
 
@@ -88,6 +89,48 @@ final class ScanReport
         }
 
         return array_keys($ids);
+    }
+
+    /**
+     * Everything the fixers need, to go on in another request without a second scan; the metadata of the plugin is read
+     * again.
+     *
+     * @return array<string, mixed>
+     */
+    public function toState(): array
+    {
+        return [
+            'findings' => array_map(static fn (Finding $finding): array => [$finding->rule->id, $finding->file, $finding->line, $finding->subject, $finding->code, $finding->fixArgument], $this->findings),
+            'filesScanned' => $this->filesScanned,
+            'skipped' => $this->skipped,
+            'complete' => $this->complete,
+            'declaredMethods' => array_map(strval(...), array_keys($this->declaredMethods)),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $state of toState()
+     *
+     * @return self|null null if the rules are others by now, e.g. after an update of the shop
+     */
+    public static function fromState(array $state, PluginInfo $plugin, RuleSet $rules): ?self
+    {
+        $findings = [];
+        foreach ($state['findings'] ?? [null] as $finding) {
+            if (!\is_array($finding) || \count($finding) !== 6 || !$rules->has((string) $finding[0])) {
+                return null;
+            }
+            $findings[] = new Finding($rules->get((string) $finding[0]), (string) $finding[1], (int) $finding[2], $finding[3], (string) $finding[4], $finding[5]);
+        }
+
+        return new self(
+            $plugin,
+            $findings,
+            (int) ($state['filesScanned'] ?? 0),
+            $state['skipped'] ?? [],
+            ($state['complete'] ?? false) === true,
+            array_fill_keys($state['declaredMethods'] ?? [], true)
+        );
     }
 
     /**

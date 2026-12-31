@@ -15,8 +15,12 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, runs]
                 properties:
+                  runs:
+                    type: array
+                    description: 'checks and adaptations of the user in the background, waiting, working or failed, newest first'
+                    items: {$ref: '#/components/schemas/MigrationRun'}
                   items:
                     type: array
                     items:
@@ -50,7 +54,8 @@ paths:
       description: >-
         The archive is extracted into an own work directory with the limits of the console commands (no paths
         outside, no links, at most 20,000 entries and 256 MB) and checked; the code is only read, never executed.
-        At most 10 uploads per user (409).
+        At most 10 uploads per user (409). If the check takes longer than about 15 seconds, the background worker does
+        it (202); its progress is at /v1/background-runs/plugin_migration/{id}.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
       requestBody:
@@ -68,6 +73,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/MigrationJob'}
+        '202': {$ref: '#/components/responses/MigrationRunStarted'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
@@ -106,6 +112,7 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
   /v1/plugin-migration/jobs/{id}/consent:
     post:
       tags: [plugin-migration]
@@ -136,6 +143,7 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
         '415': {$ref: '#/components/responses/Problem'}
   /v1/plugin-migration/jobs/{id}/changes:
     get:
@@ -172,7 +180,10 @@ paths:
       tags: [plugin-migration]
       operationId: plugin_migration.apply
       summary: Create the adapted copy and check it again
-      description: The original upload stays unchanged; a copy created before is replaced.
+      description: >-
+        The original upload stays unchanged; a copy created before is replaced once the new one is complete. If it takes
+        longer than about 15 seconds, the background worker does it (202) as for the upload. While a run works on the
+        upload, it cannot be changed or deleted (409, code busy).
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {$ref: '#/components/parameters/MigrationJobId'}
@@ -182,6 +193,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/MigrationJob'}
+        '202': {$ref: '#/components/responses/MigrationRunStarted'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
@@ -255,7 +267,36 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
+  /v1/plugin-migration/runs/{id}:
+    delete:
+      tags: [plugin-migration]
+      operationId: plugin_migration.runs.delete
+      summary: Cancel a check or an adaptation in the background, or remove a failed one from the list
+      description: Nothing half stays. A cancelled check removes the upload, a cancelled adaptation keeps the copy created before.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - name: id
+          in: path
+          required: true
+          schema: {type: integer}
+      responses:
+        '204': {description: Cancelled}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
 components:
+  responses:
+    MigrationRunStarted:
+      description: The plugin is large; the work goes on in the background
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [run]
+            properties:
+              run: {$ref: '#/components/schemas/MigrationRun'}
   parameters:
     MigrationJobId:
       name: id
@@ -263,6 +304,17 @@ components:
       required: true
       schema: {type: string, pattern: '^[0-9]{8}-[0-9]{6}-[0-9a-f]{16}$'}
   schemas:
+    MigrationRun:
+      type: object
+      required: [id, kind, jobId, name, status, error, createdAt]
+      properties:
+        id: {type: integer, description: 'for /v1/background-runs/plugin_migration/{id}'}
+        kind: {type: string, enum: [check, apply]}
+        jobId: {type: string, description: 'id of the upload, which can be read once its check is finished'}
+        name: {type: string, description: 'name of the uploaded file or of the plugin'}
+        status: {type: string, enum: [running, done, failed]}
+        error: {type: [string, 'null'], description: 'reason of a failed run: a code of this module, aborted, user_locked, forbidden or error'}
+        createdAt: {type: string, format: date-time}
     MigrationJob:
       type: object
       required: [id, createdAt, expiresAt, plugin, consentRequired, consentGivenAt, consentRequest, report, applied, installed]

@@ -266,7 +266,7 @@ final class ValueTypes
             $expr instanceof Expr\Ternary => $this->union($expr->if ?? $expr->cond, $expr->else),
             $expr instanceof Expr\BinaryOp\Coalesce => $this->coalesce($expr),
             $expr instanceof Expr\Assign, $expr instanceof Expr\Clone_, $expr instanceof Expr\ErrorSuppress => $this->of($expr->expr),
-            $expr instanceof Expr\New_ => $expr->class instanceof Name ? self::one($this->types->className($expr->class)) : null,
+            $expr instanceof Expr\New_ => self::one($this->types->resolve($expr)),
             $expr instanceof Expr\Variable => $this->variable($expr),
             $expr instanceof Expr\FuncCall => $this->functionCall($expr),
             $expr instanceof Expr\MethodCall, $expr instanceof Expr\StaticCall => $this->methodCall($expr),

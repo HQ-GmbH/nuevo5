@@ -10,11 +10,12 @@ import { computed, inject, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import { ApiError } from '../../api/client';
-import type { MigrationChange, MigrationJob, MigrationJobSummary, MigrationReport } from '../../api/types/plugins';
+import type { MigrationAnswer, MigrationChange, MigrationJob, MigrationJobSummary, MigrationReport, MigrationRun } from '../../api/types/plugins';
 import { apiUrl, type AdminConfig } from '../../config';
 import { formatDateTime } from '../integration-tokens/integrationTokens';
-import { diffLines, isZipFile, licenceText, migrationProblem, OUTCOMES, outcomeColor, sortFindings } from './migration';
+import { diffLines, isZipFile, licenceText, migrationProblem, OUTCOMES, outcomeColor, runErrorKey, sortFindings } from './migration';
 import PageHeader from '../../components/PageHeader.vue';
+import RunProgress from '../../components/RunProgress.vue';
 import { useConfirm } from '../../composables/confirm';
 import { useSessionStore } from '../../stores/session';
 
@@ -26,6 +27,8 @@ const ask = useConfirm();
 const config = inject<AdminConfig>('config')!;
 
 const jobs = shallowRef<MigrationJobSummary[]>([]);
+/** Checks and adaptations of large plugins in the background, and failed ones */
+const runs = shallowRef<MigrationRun[]>([]);
 const job = shallowRef<MigrationJob | null>(null);
 const changes = shallowRef<MigrationChange[] | null>(null);
 const unavailable = ref<string | null>(null);
@@ -37,6 +40,7 @@ const consentConfirmed = ref(false);
 const report = computed<MigrationReport | null>(() => job.value?.applied?.report ?? job.value?.report ?? null);
 const findings = computed(() => sortFindings(report.value?.findings ?? []));
 const skipped = computed(() => Object.entries(report.value?.skipped ?? {}));
+const working = computed(() => new Set(runs.value.filter(({ status }) => status === 'running').map(({ jobId }) => jobId)));
 const downloadUrl = computed(() => (job.value ? apiUrl(config, `/plugin-migration/jobs/${encodeURIComponent(job.value.id)}/download`) : ''));
 
 function problemText(error: unknown): string {
@@ -57,7 +61,9 @@ function pluginName(plugin: { name: string | null; label: string | null; version
 
 async function loadJobs(): Promise<void> {
   try {
-    jobs.value = (await session.api().get<{ items: MigrationJobSummary[] }>('/plugin-migration/jobs')).items;
+    const list = await session.api().get<{ items: MigrationJobSummary[]; runs: MigrationRun[] }>('/plugin-migration/jobs');
+    jobs.value = list.items;
+    runs.value = list.runs;
     unavailable.value = null;
   } catch (error) {
     if (error instanceof ApiError && [403, 404, 503].includes(error.problem.status)) {
@@ -106,9 +112,13 @@ function upload(): Promise<void> {
   return run('upload', async () => {
     const form = new FormData();
     form.append('plugin', chosen, chosen.name);
-    const created = await session.api().post<MigrationJob>('/plugin-migration/jobs', form);
+    const created = await session.api().post<MigrationAnswer>('/plugin-migration/jobs', form);
     file.value = null;
     await loadJobs();
+    if ('run' in created) {
+      message.value = { type: 'info', text: t('migration.inBackground') };
+      return;
+    }
     await router.push({ name: 'plugin-migration', params: { id: created.id } });
   });
 }
@@ -140,8 +150,43 @@ function applyChanges(): Promise<void> {
     return Promise.resolve();
   }
   return run('apply', async () => {
-    job.value = await session.api().post<MigrationJob>(`/plugin-migration/jobs/${encodeURIComponent(current.id)}/apply`);
-    message.value = { type: 'success', text: t('migration.applied', { count: job.value.applied?.changedFiles ?? 0 }) };
+    const applied = await session.api().post<MigrationAnswer>(`/plugin-migration/jobs/${encodeURIComponent(current.id)}/apply`);
+    if ('run' in applied) {
+      message.value = { type: 'info', text: t('migration.inBackground') };
+    } else {
+      job.value = applied;
+      showApplied(applied);
+    }
+    await loadJobs();
+  });
+}
+
+function showApplied(applied: MigrationJob): void {
+  message.value = { type: 'success', text: t('migration.applied', { count: applied.applied?.changedFiles ?? 0 }) };
+}
+
+/** A run of the background has ended; the page shows its result if nothing else is open. */
+async function runEnded(ended: MigrationRun): Promise<void> {
+  message.value = null;
+  await loadJobs();
+  if (runs.value.some(({ id }) => id === ended.id)) {
+    return;
+  }
+  if (ended.kind === 'check') {
+    if (!props.id) {
+      await router.push({ name: 'plugin-migration', params: { id: ended.jobId } });
+    }
+  } else if (props.id === ended.jobId) {
+    await loadJob();
+    if (job.value) {
+      showApplied(job.value);
+    }
+  }
+}
+
+function cancelRun(entry: MigrationRun): Promise<void> {
+  return run('cancel', async () => {
+    await session.api().delete(`/plugin-migration/runs/${entry.id}`);
     await loadJobs();
   });
 }
@@ -268,6 +313,25 @@ onMounted(async () => {
       </v-card-text>
     </v-card>
 
+    <template v-for="entry in runs" :key="entry.id">
+      <v-card v-if="entry.status === 'running'" class="mb-6" variant="outlined">
+        <v-card-text>
+          <RunProgress
+            run-type="plugin_migration"
+            :run-id="entry.id"
+            :title="t(`migration.run.${entry.kind}`, { name: entry.name })"
+            @finished="runEnded(entry)"
+          />
+          <!-- Not "stop" of the progress: nothing can be continued afterwards -->
+          <v-btn variant="text" size="small" class="px-0" :disabled="busy !== null" @click="cancelRun(entry)">{{ t('migration.cancelRun') }}</v-btn>
+        </v-card-text>
+      </v-card>
+      <v-alert v-else type="error" variant="tonal" class="mb-6">
+        <p>{{ t(`migration.runFailed.${entry.kind}`, { name: entry.name }) }} {{ t(runErrorKey(entry.error)) }}</p>
+        <v-btn variant="text" size="small" class="px-0" :disabled="busy !== null" @click="cancelRun(entry)">{{ t('migration.dismiss') }}</v-btn>
+      </v-alert>
+    </template>
+
     <h2 class="mb-2">{{ t('migration.uploads') }}</h2>
     <p v-if="jobs.length === 0" class="mb-6 text-body-2">{{ t('migration.noUploads') }}</p>
     <v-table v-else class="mb-6" density="compact">
@@ -292,7 +356,7 @@ onMounted(async () => {
           </td>
           <td>{{ formatDateTime(entry.createdAt, locale) }}</td>
           <td class="text-right">
-            <v-btn variant="text" size="small" :disabled="busy !== null" @click="remove(entry)">{{ t('migration.delete') }}</v-btn>
+            <v-btn variant="text" size="small" :disabled="busy !== null || working.has(entry.id)" @click="remove(entry)">{{ t('migration.delete') }}</v-btn>
           </td>
         </tr>
       </tbody>
@@ -333,7 +397,7 @@ onMounted(async () => {
 
         <div class="d-flex flex-wrap ga-2 mb-4">
           <v-btn variant="tonal" :loading="busy === 'changes'" @click="loadChanges">{{ t('migration.showChanges') }}</v-btn>
-          <v-btn color="primary" variant="flat" :loading="busy === 'apply'" :disabled="job.installed !== null" @click="applyChanges">{{ t('migration.apply') }}</v-btn>
+          <v-btn color="primary" variant="flat" :loading="busy === 'apply'" :disabled="job.installed !== null || working.has(job.id)" @click="applyChanges">{{ t('migration.apply') }}</v-btn>
           <v-btn v-if="job.applied" :href="downloadUrl" variant="tonal" color="primary">{{ t('migration.download') }}</v-btn>
           <v-select
             v-if="namespaceNeeded && !job.installed"
@@ -349,7 +413,7 @@ onMounted(async () => {
             variant="tonal"
             color="warning"
             :loading="busy === 'install'"
-            :disabled="busy !== null || (namespaceNeeded && !namespace)"
+            :disabled="busy !== null || working.has(job.id) || (namespaceNeeded && !namespace)"
             @click="installInShop"
           >{{ job.installed ? t('migration.finishInstall') : t('migration.install') }}</v-btn>
         </div>

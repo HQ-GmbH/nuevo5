@@ -55,7 +55,7 @@ final class ClassFacts
      */
     public static function undeclaredProperties(Stmt\Class_ $class): array
     {
-        if ($class->name === null || $class->isReadonly() || $class->extends !== null || $class->getTraitUses() !== [] || $class->getMethod('__set') !== null) {
+        if ($class->isReadonly() || $class->extends !== null || $class->getTraitUses() !== [] || $class->getMethod('__set') !== null) {
             return [];
         }
         foreach ($class->attrGroups as $group) {

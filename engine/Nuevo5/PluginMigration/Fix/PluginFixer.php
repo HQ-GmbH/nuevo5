@@ -18,13 +18,12 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginMigration\Fix;
 
+use Closure;
 use Nuevo5\PluginMigration\Fix\Fixer\TextFixer;
 use Nuevo5\PluginMigration\Plugin\PluginInfoReader;
 use Nuevo5\PluginMigration\Report\Finding;
 use Nuevo5\PluginMigration\Report\ScanReport;
 use Nuevo5\PluginMigration\Rule\Rule;
-use PhpParser\Node;
-use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\CloningVisitor;
 use PhpParser\NodeVisitor\NameResolver;
@@ -53,11 +52,12 @@ final class PluginFixer
     }
 
     /**
-     * @param string $directory the directory that was scanned (the plugin root or a directory above it)
+     * @param string                      $directory the directory that was scanned (the plugin root or a directory above it)
+     * @param (Closure(float): void)|null $progress  called for every file with the finished part (0 to 1)
      *
      * @return list<FilePatch>
      */
-    public function fix(ScanReport $report, string $directory): array
+    public function fix(ScanReport $report, string $directory, ?Closure $progress = null): array
     {
         $root = PluginInfoReader::findRoot($directory);
         $lines = [];
@@ -75,10 +75,12 @@ final class PluginFixer
             return [];
         }
 
-        $context = new FixContext($this->declaredMethods($report, $root), $report->plugin->name, $report->plugin->version);
+        $context = new FixContext($report->declaredMethods, $report->plugin->name, $report->plugin->version);
         $patches = [];
         ksort($lines);
+        $done = 0;
         foreach ($lines as $file => $byFixer) {
+            $progress?->__invoke($done++ / \count($lines));
             $path = $root . '/' . $file;
             $code = is_file($path) && !is_link($path) ? file_get_contents($path) : false;
             if ($code === false) {
@@ -148,30 +150,5 @@ final class PluginFixer
         $key = $rule->fix['fixer'] ?? null;
 
         return \is_string($key) ? $key : null;
-    }
-
-    /**
-     * @return array<string, true>
-     */
-    private function declaredMethods(ScanReport $report, string $root): array
-    {
-        $methods = [];
-        $finder = new NodeFinder();
-        foreach ($report->phpFiles as $file) {
-            $code = @file_get_contents($root . '/' . $file);
-            if ($code === false) {
-                continue;
-            }
-            try {
-                $statements = $this->parser->parse($code) ?? [];
-            } catch (\PhpParser\Error) {
-                continue;
-            }
-            foreach ($finder->findInstanceOf($statements, Node\Stmt\ClassMethod::class) as $method) {
-                $methods[$method->name->toLowerString()] = true;
-            }
-        }
-
-        return $methods;
     }
 }

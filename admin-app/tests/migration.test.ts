@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MigrationFinding } from '../src/api/types/plugins';
 import texts from '../src/features/plugins/i18n';
-import { diffLines, isZipFile, licenceText, migrationProblem, outcomeColor, sortFindings } from '../src/features/plugins/migration';
+import { diffLines, isZipFile, licenceText, migrationProblem, outcomeColor, runErrorKey, sortFindings } from '../src/features/plugins/migration';
 
 function finding(outcome: MigrationFinding['outcome'], file: string, line: number): MigrationFinding {
   return {
@@ -56,5 +56,6 @@ describe('plugin migration', () => {
     }
     expect(migrationProblem({ ...problem, code: 'archive_invalid', archive: { reason: 'link', entry: 'a/b' } })).toEqual(['archive.link', { entry: 'a/b' }]);
     expect(migrationProblem({ ...problem, code: 'other' })).toBeNull();
+    expect([runErrorKey('aborted'), runErrorKey('user_locked'), runErrorKey(null)]).toEqual(['migration.problem.aborted', 'migration.runError', 'migration.runError']);
   });
 });

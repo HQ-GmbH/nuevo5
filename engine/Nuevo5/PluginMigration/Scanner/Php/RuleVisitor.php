@@ -173,7 +173,7 @@ final class RuleVisitor extends NodeVisitorAbstract
         }
         if ($node instanceof Stmt\ClassLike) {
             if ($node instanceof Stmt\Class_ && $node->namespacedName === null) {
-                $this->nameAnonymousClass($node);
+                $node->namespacedName = new Name\FullyQualified($this->types->anonymousClass($node));
             }
             $this->types->enterClass($node);
             $this->values->enterClass($node);
@@ -585,19 +585,6 @@ final class RuleVisitor extends NodeVisitorAbstract
                 }
             }
         }
-    }
-
-    /**
-     * Anonymous classes get a name for the class index, so that methods they override are checked as well.
-     */
-    private function nameAnonymousClass(Stmt\Class_ $node): void
-    {
-        $name = 'class@anonymous:' . $this->file . ':' . $node->getStartFilePos();
-        $node->namespacedName = new Name\FullyQualified($name);
-        $this->index->add($name, array_values(array_filter(array_map(
-            fn (Name $parent): string => (string) $this->types->className($parent),
-            array_merge($node->extends === null ? [] : [$node->extends], $node->implements)
-        ))));
     }
 
     private function checkEntityParent(Stmt\Class_ $node): void

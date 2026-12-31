@@ -23,6 +23,7 @@ use Nuevo5\AdminApi\Http\ArchiveProblem;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
+use Nuevo5\AdminApi\PluginMigration\PluginMigrationRuns;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\PluginMigration\Archive\ExtractionException;
 use Nuevo5\PluginMigration\Job\MigrationJob;
@@ -42,7 +43,8 @@ use Symfony\Component\HttpFoundation\ResponseHeaderBag;
  * download it as ZIP file, or copy it into the shop and install it there (meant for a test shop).
  *
  * Off unless enabled in config.php ('plugin_migration' => ['enabled' => true]); then only for administrators
- * signed in with a session, never with an access token. The uploaded code is only read, never executed or
+ * signed in with a session, never with an access token. Checking and adapting a very large plugin goes on in the
+ * background ({@see PluginMigrationRuns}). The uploaded code is only read, never executed or
  * included, until an administrator activates the adapted copy in the shop.
  */
 final class PluginMigrationController
@@ -58,26 +60,27 @@ final class PluginMigrationController
      */
     public function __construct(
         private readonly MigrationJobs $jobs,
+        private readonly PluginMigrationRuns $runs,
         private readonly array $config,
         private readonly ?Closure $installer = null,
     ) {
     }
 
     /**
-     * @return array{items: list<array<string, mixed>>}
+     * @return array{items: list<array<string, mixed>>, runs: list<array<string, mixed>>}
      */
     #[AdminRoute(path: '/plugin-migration/jobs', methods: ['GET'], name: 'plugin_migration.list', acl: AdminRoute::ACL_AUTHENTICATED)]
     public function list(Request $request, AdminApiContext $context): array
     {
         $userId = $this->guard($context);
 
-        return ['items' => array_map(self::summary(...), $this->jobs->list($userId))];
+        return ['items' => array_map(self::summary(...), $this->jobs->list($userId)), 'runs' => $this->runs->open($context)];
     }
 
     #[AdminRoute(path: '/plugin-migration/jobs', methods: ['POST'], name: 'plugin_migration.create', acl: AdminRoute::ACL_AUTHENTICATED)]
     public function create(Request $request, AdminApiContext $context): Response
     {
-        $userId = $this->guard($context);
+        $this->guard($context);
         $file = $request->files->get('plugin');
         if (!$file instanceof UploadedFile) {
             // PHP drops the whole body above post_max_size
@@ -98,12 +101,14 @@ final class PluginMigrationController
 
         try {
             self::allowTime();
-            $job = $this->jobs->create($file->getPathname(), $userId);
+            $result = $this->runs->check($file->getPathname(), $file->getClientOriginalName(), $context);
         } catch (MigrationJobException $exception) {
             throw self::problem($exception);
         }
 
-        return ResponseFactory::json(self::present($job), 201);
+        return $result instanceof MigrationJob
+            ? ResponseFactory::json(self::present($result), 201)
+            : ResponseFactory::json(['run' => $result], 202);
     }
 
     /**
@@ -118,7 +123,10 @@ final class PluginMigrationController
     #[AdminRoute(path: '/plugin-migration/jobs/{id}', methods: ['DELETE'], name: 'plugin_migration.delete', acl: AdminRoute::ACL_AUTHENTICATED)]
     public function delete(Request $request, AdminApiContext $context): Response
     {
-        $this->jobs->delete($this->job($request, $context));
+        $job = $this->job($request, $context);
+        $this->runs->exclusive($job->id, function () use ($job): void {
+            $this->jobs->delete($job);
+        });
 
         return ResponseFactory::noContent();
     }
@@ -135,7 +143,7 @@ final class PluginMigrationController
             throw ProblemException::badRequest('Confirm the written consent of the vendor with "confirmed": true.');
         }
 
-        return self::present($this->jobs->giveConsent($job));
+        return self::present($this->exclusive($job, fn (MigrationJob $job): MigrationJob => $this->jobs->giveConsent($job)));
     }
 
     /**
@@ -153,26 +161,39 @@ final class PluginMigrationController
         }
         $files = [];
         foreach ($patches as $patch) {
-            $files[] = ['file' => $patch->file, 'rules' => $patch->rules, 'diff' => $patch->diff()];
+            $files[] = ['file' => $patch->file, 'rules' => $patch->rules, 'diff' => mb_scrub($patch->diff(), 'UTF-8')];
         }
 
         return ['files' => $files];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
     #[AdminRoute(path: '/plugin-migration/jobs/{id}/apply', methods: ['POST'], name: 'plugin_migration.apply', acl: AdminRoute::ACL_AUTHENTICATED)]
-    public function apply(Request $request, AdminApiContext $context): array
+    public function apply(Request $request, AdminApiContext $context): Response
     {
         $job = $this->job($request, $context);
         try {
             self::allowTime();
 
-            return self::present($this->jobs->apply($job));
+            $result = $this->runs->apply($job, $context);
         } catch (MigrationJobException $exception) {
             throw self::problem($exception);
         }
+
+        return $result instanceof MigrationJob
+            ? ResponseFactory::json(self::present($result))
+            : ResponseFactory::json(['run' => $result], 202);
+    }
+
+    /**
+     * Cancels a check or an adaptation, or removes a failed one from the list.
+     */
+    #[AdminRoute(path: '/plugin-migration/runs/{id}', methods: ['DELETE'], name: 'plugin_migration.runs.delete', acl: AdminRoute::ACL_AUTHENTICATED, requirements: ['id' => '\d+'])]
+    public function cancel(Request $request, AdminApiContext $context): Response
+    {
+        $this->guard($context);
+        $this->runs->cancel((int) $request->attributes->get('id'), $context);
+
+        return ResponseFactory::noContent();
     }
 
     /**
@@ -196,7 +217,7 @@ final class PluginMigrationController
         try {
             self::allowTime();
 
-            return self::present($this->installer()->install($this->jobs, $job, $namespace));
+            return self::present($this->exclusive($job, fn (MigrationJob $job): MigrationJob => $this->installer()->install($this->jobs, $job, $namespace)));
         } catch (MigrationJobException $exception) {
             throw self::problem($exception);
         }
@@ -215,7 +236,7 @@ final class PluginMigrationController
         try {
             self::allowTime();
 
-            return self::present($this->installer()->activate($this->jobs, $job));
+            return self::present($this->exclusive($job, fn (MigrationJob $job): MigrationJob => $this->installer()->activate($this->jobs, $job)));
         } catch (MigrationJobException $exception) {
             throw self::problem($exception);
         }
@@ -320,11 +341,23 @@ final class PluginMigrationController
         $userId = $this->guard($context);
         $id = $request->attributes->get('id');
         $job = \is_string($id) ? $this->jobs->find($id, $userId) : null;
-        if ($job === null) {
-            throw ProblemException::notFound('No upload with this id (uploads are removed after 24 hours).');
-        }
 
-        return $job;
+        return $job ?? throw self::unknown();
+    }
+
+    /**
+     * Changes an upload while no run works on it, with its state of that moment.
+     *
+     * @param Closure(MigrationJob): MigrationJob $change
+     */
+    private function exclusive(MigrationJob $job, Closure $change): MigrationJob
+    {
+        return $this->runs->exclusive($job->id, fn (): MigrationJob => $change($this->jobs->find($job->id, $job->userId) ?? throw self::unknown()));
+    }
+
+    private static function unknown(): ProblemException
+    {
+        return ProblemException::notFound('No upload with this id (uploads are removed after 24 hours).');
     }
 
     private static function tooLarge(): ProblemException

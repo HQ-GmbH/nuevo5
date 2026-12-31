@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginMigration\Migration;
 
+use Closure;
 use FilesystemIterator;
 use Nuevo5\PluginMigration\Fix\FilePatch;
 use Nuevo5\PluginMigration\Plugin\PluginInfoReader;
@@ -34,12 +35,13 @@ use Throwable;
 final class PluginWriter
 {
     /**
-     * @param list<FilePatch> $patches
-     * @param string          $directory the plugin root or a directory above it (as given to the scanner)
+     * @param list<FilePatch>             $patches
+     * @param string                      $directory the plugin root or a directory above it (as given to the scanner)
+     * @param (Closure(float): void)|null $progress  called for every file; how many there are is not known, so always 0
      *
      * @return string the plugin directory in the target (target/<plugin name>)
      */
-    public function write(string $directory, string $target, array $patches): string
+    public function write(string $directory, string $target, array $patches, ?Closure $progress = null): string
     {
         $pluginRoot = PluginInfoReader::findRoot($directory);
         if (file_exists($target) || is_link($target)) {
@@ -59,7 +61,7 @@ final class PluginWriter
         }
         FileWriter::directory($target);
         try {
-            return $this->copy($realRoot, $target, $patches);
+            return $this->copy($realRoot, $target, $patches, $progress);
         } catch (Throwable $exception) {
             // Half a plugin must not be taken for the adapted copy
             Workspace::removeTree($target);
@@ -68,9 +70,10 @@ final class PluginWriter
     }
 
     /**
-     * @param list<FilePatch> $patches
+     * @param list<FilePatch>             $patches
+     * @param (Closure(float): void)|null $progress
      */
-    private function copy(string $realRoot, string $target, array $patches): string
+    private function copy(string $realRoot, string $target, array $patches, ?Closure $progress): string
     {
         $destination = $target . '/' . PluginInfoReader::pluginName($realRoot);
         FileWriter::directory($destination);
@@ -80,6 +83,7 @@ final class PluginWriter
             RecursiveIteratorIterator::SELF_FIRST
         );
         foreach ($iterator as $file) {
+            $progress?->__invoke(0.0);
             if (!$file instanceof SplFileInfo || $file->isLink()) {
                 continue;
             }

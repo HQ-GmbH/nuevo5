@@ -24,6 +24,7 @@ return [
     'plugin_migration.create' => ['POST /v1/plugin-migration/jobs', 'authenticated'],
     'plugin_migration.install' => ['POST /v1/plugin-migration/jobs/{id}/install', 'authenticated'],
     'plugin_migration.activate' => ['POST /v1/plugin-migration/jobs/{id}/activate', 'authenticated'],
+    'plugin_migration.runs.delete' => ['DELETE /v1/plugin-migration/runs/{id}', 'authenticated'],
     'plugin_migration.list' => ['GET /v1/plugin-migration/jobs', 'authenticated'],
     'plugin_migration.delete' => ['DELETE /v1/plugin-migration/jobs/{id}', 'authenticated'],
     'plugin_migration.read' => ['GET /v1/plugin-migration/jobs/{id}', 'authenticated'],

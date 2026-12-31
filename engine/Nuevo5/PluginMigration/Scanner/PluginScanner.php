@@ -89,8 +89,11 @@ final class PluginScanner
     /**
      * Scans a plugin. The directory may also contain the plugin root one or more levels down (e.g. the top folder of
      * an extracted ZIP file).
+     *
+     * @param (Closure(float): void)|null $progress called for every file with the finished part (0 to 1); an exception
+     *                                              it throws ends the scan
      */
-    public function scan(string $directory): ScanReport
+    public function scan(string $directory, ?Closure $progress = null): ScanReport
     {
         if (!is_dir($directory) || is_link($directory)) {
             throw new InvalidArgumentException('Not a directory: ' . $directory);
@@ -119,7 +122,10 @@ final class PluginScanner
         $templates = new TemplateAnalyzer($this->entries(['template']));
         $scripts = new TemplateAnalyzer($this->entries(['script']));
 
+        $read = 0;
         foreach ($files as $relative => $thirdParty) {
+            // The files are read once and the PHP files checked afterwards, which takes about as long
+            $progress?->__invoke($read++ / \count($files) / 2);
             $path = $root . '/' . $relative;
             $extension = strtolower(pathinfo($relative, \PATHINFO_EXTENSION));
             if (\in_array($extension, self::PHP_EXTENSIONS, true)) {
@@ -178,7 +184,9 @@ final class PluginScanner
             }
         }
 
+        $checked = 0;
         foreach ($php as $relative => $code) {
+            $progress?->__invoke(0.5 + $checked++ / \count($php) / 2);
             $hits = $analyzer->analyze($code, $relative, $valueServices);
             if (\is_int($hits)) {
                 $findings = array_merge($findings, $this->findings('parse_error', $relative, $hits, null, self::line($code, $hits)));
@@ -214,7 +222,7 @@ final class PluginScanner
 
         usort($findings, static fn (Finding $a, Finding $b): int => [$a->file, $a->line, $a->rule->id, (string) $a->subject] <=> [$b->file, $b->line, $b->rule->id, (string) $b->subject]);
 
-        return new ScanReport($plugin, $findings, \count($files), $skipped, $complete, array_map('strval', array_keys($php)));
+        return new ScanReport($plugin, $findings, \count($files), $skipped, $complete, $analyzer->declaredMethods());
     }
 
     /**
@@ -436,7 +444,8 @@ final class PluginScanner
     private static function line(string $content, int $line): string
     {
         $lines = explode("\n", $content, $line + 1);
-        $text = trim($lines[$line - 1] ?? '');
+        // Not every plugin is written in UTF-8
+        $text = trim(mb_scrub($lines[$line - 1] ?? '', 'UTF-8'));
 
         return mb_strlen($text) > 160 ? mb_substr($text, 0, 157) . '...' : $text;
     }

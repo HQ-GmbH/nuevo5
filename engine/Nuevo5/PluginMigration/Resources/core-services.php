@@ -440,6 +440,7 @@ return [
         'Nuevo5\AdminApi\Performance\ProductionMode',
         'Nuevo5\AdminApi\Performance\SystemChecks',
         'Nuevo5\AdminApi\PluginConfig\PluginConfigService',
+        'Nuevo5\AdminApi\PluginMigration\PluginMigrationRuns',
         'Nuevo5\AdminApi\Plugin\PluginActions',
         'Nuevo5\AdminApi\Plugin\PluginDependencies',
         'Nuevo5\AdminApi\Plugin\PluginDetails',

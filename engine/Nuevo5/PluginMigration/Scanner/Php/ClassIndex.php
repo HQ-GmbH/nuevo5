@@ -45,6 +45,11 @@ final class ClassIndex
     private array $entities = [];
 
     /**
+     * @var array<string, true> lower-case names of all methods the plugin declares
+     */
+    private array $methods = [];
+
+    /**
      * @param array<string, list<string>> $knownParents parent classes and interfaces of known classes
      */
     public function __construct(array $knownParents = [])
@@ -91,6 +96,19 @@ final class ClassIndex
     public function isEntity(string $class): bool
     {
         return isset($this->entities[strtolower(ltrim($class, '\\'))]);
+    }
+
+    public function addMethod(string $name): void
+    {
+        $this->methods[strtolower($name)] = true;
+    }
+
+    /**
+     * @return array<string, true> lower-case names of all methods the plugin declares, in any class
+     */
+    public function methods(): array
+    {
+        return $this->methods;
     }
 
     /**

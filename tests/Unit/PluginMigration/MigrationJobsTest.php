@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\PluginMigration;
 
+use Closure;
 use DateTimeImmutable;
 use FilesystemIterator;
 use Nuevo5\PluginMigration\Job\MigrationJob;
@@ -26,6 +27,7 @@ use Nuevo5\PluginMigration\Job\MigrationJobs;
 use PHPUnit\Framework\TestCase;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use RuntimeException;
 use SplFileInfo;
 use ZipArchive;
 
@@ -216,7 +218,122 @@ class MigrationJobsTest extends TestCase
     }
 
     /**
-     * A copy that could not be written completely (full disk, missing rights) is neither offered nor kept.
+     * Large plugins are checked and adapted by the background worker, which can end at any place.
+     */
+    public function testWorkThatEndsEarlyLeavesNothingHalf(): void
+    {
+        $stop = new RuntimeException('stop');
+        $stopAt = static fn (float $limit): Closure => static function (float $share) use ($limit, $stop): void {
+            if ($share >= $limit) {
+                throw $stop;
+            }
+        };
+        $ends = static function (callable $work) use ($stop): void {
+            try {
+                $work();
+                static::fail('expected to end early');
+            } catch (RuntimeException $exception) {
+                static::assertSame($stop, $exception);
+            }
+        };
+
+        $id = $this->jobs->prepare($this->zipFixture('N5FixtureLegacy'), 7);
+        static::assertSame([null, []], [$this->jobs->find($id, 7), $this->jobs->list(7)], 'not an upload before its check');
+        $ends(fn () => $this->jobs->check($id, $stopAt(0.6)));
+        static::assertNull($this->jobs->find($id, 7));
+        $job = $this->withProgress(fn (Closure $progress): MigrationJob => $this->jobs->check($id, $progress));
+        static::assertSame(['report.json', 'source'], array_values(array_intersect($this->files($id), ['prepared.json', 'report.json', 'source', 'work'])));
+
+        $job = $this->jobs->giveConsent($job);
+        $ends(fn () => $this->jobs->apply($job, null, $stopAt(0.4)));
+        static::assertNull($this->jobs->find($id, 7)?->appliedAt);
+        static::assertSame([], array_intersect($this->files($id), ['work', 'adapted', 'adapted.zip', 'report-after.json']));
+
+        $job = $this->withProgress(fn (Closure $progress): MigrationJob => $this->jobs->apply($job, null, $progress));
+        $archive = md5_file($this->jobs->archive($job));
+        foreach ([0, 0.3, 0.6] as $limit) {
+            $ends(fn () => $this->jobs->apply($job, null, $stopAt($limit)));
+            $kept = $this->jobs->find($id, 7);
+            static::assertNotNull($kept);
+            static::assertEquals($job->appliedAt?->getTimestamp(), $kept->appliedAt?->getTimestamp());
+            static::assertSame($archive, md5_file($this->jobs->archive($kept)), 'the copy before stays');
+            static::assertNotContains('work', $this->files($id));
+        }
+        $this->jobs->discard($id);
+        static::assertNull($this->jobs->find($id, 7));
+        try {
+            $this->jobs->check($id);
+            static::fail('expected expired');
+        } catch (MigrationJobException $exception) {
+            static::assertSame(MigrationJobException::EXPIRED, $exception->reason);
+        }
+    }
+
+    public function testUploadsWaitingForTheirCheckCountAndExpire(): void
+    {
+        $now = new DateTimeImmutable();
+        $zip = $this->zipFixture('N5FixtureClean');
+        $ids = [];
+        for ($i = 0; $i < MigrationJobs::MAX_JOBS_PER_USER; ++$i) {
+            $ids[] = $this->jobs->prepare($zip, 7, $now);
+        }
+        try {
+            $this->jobs->prepare($zip, 7, $now);
+            static::fail('limit not applied');
+        } catch (MigrationJobException $exception) {
+            static::assertSame(MigrationJobException::TOO_MANY_JOBS, $exception->reason);
+        }
+        // The worker may take longer than the hour after which the rest of an aborted request is removed
+        touch($this->directory . '/jobs/' . $ids[0], $now->getTimestamp() - 7200);
+        $this->jobs->removeExpired($now);
+        static::assertDirectoryExists($this->directory . '/jobs/' . $ids[0]);
+        $this->jobs->removeExpired($now->modify('+1 day'));
+        static::assertDirectoryDoesNotExist($this->directory . '/jobs/' . $ids[0]);
+    }
+
+    /**
+     * The changes come from the stored result of the check; without it, or with other rules by now, the plugin is scanned
+     * again.
+     */
+    public function testChangesDoNotNeedASecondScan(): void
+    {
+        $job = $this->jobs->giveConsent($this->jobs->create($this->zipFixture('N5FixtureLegacy'), 7));
+        $changes = $this->jobs->changes($job);
+        static::assertNotSame([], $changes);
+
+        $file = $this->directory . '/jobs/' . $job->id . '/scan.json';
+        $state = json_decode((string) file_get_contents($file), true, 512, \JSON_THROW_ON_ERROR);
+        $state['findings'][0][0] = 'rule-of-an-older-version';
+        file_put_contents($file, json_encode($state, \JSON_THROW_ON_ERROR));
+        static::assertEquals($changes, $this->jobs->changes($job));
+        unlink($file);
+        static::assertEquals($changes, $this->jobs->changes($job));
+
+        file_put_contents($file, json_encode(['findings' => [], 'complete' => true], \JSON_THROW_ON_ERROR));
+        static::assertSame([], $this->jobs->changes($job), 'the stored result is used');
+    }
+
+    /**
+     * Older plugins are often not written in UTF-8, which neither the files of the upload nor the answers can hold.
+     */
+    public function testPluginInAnotherCharacterSet(): void
+    {
+        $file = $this->directory . '/latin1.zip';
+        $zip = new ZipArchive();
+        static::assertTrue($zip->open($file, ZipArchive::CREATE));
+        $zip->addFromString('N5Latin/plugin.xml', '<?xml version="1.0" encoding="utf-8"?><plugin><label>Latin</label><version>1.0.0</version><license>MIT</license></plugin>');
+        $zip->addFromString('N5Latin/N5Latin.php', "<?php\nnamespace N5Latin;\n\nclass N5Latin extends \\Shopware\\Components\\Plugin\n{\n    public function f(\$a)\n    {\n        return utf8_encode(\$a . 'gr\xfcn');\n    }\n}\n");
+        $zip->close();
+
+        $job = $this->jobs->create($file, 7);
+        static::assertNotSame([], $job->report['findings']);
+        static::assertEquals($job->report, $this->jobs->find($job->id, 7)?->report);
+        static::assertNotNull($this->jobs->apply($job)->appliedAt);
+    }
+
+    /**
+     * A copy that could not be written completely (full disk, missing rights) is neither offered nor kept; the complete
+     * one from before stays.
      */
     public function testHalfWrittenCopyIsNotOffered(): void
     {
@@ -238,13 +355,13 @@ class MigrationJobsTest extends TestCase
         } catch (MigrationJobException $exception) {
             static::assertSame(MigrationJobException::NOT_WRITABLE, $exception->reason);
         }
-        static::assertDirectoryDoesNotExist($directory . '/adapted');
+        static::assertDirectoryDoesNotExist($directory . '/work');
         $again = $this->jobs->find($job->id, 7);
         static::assertNotNull($again);
-        static::assertNull($again->appliedAt);
+        static::assertNotContains('N5FixtureClean/vendor/notes.txt', self::entries($this->jobs->archive($again)));
 
         chmod($source . '/vendor/notes.txt', 0600);
-        static::assertNotNull($this->jobs->apply($again)->appliedAt, 'works again once the reason is gone');
+        static::assertContains('N5FixtureClean/vendor/notes.txt', self::entries($this->jobs->archive($this->jobs->apply($again))), 'works again once the reason is gone');
     }
 
     public function testDirectoryThatIsNotWritableIsNamed(): void
@@ -259,6 +376,35 @@ class MigrationJobsTest extends TestCase
         } catch (MigrationJobException $exception) {
             static::assertSame(MigrationJobException::NOT_WRITABLE, $exception->reason);
         }
+    }
+
+    /**
+     * The progress of the work only rises and ends before 1.
+     *
+     * @param callable(Closure(float): void): MigrationJob $work
+     */
+    private function withProgress(callable $work): MigrationJob
+    {
+        $shares = [];
+        $job = $work(static function (float $share) use (&$shares): void {
+            $shares[] = $share;
+        });
+        $sorted = $shares;
+        sort($sorted);
+        static::assertSame($sorted, $shares);
+        $last = array_pop($sorted);
+        static::assertGreaterThan(0.5, $last);
+        static::assertLessThan(1, $last);
+
+        return $job;
+    }
+
+    /**
+     * @return list<string> names in the directory of an upload
+     */
+    private function files(string $id): array
+    {
+        return array_values(array_diff(scandir($this->directory . '/jobs/' . $id) ?: [], ['.', '..']));
     }
 
     private function zipFixture(string $name, string $prefix = ''): string

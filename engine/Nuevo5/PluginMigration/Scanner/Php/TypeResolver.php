@@ -55,6 +55,7 @@ final class TypeResolver
         private readonly ClassIndex $index,
         private readonly NameContext $nameContext,
         private readonly ?Signatures $signatures = null,
+        private readonly string $file = '',
     ) {
     }
 
@@ -217,6 +218,9 @@ final class TypeResolver
         if ($expr instanceof Expr\New_ && $expr->class instanceof Name) {
             return $this->className($expr->class);
         }
+        if ($expr instanceof Expr\New_ && $expr->class instanceof Stmt\Class_) {
+            return $this->anonymousClass($expr->class);
+        }
         if ($expr instanceof Expr\Assign) {
             return $this->resolve($expr->expr);
         }
@@ -228,6 +232,20 @@ final class TypeResolver
         }
 
         return null;
+    }
+
+    /**
+     * Name of an anonymous class for the class index, with its parents, so that it is checked like a class with a name.
+     */
+    public function anonymousClass(Stmt\Class_ $class): string
+    {
+        $name = 'class@anonymous:' . $this->file . ':' . $class->getStartFilePos();
+        $this->index->add($name, array_values(array_filter(array_map(
+            fn (Name $parent): string => (string) $this->className($parent),
+            array_merge($class->extends === null ? [] : [$class->extends], $class->implements)
+        ))));
+
+        return $name;
     }
 
     /**

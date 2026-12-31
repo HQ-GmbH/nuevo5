@@ -23,11 +23,15 @@ use FilesystemIterator;
 use Nuevo5\AdminApi\Controller\PluginMigrationController;
 use Nuevo5\AdminApi\Http\AdminApiHandler;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\PluginMigration\PluginMigrationRuns;
+use Nuevo5\AdminApi\Runs\RunUsers;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\BackendSessionManager;
 use Nuevo5\PluginMigration\Job\MigrationJobs;
 use Nuevo5\PluginMigration\Job\TestShopInstaller;
+use Nuevo5\PluginSdk\Internal\OriginStack;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
@@ -83,6 +87,7 @@ class PluginMigrationApiTest extends TestCase
         }
         $this->restorePluginRows();
         FixturePlugin::remove($this->directory);
+        $container->get('dbal_connection')->executeStatement('DELETE FROM ' . PluginMigrationRuns::TABLE);
         parent::tearDown();
     }
 
@@ -131,7 +136,9 @@ class PluginMigrationApiTest extends TestCase
         static::assertNotSame([], $changes);
         static::assertStringStartsWith('--- a/', $changes[0]['diff']);
 
-        $applied = $controller->apply($byId, $context);
+        $answer = $controller->apply($byId, $context);
+        static::assertSame(200, $answer->getStatusCode());
+        $applied = json_decode((string) $answer->getContent(), true);
         static::assertSame(\count($changes), $applied['applied']['changedFiles']);
 
         $download = $controller->download($byId, $context);
@@ -143,7 +150,8 @@ class PluginMigrationApiTest extends TestCase
         static::assertNotFalse($zip->locateName('N5FixtureLegacy/plugin.xml'));
         $zip->close();
 
-        static::assertCount(1, $controller->list(new Request(), $context)['items']);
+        $list = $controller->list(new Request(), $context);
+        static::assertSame([1, []], [\count($list['items']), $list['runs']]);
         // Another administrator does not see the upload
         $this->assertProblem(404, fn () => $controller->read($byId, $this->context(true, 2)));
 
@@ -217,6 +225,105 @@ class PluginMigrationApiTest extends TestCase
         $plugin = $this->getContainer()->get(InstallerService::class)->getPluginByName($name);
         static::assertNotNull($plugin->getInstalled());
         static::assertTrue($plugin->getActive());
+    }
+
+    /**
+     * What takes too long for the request is left to the background worker. A cancellation leaves nothing half.
+     */
+    public function testLargePluginsAreAdaptedInTheBackground(): void
+    {
+        $runs = $this->runs(0);
+        $controller = $this->controller(null, $runs);
+        $context = $this->context(true);
+        $other = $this->context(true, 2);
+
+        $answer = $controller->create($this->upload('N5FixtureLegacy'), $context);
+        static::assertSame(202, $answer->getStatusCode());
+        $run = json_decode((string) $answer->getContent(), true)['run'];
+        static::assertSame(['check', 'N5FixtureLegacy.zip', 'running', null], [$run['kind'], $run['name'], $run['status'], $run['error']]);
+        $byId = new Request();
+        $byId->attributes->set('id', $run['jobId']);
+        $list = $controller->list(new Request(), $context);
+        static::assertSame([[], [$run]], [$list['items'], $list['runs']]);
+        static::assertSame([], $controller->list(new Request(), $other)['runs']);
+        static::assertSame([true, false], [$runs->isOwnRun($run['id'], $context), $runs->isOwnRun($run['id'], $other)]);
+        $progress = $runs->runProgress($run['id'])?->toArray($runs->runType(), $run['id']);
+        static::assertSame([0, 100, true, false], [$progress['done'] ?? null, $progress['total'] ?? null, $progress['background'] ?? null, $progress['finished'] ?? null]);
+        $this->assertProblem(404, fn () => $controller->read($byId, $context));
+
+        static::assertContains(['id' => $run['id'], 'status' => 'running'], $runs->pendingRuns(20));
+        $runs->workStep($run['id'], 'running');
+        static::assertSame('done', $runs->runStatus($run['id']));
+        static::assertTrue($runs->runProgress($run['id'])?->finished);
+        static::assertSame([], $controller->list(new Request(), $context)['runs']);
+        $consent = Request::create('/', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], '{"confirmed": true}');
+        $consent->attributes->set('id', $run['jobId']);
+        $controller->consent($consent, $context);
+
+        $answer = $controller->apply($byId, $context);
+        static::assertSame(202, $answer->getStatusCode());
+        $run = json_decode((string) $answer->getContent(), true)['run'];
+        static::assertSame(['apply', 'N5FixtureLegacy'], [$run['kind'], $run['name']]);
+        // The upload cannot be changed meanwhile
+        foreach (['apply', 'delete', 'install', 'activate'] as $method) {
+            $this->assertCode('busy', fn () => $controller->{$method}($byId, $context));
+        }
+        $this->assertCode('busy', fn () => $controller->consent($consent, $context));
+        $runs->workStep($run['id'], 'running');
+        static::assertNotNull($controller->read($byId, $context)['applied']);
+        $file = $controller->download($byId, $context);
+        static::assertInstanceOf(BinaryFileResponse::class, $file);
+        $before = md5_file($file->getFile()->getPathname());
+
+        // Cancelled by the user: the copy from before stays
+        $run = json_decode((string) $controller->apply($byId, $context)->getContent(), true)['run'];
+        $byRun = new Request();
+        $byRun->attributes->set('id', (string) $run['id']);
+        $this->assertProblem(404, fn () => $controller->cancel($byRun, $other));
+        static::assertSame(204, $controller->cancel($byRun, $context)->getStatusCode());
+        static::assertSame(1, $runs->workStep($run['id'], 'running'), 'nothing to do for a worker that comes later');
+        static::assertNull($runs->runStatus($run['id']));
+        $file = $controller->download($byId, $context);
+        static::assertInstanceOf(BinaryFileResponse::class, $file);
+        static::assertSame($before, md5_file($file->getFile()->getPathname()));
+        static::assertSame(204, $controller->delete($byId, $context)->getStatusCode());
+
+        // A cancelled check leaves nothing
+        $run = json_decode((string) $controller->create($this->upload('N5FixtureLegacy'), $context)->getContent(), true)['run'];
+        $byRun->attributes->set('id', (string) $run['id']);
+        $controller->cancel($byRun, $context);
+        static::assertSame([], glob($this->directory . '/jobs/*'));
+    }
+
+    public function testNamesTheReasonOfAFailedRun(): void
+    {
+        $runs = $this->runs(0);
+        $controller = $this->controller(null, $runs);
+        $context = $this->context(true);
+        $connection = $this->getContainer()->get('dbal_connection');
+        $start = fn (): array => json_decode((string) $controller->create($this->upload('N5FixtureLegacy'), $context)->getContent(), true)['run'];
+        $errors = static fn (): array => array_column($controller->list(new Request(), $context)['runs'], 'error', 'id');
+
+        $gone = $start();
+        FixturePlugin::remove($this->directory . '/jobs/' . $gone['jobId']);
+        $runs->workStep($gone['id'], 'running');
+        // PHP ended three times in the work
+        $aborted = $start();
+        $connection->update(PluginMigrationRuns::TABLE, ['attempts' => 3], ['id' => (int) $aborted['id']]);
+        $runs->workStep($aborted['id'], 'running');
+        static::assertDirectoryDoesNotExist($this->directory . '/jobs/' . $aborted['jobId']);
+        // As the worker does if the user may no longer sign in
+        $stopped = $start();
+        $runs->stopRun($stopped['id'], 'user_locked');
+        static::assertDirectoryDoesNotExist($this->directory . '/jobs/' . $stopped['jobId']);
+        static::assertSame([$stopped['id'] => 'user_locked', $aborted['id'] => 'aborted', $gone['id'] => 'expired'], $errors());
+
+        $byRun = new Request();
+        foreach ([$gone, $aborted, $stopped] as $run) {
+            $byRun->attributes->set('id', (string) $run['id']);
+            $controller->cancel($byRun, $context);
+        }
+        static::assertSame([], $errors());
     }
 
     public function testOnlyAdministratorsWithSession(): void
@@ -294,7 +401,7 @@ class PluginMigrationApiTest extends TestCase
     /**
      * @param array<string, string>|null $directories null: those of the shop
      */
-    private function controller(?array $directories = null): PluginMigrationController
+    private function controller(?array $directories = null, ?PluginMigrationRuns $runs = null): PluginMigrationController
     {
         $container = $this->getContainer();
         $directories ??= $container->getParameter('shopware.plugin_directories');
@@ -302,9 +409,35 @@ class PluginMigrationApiTest extends TestCase
 
         return new PluginMigrationController(
             new MigrationJobs($this->directory . '/jobs'),
+            $runs ?? $this->runs(PluginMigrationRuns::DIRECT_SECONDS),
             ['enabled' => true],
             fn (): TestShopInstaller => new TestShopInstaller($container->get(InstallerService::class), $directories, $this->shopPath('')),
         );
+    }
+
+    /**
+     * @param float $seconds how long the request works itself; 0 leaves everything to the worker
+     */
+    private function runs(float $seconds): PluginMigrationRuns
+    {
+        $container = $this->getContainer();
+        $connection = $container->get('dbal_connection');
+        $users = new RunUsers($container, $connection, $container->get('models'), $container->get(OriginStack::class));
+
+        return new PluginMigrationRuns($connection, new MigrationJobs($this->directory . '/jobs'), $users, new NullLogger(), $seconds);
+    }
+
+    /**
+     * @param callable(): mixed $request
+     */
+    private function assertCode(string $code, callable $request): void
+    {
+        try {
+            $request();
+            static::fail('expected ' . $code);
+        } catch (ProblemException $problem) {
+            static::assertSame($code, $problem->toArray()['code'] ?? null);
+        }
     }
 
     private function probeName(string $prefix): string

@@ -88,6 +88,14 @@ final class PhpFileAnalyzer
     }
 
     /**
+     * @return array<string, true> lower-case names of all methods the collected files declare
+     */
+    public function declaredMethods(): array
+    {
+        return $this->index->methods();
+    }
+
+    /**
      * Second pass: checks a file.
      *
      * @param string       $file          path relative to the plugin root (for path-restricted matchers)
@@ -102,7 +110,7 @@ final class PhpFileAnalyzer
             return $statements;
         }
         $nameResolver = new NameResolver();
-        $types = new TypeResolver($this->types, $this->index, $nameResolver->getNameContext(), $this->signatures);
+        $types = new TypeResolver($this->types, $this->index, $nameResolver->getNameContext(), $this->signatures, $file);
         $visitor = new RuleVisitor(
             $this->matchers,
             $types,

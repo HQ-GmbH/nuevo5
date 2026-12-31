@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginMigration\Job;
 
+use Closure;
 use DateTimeImmutable;
 use JsonException;
 use Nuevo5\PluginMigration\Archive\SafeZipExtractor;
@@ -29,6 +30,8 @@ use Nuevo5\PluginMigration\Migration\PluginWriter;
 use Nuevo5\PluginMigration\Migration\Workspace;
 use Nuevo5\PluginMigration\Migration\WriteException;
 use Nuevo5\PluginMigration\Plugin\PluginInfoReader;
+use Nuevo5\PluginMigration\Report\ScanReport;
+use Nuevo5\PluginMigration\Rule\RuleSet;
 use Nuevo5\PluginMigration\Scanner\PluginScanner;
 use RuntimeException;
 use Throwable;
@@ -39,10 +42,13 @@ use Throwable;
  *
  *  - meta.json:          owner, times, consent
  *  - report.json:        report of the uploaded plugin
+ *  - scan.json:          the same for the fixers
  *  - source/:            the extracted archive (read only, never executed or included)
  *  - adapted/:           the adapted copy, after apply()
  *  - report-after.json:  report of the adapted copy
  *  - adapted.zip:        the adapted copy for the plugin manager
+ *  - prepared.json:      instead of meta.json until the plugin is checked
+ *  - work/:              the next adapted copy while apply() runs
  *
  * TestShopInstaller copies the adapted copy into the shop and installs it.
  *
@@ -52,6 +58,21 @@ final class MigrationJobs
 {
     public const LIFETIME_SECONDS = 86400;
     public const MAX_JOBS_PER_USER = 10;
+
+    /**
+     * Owner of an upload that is extracted, but not checked yet
+     */
+    private const PREPARED = 'prepared.json';
+
+    /**
+     * Result of the check for the fixers (ScanReport::toState())
+     */
+    private const SCAN = 'scan.json';
+
+    /**
+     * Where apply() builds the copy until it is complete
+     */
+    private const WORK = 'work';
 
     private const ID_PATTERN = '/^\d{8}-\d{6}-[0-9a-f]{16}$/';
 
@@ -85,9 +106,29 @@ final class MigrationJobs
      */
     public function create(string $zipFile, int $userId, ?DateTimeImmutable $now = null): MigrationJob
     {
+        $id = $this->prepare($zipFile, $userId, $now);
+        try {
+            return $this->check($id);
+        } catch (Throwable $exception) {
+            $this->discard($id);
+            throw $exception;
+        }
+    }
+
+    /**
+     * Extracts an uploaded archive; check() makes an upload of it. Until then it counts for the limit of the user, but is
+     * neither listed nor found.
+     *
+     * @throws MigrationJobException if the user has too many uploads or the archive is not acceptable
+     *
+     * @return string id of the later upload
+     */
+    public function prepare(string $zipFile, int $userId, ?DateTimeImmutable $now = null): string
+    {
         $now ??= new DateTimeImmutable();
         $this->removeExpired($now);
-        if (\count($this->list($userId, $now)) >= self::MAX_JOBS_PER_USER) {
+        $prepared = array_filter($this->ids(), fn (string $id): bool => ($this->prepared($id)['userId'] ?? null) === $userId);
+        if (\count($this->list($userId, $now)) + \count($prepared) >= self::MAX_JOBS_PER_USER) {
             throw new MigrationJobException(MigrationJobException::TOO_MANY_JOBS, sprintf('Höchstens %d offene Uploads je Benutzer; bitte ältere löschen.', self::MAX_JOBS_PER_USER));
         }
 
@@ -99,26 +140,72 @@ final class MigrationJobs
         try {
             try {
                 ($this->extractor ?? new SafeZipExtractor())->extract($zipFile, $directory . '/source');
-                $root = PluginInfoReader::findRoot($directory . '/source');
+                PluginInfoReader::findRoot($directory . '/source');
             } catch (Throwable $exception) {
                 throw new MigrationJobException(MigrationJobException::INVALID_ARCHIVE, $exception->getMessage(), $exception);
             }
-            $report = $this->scanner()->scan($root);
-            $job = new MigrationJob(
-                basename($directory),
-                $userId,
-                $now,
-                $report->toArray(),
-                $report->plugin->requiresConsent(),
-                ConsentRequest::template($report->plugin),
-            );
-            self::writeJson($directory . '/report.json', $job->report);
-            $this->save($job);
+            self::writeJson($directory . '/' . self::PREPARED, ['userId' => $userId, 'createdAt' => $now->format(\DATE_ATOM)]);
 
-            return $job;
+            return basename($directory);
         } catch (Throwable $exception) {
             $this->workspace->remove($directory);
             throw $exception instanceof WriteException ? self::notWritable($exception) : $exception;
+        }
+    }
+
+    /**
+     * Checks a prepared upload. Without an effect if it ends early: it can be repeated until it is done.
+     *
+     * @param (Closure(float): void)|null $progress called again and again with the finished part (0 to 1); an exception
+     *                                              it throws ends the check
+     *
+     * @throws MigrationJobException if the files are gone or the report cannot be written
+     */
+    public function check(string $id, ?Closure $progress = null): MigrationJob
+    {
+        $prepared = $this->prepared($id);
+        if ($prepared === null) {
+            throw self::expired();
+        }
+        $directory = $this->path($id);
+        $report = $this->scanner()->scan($directory . '/source', $progress);
+        $job = new MigrationJob(
+            $id,
+            $prepared['userId'],
+            $prepared['createdAt'],
+            $report->toArray(),
+            $report->plugin->requiresConsent(),
+            ConsentRequest::template($report->plugin),
+        );
+        try {
+            self::writeJson($directory . '/' . self::SCAN, $report->toState());
+            self::writeJson($directory . '/report.json', $job->report);
+            $this->save($job);
+        } catch (WriteException $exception) {
+            throw self::notWritable($exception);
+        }
+        unlink($directory . '/' . self::PREPARED);
+
+        return $job;
+    }
+
+    /**
+     * Removes an upload whose check ended early.
+     */
+    public function discard(string $id): void
+    {
+        if (is_dir($this->path($id))) {
+            $this->workspace->remove($this->path($id));
+        }
+    }
+
+    /**
+     * Removes what an apply() left whose process ended; the copy created before stays.
+     */
+    public function discardWork(string $id): void
+    {
+        if (is_dir($this->path($id) . '/' . self::WORK)) {
+            Workspace::removeTree($this->path($id) . '/' . self::WORK);
         }
     }
 
@@ -174,32 +261,45 @@ final class MigrationJobs
     public function changes(MigrationJob $job): array
     {
         self::assertMayAdapt($job);
-        $root = $this->pluginRoot($job);
 
-        return $this->fixer()->fix($this->scanner()->scan($root), $root);
+        return $this->patches($job);
     }
 
     /**
-     * Writes the adapted copy, checks it again and packs it as ZIP file. A copy written before is replaced.
+     * @throws MigrationJobException if the upload cannot be adapted (consent, already in the shop)
      */
-    public function apply(MigrationJob $job, ?DateTimeImmutable $now = null): MigrationJob
+    public function assertMayApply(MigrationJob $job): void
     {
         self::assertMayAdapt($job);
         if ($job->installedAt !== null) {
             throw new MigrationJobException(MigrationJobException::ALREADY_INSTALLED, 'Die angepasste Kopie wurde bereits in den Shop kopiert; für eine neue Kopie das Plugin bitte neu hochladen.');
         }
-        $root = $this->pluginRoot($job);
-        $patches = $this->changes($job);
+    }
 
+    /**
+     * Writes the adapted copy, checks it again and packs it as ZIP file. A copy written before is replaced once the new
+     * one is complete; if this ends early, it stays.
+     *
+     * @param (Closure(float): void)|null $progress as in check()
+     */
+    public function apply(MigrationJob $job, ?DateTimeImmutable $now = null, ?Closure $progress = null): MigrationJob
+    {
+        $this->assertMayApply($job);
+        $work = $this->path($job->id) . '/' . self::WORK;
         try {
-            if ($job->appliedAt !== null) {
-                // If writing fails below, the job must not offer half a copy as the adapted one
-                $this->save(new MigrationJob($job->id, $job->userId, $job->createdAt, $job->report, $job->consentRequired, $job->consentRequest, $job->consentGivenAt));
-            }
+            $this->discardWork($job->id);
+            FileWriter::directory($work, 0750);
+            $patches = $this->patches($job, self::part($progress, 0, 0.3));
+            $written = (new PluginWriter())->write($this->pluginRoot($job), $work . '/adapted', $patches, self::part($progress, 0.3, 0.3));
+            $after = $this->scanner()->scan($written, self::part($progress, 0.3, 0.95));
+            self::writeJson($work . '/report-after.json', $after->toArray());
+            (new PluginArchiver())->pack($written, $this->namespaceFolder($job), $work . '/adapted.zip');
 
-            return $this->writeAdaptedCopy($job, $root, $patches, $now ?? new DateTimeImmutable());
+            return $this->publish(new MigrationJob($job->id, $job->userId, $job->createdAt, $job->report, $job->consentRequired, $job->consentRequest, $job->consentGivenAt, $now ?? new DateTimeImmutable(), $after->toArray(), \count($patches)));
         } catch (WriteException $exception) {
             throw self::notWritable($exception);
+        } finally {
+            $this->discardWork($job->id);
         }
     }
 
@@ -278,7 +378,10 @@ final class MigrationJobs
         foreach ($this->ids() as $id) {
             $job = $this->load($id);
             $directory = $this->path($id);
-            $stale = $job === null && filemtime($directory) < $now->getTimestamp() - 3600;
+            $prepared = $job === null ? $this->prepared($id) : null;
+            $stale = $job === null && ($prepared !== null
+                ? $prepared['createdAt']->modify('+' . self::LIFETIME_SECONDS . ' seconds') <= $now
+                : filemtime($directory) < $now->getTimestamp() - 3600);
             if ($stale || ($job !== null && $job->expiresAt() <= $now)) {
                 $this->workspace->remove($directory);
             }
@@ -297,29 +400,71 @@ final class MigrationJobs
     }
 
     /**
-     * @param list<FilePatch> $patches
+     * @param (Closure(float): void)|null $progress
+     *
+     * @return list<FilePatch>
      */
-    private function writeAdaptedCopy(MigrationJob $job, string $root, array $patches, DateTimeImmutable $now): MigrationJob
+    private function patches(MigrationJob $job, ?Closure $progress = null): array
+    {
+        $root = $this->pluginRoot($job);
+        // The check has read the whole plugin already
+        $state = self::readJson($this->path($job->id) . '/' . self::SCAN);
+        $report = $state !== null ? ScanReport::fromState($state, (new PluginInfoReader())->read($root), RuleSet::createDefault()) : null;
+
+        return $this->fixer()->fix($report ?? $this->scanner()->scan($root), $root, $progress);
+    }
+
+    /**
+     * Puts the complete new copy in the place of the one before. If the process ends in between, the upload has no
+     * adapted copy, never a mixed one.
+     */
+    private function publish(MigrationJob $job): MigrationJob
     {
         $directory = $this->path($job->id);
-        foreach (['adapted.zip', 'report-after.json'] as $file) {
-            if (is_file($directory . '/' . $file)) {
-                unlink($directory . '/' . $file);
+        $work = $directory . '/' . self::WORK;
+        $this->save(new MigrationJob($job->id, $job->userId, $job->createdAt, $job->report, $job->consentRequired, $job->consentRequest, $job->consentGivenAt));
+        FileWriter::directory($work . '/before');
+        foreach (['adapted', 'adapted.zip', 'report-after.json'] as $name) {
+            if (file_exists($directory . '/' . $name) && !@rename($directory . '/' . $name, $work . '/before/' . $name)) {
+                throw new WriteException($directory . '/' . $name);
+            }
+            if (!@rename($work . '/' . $name, $directory . '/' . $name)) {
+                throw new WriteException($directory . '/' . $name);
             }
         }
-        if (is_dir($directory . '/adapted')) {
-            Workspace::removeTree($directory . '/adapted');
-        }
-        $written = (new PluginWriter())->write($root, $directory . '/adapted', $patches);
-        $after = $this->scanner()->scan($written);
-        self::writeJson($directory . '/report-after.json', $after->toArray());
-
-        (new PluginArchiver())->pack($written, $this->namespaceFolder($job), $directory . '/adapted.zip');
-
-        $job = new MigrationJob($job->id, $job->userId, $job->createdAt, $job->report, $job->consentRequired, $job->consentRequest, $job->consentGivenAt, $now, $after->toArray(), \count($patches));
         $this->save($job);
 
         return $job;
+    }
+
+    /**
+     * Progress of one part of the work within the whole.
+     *
+     * @param (Closure(float): void)|null $progress
+     *
+     * @return (Closure(float): void)|null
+     */
+    private static function part(?Closure $progress, float $from, float $to): ?Closure
+    {
+        return $progress === null ? null : static function (float $share) use ($progress, $from, $to): void {
+            $progress($from + $share * ($to - $from));
+        };
+    }
+
+    /**
+     * @return array{userId: int, createdAt: DateTimeImmutable}|null null if the upload is not waiting for its check
+     */
+    private function prepared(string $id): ?array
+    {
+        $prepared = self::readJson($this->path($id) . '/' . self::PREPARED);
+        $createdAt = self::date($prepared['createdAt'] ?? null);
+
+        return $createdAt !== null && \is_int($prepared['userId'] ?? null) ? ['userId' => $prepared['userId'], 'createdAt' => $createdAt] : null;
+    }
+
+    private static function expired(): MigrationJobException
+    {
+        return new MigrationJobException(MigrationJobException::EXPIRED, 'Der Upload ist nicht mehr da; er wird nach 24 Stunden gelöscht.');
     }
 
     private static function notWritable(WriteException $exception): MigrationJobException
@@ -460,7 +605,7 @@ final class MigrationJobs
     private static function writeJson(string $file, array $data): void
     {
         $temporary = $file . '.tmp';
-        FileWriter::put($temporary, json_encode($data, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR));
+        FileWriter::put($temporary, json_encode($data, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_THROW_ON_ERROR));
         if (!@rename($temporary, $file)) {
             throw new WriteException($file);
         }

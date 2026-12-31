@@ -120,6 +120,20 @@ export interface MigrationJob {
   installed: { at: string; name: string; directory: string; activatedAt: string | null } | null;
 }
 
+/** A check or an adaptation in the background, waiting, working or failed (schema MigrationRun). */
+export interface MigrationRun {
+  id: number;
+  kind: 'check' | 'apply';
+  jobId: string;
+  name: string;
+  status: 'running' | 'failed';
+  error: string | null;
+  createdAt: string;
+}
+
+/** Answer of the upload and of apply: the finished upload, or the run that goes on in the background (202). */
+export type MigrationAnswer = MigrationJob | { run: MigrationRun };
+
 /** Entry of GET /v1/plugin-migration/jobs. */
 export interface MigrationJobSummary {
   id: string;

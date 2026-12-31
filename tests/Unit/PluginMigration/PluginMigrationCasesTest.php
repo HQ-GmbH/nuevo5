@@ -231,6 +231,57 @@ class PluginMigrationCasesTest extends TestCase
     }
 
     /**
+     * The same class without a name: the same findings, and the tool adapts it as well.
+     */
+    #[DataProvider('classProvider')]
+    public function testAnonymousClassesAreCheckedLikeNamedOnes(string $class, string $rule, bool $isFixed = false): void
+    {
+        $variants = [
+            'named' => 'class Fixture ' . $class,
+            'returned' => 'return new class() ' . $class . ';',
+            'with arguments' => 'f(new class(1, [2]) ' . $class . ');',
+            'inside a class' => "namespace Fixture;\nclass Outer extends \\Symfony\\Component\\Console\\Command\\Command\n{\n    function f()\n    {\n        \$a = new class() " . $class . ";\n    }\n}",
+        ];
+        foreach ($variants as $name => $code) {
+            $before = "<?php\n" . $code . "\n";
+            $report = $this->scan(['Uses.php' => $before]);
+            static::assertSame([$rule], $report->ruleIds(), $name);
+            $patches = PluginFixer::createDefault()->fix($report, (string) end($this->directories));
+            static::assertSame($isFixed ? [] : [$rule], $this->scan(['Uses.php' => $patches[0]->after ?? $before])->ruleIds(), $name . ': ' . ($patches[0]->after ?? ''));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{0: string, 1: string, 2?: bool}>
+     */
+    public static function classProvider(): iterable
+    {
+        yield 'console command' => ["extends \\Symfony\\Component\\Console\\Command\\Command\n{\n    protected function execute(\$input, \$output)\n    {\n        return 0;\n    }\n}", 'symfony-command-execute-return-type', true];
+        yield 'console command, value unknown' => ["extends \\Symfony\\Component\\Console\\Command\\Command\n{\n    protected function execute(\$input, \$output)\n    {\n        return f();\n    }\n}", 'symfony-command-execute-return-manual'];
+        yield 'method of a library' => ["implements \\Psr\\Http\\Message\\StreamInterface\n{\n    public function getContents()\n    {\n        return '';\n    }\n}", 'psr7-return-types', true];
+        yield 'column type' => ["extends \\Doctrine\\DBAL\\Types\\StringType\n{\n    public function convertToPHPValue(\$value, \$platform)\n    {\n        return f();\n    }\n}", 'dbal-type-signatures'];
+        yield 'form extension' => ["extends \\Symfony\\Component\\Form\\AbstractTypeExtension\n{\n    public function getExtendedType()\n    {\n        return 'a';\n    }\n}", 'symfony-form-extended-type', true];
+        yield 'static property' => ["extends \\Symfony\\Component\\Console\\Command\\Command\n{\n    protected static \$defaultName = 'a';\n}", 'symfony-command-default-name'];
+        yield 'undeclared property' => ["\n{\n    public function f()\n    {\n        \$this->a = 1;\n    }\n}", 'php82-dynamic-property', true];
+        yield 'CSRF exceptions' => ["\n{\n    public function getWhitelistedCSRFActions()\n    {\n        return ['saveAll'];\n    }\n}", 'nuevo5-csrf-whitelist'];
+        yield 'class that is gone' => ["extends \\Doctrine\\DBAL\\DBALException\n{\n}", 'dbal-removed-classes'];
+    }
+
+    /**
+     * The type of an object of an anonymous class is known, as for a class with a name.
+     */
+    public function testObjectsOfAnonymousClasses(): void
+    {
+        $parent = '\\Symfony\\Component\\DependencyInjection\\Container';
+        foreach (["class A extends $parent {}\n\$a = new A();", "\$a = new class() extends $parent {};"] as $code) {
+            static::assertSame(['symfony-container-chaining'], $this->scan(['Uses.php' => "<?php\n" . $code . "\n\$a->set('a', \$b)->set('c', \$d);\n"])->ruleIds(), $code);
+        }
+        // Returned where the interface is expected: the return type can be added
+        $factory = "class F implements \\Psr\\Http\\Message\\MessageInterface\n{\n    public function getBody()\n    {\n        return new class() implements \\Psr\\Http\\Message\\StreamInterface {};\n    }\n}";
+        static::assertSame(['psr7-return-types'], $this->scan(['Uses.php' => "<?php\n" . $factory . "\n"])->ruleIds());
+    }
+
+    /**
      * What the replacement of "new DBALException()" relies on.
      */
     public function testReplacementOfTheDbalExceptionIsCaught(): void
