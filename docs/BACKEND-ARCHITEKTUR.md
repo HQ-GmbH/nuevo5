@@ -110,7 +110,7 @@ Stand: entschieden am 17.12.2026.
 - Reihenfolge: Kunden (C3a), Bestellungen (C3b), Artikel (C3c).
 - Umfang: Jedes Modul wird vollständig mit allen Funktionen des Ext-JS-Moduls umgesetzt, bevor das nächste beginnt. Grundlage ist eine Funktionsliste je Modul, erstellt aus dem Quelltext des Ext-JS-Moduls (`themes/Backend/ExtJs/backend/<modul>/`) und des Backend-Controllers; sie ist zugleich die Abnahmeliste.
 - Speichern über die Ressourcen der REST-API (`Shopware\Components\Api\Resource\Customer`, `Order`, `Article`), damit Doctrine-Ereignisse und Plugin-Hooks wie bisher laufen. Wo das Ext-JS-Modul eigene Ereignisse des Backend-Controllers auslöst, werden sie geprüft und, wo Plugins sie nutzen, ebenfalls ausgelöst.
-- Einführung: Das Vue-Modul erscheint zusätzlich als „Neu (Vorschau)“ im Menü. Das klassische Modul bleibt Standard, bis die Dev-Shops das Vue-Modul freigeben. Plugins, die das Ext-JS-Modul erweitern (eigene Reiter oder Felder), bleiben im klassischen Modul nutzbar.
+- Einführung: Seit 31.12.2026 führt das Menü des neuen Backends bei allen Bereichen direkt auf die neuen Seiten, keiner trägt mehr das Kennzeichen „Vorschau“. Das klassische Backend bleibt parallel verfügbar. Plugins, die das Ext-JS-Modul erweitern (eigene Reiter oder Felder), bleiben im klassischen Modul nutzbar.
 - Bestellungen: Beim Ändern des Bestell- oder Zahlungsstatus erscheint wie im klassischen Backend ein Dialog mit der Statusmail, deren Text vor dem Versand bearbeitet werden kann.
 - Rechte: dieselben ACL-Ressourcen und Rechte wie das Ext-JS-Modul (`customer`, `order`, `article`).
 - Personenbezogene Daten: Listen und Antworten der Admin-API enthalten nur die Felder, die das Modul anzeigt; Protokolle der Admin-API enthalten keine Kundendaten.

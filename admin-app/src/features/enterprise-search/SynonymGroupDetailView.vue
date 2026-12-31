@@ -135,7 +135,7 @@ onMounted(async () => {
 
 <template>
   <p class="mb-2"><router-link :to="{ name: 'hq-enterprise-search', query: { tab: 'synonyms' } }">{{ t('hqSearch.back') }}</router-link></p>
-  <h1 class="mb-4">{{ title }} <v-chip size="small" color="primary" variant="tonal">{{ t('hqSearch.badge') }}</v-chip></h1>
+  <h1 class="mb-4">{{ title }}</h1>
 
   <v-alert v-if="loadError" type="warning" variant="tonal" role="alert">{{ loadError }}</v-alert>
   <v-progress-linear v-else-if="!edit" indeterminate />

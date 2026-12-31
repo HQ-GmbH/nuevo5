@@ -14,11 +14,11 @@ Jeder Abschnitt nennt die Zieldatei und die Stelle darin. Nicht gebrauchte Absch
 # Beispielmodul
 
 ## CHANGELOG: Hinzugefügt
-- **Beispiel im neuen Backend (Vorschau)** (2026-12-21; neu `engine/Nuevo5/AdminApi/Controller/BeispielController.php`): Liste und Detail.
-  *New backend: example module (preview).*
+- **Beispiel im neuen Backend** (2026-12-21; neu `engine/Nuevo5/AdminApi/Controller/BeispielController.php`): Liste und Detail.
+  *New backend: example module.*
 
 ## FEATURELISTE: Backend
-| Beispiel im neuen Backend (Vorschau): Liste und Detail | in Arbeit | Betreiber | 2026-12-21 | [Beispiel](docs/handbuch/STICHPUNKTE.md#beispiel) |
+| Beispiel im neuen Backend: Liste und Detail | umgesetzt | Betreiber | 2026-12-21 | [Beispiel](docs/handbuch/STICHPUNKTE.md#beispiel) |
 
 ## HANDBUCH: Betreiberinnen und Betreiber
 ### Beispiel
