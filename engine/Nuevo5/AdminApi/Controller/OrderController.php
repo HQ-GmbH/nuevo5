@@ -272,10 +272,10 @@ final class OrderController
         $id = $this->order($request);
         $labels = $this->labels->forUser($context);
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT doc.id, doc.date, doc.type, t.`key` AS type_key, t.name AS type_name, doc.docID, doc.amount, stored.reference_number
+            'SELECT doc.id, doc.date, doc.type, t.`key` AS type_key, t.name AS type_name, doc.docID, doc.amount, document_meta.reference_number
              FROM s_order_documents doc
              LEFT JOIN s_core_documents t ON t.id = doc.type
-             LEFT JOIN s_nuevo5_documents stored ON stored.document_id = doc.id
+             LEFT JOIN s_nuevo5_documents document_meta ON document_meta.document_id = doc.id
              WHERE doc.orderID = ?
              ORDER BY doc.date DESC, doc.id DESC',
             [$id]
