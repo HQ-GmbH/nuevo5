@@ -282,6 +282,45 @@ class DocumentTypeApiTest extends TestCase
         static::assertStringNotContainsString('Stored translation', (string) $this->requestJson(200, 'GET', '/v1/document-types/' . self::INVOICE . '/preview')['html']);
     }
 
+    public function testTextForTheLogo(): void
+    {
+        $this->signIn();
+        $shopId = $this->otherShop();
+        $path = '/v1/document-types/logo-text/';
+        $this->connection->executeStatement('UPDATE s_core_shops SET title = ? WHERE id = ?', ['Zweiter <Shop>', $shopId]);
+        $logo = '<p><img src="logo.png" alt="" style="height: 15mm;" /></p>';
+        $this->connection->executeStatement("UPDATE s_core_documents_box SET value = ? WHERE documentID = ? AND name = 'Logo'", [$logo, self::INVOICE]);
+        $html = fn (int $shop): string => (string) $this->requestJson(200, 'GET', '/v1/document-types/' . self::INVOICE . '/preview?shopId=' . $shop)['html'];
+
+        $first = $this->requestJson(200, 'GET', $path . '1');
+        static::assertSame('', $first['text']);
+        static::assertNotSame('', $first['shopName']);
+        static::assertStringContainsString('alt="' . htmlspecialchars($first['shopName']) . '"', $html(1));
+        static::assertSame(['', 'Zweiter <Shop>'], array_values(array_intersect_key($this->requestJson(200, 'GET', $path . $shopId), ['text' => 1, 'shopName' => 1])));
+        static::assertStringContainsString('alt="Zweiter &lt;Shop&gt;"', $html($shopId));
+
+        // The text of the default shop applies until a shop has its own
+        $saved = $this->requestJson(200, 'PUT', $path . '1', ['text' => ' Logo der Muster GmbH ', 'changed' => $first['changed']]);
+        static::assertSame('Logo der Muster GmbH', $saved['text']);
+        $other = $this->requestJson(200, 'GET', $path . $shopId);
+        static::assertSame('Logo der Muster GmbH', $other['text']);
+        static::assertStringContainsString('alt="Logo der Muster GmbH"', $html($shopId));
+        $this->requestJson(200, 'PUT', $path . $shopId, ['text' => '', 'changed' => $other['changed']]);
+        static::assertStringContainsString('alt="Zweiter &lt;Shop&gt;"', $html($shopId));
+        static::assertStringContainsString('alt="Logo der Muster GmbH"', $html(1));
+
+        // The stored text and a text of its own stay
+        static::assertSame($logo, $this->connection->fetchOne("SELECT value FROM s_core_documents_box WHERE documentID = ? AND name = 'Logo'", [self::INVOICE]));
+        $own = $this->requestJson(200, 'POST', '/v1/document-types/' . self::INVOICE . '/preview', ['values' => ['elements' => ['Logo' => ['value' => str_replace('alt=""', 'alt="Eigener Text"', $logo)]]]]);
+        static::assertStringContainsString('alt="Eigener Text"', (string) $own['html']);
+        static::assertStringNotContainsString('Logo der Muster GmbH', (string) $own['html']);
+
+        $this->requestJson(409, 'PUT', $path . '1', ['text' => 'x', 'changed' => $first['changed']]);
+        static::assertSame([['field' => 'text', 'code' => 'required']], $this->requestJson(422, 'PUT', $path . '1', ['changed' => $saved['changed']])['errors']);
+        static::assertSame([['field' => 'text', 'code' => 'length']], $this->requestJson(422, 'PUT', $path . '1', ['text' => str_repeat('x', 256), 'changed' => $saved['changed']])['errors']);
+        $this->requestJson(404, 'GET', $path . '987654321');
+    }
+
     #[DataProvider('forbiddenTexts')]
     public function testPreviewRefuses(string $text, string $code = 'blocked'): void
     {

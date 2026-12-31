@@ -18,6 +18,14 @@ Angemeldet, Recht `config` / `read`.
 - `templates`: Dateien aus dem Ordner `documents` der Themes, die die Shops für Belege verwenden. `missingIn` nennt Shops, deren Theme die Datei nicht hat.
 - `placeholders`: Platzhalter für Texte mit dem Wert im Standardshop, z. B. `{config name=bankAccount}`.
 
+## `GET /v1/document-types/logo-text/{shopId}` – Text für das Logo
+
+Angemeldet, Recht `config` / `read`. Was Screenreader auf den Belegen des Shops anstelle des Logos vorlesen, für alle Belegarten. Antwort: `text` (eigener Text oder der des übergeordneten Shops, darf leer sein), `shopName` (gilt, solange `text` leer ist) und `changed`. `404` bei unbekanntem Shop.
+
+## `PUT /v1/document-types/logo-text/{shopId}` – Text für das Logo ändern
+
+Angemeldet, Recht `config` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Body: `text` (Pflicht, bis 255 Zeichen, leer: Name des Shops) und `changed`; `409` mit `code: changed` wie bei der Belegart. Gilt für Belege, die danach entstehen, und nur, wo das Logo keinen eigenen Text hat.
+
 ## `GET /v1/document-types/{id}` – Belegart
 
 Angemeldet, Recht `config` / `read`. Neben den Feldern unten: `elements` als Liste mit `name`, `value` (HTML mit Smarty), `style` (CSS) und `standard`. Elemente des Kerns stehen immer in der Liste, auch wenn sie nicht gespeichert sind; Elemente von Plugins folgen danach. Dazu `delivered`, `documentCount`, `deletable`, `keyEditable`, `sharesInvoiceNumber` (Stornorechnung: Nummer der Rechnung, außer die E-Rechnung ist eingeschaltet) und `changed` (Prüfsumme, unverändert zurückschicken). `404` bei unbekannter ID.

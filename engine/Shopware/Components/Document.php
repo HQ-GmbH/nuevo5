@@ -31,6 +31,7 @@ use Nuevo5\Components\Document\DocumentBusyException;
 use Nuevo5\Components\Document\DocumentLock;
 use Nuevo5\Components\Document\DocumentLockedException;
 use Nuevo5\Components\Document\DocumentLog;
+use Nuevo5\Components\Document\LogoText;
 use Nuevo5\Components\EInvoice\EInvoiceService;
 use Nuevo5\Components\Pdf\DocumentLanguage;
 use Nuevo5\Components\Template\StoredTemplates;
@@ -724,6 +725,9 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
             $containers[$key]['value'] = $this->_preview && $this->_previewElementRenderer !== null
                 ? ($this->_previewElementRenderer)((string) $container['name'], (string) $containers[$key]['value'])
                 : StoredTemplates::fetch($this->_template, (string) $containers[$key]['value']);
+            if ($container['name'] === 'Logo') {
+                $containers[$key]['value'] = LogoText::apply((string) $containers[$key]['value'], Shopware()->Container()->get(LogoText::class)->forShop((int) $this->_subshop['id']));
+            }
 
             $this->_document->offsetGet('containers')->offsetSet($container['name'], $containers[$key]);
         }

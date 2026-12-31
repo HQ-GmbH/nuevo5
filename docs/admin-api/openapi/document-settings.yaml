@@ -64,6 +64,60 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /v1/document-types/logo-text/{shopId}:
+    get:
+      tags: [document-settings]
+      operationId: document_types.logo_text
+      summary: Text for the logo in a shop
+      description: >-
+        Needs the privilege config/read. What a screen reader reads for the logo on the documents of the shop, for all
+        document types. Applies where the logo has no alternative text of its own. An empty text stands for shopName.
+      parameters:
+        - {name: shopId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: The text
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DocumentLogoText'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [document-settings]
+      operationId: document_types.update_logo_text
+      summary: Change the text for the logo in a shop
+      description: >-
+        Needs the privilege config/update. Other shops without a text of their own follow their main shop and the default
+        shop. changed is required (value of the last read); 409 with code changed if someone else saved in the meantime,
+        unless force is true. Applies to documents that are created afterwards.
+      parameters:
+        - {name: shopId, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text, changed]
+              properties:
+                text: {type: string, maxLength: 255}
+                changed: {type: [string, 'null']}
+                force: {type: boolean}
+      responses:
+        '200':
+          description: The changed text
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DocumentLogoText'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/document-types/{id}:
     get:
       tags: [document-settings]
@@ -261,6 +315,14 @@ paths:
         '422': {$ref: '#/components/responses/Problem'}
 components:
   schemas:
+    DocumentLogoText:
+      type: object
+      required: [shopId, text, shopName, changed]
+      properties:
+        shopId: {type: integer}
+        text: {type: string, description: Own text of the shop or that of its main or the default shop; may be empty}
+        shopName: {type: string, description: Applies while text is empty}
+        changed: {type: string}
     DocumentTypeListItem:
       type: object
       required: [id, name, label, key, numbers, template, delivered, documentCount, deletable]

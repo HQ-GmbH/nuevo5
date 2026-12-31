@@ -15,6 +15,7 @@ import { problemKey } from '../../composables/useSave';
 import { formatNumber } from '../../format';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import LogoTextSettings from './LogoTextSettings.vue';
 import NewDocumentTypeDialog from './NewDocumentTypeDialog.vue';
 
 const { t, te } = useI18n();
@@ -82,6 +83,7 @@ const range = (name: string) => options.value?.numberRanges.find((item) => item.
     </tbody>
   </v-table>
 
+  <LogoTextSettings v-if="types" />
   <NewDocumentTypeDialog v-if="types && options" v-model:open="creating" :types="types" :options="options" @created="router.push({ name: 'document-type', params: { id: $event } })" />
 </template>
 

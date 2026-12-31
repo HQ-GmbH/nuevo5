@@ -68,6 +68,7 @@ async function replace(): Promise<void> {
   <template v-else>
     <MediaField :model-value="logo.path" store="path" :label="t('documentTypes.logo.file')" :hint="t('documentTypes.logo.fileHint')" :readonly="disabled" :error-messages="errorMessages" @update:model-value="change(typeof $event === 'string' ? $event : null)" />
     <v-text-field v-if="logo.path !== null" :model-value="height" type="number" :min="LOGO_HEIGHT.min" :max="LOGO_HEIGHT.max" step="1" :label="t('documentTypes.logo.height')" :readonly="disabled" class="height mt-3" hide-details @update:model-value="resize" />
+    <p v-if="logo.path !== null" class="text-body-2 mt-3 mb-0">{{ t('documentTypes.logo.readAloud') }} <router-link :to="{ name: 'document-types' }">{{ t('documentTypes.logo.readAloudLink') }}</router-link></p>
   </template>
 </template>
 

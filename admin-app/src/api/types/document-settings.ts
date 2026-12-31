@@ -2,6 +2,15 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import type { TemplateError } from '../client';
 
+/** Answer of GET and PUT /v1/document-types/logo-text/{shopId}. */
+export interface DocumentLogoText {
+  shopId: number;
+  /** Empty: the name of the shop */
+  text: string;
+  shopName: string;
+  changed: string;
+}
+
 /** Entry of GET /v1/document-types. */
 export interface DocumentTypeListItem {
   id: number;

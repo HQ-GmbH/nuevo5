@@ -11,6 +11,10 @@
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
     <services>
+        <service id="Nuevo5\Components\Document\LogoText" class="Nuevo5\Components\Document\LogoText" public="true">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\DocumentType\DocumentTypeReader" class="Nuevo5\AdminApi\DocumentType\DocumentTypeReader">
             <argument type="service" id="dbal_connection"/>
         </service>
@@ -78,6 +82,14 @@
         <service id="Nuevo5\AdminApi\Controller\DocumentTypePreviewController" class="Nuevo5\AdminApi\Controller\DocumentTypePreviewController">
             <argument type="service" id="Nuevo5\AdminApi\DocumentType\DocumentPreview"/>
             <argument type="service" id="Nuevo5\AdminApi\DocumentType\DocumentTypeReader"/>
+            <tag name="nuevo5.admin_api.controller"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\DocumentLogoTextController" class="Nuevo5\AdminApi\Controller\DocumentLogoTextController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Document\LogoText"/>
+            <argument type="service" id="config_writer"/>
+            <argument type="service" id="shopware.cache_manager"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
     </services>

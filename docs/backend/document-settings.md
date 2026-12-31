@@ -32,7 +32,14 @@ Links stehen die Bereiche des Belegs, angeordnet wie auf dem Papier, darunter di
 
 ## Barrierefreiheit
 
-Die Seite nennt bei der Vorlagendatei, was für Screenreader im Beleg steckt und was eigene Texte und Vorlagen dafür brauchen. Einzelheiten: [`../plugins/pdf-belege.md`](../plugins/pdf-belege.md). Das Logo aus der Medienverwaltung hat `alt=""` und wird nicht vorgelesen, weil der Name des Shops daneben als Text steht. Wer einen Alternativtext möchte, trägt ihn in der Zusatzansicht ein; danach erscheint für das Logo der Texteditor.
+Die Seite nennt bei der Vorlagendatei, was für Screenreader im Beleg steckt und was eigene Texte und Vorlagen dafür brauchen. Einzelheiten: [`../plugins/pdf-belege.md`](../plugins/pdf-belege.md). 
+
+**Text für das Logo:** Das Feld steht unter der Liste der Belegarten und gilt je Shop für alle Belegarten (`nuevo5DocumentLogoText`, Migration 3360; `Nuevo5\Components\Document\LogoText`). Leer bedeutet: Name des Shops, in neuen wie in bestehenden Shops. Der Text kommt beim Erstellen des Belegs als `alt` an das erste Bild im Element `Logo`, im HTML und damit auch in der PDF. Gespeicherte Inhalte und eigene Vorlagen ändert das nicht. Es bleibt, wie es ist, wenn
+
+- ein Bild im Element einen eigenen Alternativtext oder `aria-label` hat,
+- neben dem Bild Text steht,
+- das Bild als Schmuck gekennzeichnet ist (`aria-hidden="true"`, `role="presentation"`),
+- eine eigene Vorlage das Logo selbst ausgibt, statt `{$Containers.Logo.value}` zu verwenden.
 
 ## Vorschau
 

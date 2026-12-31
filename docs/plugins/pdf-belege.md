@@ -23,7 +23,7 @@ Gelesen wird in der Reihenfolge des HTML, nicht nach der Lage auf dem Papier. Au
 
 - **Kopfzellen:** `<th>` oder `<td role="columnheader">` über jeder Spalte, `<th scope="row">` oder `<td role="rowheader">` am Anfang einer Zeile. Mit `<td role="…">` bleiben die Stile für `td` gültig. Überschreibst du einzelne Kopfzellen in `documents/index.tpl`, zum Beispiel `document_index_table_head_name`, übernimm `role="columnheader"`.
 - **Gleich viele Spalten in jeder Zeile**, auch mit `colspan` und `rowspan`.
-- **Alternativtext:** `alt="…"` für Bilder mit Inhalt, `alt=""` für Schmuck. Ein fehlendes `alt` ist ein Mangel.
+- **Alternativtext:** `alt="…"` für Bilder mit Inhalt, `alt=""` für Schmuck. Ausnahme: Das Logo aus dem Element `Logo` bekommt bei leerem oder fehlendem `alt` den „Text für das Logo“ (Vorgabe: Name des Shops); `role="presentation"` oder `aria-hidden="true"` verhindert das. Ein fehlendes `alt` ist ein Mangel.
 - **Wiederholungen:** Kopf und Fuß stehen auf jeder Seite, vorgelesen werden sie einmal. Die mitgelieferten Vorlagen setzen ab der zweiten Seite `aria-hidden="true"`. Bei Kopien älterer Vorlagen erkennt der Shop die Bereiche `head_logo`, `header`, `head_right`, `head_bottom` und `footer`, wenn ihr Inhalt gleich bleibt.
 - **Titel und Sprache:** Ohne `<title>` wird die erste Überschrift zum Titel. Ohne `lang` am `<html>` setzt der Shop die Sprache des Belegs ein.
 - **Schriften:** nur TrueType-Schriften, die alle verwendeten Zeichen enthalten. Zeichen über U+FFFF, zum Beispiel Emojis, kann Dompdf nicht darstellen. `<pre>` und `<code>` brauchen `font-family: monospace`, sonst nimmt Dompdf eine Schrift, die nicht in der PDF steckt.

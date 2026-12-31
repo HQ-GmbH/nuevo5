@@ -23,6 +23,8 @@ return [
     'document_types.list' => ['GET /v1/document-types', 'config:read'],
     'document_types.options' => ['GET /v1/document-types/options', 'config:read'],
     'document_types.create' => ['POST /v1/document-types', 'config:create'],
+    'document_types.logo_text' => ['GET /v1/document-types/logo-text/{shopId}', 'config:read'],
+    'document_types.update_logo_text' => ['PUT /v1/document-types/logo-text/{shopId}', 'config:update'],
     'document_types.detail' => ['GET /v1/document-types/{id}', 'config:read'],
     'document_types.update' => ['PUT /v1/document-types/{id}', 'config:update'],
     'document_types.delete' => ['DELETE /v1/document-types/{id}', 'config:delete'],
