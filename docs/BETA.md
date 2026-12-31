@@ -1,7 +1,7 @@
 <!-- nuevo5 – Copyright (c) 2026 HQ GmbH and contributors – SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception -->
 # Testversion 1.0.0-beta
 
-Stand: 31.12.2026 · Geplant für die Woche ab 18.01.2027, noch nicht erschienen. *English summary at the end.*
+Stand: 31.12.2026 · Geplant für die Woche ab 18.01.2027, noch nicht erschienen. *English version: [BETA.en.md](./BETA.en.md)*
 
 > [!WARNING]
 > **Nur zum Testen, nicht für echte Shops.** Die Beta kann Fehler haben, die Bestellungen, Preise oder Daten betreffen. Nimm sie nur in einer Testumgebung ohne echte Kunden und ohne echte Zahlungen.
@@ -34,7 +34,7 @@ Alle Einzelheiten: [Systemanforderungen](./SYSTEMANFORDERUNGEN.md).
 | `nuevo5-umstiegs-check.php` | nur die Prüfung vorab, für die Konsole |
 | `nuevo5-1.0.0-beta.1.sha256` | Prüfsummen |
 
-Lade die Dateien nur aus den [Releases des Projekts auf GitHub](https://github.com/HQ-GmbH/nuevo5/releases). Mit der Prüfsumme siehst Du, ob eine Datei vollständig und unverändert ist: `sha256sum -c nuevo5-1.0.0-beta.1.sha256` (es müssen alle Dateien im selben Ordner liegen).
+Lade die Dateien nur aus den [Releases des Projekts auf GitHub](https://github.com/HQ-GmbH/nuevo5/releases); dort erscheint die Beta als „Pre-release“. Mit der Prüfsumme siehst Du, ob eine Datei vollständig und unverändert ist: `sha256sum -c nuevo5-1.0.0-beta.1.sha256` (es müssen alle Dateien im selben Ordner liegen).
 
 ## Neu installieren
 
@@ -91,17 +91,4 @@ Fragen gehören in die [Discussions](https://github.com/HQ-GmbH/nuevo5/discussio
 
 ## Sagen, wie der Umstieg lief
 
-Assistent und Umstiegs-Check erstellen auf Wunsch eine kurze Datei mit Versionen, Ergebnissen der Plugins, Warnungen und Hindernissen, ohne Name und Adresse des Shops, Pfade, Zugangsdaten, Kunden- und Bestelldaten. Sie senden nichts. Du siehst vorher, was darin steht, kannst es ändern und gibst die Datei von Hand über das Formular auf nuevo5.de ab, sobald es dort angeboten wird. So geht es: [Rückmeldung geben](./handbuch/umstieg-von-shopware-5.md#rückmeldung-geben). Auch Erfolge helfen uns.
-
-## English summary
-
-**nuevo5 1.0.0-beta is for testing only, never for a live shop.** It is planned for the week of 18 January 2027 and will be published as a pre-release in the [GitHub releases](https://github.com/HQ-GmbH/nuevo5/releases) of the project.
-
-- **Requirements:** PHP 8.3 to 8.5 (8.4 recommended), MySQL 8.0 or MariaDB 10.6 or later, a separate test domain with its own empty database.
-- **New shop:** create an empty database, unpack `nuevo5-1.0.0-beta.1-installation.zip` and open `/recovery/install/`, or run `php recovery/install/index.php`.
-- **Migration from Shopware 5.7.20:** only with a **copy** of your shop, using `nuevo5-umstieg.php` and `nuevo5-1.0.0-beta.1.zip` ([guide, German with English summary](./handbuch/umstieg-von-shopware-5.md)). The assistant makes a backup first and can restore it.
-- **Next test version:** make a backup, unpack the package without `-installation` over the shop, open `/recovery/update/` (the access code is in `update-assets/access-code.php`), then delete `update-assets`.
-- **Version:** shown in the new backend under “Updates” and in the system information, in the classic backend under “?”. The number 5.7.20 next to it is the version nuevo5 is based on; plugins check it.
-- **Known gaps:** no nuevo5 Store yet; plugin settings with their own Ext JS code (e.g. buttons) still open in the classic backend; many Shopware 5 plugins have to be adapted; the migration has not yet been tried with a large real shop or on ordinary shared hosting; extended product export templates come later; the DATEV export, accessibility and search engine checks are still in progress; known issues of bundled libraries are listed in [`SECURITY.md`](../SECURITY.md), section 7.1.
-- **Tell us how the migration went** (voluntary): on request, assistant and check create a short file without shop name, address, paths, access data, customer or order data. They send nothing; you can read and edit it and submit it by hand through the form on nuevo5.de once it is offered there ([format](./umstieg-rueckmeldung.md)).
-- **Report bugs** as a [GitHub issue](https://github.com/HQ-GmbH/nuevo5/issues), without any credentials or customer data. Report security vulnerabilities only in private, see [`SECURITY.md`](../SECURITY.md).
+Assistent und Umstiegs-Check erstellen auf Wunsch eine kurze Datei mit Versionen, Ergebnissen der Plugins, Warnungen und Hindernissen, ohne Name und Adresse des Shops, Pfade, Zugangsdaten, Kunden- und Bestelldaten. Sie senden nichts. Du siehst vorher, was darin steht, kannst es ändern und gibst die Datei von Hand über das Formular auf nuevo5.de ab, sobald es dort angeboten wird ([Dateiformat](./umstieg-rueckmeldung.md)). Das ist freiwillig. So geht es: [Rückmeldung geben](./handbuch/umstieg-von-shopware-5.md#rückmeldung-geben). Auch Erfolge helfen uns.

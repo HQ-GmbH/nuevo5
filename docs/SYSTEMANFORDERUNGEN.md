@@ -1,10 +1,10 @@
 # Systemanforderungen
 
+*English version: [SYSTEMANFORDERUNGEN.en.md](./SYSTEMANFORDERUNGEN.en.md)*
+
 Stand: 23.12.2026 (Datenbank ab MySQL 8.0 oder MariaDB 10.6, empfohlen MySQL 8.4 oder MariaDB 10.11). nuevo5 ist eine Entwicklungs- und Testversion ohne Release; die Angaben gelten für den aktuellen Stand von `main` und können sich bis zum ersten Release ändern.
 
 Maßgeblich sind die Systemprüfung in [`engine/Shopware/Components/Check/Data/System.xml`](../engine/Shopware/Components/Check/Data/System.xml) (Installer, Updater, Systeminfo im Backend) und die Plattform-Angaben in [`composer.json`](../composer.json). Diese Seite fasst sie zusammen. Bei jeder Änderung an einer der beiden Dateien wird sie im selben Pull Request angepasst (siehe `docs/RELEASE-CHECKLISTE.md`).
-
-*English summary: nuevo5 requires PHP 8.3 to 8.5 (recommended 8.4), MySQL 8.0 or later or MariaDB 10.6 or later (installer and updater stop on older servers; recommended: MySQL 8.4 or MariaDB 10.11), the PHP extensions listed below and at least 256 MB `memory_limit`. Automated tests run with PHP 8.3, 8.4 and 8.5 against MySQL 8.0, and with PHP 8.4 against MySQL 8.4 and MariaDB 10.11, once a week also with PHP 8.3 against MariaDB 10.6; in addition, code changes are tested by hand before merging in test shops with PHP 8.3, 8.4 and 8.5 on Apache 2.4 and MariaDB 10.11. Authoritative sources are `System.xml` and `composer.json`; this page is updated in the same pull request whenever they change.*
 
 ## PHP
 
@@ -36,7 +36,7 @@ Maßgeblich sind die Systemprüfung in [`engine/Shopware/Components/Check/Data/S
 
 Hoster und Linux-Distributionen liefern Updates zum Teil länger; frage dort nach. Ein bestehender Shop läuft auf den Mindestversionen weiter.
 
-Auf einem älteren Server bricht der Installer beim Schritt „Datenbank Konfiguration“ ab und der Updater, bevor er die Datenbank ändert, jeweils mit einer Meldung, die die gefundene und die nötige Version nennt. Das gilt im Browser und auf der Konsole. Die Systeminfo im Backend und der Umstiegs-Check melden die Version ebenfalls. Manche MariaDB-Server stellen ihrer Version `5.5.5-` voran (z. B. `5.5.5-10.6.12-MariaDB`); die Prüfungen werten dann die eigentliche Version aus (hier 10.6.12).
+Auf einem älteren Server bricht der Installer beim Schritt „Datenbank verbinden“ ab und der Updater, bevor er die Datenbank ändert, jeweils mit einer Meldung, die die gefundene und die nötige Version nennt. Das gilt im Browser und auf der Konsole. Die Systeminfo im Backend und der Umstiegs-Check melden die Version ebenfalls. Manche MariaDB-Server stellen ihrer Version `5.5.5-` voran (z. B. `5.5.5-10.6.12-MariaDB`); die Prüfungen werten dann die eigentliche Version aus (hier 10.6.12).
 
 Nach einem Abbruch des Updaters bleibt der Shop im Wartungsmodus. Aktualisiere den Datenbank-Server und rufe den Updater erneut auf. Soll stattdessen der bisherige Stand weiterlaufen: Wurde das Update im Backend gestartet, genügt es, `files/update/update.json` zu löschen, denn die Shop-Dateien sind noch nicht ersetzt. Hast Du die Dateien selbst kopiert, geht es nur mit der Sicherung zurück ([Anleitung zum Umstieg](./handbuch/umstieg-von-shopware-5.md)).
 
