@@ -1,9 +1,0 @@
-# Eingaben strenger prüfen, zweiter Teil
-
-## CHANGELOG: Sicherheit und Datenschutz
-- **Eingaben strenger prüfen, zweiter Teil** (2026-12-31; geändert `engine/Library/Enlight/Config/Adapter/File.php`, `engine/Nuevo5/AdminApi/Form/ArticleEsdInput.php`, `engine/Shopware/Commands/SnippetsToIniCommand.php`, `SnippetsFindMissingCommand.php`, `SettingsLabelsFindMissingCommand.php`, `engine/Shopware/Components/Captcha/LegacyCaptcha.php`, `engine/Shopware/Components/HttpCache/CacheWarmer.php`, `engine/Shopware/Components/Snippet/DatabaseHandler.php`, `Manager.php`, `engine/Shopware/Controllers/Backend/Snippet.php`, `engine/Shopware/Core/sAdmin.php`, `sExport.php`, `engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/Download.php`, `media/.htaccess`): Textbausteine, älteres Captcha, Cache-Aufwärmen, Download-Artikel und Update-Downloads prüfen Eingaben und Antworten genauer. Für Betreiber und Schnittstellen ändert sich:
-  - Textbausteine: Die Verwaltung prüft Namensräume vor dem Speichern und meldet Fehler auf Deutsch und Englisch, Einzelheiten stehen im Protokoll. Der Import überspringt ungültige Namensräume und nennt ihre Zahl.
-  - Export der Textbausteine (`sw:snippets:to:ini`, `sw:snippets:find:missing`) und `sw:settings:label:find:missing`: Neue Ordner erhalten die Rechte nach der umask des Servers, vorhandene behalten ihre. Konnten Dateien nicht geschrieben werden, enden die Befehle für Textbausteine mit dem Exit-Code 1.
-  - Cache-Aufwärmen: Jede Seite hat ein Zeitlimit, Weiterleitungen gelten innerhalb der Hosts des Shops.
-  - Eigene nginx-Konfigurationen bitte mit `nginx.conf.dist` abgleichen.
-  *Stricter validation in the snippet administration, the older captcha, the cache warmer and downloads. The snippet export keeps the rights of existing directories and ends with exit code 1 if files could not be written.*
