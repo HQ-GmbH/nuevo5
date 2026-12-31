@@ -193,6 +193,52 @@ class ArticleTest extends TestCase
         static::assertEquals(100, (float) $regulationPrice);
     }
 
+    public function testReviewsAreNotSavedWithTheProduct(): void
+    {
+        foreach (['votes', 'Votes'] as $field) {
+            $request = new Enlight_Controller_Request_RequestTestCase();
+            $request->setPost([
+                'supplierId' => 5,
+                'name' => 'n5 ' . $field,
+                'active' => true,
+                'taxId' => 1,
+                'mainDetail' => [['number' => 'n5review' . $field . uniqid()]],
+                'mainPrices' => [['id' => 0, 'from' => 1, 'to' => 'Beliebig', 'price' => 10, 'pseudoPrice' => 0, 'regulationPrice' => 0, 'percent' => 0, 'customerGroupKey' => 'EK']],
+                $field => [['name' => 'n5', 'headline' => 'n5', 'comment' => 'n5', 'points' => 5, 'datum' => '2026-01-01 10:00:00', 'active' => true, 'email' => 'test@example.com', 'answer' => '']],
+            ]);
+            $this->controller->setRequest($request);
+            $this->controller->saveAction();
+
+            static::assertTrue($this->controller->View()->getAssign('success'));
+            $data = $this->controller->View()->getAssign('data');
+            static::assertSame('n5 ' . $field, $data[0]['name']);
+            static::assertSame(0, (int) $this->modelManager->getConnection()->fetchOne('SELECT COUNT(*) FROM s_articles_vote WHERE articleID = ?', [$data[0]['id']]));
+        }
+    }
+
+    public function testEsdTakesFileNamesOnly(): void
+    {
+        $connection = $this->modelManager->getConnection();
+        $variantId = (int) $connection->fetchOne('SELECT main_detail_id FROM s_articles WHERE id = ?', [self::PRODUCT_ID_SPACHTELMASSE]);
+        $connection->insert('s_articles_esd', [
+            'articleID' => self::PRODUCT_ID_SPACHTELMASSE, 'articledetailsID' => $variantId, 'file' => 'alt/handbuch.pdf', 'serials' => 0, 'notification' => 0, 'maxdownloads' => 0, 'datum' => '2026-01-01 10:00:00',
+        ]);
+        $esdId = (int) $connection->lastInsertId();
+
+        // A stored name may stay, a new one has no folders
+        foreach (['alt/handbuch.pdf' => true, '../n5.txt' => false, 'neu/n5.txt' => false, 'n5.zip' => true, '' => true] as $file => $isValid) {
+            $before = $connection->fetchOne('SELECT file FROM s_articles_esd WHERE id = ?', [$esdId]);
+            $request = new Enlight_Controller_Request_RequestTestCase();
+            $request->setPost(['id' => $esdId, 'file' => $file, 'hasSerials' => true]);
+            $this->controller->setRequest($request);
+            $this->controller->saveEsdAction();
+
+            static::assertSame($isValid, $this->controller->View()->getAssign('success'), $file);
+            static::assertSame($isValid ? $file : $before, $connection->fetchOne('SELECT file FROM s_articles_esd WHERE id = ?', [$esdId]), $file);
+        }
+        static::assertSame(1, (int) $connection->fetchOne('SELECT serials FROM s_articles_esd WHERE id = ?', [$esdId]));
+    }
+
     public function testProductNameAfterTurningVariantItemBackToDefaultProduct(): void
     {
         $product = $this->modelManager->getRepository(Product::class)->find(self::PRODUCT_WITH_VARIANTS_ID);

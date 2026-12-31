@@ -530,14 +530,16 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
         if (empty($this->_config['date'])) {
             $this->_config['date'] = date('d.m.Y');
         }
+        // nuevo5: the templates print these values as HTML, they are plain text
+        $escape = static fn (mixed $value): mixed => \is_string($value) ? htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') : $value;
         $Document = array_merge(
             $Document,
             [
                 'comment' => $this->_config['docComment'],
                 'id' => $id,
-                'bid' => $this->_documentBid,
-                'date' => $this->_config['date'],
-                'deliveryDate' => $this->_config['delivery_date'],
+                'bid' => $escape($this->_documentBid),
+                'date' => $escape($this->_config['date']),
+                'deliveryDate' => $escape($this->_config['delivery_date']),
                 // The "netto" config flag, if set to true, allows creating
                 // netto documents for brutto orders. Setting it to false,
                 // does not however create brutto documents for netto orders.

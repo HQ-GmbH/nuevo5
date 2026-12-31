@@ -140,6 +140,18 @@ final class PaymentMethodInput
         return ['values' => $checked, 'errors' => $fields->errors()];
     }
 
+    /**
+     * Whether a technical field takes the value, for forms that do not send their fields through check()
+     *
+     * @param key-of<self::PATTERNS> $name
+     */
+    public static function isAllowed(string $name, string $value): bool
+    {
+        [$pattern, $length] = self::PATTERNS[$name];
+
+        return $value === '' || (mb_strlen($value) <= $length && preg_match($pattern, $value) === 1);
+    }
+
     private static function format(BodyFields $fields, string $name, string $value): void
     {
         if ($value !== '' && preg_match(self::PATTERNS[$name][0], $value) !== 1) {

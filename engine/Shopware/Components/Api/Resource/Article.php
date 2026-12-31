@@ -43,6 +43,7 @@ use Shopware\Components\Api\BatchInterface;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Exception\ParameterMissingException;
+use Shopware\Components\Api\Exception\PrivilegeException;
 use Shopware\Components\Api\Exception\ValidationException;
 use Shopware\Components\Api\Resource\Category as CategoryResource;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
@@ -322,6 +323,7 @@ class Article extends Resource implements BatchInterface
     {
         $this->checkPrivilege('create');
         $params = FieldNames::canonical(ProductModel::class, $params);
+        $this->checkVotePrivileges($params);
 
         $product = new ProductModel();
 
@@ -381,6 +383,7 @@ class Article extends Resource implements BatchInterface
     {
         $this->checkPrivilege('update');
         $params = FieldNames::canonical(ProductModel::class, $params);
+        $this->checkVotePrivileges($params);
 
         if (empty($id)) {
             throw new ParameterMissingException('id');
@@ -2211,6 +2214,26 @@ class Article extends Resource implements BatchInterface
         $query->setHydrationMode(self::HYDRATE_ARRAY);
 
         return iterator_to_array($this->getManager()->createPaginator($query));
+    }
+
+    /**
+     * The field "votes" replaces all reviews of a product: it creates, releases, answers and deletes them. This needs
+     * the same rights as in the review module.
+     *
+     * @param array<array-key, mixed> $data
+     *
+     * @throws PrivilegeException
+     */
+    private function checkVotePrivileges(array $data): void
+    {
+        if (!\array_key_exists('votes', $data)) {
+            return;
+        }
+        foreach (['accept', 'comment', 'delete'] as $privilege) {
+            if (!$this->hasAnyRight([['vote', $privilege]])) {
+                throw new PrivilegeException(sprintf('This role is not allowed to change reviews, the right "%s" on resource "vote" is missing', $privilege));
+            }
+        }
     }
 
     /**

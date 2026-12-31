@@ -22,12 +22,18 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-31; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components\Api;
 
+use Exception;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Bundle\MediaBundle\Exception\MediaFileExtensionNotAllowedException;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
+use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Resource\Media;
 
 class MediaTest extends TestCase
@@ -184,6 +190,69 @@ class MediaTest extends TestCase
         $this->resource->create($data);
 
         unlink($dest);
+    }
+
+    #[DataProvider('dataImages')]
+    public function testDataAddressOfAnImage(string $mediaType, string $extension): void
+    {
+        $path = $this->resource->load('data:' . $mediaType . ';base64,' . base64_encode('n5'), 'n5-image');
+        try {
+            static::assertSame('n5-image.' . $extension, basename($path));
+            static::assertStringEqualsFile($path, 'n5');
+        } finally {
+            unlink($path);
+            rmdir(\dirname($path));
+        }
+    }
+
+    /**
+     * @return iterable<array{string, string}>
+     */
+    public static function dataImages(): iterable
+    {
+        yield ['image/png', 'png'];
+        yield ['image/PNG', 'png'];
+        yield ['image/jpeg', 'jpeg'];
+        yield ['image/gif', 'gif'];
+        yield ['image/webp', 'webp'];
+        yield ['image/svg+xml', 'svg'];
+        yield ['image/tiff', 'tiff'];
+        yield ['image/tif', 'tif'];
+        yield ['image/ico', 'ico'];
+        yield ['image/x-icon', 'ico'];
+        yield ['image/vnd.microsoft.icon', 'ico'];
+        yield ['image/avif', 'avif'];
+        yield ['image/psd', 'psd'];
+    }
+
+    #[DataProvider('otherMediaTypes')]
+    public function testDataAddressWithAnotherMediaTypeIsRefused(string $mediaType): void
+    {
+        $this->expectException(CustomValidationException::class);
+        $this->expectExceptionMessage('No valid media type');
+        $this->resource->load('data:' . $mediaType . ';base64,' . base64_encode('n5'), 'n5-image');
+    }
+
+    public function testNothingStaysBehindForAMissingFile(): void
+    {
+        $name = 'n5-missing-' . bin2hex(random_bytes(8));
+        try {
+            @$this->resource->load(Shopware()->DocPath() . 'media/image/' . $name . '.png', $name);
+            static::fail('The missing file was loaded');
+        } catch (Exception $exception) {
+            static::assertStringContainsString('for reading', $exception->getMessage());
+        }
+        static::assertSame([], glob(sys_get_temp_dir() . '/*/' . $name . '*'));
+    }
+
+    /**
+     * @return iterable<array{string}>
+     */
+    public static function otherMediaTypes(): iterable
+    {
+        yield ['image/n5'];
+        yield ['image/n5.txt'];
+        yield ['image/png/n5'];
     }
 
     /**

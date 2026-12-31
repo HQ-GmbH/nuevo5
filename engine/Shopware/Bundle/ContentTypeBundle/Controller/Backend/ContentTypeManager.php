@@ -27,6 +27,8 @@
 
 namespace Shopware\Bundle\ContentTypeBundle\Controller\Backend;
 
+use Nuevo5\AdminApi\ContentType\TypeInput;
+use Nuevo5\AdminApi\ContentType\TypeNames;
 use Shopware\Bundle\ContentTypeBundle\Field\FieldInterface;
 use Shopware\Bundle\ContentTypeBundle\Field\ResolveableFieldInterface;
 use Shopware\Bundle\ContentTypeBundle\Field\TypeField;
@@ -141,6 +143,9 @@ class ContentTypeManager extends Shopware_Controllers_Backend_ExtJs
             // A second definition with this name would replace the one of the plugin
             return;
         }
+        if (!$this->hasValidNames($type, null)) {
+            return;
+        }
 
         if ($this->getModelManager()->getConnection()->fetchOne('SELECT 1 FROM s_content_types WHERE internalName = ?', [$type->getInternalName()]) !== false) {
             $this->View()->assign([
@@ -172,6 +177,9 @@ class ContentTypeManager extends Shopware_Controllers_Backend_ExtJs
     {
         $type = $this->convertExtJsToStruct($request->request->all());
         if ($this->isPluginType($type->getInternalName())) {
+            return;
+        }
+        if (!$this->hasValidNames($type, $this->getStoredFieldNames($type->getInternalName()))) {
             return;
         }
 
@@ -241,6 +249,40 @@ class ContentTypeManager extends Shopware_Controllers_Backend_ExtJs
         $this->View()->assign(['success' => false, 'message' => sprintf('The content type "%s" belongs to the plugin "%s" and cannot be changed here.', $name, $source)]);
 
         return true;
+    }
+
+    /**
+     * Checked before anything is stored: the names become a table and its columns.
+     *
+     * @param list<string>|null $storedFields names of the fields of the stored type, null for a new type
+     */
+    private function hasValidNames(Type $type, ?array $storedFields): bool
+    {
+        $name = TypeNames::firstInvalid($type, $storedFields);
+        if ($name === null) {
+            return true;
+        }
+        $message = $this->snippetManager->getNamespace('backend/content_type_manager/main')->get(
+            'error/invalidName',
+            'The technical name "%s" is reserved or not valid. It may contain letters without accents, digits and underscores, up to %d characters for a content type and up to %d for a field.'
+        );
+        $this->View()->assign(['success' => false, 'message' => sprintf($message, $name, TypeInput::NAME_LENGTH, TypeInput::FIELD_NAME_LENGTH)]);
+
+        return false;
+    }
+
+    /**
+     * @return list<string>|null null if the type is not stored
+     */
+    private function getStoredFieldNames(string $name): ?array
+    {
+        $config = $this->getModelManager()->getConnection()->fetchOne('SELECT config FROM s_content_types WHERE internalName = ?', [$name]);
+        if ($config === false) {
+            return null;
+        }
+        $config = json_decode((string) $config, true);
+
+        return array_column(\is_array($config) && \is_array($config['fields'] ?? null) ? $config['fields'] : [], 'name');
     }
 
     /**

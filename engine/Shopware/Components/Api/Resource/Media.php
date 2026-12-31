@@ -50,6 +50,7 @@ use Shopware\Models\Media\Media as MediaModel;
 use Shopware\Models\Media\Repository;
 use Symfony\Component\HttpFoundation\File\File;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Throwable;
 
 /**
  * Media API Resource
@@ -57,6 +58,31 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 class Media extends Resource
 {
     public const FILENAME_LENGTH = 200;
+
+    /**
+     * Images a data address may contain, with the extension of the temporary file. Whether the shop accepts the extension
+     * is checked when the media is saved.
+     */
+    private const DATA_IMAGE_EXTENSIONS = [
+        'image/jpeg' => 'jpeg',
+        'image/jpg' => 'jpg',
+        'image/pjpeg' => 'jpeg',
+        'image/png' => 'png',
+        'image/x-png' => 'png',
+        'image/gif' => 'gif',
+        'image/webp' => 'webp',
+        'image/svg+xml' => 'svg',
+        'image/bmp' => 'bmp',
+        'image/x-ms-bmp' => 'bmp',
+        'image/tiff' => 'tiff',
+        'image/tif' => 'tif',
+        'image/ico' => 'ico',
+        'image/x-icon' => 'ico',
+        'image/vnd.microsoft.icon' => 'ico',
+        'image/avif' => 'avif',
+        'image/psd' => 'psd',
+        'image/vnd.adobe.photoshop' => 'psd',
+    ];
 
     /**
      * @return Repository
@@ -145,28 +171,35 @@ class Media extends Resource
         $this->checkPrivilege('create');
         $params = FieldNames::canonical(MediaModel::class, $params);
 
-        $params = $this->prepareMediaData($params);
+        $temporaryFile = null;
+        try {
+            $params = $this->prepareMediaData($params, null, $temporaryFile);
 
-        $media = new MediaModel();
-        $media->fromArray($params);
-        $attribute = new MediaAttribute();
+            $media = new MediaModel();
+            $media->fromArray($params);
+            $attribute = new MediaAttribute();
 
-        if (isset($params['attribute']) && \is_array($params['attribute'])) {
-            $attribute->fromArray($params['attribute']);
+            if (isset($params['attribute']) && \is_array($params['attribute'])) {
+                $attribute->fromArray($params['attribute']);
+            }
+            $media->setAttribute($attribute);
+
+            $path = $this->prepareFilePath($media->getPath(), $media->getFileName());
+            $media->setPath($path);
+
+            $violations = $this->getManager()->validate($media);
+            if ($violations->count() > 0) {
+                throw new ValidationException($violations);
+            }
+
+            $this->getManager()->persist($attribute);
+            $this->getManager()->persist($media);
+            $this->flush();
+        } finally {
+            if ($temporaryFile !== null) {
+                $this->deleteTmpFile($temporaryFile);
+            }
         }
-        $media->setAttribute($attribute);
-
-        $path = $this->prepareFilePath($media->getPath(), $media->getFileName());
-        $media->setPath($path);
-
-        $violations = $this->getManager()->validate($media);
-        if ($violations->count() > 0) {
-            throw new ValidationException($violations);
-        }
-
-        $this->getManager()->persist($attribute);
-        $this->getManager()->persist($media);
-        $this->flush();
 
         if ($media->getType() === MediaModel::TYPE_IMAGE) {
             /** @var Manager $manager */
@@ -209,10 +242,10 @@ class Media extends Resource
 
             try {
                 $this->getContainer()->get(MediaReplaceServiceInterface::class)->replace($id, $file);
-                @unlink($path);
             } catch (Exception $exception) {
-                @unlink($path);
                 throw new CustomValidationException($exception->getMessage());
+            } finally {
+                $this->deleteTmpFile($path);
             }
         }
 
@@ -276,31 +309,29 @@ class Media extends Resource
         $path = $this->load($link, $name);
         $name = pathinfo($path, PATHINFO_FILENAME);
         $file = new UploadedFile($path, $link);
-        if (!SvgCheck::accepts($file)) {
-            $this->deleteTmpFile($file);
-            throw new CustomValidationException('The SVG file is invalid or contains more than a drawing.');
-        }
-
-        $media = new MediaModel();
-
-        $media->setAlbumId($albumId);
-        $media->setFile($file);
-        $media->setName($name);
-        $media->setDescription('');
-        $media->setCreated(new DateTime());
-        $media->setUserId(0);
-
-        /** @var Album|null $album */
-        $album = $this->getManager()->find(Album::class, $albumId);
-        if (!$album) {
-            // Cleanup temporary file
-            $this->deleteTmpFile($file);
-            throw new CustomValidationException(sprintf('Album by id %s not found', $albumId));
-        }
-
-        $media->setAlbum($album);
 
         try {
+            if (!SvgCheck::accepts($file)) {
+                throw new CustomValidationException('The SVG file is invalid or contains more than a drawing.');
+            }
+
+            $media = new MediaModel();
+
+            $media->setAlbumId($albumId);
+            $media->setFile($file);
+            $media->setName($name);
+            $media->setDescription('');
+            $media->setCreated(new DateTime());
+            $media->setUserId(0);
+
+            /** @var Album|null $album */
+            $album = $this->getManager()->find(Album::class, $albumId);
+            if (!$album) {
+                throw new CustomValidationException(sprintf('Album by id %s not found', $albumId));
+            }
+
+            $media->setAlbum($album);
+
             // Persist the model into the model manager this uploads and resizes the image
             $this->getManager()->persist($media);
         } catch (ORMException $e) {
@@ -333,6 +364,7 @@ class Media extends Resource
     {
         $source = $this->getContainer()->get(ApiFileSource::class);
         $source->assertAllowed((string) $url);
+        $this->getContainer()->get('shopware.components.stream_protocol_validator')->validate($url);
 
         $destPath = tempnam(sys_get_temp_dir(), '');
         unlink($destPath);
@@ -341,50 +373,17 @@ class Media extends Resource
             throw new RuntimeException(sprintf('Could not create temp directory "%s"', $destPath));
         }
 
-        $this->getContainer()->get('shopware.components.stream_protocol_validator')->validate($url);
-
-        $isDownload = $source->isDownload($url);
-        if (!$isDownload && str_contains($url, 'data:image')) {
-            return $this->uploadBase64File($url, $destPath, $baseFilename);
-        }
-
-        $filename = $this->getUniqueFileName($destPath, $baseFilename);
-        $filePath = sprintf('%s/%s', $destPath, $filename);
-        if ($isDownload) {
-            try {
-                $source->download($url, $filePath);
-            } catch (CustomValidationException $e) {
-                @unlink($filePath);
-                @rmdir($destPath);
-
-                throw $e;
+        try {
+            return $this->loadInto($source, $url, $destPath, $baseFilename);
+        } catch (Throwable $e) {
+            // Nothing stays behind for a file that did not arrive
+            foreach (array_diff(scandir($destPath) ?: [], ['.', '..']) as $file) {
+                @unlink($destPath . '/' . $file);
             }
+            @rmdir($destPath);
 
-            return $filePath;
+            throw $e;
         }
-
-        $put_handle = fopen($filePath, 'wb+');
-        if (!\is_resource($put_handle)) {
-            throw new Exception(sprintf('Could not open %s for writing', $filePath));
-        }
-
-        $get_handle = fopen($url, 'rb');
-        if (!\is_resource($get_handle)) {
-            throw new Exception(sprintf('Could not open %s for reading', $url));
-        }
-
-        while (!feof($get_handle)) {
-            $read = fgets($get_handle, 4096);
-            if (!\is_string($read)) {
-                continue;
-            }
-            fwrite($put_handle, $read);
-        }
-
-        fclose($get_handle);
-        fclose($put_handle);
-
-        return sprintf('%s/%s', $destPath, $filename);
     }
 
     /**
@@ -451,11 +450,13 @@ class Media extends Resource
         }
 
         $meta = stream_get_meta_data($get_handle);
-        if (!\array_key_exists('mediatype', $meta) || !str_contains($meta['mediatype'], 'image/')) {
-            throw new CustomValidationException(sprintf('No valid media type passed for the product image: %s', $url));
+        $mediaType = $meta['mediatype'] ?? null;
+        // Each supported media type has its extension
+        $extension = \is_string($mediaType) ? self::DATA_IMAGE_EXTENSIONS[strtolower($mediaType)] ?? null : null;
+        if ($extension === null) {
+            throw new CustomValidationException(sprintf('No valid media type passed for the product image: %s', mb_strimwidth($url, 0, 100, '...')));
         }
 
-        $extension = str_replace('image/', '', $meta['mediatype']);
         $filename = $this->getUniqueFileName($destinationPath, $baseFilename) . '.' . $extension;
         $destinationFilePath = sprintf('%s/%s', $destinationPath, $filename);
 
@@ -479,7 +480,8 @@ class Media extends Resource
     }
 
     /**
-     * @param MediaModel $media
+     * @param MediaModel  $media
+     * @param string|null $temporaryFile set to the path of the loaded file, which the caller has to delete
      *
      * @throws CustomValidationException
      * @throws ParameterMissingException
@@ -487,7 +489,7 @@ class Media extends Resource
      *
      * @return array
      */
-    private function prepareMediaData(array $params, $media = null)
+    private function prepareMediaData(array $params, $media = null, ?string &$temporaryFile = null)
     {
         // in create mode, album is a required param
         if (!$media && (!isset($params['album']) || empty($params['album']))) {
@@ -532,6 +534,7 @@ class Media extends Resource
             if (!file_exists($params['file']) || str_starts_with($params['file'], 'ftp://')) {
                 try {
                     $path = $this->load($params['file'], $params['name']);
+                    $temporaryFile = $path;
 
                     if (str_contains($params['file'], 'data:image')) {
                         $originalName = $params['name'];
@@ -581,7 +584,50 @@ class Media extends Resource
     {
         if (file_exists($file)) {
             unlink($file);
-            rmdir(\dirname($file));
+            @rmdir(\dirname($file));
         }
+    }
+
+    /**
+     * @param string      $url
+     * @param string|null $baseFilename
+     */
+    private function loadInto(ApiFileSource $source, $url, string $destPath, $baseFilename): string
+    {
+        $isDownload = $source->isDownload($url);
+        if (!$isDownload && str_contains($url, 'data:image')) {
+            return $this->uploadBase64File($url, $destPath, $baseFilename);
+        }
+
+        $filename = $this->getUniqueFileName($destPath, $baseFilename);
+        $filePath = sprintf('%s/%s', $destPath, $filename);
+        if ($isDownload) {
+            $source->download($url, $filePath);
+
+            return $filePath;
+        }
+
+        $put_handle = fopen($filePath, 'wb+');
+        if (!\is_resource($put_handle)) {
+            throw new Exception(sprintf('Could not open %s for writing', $filePath));
+        }
+
+        $get_handle = fopen($url, 'rb');
+        if (!\is_resource($get_handle)) {
+            throw new Exception(sprintf('Could not open %s for reading', $url));
+        }
+
+        while (!feof($get_handle)) {
+            $read = fgets($get_handle, 4096);
+            if (!\is_string($read)) {
+                continue;
+            }
+            fwrite($put_handle, $read);
+        }
+
+        fclose($get_handle);
+        fclose($put_handle);
+
+        return sprintf('%s/%s', $destPath, $filename);
     }
 }

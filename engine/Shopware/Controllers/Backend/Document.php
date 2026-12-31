@@ -25,6 +25,8 @@
  * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\AdminApi\Http\FrameResponse;
+use Nuevo5\Components\Pdf\DocumentComment;
 use Shopware\Components\CSRFWhitelistAware;
 
 class Shopware_Controllers_Backend_Document extends Enlight_Controller_Action implements CSRFWhitelistAware
@@ -50,6 +52,10 @@ class Shopware_Controllers_Backend_Document extends Enlight_Controller_Action im
         if (!\in_array($renderer, ['html', 'pdf'])) {
             $renderer = 'pdf';
         }
+        if ($renderer === 'html') {
+            // A document needs no scripts
+            $this->Response()->setHeader('content-security-policy', FrameResponse::POLICY, true);
+        }
         $this->View()->setTemplate();
         $document = Shopware_Components_Document::initDocument(
             $id,
@@ -65,7 +71,7 @@ class Shopware_Controllers_Backend_Document extends Enlight_Controller_Action im
                 '_preview' => $this->Request()->preview,
                 '_previewForcePagebreak' => $this->Request()->pagebreak,
                 '_previewSample' => $this->Request()->sampleData,
-                'docComment' => mb_convert_encoding((string) $this->Request()->docComment, 'ISO-8859-1', 'UTF-8'),
+                'docComment' => DocumentComment::toHtml((string) $this->Request()->docComment),
                 'forceTaxCheck' => $this->Request()->forceTaxCheck,
             ]
         );

@@ -111,12 +111,14 @@ class BackendScriptsTest extends Enlight_Components_Test_Controller_TestCase
         yield 'assigned customer streams' => ['customer', 'view/customer_stream/preview', 'Ext.String.htmlEncode(item.name)'];
         yield 'customer streams' => ['customer', 'view/customer_stream/listing', 'Ext.String.htmlEncode('];
         yield 'categories' => ['category', 'view/category/tree', 'return Ext.String.htmlEncode(value);'];
+        yield 'ESD' => ['article', 'controller/esd', 'Ext.String.htmlEncode(rawData.message)'];
         yield 'product properties' => ['article', 'view/detail/properties', 'Ext.String.htmlEncode(value.value)'];
         yield 'users' => ['UserManager', 'view/user/list', '{name:htmlEncode}'];
         yield 'order filter' => ['order', 'view/list/filter', '{description:htmlEncode}'];
         yield 'risk management' => ['RiskManagement', 'view/risk_management/panel', '{description:htmlEncode}'];
         yield 'shopping worlds' => ['emotion', 'view/list/grid', "Ext.String.htmlEncode(values.children[0].get('emotionGroup'))"];
         yield 'theme' => ['theme', 'view/list/theme', "/shop-themes', '_blank')"];
+        yield 'partner' => ['partner', 'controller/partner', 'Ext.String.htmlEncode(mappingData[0])'];
         yield 'album' => ['MediaManager', 'view/album/setting', '{value:htmlEncode}'];
     }
 }

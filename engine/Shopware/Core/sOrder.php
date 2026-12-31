@@ -25,6 +25,7 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Payment\PaymentTable;
 use Nuevo5\Math\Rounding;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Event\ChangeType;
@@ -608,9 +609,10 @@ class sOrder implements Enlight_Hook
         ];
 
         // Support for individual payment means with custom-tables
-        if ($variables['additional']['payment']['table']) {
+        $paymentTableName = PaymentTable::quoted($variables['additional']['payment']['table'] ?? null, Shopware()->Container()->get('corelogger'));
+        if ($paymentTableName !== null) {
             $paymentTable = $this->db->fetchRow(
-                "SELECT * FROM {$variables['additional']['payment']['table']}
+                "SELECT * FROM $paymentTableName
                  WHERE userID=?",
                 [$variables['additional']['user']['id']]
             );

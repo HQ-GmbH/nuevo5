@@ -274,6 +274,33 @@ class VoucherTest extends Enlight_Components_Test_Controller_TestCase
         return $id;
     }
 
+    public function testCodesStayWhenTheVoucherIsSaved(): void
+    {
+        $connection = $this->manager->getConnection();
+        $connection->beginTransaction();
+        try {
+            $voucher = $this->createDummy();
+            $connection->insert('s_emarketing_voucher_codes', ['voucherID' => $voucher->getId(), 'code' => 'N5CODE', 'cashed' => 0]);
+            $this->manager->clear();
+
+            foreach (['codes', 'Codes'] as $field) {
+                $this->Request()->setParams([
+                    'id' => $voucher->getId(),
+                    'description' => 'n5 ' . $field,
+                    $field => [['code' => 'N5OTHER', 'cashed' => 0]],
+                ] + $this->voucherData);
+                $this->dispatch('backend/voucher/saveVoucher');
+                static::assertTrue($this->View()->getAssign('success'));
+                static::assertSame('n5 ' . $field, $this->View()->getAssign('data')['description']);
+                static::assertSame(['N5CODE'], $connection->fetchFirstColumn('SELECT code FROM s_emarketing_voucher_codes WHERE voucherID = ?', [$voucher->getId()]));
+                $this->Request()->clearParams();
+            }
+        } finally {
+            $connection->rollBack();
+            $this->manager->clear();
+        }
+    }
+
     /**
      * Test generating voucher codes
      *

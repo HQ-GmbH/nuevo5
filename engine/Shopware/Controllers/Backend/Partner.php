@@ -235,6 +235,8 @@ class Shopware_Controllers_Backend_Partner extends Shopware_Controllers_Backend_
             return;
         }
 
+        // Plain text, the backend module encodes it
+        $this->Response()->setHeader('content-type', 'text/plain; charset=utf-8', true);
         echo sprintf(
             '%s %s %s %s|%d',
             $customer->getNumber(),

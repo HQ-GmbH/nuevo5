@@ -268,7 +268,7 @@ Ext.define('Shopware.apps.Partner.controller.Partner', {
                 var supportTextEl = field.up().items.items[1];
                 if (response.length !== 0) {
                     var mappingData = response.responseText.split("|"),
-                        mappingText = mappingData[0],
+                        mappingText = Ext.String.htmlEncode(mappingData[0]),
                         userID = mappingData[1];
 
                     if (Ext.isDefined(userID)) {

@@ -25,6 +25,9 @@
  * @subpackage Esd
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-31; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -64,7 +67,8 @@ Ext.define('Shopware.apps.Article.controller.Esd', {
         addSerialsTitle: '{s name="esd/add_serials_title"}Add Serials{/s}',
         error: {
             title: '{s name="esd/error/title"}Error{/s}',
-            noFolder: '{s name="esd/error/no_folder"}The ESD folder could not be found.{/s}'
+            noFolder: '{s name="esd/error/no_folder"}The ESD folder could not be found.{/s}',
+            notSaved: '{s name="esd/error/not_saved"}The ESD could not be saved.{/s}'
         },
         success: {
             title: '{s name="esd/success/title"}Success{/s}',
@@ -187,9 +191,19 @@ Ext.define('Shopware.apps.Article.controller.Esd', {
             record = me.detailWindow.esdRecord;
 
         record.save({
-            callback: function() {
+            success: function() {
                 Shopware.Notification.createGrowlMessage(me.snippets.success.title, me.snippets.success.esdSaved, me.snippets.growlMessage);
                 me.detailWindow.infoView.update(record.data);
+            },
+            failure: function(result, operation) {
+                var rawData = record.getProxy().getReader().rawData,
+                    message = me.snippets.error.notSaved;
+
+                // Without an answer of the shop the error is an object with the HTTP status, the reader then has older data
+                if (!Ext.isObject(operation.getError()) && rawData && Ext.isString(rawData.message) && rawData.message.length > 0) {
+                    message += '<br>' + Ext.String.htmlEncode(rawData.message);
+                }
+                Shopware.Notification.createGrowlMessage(me.snippets.error.title, message, me.snippets.growlMessage);
             }
         });
     },

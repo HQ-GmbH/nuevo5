@@ -229,6 +229,7 @@ class PartnerTest extends Enlight_Components_Test_Controller_TestCase
         $this->dispatch('backend/Partner/mapCustomerAccount');
         $body = $this->Response()->getBody();
         static::assertNotEmpty($body);
+        static::assertStringStartsWith('text/plain', (string) $this->Response()->getHeader('content-type'));
 
         $this->Response()->clearBody();
         $this->Request()->request->set('mapCustomerAccountValue', 542350);

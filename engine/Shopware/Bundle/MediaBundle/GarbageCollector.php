@@ -285,9 +285,9 @@ SQL;
                 FROM s_media media
                 INNER JOIN %1$s
                     ON %1$s.%2$s = media.%3$s',
-            $mediaPosition->getSourceTable(),
-            $mediaPosition->getSourceColumn(),
-            $mediaPosition->getMediaColumn()
+            $this->quoteName((string) $mediaPosition->getSourceTable()),
+            $this->quoteName((string) $mediaPosition->getSourceColumn()),
+            $this->quoteName((string) $mediaPosition->getMediaColumn())
         );
 
         $this->connection->executeStatement($sql);
@@ -334,9 +334,20 @@ SQL;
     {
         return $this->connection
             ->createQueryBuilder()
-            ->select($mediaPosition->getSourceColumn())
-            ->from($mediaPosition->getSourceTable())
+            ->select($this->quoteName((string) $mediaPosition->getSourceColumn()))
+            ->from($this->quoteName((string) $mediaPosition->getSourceTable()))
             ->executeQuery()
             ->fetchFirstColumn();
+    }
+
+    /**
+     * Plugins may name a table with its database or hand over names that are quoted already.
+     */
+    private function quoteName(string $name): string
+    {
+        return implode('.', array_map(
+            fn (string $part): string => $this->connection->quoteSingleIdentifier(trim($part, '` ')),
+            explode('.', $name)
+        ));
     }
 }

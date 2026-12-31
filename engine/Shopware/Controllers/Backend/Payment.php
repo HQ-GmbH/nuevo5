@@ -27,6 +27,7 @@
 
 use Doctrine\Common\Collections\ArrayCollection;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Payment\PaymentMethodInput;
 use Nuevo5\AdminApi\Usage\UsageCheck;
 use Nuevo5\Components\Backend\InvalidRecordException;
 use Nuevo5\Components\Backend\RecordLookup;
@@ -116,6 +117,7 @@ class Shopware_Controllers_Backend_Payment extends Shopware_Controllers_Backend_
             $params = FieldNames::canonical(Payment::class, $this->Request()->getParams());
             unset($params['action']);
             $records->assertPlainFields(Payment::class, $params);
+            $this->assertTechnicalFields($params, null);
             if (trim((string) ($params['name'] ?? '')) === '') {
                 throw new InvalidRecordException('name_required', 'Please enter a name.');
             }
@@ -160,6 +162,7 @@ class Shopware_Controllers_Backend_Payment extends Shopware_Controllers_Backend_
             $action = $payment->getAction();
             $data = FieldNames::canonical(Payment::class, $this->Request()->getParams());
             $records->assertPlainFields(Payment::class, $data);
+            $this->assertTechnicalFields($data, $payment);
             if (isset($data['name'])) {
                 $this->assertNameIsFree($data['name'], $payment);
             }
@@ -268,6 +271,34 @@ class Shopware_Controllers_Backend_Payment extends Shopware_Controllers_Backend_
     {
         if (mb_strlen($surcharges) > 255) {
             throw new InvalidRecordException('too_many_surcharges', 'There are too many country surcharges. Remove some of them.');
+        }
+    }
+
+    /**
+     * Technical fields have a fixed format. Values that stay as they are stored are kept, so existing payment methods
+     * stay savable.
+     *
+     * @param array<array-key, mixed> $data
+     * @param Payment|null            $payment the stored payment, null for a new one
+     */
+    private function assertTechnicalFields(array $data, ?Payment $payment): void
+    {
+        $stored = [
+            'class' => $payment?->getClass(),
+            'template' => $payment?->getTemplate(),
+            'table' => $payment?->getTable(),
+            'embedIFrame' => $payment?->getEmbedIFrame(),
+        ];
+        foreach ($stored as $field => $before) {
+            $value = (string) ($data[$field] ?? '');
+            if ($value === (string) $before || PaymentMethodInput::isAllowed($field, $value)) {
+                continue;
+            }
+            // Payment modules may also show a page of their provider in the frame
+            if ($field === 'embedIFrame' && mb_strlen($value) <= 255 && preg_match('#^https?://[^\s<>"\'\\\\]+$#Di', $value) === 1) {
+                continue;
+            }
+            throw new InvalidRecordException('invalid_values', 'The values are not valid.');
         }
     }
 

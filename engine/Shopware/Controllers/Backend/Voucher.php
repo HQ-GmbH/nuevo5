@@ -361,6 +361,8 @@ class Shopware_Controllers_Backend_Voucher extends Shopware_Controllers_Backend_
             'customerStreamIds' => null,
             'restrictArticles' => null,
         ], $params);
+        // Individual codes have their own actions, which need the right "generate"
+        unset($params['codes']);
 
         $voucher->fromArray($params);
         $this->getManager()->persist($voucher);

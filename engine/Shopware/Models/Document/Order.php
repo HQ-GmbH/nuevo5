@@ -25,6 +25,7 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Payment\PaymentTable;
 use Nuevo5\Math\Rounding;
 use Shopware\Bundle\CartBundle\CartKey;
 use Shopware\Bundle\CartBundle\CartPositionsMode;
@@ -876,9 +877,10 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
             \is_array($paymentData) ? $paymentData : [],
             ArrayObject::ARRAY_AS_PROPS
         );
-        if (!empty($this->_payment['table'])) {
+        $table = PaymentTable::quoted($this->_payment['table'] ?? null, Shopware()->Container()->get('corelogger'));
+        if ($table !== null) {
             $specificPaymentData = Shopware()->Db()->fetchRow(
-                'SELECT * FROM ' . $this->_payment['table'] . ' WHERE userID=?',
+                'SELECT * FROM ' . $table . ' WHERE userID=?',
                 $this->_userID
             );
 

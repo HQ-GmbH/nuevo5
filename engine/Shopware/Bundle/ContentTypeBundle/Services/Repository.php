@@ -119,10 +119,10 @@ class Repository implements RepositoryInterface
 
         $data['updated_at'] = date('Y-m-d H:i:s');
         if ($id) {
-            $this->connection->update($this->type->getTableName(), $data, ['id' => $id]);
+            $this->connection->update($this->getQuotedTableName(), $data, ['id' => $id]);
         } else {
             $data['created_at'] = date('Y-m-d H:i:s');
-            $this->connection->insert($this->type->getTableName(), $data);
+            $this->connection->insert($this->getQuotedTableName(), $data);
             $id = (int) $this->connection->lastInsertId();
         }
 
@@ -131,14 +131,14 @@ class Repository implements RepositoryInterface
 
     public function delete(int $id): bool
     {
-        $this->connection->delete($this->type->getTableName(), ['id' => $id]);
+        $this->connection->delete($this->getQuotedTableName(), ['id' => $id]);
 
         return true;
     }
 
     protected function getQuery(): QueryBuilder
     {
-        return $this->connection->createQueryBuilder()->from($this->type->getTableName(), 'entity')->select('SQL_CALC_FOUND_ROWS entity.id, entity.*');
+        return $this->connection->createQueryBuilder()->from($this->getQuotedTableName(), 'entity')->select('SQL_CALC_FOUND_ROWS entity.id, entity.*');
     }
 
     protected function buildQuery($offset = 0, $limit = 10, $sort = [], $filters = []): QueryBuilder
@@ -302,6 +302,14 @@ class Repository implements RepositoryInterface
         }
 
         return $fields;
+    }
+
+    /**
+     * Types stored by older versions can have a name that is no plain table name.
+     */
+    private function getQuotedTableName(): string
+    {
+        return $this->connection->quoteSingleIdentifier($this->type->getTableName());
     }
 
     /**

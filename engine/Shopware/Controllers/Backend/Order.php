@@ -33,10 +33,12 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
+use Nuevo5\AdminApi\Http\FrameResponse;
 use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Components\Datev\DatevLock;
 use Nuevo5\Components\EInvoice\EInvoiceService;
 use Nuevo5\Components\Model\FieldNames;
+use Nuevo5\Components\Pdf\DocumentComment;
 use Nuevo5\Components\ResultLimit;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Internal\ChangeReports;
@@ -2051,10 +2053,14 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
                 '_preview' => $this->Request()->getParam('preview', false),
                 '_previewForcePagebreak' => $this->Request()->getParam('pageBreak'),
                 '_previewSample' => $this->Request()->getParam('sampleData'),
-                'docComment' => $this->Request()->getParam('docComment'),
+                'docComment' => DocumentComment::toHtml((string) $this->Request()->getParam('docComment')),
                 'forceTaxCheck' => $this->Request()->getParam('forceTaxCheck', false),
             ]
         );
+        if ($renderer === 'html') {
+            // A document needs no scripts. The request ends below, before the response sends its headers.
+            header('Content-Security-Policy: ' . FrameResponse::POLICY);
+        }
         $document->render();
 
         if ($renderer === 'html') {

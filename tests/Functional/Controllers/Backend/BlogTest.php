@@ -51,6 +51,26 @@ class BlogTest extends Enlight_Components_Test_Controller_TestCase
         static::assertSame(['Farbe', 'Sommer'], $this->connection->fetchFirstColumn('SELECT name FROM s_blog_tags WHERE blog_id = ? ORDER BY name', [$this->blogId]));
     }
 
+    public function testCommentsStayWhenTheArticleIsSaved(): void
+    {
+        $this->connection->insert('s_blog_comments', [
+            'blog_id' => $this->blogId, 'name' => 'Besucher', 'headline' => 'Titel', 'comment' => 'Original', 'creation_date' => '2026-01-01 10:00:00', 'active' => 0, 'email' => 'test@example.com', 'points' => 5,
+        ]);
+        $comments = fn (): array => $this->connection->fetchAllAssociative('SELECT * FROM s_blog_comments WHERE blog_id = ? ORDER BY id', [$this->blogId]);
+        $before = $comments();
+
+        foreach (['comments', 'Comments'] as $field) {
+            $result = $this->callBackend('blog/saveBlogArticle', [
+                'id' => $this->blogId, 'title' => 'Test ' . $field, 'active' => 1, 'shortDescription' => '', 'description' => '', 'categoryId' => $this->connection->fetchOne('SELECT category_id FROM s_blog WHERE id = ?', [$this->blogId]),
+                'displayDate' => '01.02.2026', 'displayTime' => '10:00', 'tags' => '', 'shopIds' => '', 'media' => [], 'assignedArticles' => [], 'authorId' => 0, 'template' => '',
+                $field => [['id' => $before[0]['id'], 'headline' => 'n5', 'active' => 1]],
+            ]);
+            static::assertTrue($result['success'], (string) ($result['message'] ?? ''));
+            static::assertSame('Test ' . $field, $this->connection->fetchOne('SELECT title FROM s_blog WHERE id = ?', [$this->blogId]));
+            static::assertSame($before, $comments());
+        }
+    }
+
     public function testUnknownIds(): void
     {
         static::assertFalse($this->callBackend('blog/saveBlogArticle', ['id' => 999999, 'title' => 'x', 'tags' => ''])['success']);

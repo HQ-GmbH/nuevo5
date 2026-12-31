@@ -108,6 +108,34 @@ class ContentTypeManagerTest extends TestCase
         yield 'Deleting' => ['delete'];
     }
 
+    /**
+     * The names become a table and its columns, so nothing is stored if one of them is not valid.
+     */
+    #[DataProvider('invalidNames')]
+    public function testInvalidNamesAreNotStored(string $action, string $internalName, string $fieldName): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $connection->insert('s_content_types', ['internalName' => 'n5teststored', 'name' => 'N5test', 'config' => '{"fields":[{"name":"question"}]}']);
+        $rows = $connection->fetchAllAssociative('SELECT * FROM s_content_types ORDER BY id');
+
+        $request = new Enlight_Controller_Request_RequestHttp();
+        $request->request->replace(['internalName' => $internalName, 'name' => 'N5test', 'fields' => [['name' => $fieldName, 'label' => 'Frage', 'type' => 'text']]]);
+        $controller = $this->getController();
+        $action === 'create' ? $controller->createAction($request) : $controller->updateAction($request);
+
+        static::assertFalse($controller->View()->getAssign('success'));
+        static::assertNotEmpty($controller->View()->getAssign('message'));
+        static::assertSame($rows, $connection->fetchAllAssociative('SELECT * FROM s_content_types ORDER BY id'));
+    }
+
+    public static function invalidNames(): Generator
+    {
+        yield 'New type' => ['create', 'n5 test', 'question'];
+        yield 'Field of a new type' => ['create', 'n5testnew', 'my question'];
+        yield 'New field of a stored type' => ['update', 'n5teststored', 'my question'];
+        yield 'Reserved name of a new field' => ['update', 'n5teststored', 'created_at'];
+    }
+
     private function getController(): ContentTypeManager
     {
         $view = new Enlight_View_Default(new Enlight_Template_Manager());

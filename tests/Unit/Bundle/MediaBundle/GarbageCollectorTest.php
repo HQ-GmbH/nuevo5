@@ -92,6 +92,27 @@ class GarbageCollectorTest extends TestCase
     }
 
     /**
+     * Fields of content types can be reserved words; plugins may name the database or quote names themselves.
+     */
+    public function testQuotesTheNamesOfThePositions(): void
+    {
+        $statements = [];
+        $connection = static::createStub(Connection::class);
+        $connection->method('quoteSingleIdentifier')->willReturnCallback(static fn (string $name): string => '`' . str_replace('`', '``', $name) . '`');
+        $connection->method('executeStatement')->willReturnCallback(static function (string $sql) use (&$statements): int {
+            $statements[] = (string) preg_replace('/\s+/', ' ', $sql);
+
+            return 0;
+        });
+        $positions = [new MediaPosition('s_custom_recipes', 'rank'), new MediaPosition('shop.s_acme', '`order`', 'path')];
+
+        (new GarbageCollector($positions, $connection, static::createStub(MediaServiceInterface::class)))->run();
+
+        static::assertStringEndsWith('INNER JOIN `s_custom_recipes` ON `s_custom_recipes`.`rank` = media.`id`', $statements[1]);
+        static::assertStringEndsWith('INNER JOIN `shop`.`s_acme` ON `shop`.`s_acme`.`order` = media.`path`', $statements[2]);
+    }
+
+    /**
      * @param array<string> $expectedData
      */
     private function getGarbageCollector(array $expectedData): GarbageCollector

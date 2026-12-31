@@ -29,6 +29,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
+use Nuevo5\AdminApi\Form\ArticleEsdInput;
 use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Event\ChangeType;
@@ -1788,11 +1789,22 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
             return;
         }
 
+        // Only names of files in the ESD folder; the stored name may stay
+        $file = $this->Request()->getPost('file');
+        if ($file !== null && $file !== '' && $file !== $esd->getFile() && (!\is_string($file) || ArticleEsdInput::fileName($file) !== $file)) {
+            $this->View()->assign([
+                'success' => false,
+                'message' => 'The file name is not valid.',
+            ]);
+
+            return;
+        }
+
         $freeSerialsCount = $this->getFreeSerialCount($esdId);
         $variant = $esd->getArticleDetail();
         $variant->setInStock($freeSerialsCount);
 
-        $esd->fromArray($this->Request()->getPost());
+        $esd->fromArray($this->Request()->getPost(), ['file', 'hasSerials', 'date', 'notification', 'maxdownloads', 'attribute']);
         $this->getManager()->flush();
 
         $this->View()->assign([
@@ -3212,7 +3224,10 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
      */
     protected function saveArticle($data, $article)
     {
-        $data = $this->prepareAssociatedData(FieldNames::canonical($article, $data), $article);
+        $data = FieldNames::canonical($article, $data);
+        // Reviews are edited in their own module, with its own rights
+        unset($data['votes']);
+        $data = $this->prepareAssociatedData($data, $article);
 
         $article->fromArray($data);
 

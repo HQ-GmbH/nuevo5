@@ -34,6 +34,7 @@ use League\Flysystem\FilesystemException;
 use Nuevo5\Components\Form\EvenDuration;
 use Nuevo5\Components\Form\FormErrorText;
 use Nuevo5\Components\Http\AfterResponse;
+use Nuevo5\Components\Payment\PaymentTable;
 use Shopware\Bundle\AccountBundle\Form\Account\EmailUpdateFormType;
 use Shopware\Bundle\AccountBundle\Form\Account\PasswordUpdateFormType;
 use Shopware\Bundle\AccountBundle\Form\Account\ProfileUpdateFormType;
@@ -376,8 +377,10 @@ class Shopware_Controllers_Frontend_Account extends Enlight_Controller_Action
             $previousPayment = \is_array($customerData) ? $customerData['additional']['user']['paymentID'] : 0;
 
             $previousPaymentData = $this->admin->sGetPaymentMeanById($previousPayment);
-            if ($previousPaymentData['paymentTable']) {
-                $deleteSQL = 'DELETE FROM ' . $previousPaymentData['paymentTable'] . ' WHERE userID=?';
+            // Only a plugin can add this name to the payment method
+            $previousPaymentTable = PaymentTable::quoted($previousPaymentData['paymentTable'] ?? null, $this->get('corelogger'));
+            if ($previousPaymentTable !== null) {
+                $deleteSQL = 'DELETE FROM ' . $previousPaymentTable . ' WHERE userID=?';
                 Shopware()->Db()->query($deleteSQL, [Shopware()->Session()->get('sUserId')]);
             }
 
@@ -457,7 +460,13 @@ class Shopware_Controllers_Frontend_Account extends Enlight_Controller_Action
             return;
         }
 
-        $filePath = $esdService->getLocation($download);
+        try {
+            $filePath = $esdService->getLocation($download);
+        } catch (EsdNotFoundException $exception) {
+            $this->forwardDownloadError(2);
+
+            return;
+        }
 
         if ($filesystem->has($filePath) === false) {
             $this->forwardDownloadError(2);

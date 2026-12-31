@@ -246,7 +246,8 @@ class Shopware_Controllers_Backend_Blog extends Shopware_Controllers_Backend_Ext
         $params = $this->prepareAssignedArticlesAssociatedData($params);
         $params = $this->prepareAuthorAssociatedData($params);
 
-        unset($params['tags']);
+        // Comments have their own actions, which need the right "comments"
+        unset($params['tags'], $params['comments']);
         $params['media'] = $this->prepareMediaDataForSaving($params['media']);
 
         $blogModel->fromArray($params);

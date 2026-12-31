@@ -132,7 +132,8 @@ class SynchronizerService implements SynchronizerServiceInterface
 
         // Create all tables
         foreach ($types as $type) {
-            $myTable = $schema->createTable($type->getTableName());
+            // Types stored by older versions can have a name that is no plain table name
+            $myTable = $schema->createTable($con->quoteSingleIdentifier($type->getTableName()));
             $myTable->addColumn('id', 'integer', ['unsigned' => true, 'autoincrement' => true]);
             $myTable->setPrimaryKey(['id']);
 

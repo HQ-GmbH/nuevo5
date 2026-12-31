@@ -28,6 +28,7 @@
 namespace Shopware\Components\Api\Resource;
 
 use Exception;
+use Nuevo5\AdminApi\Payment\PaymentMethodInput;
 use Nuevo5\Components\Model\FieldNames;
 use Shopware\Components\Api\Exception as ApiException;
 use Shopware\Models\Country\Country as CountryModel;
@@ -116,6 +117,7 @@ class PaymentMethods extends Resource
         $payment->setAdditionalDescription('');
 
         $params = $this->preparePaymentData($params);
+        $this->assertTemplate($params, null);
 
         $payment->fromArray($params);
 
@@ -157,6 +159,7 @@ class PaymentMethods extends Resource
         }
 
         $params = $this->preparePaymentData($params);
+        $this->assertTemplate($params, $payment->getTemplate());
 
         $payment->fromArray($params);
 
@@ -265,5 +268,20 @@ class PaymentMethods extends Resource
         }
 
         return $params;
+    }
+
+    /**
+     * The template has a fixed format. A value that stays as it is stored is not checked.
+     *
+     * @param array<array-key, mixed> $params
+     *
+     * @throws ApiException\CustomValidationException
+     */
+    private function assertTemplate(array $params, ?string $stored): void
+    {
+        $template = $params['template'] ?? '';
+        if (!\is_string($template) || ($template !== (string) $stored && !PaymentMethodInput::isAllowed('template', $template))) {
+            throw new ApiException\CustomValidationException('The template of the payment method is not valid');
+        }
     }
 }

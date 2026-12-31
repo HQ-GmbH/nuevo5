@@ -117,6 +117,31 @@ class ResourceRightsTest extends Enlight_Components_Test_Controller_TestCase
         $resource->update(1, ['type' => 'config_mails', 'shopId' => 2, 'data' => ['subject' => 'x']]);
     }
 
+    public function testReviewsOfAnArticleNeedTheRightsOfTheReviewModule(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $articleId = (int) $connection->fetchOne('SELECT MIN(id) FROM s_articles WHERE main_detail_id IN (SELECT id FROM s_articles_details)');
+        $headlines = static fn (): array => $connection->fetchFirstColumn('SELECT headline FROM s_articles_vote WHERE articleID = ?', [$articleId]);
+        $before = $headlines();
+        $review = ['name' => 'n5', 'headline' => 'n5 review', 'comment' => 'n5', 'points' => 5, 'datum' => '2026-01-01 10:00:00', 'active' => true, 'email' => 'test@example.com', 'answer' => ''];
+
+        foreach ([['votes' => [$review]], ['Votes' => [$review]], ['votes' => null]] as $params) {
+            try {
+                $this->resource(Resource\Article::class, ['article' => ['save'], 'vote' => ['read', 'accept']])->update($articleId, $params);
+                static::fail('The reviews were changed');
+            } catch (PrivilegeException $e) {
+                static::assertStringContainsString('vote', $e->getMessage());
+            }
+        }
+        static::assertSame($before, $headlines());
+
+        $this->resource(Resource\Article::class, ['article' => ['save']])->update($articleId, ['keywords' => 'n5']);
+        static::assertSame($before, $headlines());
+
+        $this->resource(Resource\Article::class, ['article' => ['save'], 'vote' => ['accept', 'comment', 'delete']])->update($articleId, ['votes' => [$review]]);
+        static::assertSame(['n5 review'], $headlines());
+    }
+
     /**
      * @template T of Resource\Resource
      *

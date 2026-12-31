@@ -88,6 +88,30 @@ class PaymentMethodInputTest extends TestCase
         ]];
     }
 
+    /**
+     * @param 'class'|'template'|'table'|'embedIFrame' $name
+     */
+    #[DataProvider('technicalValues')]
+    public function testChecksASingleTechnicalField(string $name, string $value, bool $expected): void
+    {
+        static::assertSame($expected, PaymentMethodInput::isAllowed($name, $value));
+    }
+
+    /**
+     * @return iterable<string, array{'class'|'template'|'table'|'embedIFrame', string, bool}>
+     */
+    public static function technicalValues(): iterable
+    {
+        yield 'no table' => ['table', '', true];
+        yield 'table' => ['table', 's_acme', true];
+        yield 'table with a space' => ['table', 'not a table', false];
+        yield 'long table' => ['table', str_repeat('a', 71), false];
+        yield 'class with a file extension' => ['class', 'debit.php', true];
+        yield 'class with a space' => ['class', 'not a class', false];
+        yield 'template' => ['template', 'debit.tpl', true];
+        yield 'template in another directory' => ['template', '../debit.tpl', false];
+    }
+
     public function testSurchargesKeepTheirForm(): void
     {
         $stored = 'DE:5,50;AT:3;x';

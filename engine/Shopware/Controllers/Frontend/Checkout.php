@@ -30,6 +30,7 @@ declare(strict_types=1);
 use Doctrine\DBAL\Connection;
 use Enlight_Controller_Request_Request as Request;
 use Nuevo5\Components\Payment\EmbeddedPaymentPage;
+use Nuevo5\Components\Payment\PaymentTable;
 use Nuevo5\Math\Rounding;
 use Shopware\Bundle\AccountBundle\Service\AddressServiceInterface;
 use Shopware\Bundle\AccountBundle\Service\Validator\AddressValidatorInterface;
@@ -970,10 +971,12 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
         $previousPayment = $customerData['additional']['user']['paymentID'];
 
         $previousPayment = $this->admin->sGetPaymentMeanById($previousPayment);
-        if ($previousPayment['paymentTable']) {
-            Shopware()->Db()->delete(
-                $previousPayment['paymentTable'],
-                ['userID = ?' => Shopware()->Session()->get('sUserId')]
+        // Only a plugin can add this name to the payment method
+        $previousPaymentTable = PaymentTable::quoted($previousPayment['paymentTable'] ?? null, $this->get('corelogger'));
+        if ($previousPaymentTable !== null) {
+            Shopware()->Db()->query(
+                'DELETE FROM ' . $previousPaymentTable . ' WHERE userID = ?',
+                [Shopware()->Session()->get('sUserId')]
             );
         }
 
