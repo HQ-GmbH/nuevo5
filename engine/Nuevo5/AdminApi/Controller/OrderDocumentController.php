@@ -244,8 +244,10 @@ final class OrderDocumentController
             ]);
         }
         $this->connection->transactional(function () use ($document): void {
-            $this->log->deleted([$document['id']]);
-            $this->connection->delete('s_order_documents', ['id' => $document['id']]);
+            $record = $this->log->deletion($document['id']);
+            if ((int) $this->connection->delete('s_order_documents', ['id' => $document['id']]) === 1) {
+                $record();
+            }
         });
         $this->changes?->updated(ChangedEntity::Order, [(int) $document['orderID']], 'documents');
         $this->lock->deleteFile($document['hash']);

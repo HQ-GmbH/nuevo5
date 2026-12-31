@@ -23,9 +23,11 @@ use Doctrine\Common\EventSubscriber;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Event\PostPersistEventArgs;
+use Doctrine\ORM\Event\PostRemoveEventArgs;
 use Doctrine\ORM\Events;
 use Shopware\Models\Order\Document\Document;
 use Shopware\Models\Order\Order;
+use WeakMap;
 
 /**
  * {@see DocumentLock} for everything that is saved through Doctrine, for example by plugins and the REST API: accounting
@@ -37,15 +39,23 @@ final class DocumentGuard implements EventSubscriber
     private const FIELDS = ['date', 'type', 'typeId', 'order', 'orderId', 'customerId', 'amount', 'documentId', 'hash'];
 
     /**
+     * Delivery notes that the running flush deletes, with the function that records it
+     *
+     * @var WeakMap<Document, Closure(): void>
+     */
+    private WeakMap $deletions;
+
+    /**
      * @param Closure(): DocumentLog $log the subscriber is created with the database connection and must not need it
      */
     public function __construct(private readonly Closure $log)
     {
+        $this->deletions = new WeakMap();
     }
 
     public function getSubscribedEvents(): array
     {
-        return [Events::onFlush, Events::postPersist];
+        return [Events::onFlush, Events::postPersist, Events::postRemove];
     }
 
     public function onFlush(OnFlushEventArgs $args): void
@@ -65,16 +75,12 @@ final class DocumentGuard implements EventSubscriber
         if ($numbers !== []) {
             throw new DocumentLockedException(DocumentLockedException::DELETE_ORDER, $numbers);
         }
-        $deliveryNotes = [];
         foreach ($deletedDocuments as $document) {
             [$key, $number] = self::stored($manager, (int) $document->getId());
             if ($number !== null && DocumentLock::isAccounting($key)) {
                 throw new DocumentLockedException(DocumentLockedException::DELETE, [$number]);
             }
-            $deliveryNotes[] = (int) $document->getId();
-        }
-        if ($deliveryNotes !== []) {
-            ($this->log)()->deleted($deliveryNotes);
+            $this->deletions[$document] = ($this->log)()->deletion((int) $document->getId());
         }
         foreach ($unit->getScheduledEntityUpdates() as $entity) {
             if ($entity instanceof Document && $this->isChanged($unit->getEntityChangeSet($entity))) {
@@ -94,6 +100,19 @@ final class DocumentGuard implements EventSubscriber
         $document = $args->getObject();
         if ($document instanceof Document) {
             ($this->log)()->record(DocumentLog::CREATED, [(int) $document->getId()]);
+        }
+    }
+
+    /**
+     * Only now is the row gone. The entry is part of the transaction of the flush: if a later step fails, neither the
+     * document is deleted nor the log says so.
+     */
+    public function postRemove(PostRemoveEventArgs $args): void
+    {
+        $document = $args->getObject();
+        if ($document instanceof Document && isset($this->deletions[$document])) {
+            ($this->deletions[$document])();
+            unset($this->deletions[$document]);
         }
     }
 

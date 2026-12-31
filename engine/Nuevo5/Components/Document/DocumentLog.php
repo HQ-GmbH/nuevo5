@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\Components\Document;
 
+use Closure;
 use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -197,14 +198,38 @@ final class DocumentLog
     }
 
     /**
-     * Records the documents and removes their checksums; call before their rows are deleted.
+     * Reads what the log says about a document before its row is deleted. The returned function adds the entry and removes
+     * the checksums: call it once the row is gone, in the transaction that deletes it. So there is an entry exactly if the
+     * document was deleted.
      *
-     * @param list<int> $documentIds
+     * @return Closure(): void
      */
-    public function deleted(array $documentIds): void
+    public function deletion(int $documentId): Closure
     {
-        $this->record(self::DELETED, $documentIds);
-        $this->connection->executeStatement('DELETE FROM ' . self::DOCUMENTS . ' WHERE document_id IN (?)', [$documentIds], [ArrayParameterType::INTEGER]);
+        $row = $this->connection->fetchAssociative(
+            'SELECT doc.orderID, doc.docID, doc.type, COALESCE(t.name, \'\') AS name
+             FROM s_order_documents doc LEFT JOIN s_core_documents t ON t.id = doc.type WHERE doc.id = ?',
+            [$documentId]
+        );
+
+        return function () use ($documentId, $row): void {
+            if ($row !== false) {
+                $origin = $this->origins->current();
+                $this->connection->insert(self::LOG, [
+                    'document_id' => $documentId,
+                    'order_id' => (int) $row['orderID'],
+                    'document_number' => (string) $row['docID'],
+                    'type_id' => (int) $row['type'],
+                    'type_name' => (string) $row['name'],
+                    'action' => self::DELETED,
+                    'origin' => $origin->kind->value,
+                    'user_name' => mb_substr($origin->name, 0, 255),
+                    'reference' => '',
+                    'created_at' => self::now(),
+                ]);
+            }
+            $this->connection->delete(self::DOCUMENTS, ['document_id' => $documentId]);
+        };
     }
 
     /**

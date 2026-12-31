@@ -17,7 +17,10 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Components\Document;
 
+use Doctrine\Common\EventManager;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\Event\PostRemoveEventArgs;
+use Doctrine\ORM\Events;
 use Enlight_Components_Mail;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
 use Enlight_Event_EventArgs;
@@ -29,6 +32,7 @@ use Nuevo5\Components\Document\DocumentLock;
 use Nuevo5\Components\Document\DocumentLockedException;
 use Nuevo5\Components\Document\DocumentLog;
 use RuntimeException;
+use Shopware\Components\Model\Configuration;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Privacy\PrivacyService;
 use Shopware\Models\Order\Document\Document;
@@ -302,6 +306,49 @@ class DocumentProtectionTest extends ControllerTestCase
             $models->clear();
         }
         static::assertSame(1, $this->documentCount(self::INVOICE));
+    }
+
+    /**
+     * The log and the checksums change only together with the row, whatever fails after it was deleted.
+     */
+    public function testDoctrineLogsADeletionOnlyIfItSucceeds(): void
+    {
+        $this->create(self::DELIVERY_NOTE);
+        $id = (int) $this->row(self::DELIVERY_NOTE)['id'];
+        $models = $this->getContainer()->get(ModelManager::class);
+        $events = $models->getEventManager();
+        $configuration = $models->getConfiguration();
+        static::assertInstanceOf(EventManager::class, $events);
+        static::assertInstanceOf(Configuration::class, $configuration);
+        $listener = new class() {
+            public function postRemove(PostRemoveEventArgs $args): never
+            {
+                throw new RuntimeException('a later step');
+            }
+        };
+        // An entity manager of its own: the error closes it
+        $delete = function () use ($events, $configuration, $id): void {
+            $own = ModelManager::createInstance($this->connection, $configuration, $events);
+            $own->remove($own->find(Document::class, $id) ?? throw new RuntimeException('document'));
+            $own->flush();
+        };
+        $events->addEventListener([Events::postRemove], $listener);
+        try {
+            $delete();
+            static::fail('The error should reach the caller.');
+        } catch (RuntimeException $exception) {
+            static::assertSame('a later step', $exception->getMessage());
+        } finally {
+            $events->removeEventListener([Events::postRemove], $listener);
+        }
+        static::assertSame(1, $this->documentCount(self::DELIVERY_NOTE));
+        static::assertSame(['created'], $this->actions($id));
+        static::assertSame('ok', $this->log()->fileStates(self::ORDER_ID)[$id]);
+
+        $delete();
+        static::assertSame(0, $this->documentCount(self::DELIVERY_NOTE));
+        static::assertSame(['created', 'deleted'], $this->actions($id));
+        static::assertFalse($this->connection->fetchOne('SELECT 1 FROM ' . DocumentLog::DOCUMENTS . ' WHERE document_id = ?', [$id]));
     }
 
     public function testCleanUpKeepsOrdersWithDocuments(): void

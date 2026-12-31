@@ -1174,12 +1174,13 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
 
             $changes = $this->container->get(ChangeReports::class);
             $orderIds = $changes->ids('SELECT orderID FROM s_order_documents WHERE id = ?', [$documentId]);
-            $this->container->get(DocumentLog::class)->deleted([$documentId]);
-            $queryBuilder = $connection->createQueryBuilder();
-            $queryBuilder->delete('s_order_documents')
-                ->where('id = :documentId')
-                ->setParameter('documentId', $documentId)
-                ->executeStatement();
+            // nuevo5: the entry in the log only if the document is really deleted
+            $connection->transactional(function () use ($connection, $documentId): void {
+                $record = $this->container->get(DocumentLog::class)->deletion($documentId);
+                if ((int) $connection->delete('s_order_documents', ['id' => $documentId]) === 1) {
+                    $record();
+                }
+            });
             $changes->updated(ChangedEntity::Order, $orderIds, 'documents');
 
             $lock->deleteFile((string) $documentHash);
