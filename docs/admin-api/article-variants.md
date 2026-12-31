@@ -96,4 +96,11 @@ Angemeldet, Recht `article` / `save`. `{"fields": ["settings", "stock", "prices"
 
 Angemeldet, Recht `article` / `save`. Für angebundene Systeme: `{"number": "SW10001", "quantity": -3, "minimum": 0}`. Pflicht ist `quantity` (positiv oder negativ, nicht 0) und entweder `number` (Artikelnummer der Variante) oder `variantId`. Der Shop rechnet mit dem aktuellen Bestand, Bestellungen, die gleichzeitig eingehen, gehen also nicht verloren. Mit `minimum` lehnt er ab, was den Bestand unter diesen Wert senken würde (`409`, `code: stock_limit`, `stock` mit dem aktuellen Bestand); ohne `minimum` kann er negativ werden. Antwort: `variantId`, `number`, `before`, `after`. `404` bei unbekannter Variante.
 
-Jeder Aufruf zählt, auch ein wiederholter. Bleibt die Antwort aus, prüfe den Bestand, bevor Du die Buchung noch einmal schickst.
+Ohne `bookingKey` zählt jeder Aufruf, auch ein wiederholter.
+
+**Mit `bookingKey`** bucht der Shop nur einmal, auch bei gleichzeitigen Aufrufen. Bleibt die Antwort aus, schick dieselbe Anfrage einfach noch einmal: `{"number": "SW10001", "quantity": -3, "bookingKey": "delivery-4711-1"}`.
+
+- Der Schlüssel hat 1 bis 128 sichtbare ASCII-Zeichen ohne Leerzeichen, benennt genau diese Buchung und ist bei der Wiederholung derselbe. Personenbezogene Daten gehören nicht hinein.
+- Die Antwort enthält dann zusätzlich `repeated`. Bei `true` hat die Anfrage nichts geändert; `before` und `after` sind die Werte der ersten Buchung.
+- `409` mit `code: booking_key_used`: Mit dem Schlüssel wurde schon eine andere Variante oder Menge gebucht (`variantId`, `quantity`). Nach `stock_limit` bleibt der Schlüssel frei.
+- Jedes Zugriffstoken und jeder Benutzer hat eigene Schlüssel. Wechselst Du das Token, kennt der Shop die Schlüssel des alten nicht mehr. Er merkt sie sich mindestens 90 Tage.

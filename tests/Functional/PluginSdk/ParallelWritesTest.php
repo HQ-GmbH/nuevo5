@@ -29,6 +29,7 @@ use Nuevo5\PluginSdk\Internal\ChangeCollector;
 use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Nuevo5\PluginSdk\Internal\OrderStatusChanger;
 use Nuevo5\PluginSdk\Internal\OriginStack;
+use Nuevo5\PluginSdk\Internal\StockBookings;
 use Nuevo5\PluginSdk\Internal\StockChanger;
 use Nuevo5\PluginSdk\Order\OrderStatusUpdate;
 use Nuevo5\PluginSdk\Order\OrderStatusWriter;
@@ -56,6 +57,8 @@ class ParallelWritesTest extends TestCase
     use ContainerTrait;
 
     private const NUMBER = 'n5-parallel-writes';
+
+    private const PLUGIN = 'N5ParallelWrites';
 
     private Connection $connection;
 
@@ -100,6 +103,7 @@ class ParallelWritesTest extends TestCase
         $this->other->close();
         $this->connection->executeStatement('SET SESSION innodb_lock_wait_timeout = DEFAULT');
         $this->connection->delete('s_articles_details', ['id' => $this->variantId]);
+        $this->connection->delete(StockBookings::TABLE, ['source' => self::PLUGIN]);
         $this->connection->executeStatement('DELETE FROM s_order_history WHERE orderID = ? AND id > ?', [$this->orderId, $this->lastHistory]);
         $this->connection->update('s_order', ['status' => $this->order[0], 'cleared' => $this->order[1], 'changed' => $this->order[2]], ['id' => $this->orderId]);
         $this->getContainer()->get('models')->clear();
@@ -109,15 +113,7 @@ class ParallelWritesTest extends TestCase
     public function testStock(): void
     {
         $first = $this->getContainer()->get(StockWriter::class);
-        $container = $this->getContainer();
-        $second = new StockChanger(
-            $this->other,
-            new Enlight_Event_EventManager(),
-            new ChangeReports($container->get(ChangeCollector::class), $this->other, new NullLogger()),
-            $container->get(OriginStack::class),
-            new BacklogService($this->other),
-            false
-        );
+        $second = $this->secondWriter();
 
         // The second request has read the stock before the first one books
         $this->other->beginTransaction();
@@ -150,6 +146,39 @@ class ParallelWritesTest extends TestCase
         }
         static::assertSame(range(3, 22), $before);
         static::assertSame(23, (int) $this->connection->fetchOne('SELECT instock FROM s_articles_details WHERE id = ?', [$this->variantId]));
+    }
+
+    /**
+     * An external system sends the same booking twice, before the first request has ended.
+     */
+    public function testBookingWithAKey(): void
+    {
+        $first = $this->getContainer()->get(StockWriter::class);
+        $second = $this->secondWriter();
+        $change = new StockChange(-3, 0, 'n5-delivery');
+
+        // The second request has begun and read the table before the first one books
+        $this->other->beginTransaction();
+        static::assertSame(0, (int) $this->other->fetchOne('SELECT COUNT(*) FROM ' . StockBookings::TABLE . ' WHERE source = ?', [self::PLUGIN]));
+        static::assertFalse($first->changeById(self::PLUGIN, $this->variantId, $change)->repeated);
+        $result = $second->changeById(self::PLUGIN, $this->variantId, $change);
+        static::assertSame([10, 7, true], [$result->before, $result->after, $result->repeated]);
+        $this->other->commit();
+
+        // Not committed yet: the same booking waits, whether that one is saved is still open
+        foreach ([[false, 'n5-rolled-back'], [true, 'n5-committed']] as [$commit, $key]) {
+            $change = new StockChange(-1, 0, $key);
+            $this->other->beginTransaction();
+            static::assertFalse($second->changeById(self::PLUGIN, $this->variantId, $change)->repeated);
+            try {
+                $first->changeById(self::PLUGIN, $this->variantId, $change);
+                static::fail('The booking has to wait for the other one.');
+            } catch (LockWaitTimeoutException) {
+            }
+            $commit ? $this->other->commit() : $this->other->rollBack();
+            static::assertSame($commit, $first->changeById(self::PLUGIN, $this->variantId, $change)->repeated);
+        }
+        static::assertSame(5, (int) $this->connection->fetchOne('SELECT instock FROM s_articles_details WHERE id = ?', [$this->variantId]));
     }
 
     public function testStatus(): void
@@ -275,5 +304,20 @@ class ParallelWritesTest extends TestCase
             $this->getContainer()->reset('mailtransport');
             $this->getContainer()->load('mailtransport');
         }
+    }
+
+    private function secondWriter(): StockChanger
+    {
+        $container = $this->getContainer();
+
+        return new StockChanger(
+            $this->other,
+            new Enlight_Event_EventManager(),
+            new ChangeReports($container->get(ChangeCollector::class), $this->other, new NullLogger()),
+            $container->get(OriginStack::class),
+            new StockBookings($this->other),
+            new BacklogService($this->other),
+            false
+        );
     }
 }

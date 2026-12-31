@@ -194,7 +194,9 @@ paths:
       description: >-
         Needs the privilege article/save. For external systems: unlike saving a stock that was read before, this does
         not undo orders that came in meanwhile. Either "variantId" or "number". 409 with code "stock_limit" and the
-        current "stock" if it would fall below "minimum". A repeated request counts again.
+        current "stock" if it would fall below "minimum". A repeated request counts again, unless it has the same
+        "bookingKey": then it changes nothing and gets the answer of the first time with "repeated" true. 409 with code
+        "booking_key_used", "variantId" and "quantity" of the first booking if the key was used for another one.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
       requestBody:
@@ -216,6 +218,14 @@ paths:
                 minimum:
                   type: [integer, 'null']
                   description: the stock may not fall below this value; without it, it may become negative
+                bookingKey:
+                  type: [string, 'null']
+                  minLength: 1
+                  maxLength: 128
+                  pattern: '^[\x21-\x7e]+$'
+                  description: >-
+                    unique name of this booking, visible ASCII characters without spaces; kept for 90 days, separately
+                    for every access token and user
       responses:
         '200':
           description: Changed
@@ -229,6 +239,7 @@ paths:
                   number: {type: string}
                   before: {type: integer}
                   after: {type: integer}
+                  repeated: {type: boolean, description: 'only with "bookingKey": the booking was carried out before'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}

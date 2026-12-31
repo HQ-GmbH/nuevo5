@@ -1507,9 +1507,22 @@
                 }
             }
         },
+        "Nuevo5\\PluginSdk\\Stock\\BookingKeyConflictException": {
+            "kind": "final class",
+            "extends": "RuntimeException",
+            "properties": {
+                "$bookingKey": "readonly string",
+                "$quantity": "readonly int",
+                "$variantId": "readonly int"
+            }
+        },
         "Nuevo5\\PluginSdk\\Stock\\StockChange": {
             "kind": "final class",
+            "constants": {
+                "BOOKING_KEY_PATTERN": "'/^[\\x21-\\x7e]{1,128}$/D'"
+            },
             "properties": {
+                "$bookingKey": "readonly ?string",
                 "$minimum": "readonly ?int",
                 "$quantity": "readonly int"
             },
@@ -1517,7 +1530,8 @@
                 "__construct": {
                     "parameters": {
                         "$quantity": "int",
-                        "$minimum": "?int = null"
+                        "$minimum": "?int = null",
+                        "$bookingKey": "?string = null"
                     }
                 }
             }
@@ -1538,6 +1552,7 @@
                 "$after": "readonly int",
                 "$before": "readonly int",
                 "$number": "readonly string",
+                "$repeated": "readonly bool",
                 "$variantId": "readonly int"
             }
         },

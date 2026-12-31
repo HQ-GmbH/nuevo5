@@ -1,6 +1,6 @@
 # Status und Bestand ändern
 
-Zwei Dienste für Plugins, die Zahlungen, Versand oder ein Warenwirtschaftssystem anbinden. Sie funktionieren in Plugins im neuen und im klassischen Aufbau. Stand: 24.12.2026, SDK-Version 1.0.
+Zwei Dienste für Plugins, die Zahlungen, Versand oder ein Warenwirtschaftssystem anbinden. Sie funktionieren in Plugins im neuen und im klassischen Aufbau. Stand: 31.12.2026, SDK-Version 1.0.
 
 | Dienst | Aufgabe |
 |---|---|
@@ -63,23 +63,38 @@ try {
 - Seiten-Cache, Suchindex, Ereignisse und Webhooks (`variant`, Feld `inStock`) folgen von selbst. Wer sich für einen Artikel vormerken ließ, wird beim nächsten Lauf des Cronjobs benachrichtigt.
 - Ein vorher geladenes Model der Variante behält den alten Bestand. Der Zeitpunkt der letzten Änderung am Artikel bleibt gleich, wie bei einer Bestellung.
 
-### Dieselbe Buchung nicht zweimal zählen
+### Dieselbe Buchung nur einmal ausführen
 
-Der Dienst merkt sich keine Buchungen: Jeder Aufruf zählt. Kann eine Nachricht mehrfach kommen, speichere ihre Kennung in einer eigenen Tabelle mit eindeutigem Schlüssel, in **derselben Transaktion**. Entweder steht danach beides in der Datenbank oder nichts:
+Ohne weitere Angabe zählt jeder Aufruf. Kann eine Nachricht mehrfach kommen, gib der Buchung einen eigenen Schlüssel (`bookingKey`). Der Shop führt sie dann nur einmal aus, auch wenn zwei Aufrufe gleichzeitig eintreffen.
+
+*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 
 ```php
-use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Nuevo5\PluginSdk\Stock\BookingKeyConflictException;
+use Nuevo5\PluginSdk\Stock\StockChange;
 
 try {
-    $connection->transactional(function () use ($connection, $bookingId, $number, $quantity): void {
-        $connection->insert('acme_stock_bookings', ['id' => $bookingId]);
-        $this->stock->changeByNumber('AcmeStock', $number, new StockChange($quantity));
-    });
-} catch (UniqueConstraintViolationException) {
-    // schon gebucht
+    $result = $this->stock->changeByNumber('AcmeStock', $number, new StockChange(
+        quantity: -3,
+        bookingKey: 'delivery-4711-1',     // Lieferung 4711, Position 1
+    ));
+    if ($result->repeated) {
+        // Schon früher gebucht, dieser Aufruf hat nichts geändert
+    }
+} catch (BookingKeyConflictException $exception) {
+    // Nichts gebucht: Mit diesem Schlüssel wurde schon etwas anderes gebucht
+    // ($exception->variantId, $exception->quantity)
 }
 ```
 
+- **Schlüssel:** Nimm eine Kennung, die beim zweiten Versuch dieselbe ist, etwa die Nummer der Nachricht. Bucht eine Nachricht mehrere Varianten, hänge die Position an. Eine Zufallszahl je Aufruf schützt nicht.
+- **Form:** 1 bis 128 sichtbare ASCII-Zeichen ohne Leerzeichen, Groß- und Kleinschreibung zählt. Sonst kommt eine `InvalidArgumentException`. Für andere Kennungen nimm zum Beispiel `hash('sha256', $id)`. Personenbezogene Daten gehören nicht hinein.
+- **Wiederholung:** `$result->repeated` ist `true`, `before` und `after` sind die Werte von damals, nicht der aktuelle Bestand. Ereignisse und Webhooks gibt es nur beim ersten Mal.
+- **Gleichzeitig:** Der zweite Aufruf wartet, bis die Transaktion des ersten zu Ende ist. Wird sie zurückgerollt, bucht der zweite.
+- **Nichts gebucht, nichts gemerkt:** Nach einer `StockLimitException` oder einem Rollback kannst Du es mit demselben Schlüssel noch einmal versuchen.
+- **Andere Variante oder andere Menge** mit demselben Schlüssel: `BookingKeyConflictException`. `minimum` darf sich unterscheiden.
+- **Geltung:** Jedes Plugin hat seine eigenen Schlüssel. Der Shop merkt sie sich mindestens 90 Tage (Tabelle `s_nuevo5_stock_booking`); alte löscht der tägliche Cronjob „Nuevo5MassEditCleanup“. Eine noch spätere Wiederholung zählt wieder.
+
 ## 3. Von außen
 
-Andere Systeme ändern den Status mit `PUT /v1/orders/{id}/status` ([Bestellungen](../admin-api/orders.md)) und den Bestand mit `POST /v1/articles/stock` ([Varianten](../admin-api/article-variants.md)).
+Andere Systeme ändern den Status mit `PUT /v1/orders/{id}/status` ([Bestellungen](../admin-api/orders.md)) und den Bestand mit `POST /v1/articles/stock` ([Varianten](../admin-api/article-variants.md)), auf Wunsch auch mit `bookingKey`.

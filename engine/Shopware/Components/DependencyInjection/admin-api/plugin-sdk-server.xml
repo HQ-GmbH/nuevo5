@@ -27,8 +27,13 @@
             <argument type="service" id="events"/>
             <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeReports"/>
             <argument type="service" id="Nuevo5\PluginSdk\Internal\OriginStack"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\StockBookings"/>
             <argument type="service" id="shopware_bundle_es_backend.backlog_service"/>
             <argument>%shopware.es.backend.write_backlog%</argument>
+        </service>
+        <service id="Nuevo5\PluginSdk\Internal\StockBookings" class="Nuevo5\PluginSdk\Internal\StockBookings" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="shopware.event_subscriber"/>
         </service>
 
         <!-- Filled when the container is built (Nuevo5\PluginSdk\Internal\PluginServiceClassPass) -->

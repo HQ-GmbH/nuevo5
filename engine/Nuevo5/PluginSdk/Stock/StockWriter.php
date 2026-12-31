@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginSdk\Stock;
 
+use Doctrine\DBAL\Exception as DatabaseException;
 use Nuevo5\PluginSdk\PluginApi;
 
 /**
@@ -33,7 +34,10 @@ interface StockWriter
      * @param string $plugin technical name of the plugin, the origin of the change for events and webhooks
      *
      * @throws UnknownVariantException
-     * @throws StockLimitException     nothing was changed
+     * @throws StockLimitException         nothing was changed; the booking key can be used again
+     * @throws BookingKeyConflictException nothing was changed
+     * @throws DatabaseException           nothing was changed, for example because another booking of the variant takes too
+     *                                     long
      */
     public function changeById(string $plugin, int $variantId, StockChange $change): StockResult;
 
@@ -42,7 +46,10 @@ interface StockWriter
      * @param string $number order number of the variant
      *
      * @throws UnknownVariantException
-     * @throws StockLimitException     nothing was changed
+     * @throws StockLimitException         nothing was changed; the booking key can be used again
+     * @throws BookingKeyConflictException nothing was changed
+     * @throws DatabaseException           nothing was changed, for example because another booking of the variant takes too
+     *                                     long
      */
     public function changeByNumber(string $plugin, string $number, StockChange $change): StockResult;
 }

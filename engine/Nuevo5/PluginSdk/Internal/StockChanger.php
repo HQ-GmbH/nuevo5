@@ -21,6 +21,7 @@ namespace Nuevo5\PluginSdk\Internal;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Enlight_Event_EventManager;
+use InvalidArgumentException;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Stock\StockChange;
 use Nuevo5\PluginSdk\Stock\StockLimitException;
@@ -51,6 +52,7 @@ final class StockChanger implements StockWriter
         private readonly Enlight_Event_EventManager $events,
         private readonly ChangeReports $changes,
         private readonly OriginStack $origins,
+        private readonly StockBookings $bookings,
         private readonly BacklogServiceInterface $backlog,
         private readonly bool $writeBacklog,
     ) {
@@ -58,29 +60,44 @@ final class StockChanger implements StockWriter
 
     public function changeById(string $plugin, int $variantId, StockChange $change): StockResult
     {
-        return $this->origins->during(OriginStack::plugin($plugin), fn (): StockResult => $this->apply($variantId, $change));
+        return $this->origins->during(OriginStack::plugin($plugin), fn (): StockResult => $this->apply($variantId, $change, $plugin));
     }
 
     public function changeByNumber(string $plugin, string $number, StockChange $change): StockResult
     {
-        return $this->origins->during(OriginStack::plugin($plugin), fn (): StockResult => $this->apply($number, $change));
+        return $this->origins->during(OriginStack::plugin($plugin), fn (): StockResult => $this->apply($number, $change, $plugin));
     }
 
     /**
      * With the current origin, for the core.
      *
      * @param int|string $variant id or order number
+     * @param string     $source  whom the booking key belongs to; needed with a key
      */
-    public function apply(int|string $variant, StockChange $change): StockResult
+    public function apply(int|string $variant, StockChange $change, string $source = ''): StockResult
     {
+        if ($change->bookingKey !== null && $source === '') {
+            throw new InvalidArgumentException('A booking key needs the name of whom it belongs to.');
+        }
         $id = \is_int($variant) ? $variant : (int) $this->connection->fetchOne('SELECT id FROM s_articles_details WHERE ordernumber = ?', [$variant]);
-        $result = $this->connection->transactional(fn (): ?StockResult => $this->save($id, $change));
+        $result = $this->connection->transactional(fn (): ?StockResult => $this->save($id, $change, $source));
 
         return $result ?? throw new UnknownVariantException($variant);
     }
 
-    private function save(int $id, StockChange $change): ?StockResult
+    private function save(int $id, StockChange $change, string $source): ?StockResult
     {
+        if ($change->bookingKey !== null && $change->quantity !== 0) {
+            // Locked before the key is noted: the same booking at the same time waits here
+            $row = $this->connection->fetchAssociative('SELECT ordernumber, instock FROM s_articles_details WHERE id = ? FOR UPDATE', [$id]);
+            if ($row === false) {
+                return null;
+            }
+            $before = $this->bookings->claim($source, $change->bookingKey, $id, $change->quantity, (int) $row['instock']);
+            if ($before !== null) {
+                return new StockResult($id, (string) $row['ordernumber'], $before, $before + $change->quantity, true);
+            }
+        }
         $minimum = $change->quantity < 0 ? max(self::LOWEST, $change->minimum ?? self::LOWEST) : self::LOWEST;
         // More than the range of the column never fits; the database could not calculate with it
         $quantity = max(self::LOWEST - self::HIGHEST - 1, min(self::HIGHEST - self::LOWEST + 1, $change->quantity));

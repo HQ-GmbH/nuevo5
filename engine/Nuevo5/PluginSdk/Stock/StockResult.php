@@ -26,11 +26,16 @@ use Nuevo5\PluginSdk\PluginApi;
 #[PluginApi(constructor: false)]
 final class StockResult
 {
+    /**
+     * @param bool $repeated the booking with this key was carried out before, this call changed nothing. $before and $after
+     *                       are the stock at that time, not the current one
+     */
     public function __construct(
         public readonly int $variantId,
         public readonly string $number,
         public readonly int $before,
         public readonly int $after,
+        public readonly bool $repeated = false,
     ) {
     }
 }

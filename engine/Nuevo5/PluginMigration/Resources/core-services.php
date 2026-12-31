@@ -757,6 +757,7 @@ return [
         'Nuevo5\PluginSdk\Internal\PluginProbe',
         'Nuevo5\PluginSdk\Internal\RunOrigin',
         'Nuevo5\PluginSdk\Internal\ServiceClasses',
+        'Nuevo5\PluginSdk\Internal\StockBookings',
         'Nuevo5\PluginSdk\Internal\StockChanger',
         'Nuevo5\PluginSdk\Order\OrderStatusWriter',
         'Nuevo5\PluginSdk\Secret\SecretCipher',

@@ -23,6 +23,7 @@ use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\PluginSdk\Internal\StockChanger;
+use Nuevo5\PluginSdk\Stock\BookingKeyConflictException;
 use Nuevo5\PluginSdk\Stock\StockChange;
 use Nuevo5\PluginSdk\Stock\StockLimitException;
 use Nuevo5\PluginSdk\Stock\UnknownVariantException;
@@ -45,9 +46,10 @@ final class ArticleStockController
 
     /**
      * Either "variantId" or "number". 409 with code "stock_limit" and the current "stock" if it would fall below
-     * "minimum".
+     * "minimum", with code "booking_key_used" if the caller has used "bookingKey" for another booking. A repeated booking
+     * with the same key changes nothing and answers as the first time, with "repeated".
      *
-     * @return array{variantId: int, number: string, before: int, after: int}
+     * @return array{variantId: int, number: string, before: int, after: int, repeated?: bool}
      */
     #[AdminRoute(path: '/articles/stock', methods: ['POST'], name: 'articles.stock', acl: 'article:save')]
     public function change(Request $request, AdminApiContext $context): array
@@ -55,7 +57,7 @@ final class ArticleStockController
         $body = JsonBody::decode($request);
         $errors = [];
         foreach (array_keys($body) as $name) {
-            if (!\in_array($name, ['variantId', 'number', 'quantity', 'minimum'], true)) {
+            if (!\in_array($name, ['variantId', 'number', 'quantity', 'minimum', 'bookingKey'], true)) {
                 $errors[] = ['field' => (string) $name, 'code' => 'unknown'];
             }
         }
@@ -84,20 +86,39 @@ final class ArticleStockController
         if ($minimum !== null && !\is_int($minimum)) {
             $errors[] = ['field' => 'minimum', 'code' => 'type'];
         }
+        $bookingKey = $body['bookingKey'] ?? null;
+        if ($bookingKey !== null && !\is_string($bookingKey)) {
+            $errors[] = ['field' => 'bookingKey', 'code' => 'type'];
+        } elseif ($bookingKey !== null && preg_match(StockChange::BOOKING_KEY_PATTERN, $bookingKey) !== 1) {
+            $errors[] = ['field' => 'bookingKey', 'code' => 'format'];
+        }
         if ($errors !== []) {
             throw ProblemException::invalidFields($errors);
         }
         $variant = $variantId ?? $number;
-        \assert((\is_int($variant) || \is_string($variant)) && \is_int($quantity) && ($minimum === null || \is_int($minimum)));
+        \assert((\is_int($variant) || \is_string($variant)) && \is_int($quantity) && ($minimum === null || \is_int($minimum)) && ($bookingKey === null || \is_string($bookingKey)));
 
         try {
-            $result = $this->stock->apply($variant, new StockChange($quantity, $minimum));
+            $result = $this->stock->apply($variant, new StockChange($quantity, $minimum, $bookingKey), self::source($context));
         } catch (UnknownVariantException) {
             throw ProblemException::notFound('Unknown variant.');
         } catch (StockLimitException $exception) {
             throw new ProblemException(409, 'Conflict', 'The stock would leave the allowed range. Nothing was changed.', extensions: ['code' => 'stock_limit', 'stock' => $exception->stock]);
+        } catch (BookingKeyConflictException $exception) {
+            throw new ProblemException(409, 'Conflict', 'The booking key was used for another booking. Nothing was changed.', extensions: ['code' => 'booking_key_used', 'variantId' => $exception->variantId, 'quantity' => $exception->quantity]);
         }
+        $answer = ['variantId' => $result->variantId, 'number' => $result->number, 'before' => $result->before, 'after' => $result->after];
 
-        return ['variantId' => $result->variantId, 'number' => $result->number, 'before' => $result->before, 'after' => $result->after];
+        return $bookingKey === null ? $answer : $answer + ['repeated' => $result->repeated];
+    }
+
+    /**
+     * Every caller has its own booking keys. No technical name of a plugin contains a colon.
+     */
+    private static function source(AdminApiContext $context): string
+    {
+        $tokenId = $context->getIntegrationTokenId();
+
+        return $tokenId !== null ? 'api:t' . $tokenId : 'api:u' . (int) ($context->getIdentity()->id ?? 0);
     }
 }

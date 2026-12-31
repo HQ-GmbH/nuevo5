@@ -25,11 +25,14 @@ use InvalidArgumentException;
 use Nuevo5\PluginSdk\Event\ChangeOriginKind;
 use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Nuevo5\PluginSdk\Internal\OriginStack;
+use Nuevo5\PluginSdk\Internal\StockBookings;
 use Nuevo5\PluginSdk\Internal\StockChanger;
+use Nuevo5\PluginSdk\Stock\BookingKeyConflictException;
 use Nuevo5\PluginSdk\Stock\StockChange;
 use Nuevo5\PluginSdk\Stock\StockLimitException;
 use Nuevo5\PluginSdk\Stock\StockWriter;
 use Nuevo5\PluginSdk\Stock\UnknownVariantException;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Shopware\Bundle\EsBackendBundle\BacklogService;
@@ -157,10 +160,116 @@ class StockWriterTest extends TestCase
         static::assertSame([10, []], [$this->stock(), $this->heard()]);
     }
 
+    public function testCarriesOutABookingWithAKeyOnce(): void
+    {
+        $this->listen();
+        $change = new StockChange(-3, 0, 'delivery/4711');
+        $result = $this->writer()->changeById('AcmeStock', $this->id, $change);
+        static::assertSame([10, 7, false], [$result->before, $result->after, $result->repeated]);
+        static::assertNotSame([], $this->heard());
+        $this->writer()->changeById('AcmeStock', $this->id, new StockChange(20));
+        $this->heard();
+
+        // The answer of the first time; nobody hears of it
+        $result = $this->writer()->changeByNumber('AcmeStock', $this->number, $change);
+        static::assertSame([$this->id, $this->number, 10, 7, true], [$result->variantId, $result->number, $result->before, $result->after, $result->repeated]);
+        static::assertSame([27, []], [$this->stock(), $this->heard()]);
+
+        // Other keys, also with other letters, and those of other plugins
+        foreach ([['AcmeStock', 'delivery/4712'], ['AcmeStock', 'Delivery/4711'], ['AcmeOther', 'delivery/4711']] as [$plugin, $key]) {
+            static::assertFalse($this->writer()->changeById($plugin, $this->id, new StockChange(-1, null, $key))->repeated);
+        }
+        static::assertSame(24, $this->stock());
+
+        // Without a key every call counts
+        $this->writer()->changeById('AcmeStock', $this->id, new StockChange(-3));
+        static::assertFalse($this->writer()->changeById('AcmeStock', $this->id, new StockChange(-3))->repeated);
+        static::assertSame(18, $this->stock());
+    }
+
+    public function testRefusesAKeyOfAnotherBooking(): void
+    {
+        $other = (int) $this->connection->fetchOne('SELECT id FROM s_articles_details WHERE id <> ? ORDER BY id LIMIT 1', [$this->id]);
+        $otherStock = $this->connection->fetchOne('SELECT instock FROM s_articles_details WHERE id = ?', [$other]);
+        $this->writer()->changeById('AcmeStock', $this->id, new StockChange(-3, null, 'delivery-1'));
+        foreach ([[$this->id, -4], [$other, -3]] as [$variantId, $quantity]) {
+            try {
+                $this->writer()->changeById('AcmeStock', $variantId, new StockChange($quantity, null, 'delivery-1'));
+                static::fail('The key belongs to another booking.');
+            } catch (BookingKeyConflictException $exception) {
+                static::assertSame(['delivery-1', $this->id, -3], [$exception->bookingKey, $exception->variantId, $exception->quantity]);
+            }
+        }
+        static::assertSame(7, $this->stock());
+        static::assertSame($otherStock, $this->connection->fetchOne('SELECT instock FROM s_articles_details WHERE id = ?', [$other]));
+    }
+
+    public function testKeyStaysFreeWithoutABooking(): void
+    {
+        $change = new StockChange(-11, 0, 'delivery-1');
+        // Also if the plugin goes on in its own transaction
+        $this->connection->transactional(function () use ($change): void {
+            try {
+                $this->writer()->changeById('AcmeStock', $this->id, $change);
+                static::fail('Only 10 are left.');
+            } catch (StockLimitException $exception) {
+                static::assertSame(10, $exception->stock);
+            }
+        });
+        try {
+            $this->connection->transactional(function (): void {
+                $this->writer()->changeById('AcmeStock', $this->id, new StockChange(5, null, 'delivery-2'));
+                throw new RuntimeException('The plugin changed its mind.');
+            });
+        } catch (RuntimeException) {
+        }
+        try {
+            $this->writer()->changeById('AcmeStock', 2147483000, new StockChange(1, null, 'delivery-3'));
+            static::fail('The variant does not exist.');
+        } catch (UnknownVariantException) {
+        }
+        // Only reads
+        $this->writer()->changeById('AcmeStock', $this->id, new StockChange(0, null, 'delivery-4'));
+        static::assertSame([10, 0], [$this->stock(), $this->bookings()]);
+
+        $this->connection->update('s_articles_details', ['instock' => 12], ['id' => $this->id]);
+        $result = $this->writer()->changeById('AcmeStock', $this->id, $change);
+        static::assertSame([1, false, 1], [$result->after, $result->repeated, $this->bookings()]);
+    }
+
+    public function testForgetsOldBookings(): void
+    {
+        foreach (['old' => 91, 'recent' => 89] as $key => $days) {
+            $this->writer()->changeById('AcmeStock', $this->id, new StockChange(1, null, $key));
+            $this->connection->update(StockBookings::TABLE, ['booked_at' => date('Y-m-d H:i:s', time() - $days * 86400)], ['booking_key' => $key]);
+        }
+        $this->getContainer()->get('events')->notify(StockBookings::EVENT);
+        static::assertSame(['recent'], $this->connection->fetchFirstColumn('SELECT booking_key FROM ' . StockBookings::TABLE));
+        static::assertFalse($this->writer()->changeById('AcmeStock', $this->id, new StockChange(1, null, 'old'))->repeated);
+        static::assertTrue($this->writer()->changeById('AcmeStock', $this->id, new StockChange(1, null, 'recent'))->repeated);
+    }
+
+    #[TestWith([''])]
+    #[TestWith(['with space'])]
+    #[TestWith(["line\n"])]
+    #[TestWith(['für'])]
+    public function testRefusesKeysTheDatabaseMightConfuse(string $key): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new StockChange(1, null, $key);
+    }
+
+    public function testLengthOfTheKey(): void
+    {
+        static::assertFalse($this->writer()->changeById('AcmeStock', $this->id, new StockChange(1, null, str_repeat('k', 128)))->repeated);
+        $this->expectException(InvalidArgumentException::class);
+        new StockChange(1, null, str_repeat('k', 129));
+    }
+
     public function testSearchIndexOfTheBackend(): void
     {
         $container = $this->getContainer();
-        $changer = new StockChanger($this->connection, $container->get('events'), $container->get(ChangeReports::class), $container->get(OriginStack::class), new BacklogService($this->connection), true);
+        $changer = new StockChanger($this->connection, $container->get('events'), $container->get(ChangeReports::class), $container->get(OriginStack::class), $container->get(StockBookings::class), new BacklogService($this->connection), true);
         $last = (int) $this->connection->fetchOne('SELECT COALESCE(MAX(id), 0) FROM s_es_backend_backlog');
         $changer->apply($this->id, new StockChange(1));
         $articleId = (int) $this->connection->fetchOne('SELECT articleID FROM s_articles_details WHERE id = ?', [$this->id]);
@@ -172,6 +281,11 @@ class StockWriterTest extends TestCase
     private function writer(): StockWriter
     {
         return $this->getContainer()->get(StockWriter::class);
+    }
+
+    private function bookings(): int
+    {
+        return (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . StockBookings::TABLE);
     }
 
     private function stock(): int
