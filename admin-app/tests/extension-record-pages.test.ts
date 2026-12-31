@@ -18,9 +18,11 @@ import categories from '../src/features/categories/module';
 import customers from '../src/features/customers/module';
 import orders from '../src/features/orders/module';
 import { i18n, loadModuleMessages } from '../src/i18n';
+import '../src/components/HtmlEditor.vue';
 import { missingRecord } from '../src/missingRecord';
 import { useSessionStore } from '../src/stores/session';
 import { createApp, page, TreeNode } from './support/nodeTree';
+import { settled } from './support/settled';
 
 const ask = vi.hoisted(() => vi.fn());
 vi.mock('../src/composables/confirm', () => ({ useConfirm: () => ask }));
@@ -41,6 +43,10 @@ const PAGES: Record<RecordKind, { module: typeof customers; record: Record<strin
   category: { module: categories as unknown as typeof customers, record: category, field: 'Bezeichnung *', answers: { '/categories/form-options': { templates: [], boxLayouts: [], customerGroups: [] } } },
 };
 const KINDS = Object.keys(PAGES) as RecordKind[];
+// Compiling these pages takes several seconds if other tests run as well. Done here, no test has to wait for it.
+for (const { module } of Object.values(PAGES)) {
+  await Promise.all(module.routes.map(({ component }) => (component as () => Promise<unknown>)()));
+}
 const owner = { plugin: 'AcmeSize', label: 'Größenberater', prefix: 'acme-size' };
 
 /** Address of the list, also the name of the module */
@@ -95,15 +101,14 @@ async function open(kind: RecordKind, address_ = `${path(kind)}/5`): Promise<{ r
   app.use(router).use(i18n).mount(root);
   close = () => app.unmount();
   const found = (): TreeNode => ['v-text-field', 'v-textarea'].flatMap((tag) => root.all(tag)).find((node) => node.props.label === field) ?? new TreeNode('missing');
-  await vi.waitFor(() => expect(found().tag).not.toBe('missing'));
-  await settle();
-  return { root, router, field: found, type: async (value) => { (found().props['onUpdate:modelValue'] as (value: string) => void)(value); await settle(); } };
+  await settled();
+  expect(found().tag).not.toBe('missing');
+  return { root, router, field: found, type: async (value) => { (found().props['onUpdate:modelValue'] as (value: string) => void)(value); await settled(); } };
 }
-const settle = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, 10); });
 /** Whether the element and everything around it is shown (v-show) */
 const shown = (node: TreeNode | null): boolean => node === null || (node.style.display !== 'none' && shown(node.parentNode));
 const tabs = (root: TreeNode): TreeNode | undefined => root.all('v-tabs').find((node) => node.all('v-tab').some((tab) => tab.props.value === 'acme-size.sizes'));
-const select = async (root: TreeNode, key: string): Promise<void> => { (tabs(root)?.props['onUpdate:modelValue'] as (key: string) => void)(key); await settle(); };
+const select = async (root: TreeNode, key: string): Promise<void> => { (tabs(root)?.props['onUpdate:modelValue'] as (key: string) => void)(key); await settled(); };
 
 beforeEach(() => {
   setActivePinia(createPinia());
@@ -143,7 +148,7 @@ describe.each(KINDS)('page of a record that does not exist (%s)', (kind) => {
     const { root, router } = await open(kind);
     expect(missingRecord.value).toBe(null);
     await router.push(`${path(kind)}/99999`);
-    await settle();
+    await settled();
     expect(missingRecord.value).toBe(`${path(kind)}/99999`);
     expect(pageIsDirty.value).toBe(false);
     expect(root.all('h1')[0]?.text).not.toMatch(/^Neue|anlegen$/);
@@ -168,7 +173,7 @@ describe.each(KINDS)('page of a record (%s)', (kind) => {
     expect([router.currentRoute.value.query.tab, shown(before), mounted]).toEqual(['acme-size.sizes', false, 1]);
     expect(events?.props).toEqual({ recordId: 5, changed: 't1', readonly: false });
     root.all('plugin-part')[0]!.click();
-    await settle();
+    await settled();
     await select(root, kind === 'category' ? 'master' : 'overview');
     // the same field, not a new one with the same text
     expect([router.currentRoute.value.query.tab, shown(before), field() === before, field().props.modelValue]).toEqual([undefined, true, true, 'Neuer Text']);
@@ -210,7 +215,8 @@ describe.each(KINDS)('page of a record (%s)', (kind) => {
     await router.push('/other');
     expect(ask).not.toHaveBeenCalled();
     await router.push(`${path(kind)}/5?tab=acme-size.sizes`);
-    await vi.waitFor(() => expect(root.all('plugin-part')).toHaveLength(1));
+    await settled();
+    expect(root.all('plugin-part')).toHaveLength(1);
     root.all('plugin-part')[0]!.click();
     await select(root, kind === 'category' ? 'master' : 'overview');
     ask.mockResolvedValueOnce(false);
@@ -228,12 +234,12 @@ describe.each(KINDS)('page of a record (%s)', (kind) => {
     const name = { customer: 'firstname', order: 'internalComment', article: 'name', category: 'name' }[kind];
     [changed, server] = [2, { [name]: 'Vom Plugin' }];
     events!.emit('saved');
-    await settle();
+    await settled();
     expect([field().props.modelValue, events!.props.changed, mounted]).toEqual(['Vom Plugin', 't2', 1]);
     await type('Meins');
     [changed, server] = [3, { [name]: 'Noch einmal' }];
     events!.emit('reload');
-    await settle();
+    await settled();
     expect([field().props.modelValue, events!.props.changed, mounted]).toEqual(['Meins', 't3', 1]);
   });
 
@@ -245,7 +251,7 @@ describe.each(KINDS)('page of a record (%s)', (kind) => {
     expect(entry?.props.disabled).toBe(false);
     changed = 2;
     entry?.click();
-    await settle();
+    await settled();
     expect(run).toHaveBeenCalledWith({ id: 5 });
     expect(root.all('v-alert').find((node) => node.props.role === 'status')?.text).toBe('Geleert');
   });
@@ -273,7 +279,7 @@ it('goes back to the fields of the customer if the passwords differ', async () =
   (input?.props['onUpdate:modelValue'] as (value: string) => void)('geheim-1');
   await select(root, 'acme-size.sizes');
   root.all('v-btn').find((node) => node.text === 'Speichern')?.click();
-  await settle();
+  await settled();
   expect([router.currentRoute.value.query.tab, shown(input!)]).toEqual([undefined, true]);
   expect(root.all('v-text-field').some((node) => (node.props['error-messages'] as string[] | undefined)?.length)).toBe(true);
 });

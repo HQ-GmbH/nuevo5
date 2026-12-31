@@ -15,6 +15,7 @@ import { i18n } from '../src/i18n';
 import { useSessionStore } from '../src/stores/session';
 import { entry } from './support/extensions';
 import { createApp, page, TreeNode } from './support/nodeTree';
+import { settled } from './support/settled';
 
 let close = (): void => undefined;
 const reload = vi.fn();
@@ -28,7 +29,6 @@ function show(component: Component, props: Record<string, unknown> = {}, slots: 
   close = () => app.unmount();
   return root;
 }
-const settle = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, 5); });
 
 beforeEach(() => {
   setActivePinia(createPinia());
@@ -54,24 +54,24 @@ describe('page of a plugin', () => {
   it('leaves the heading to the plugin once it is there', async () => {
     const root = show(ExtensionBoundary, { ...props, component: () => Promise.resolve({ default: { render: () => h('h1', 'Eigene') } }) });
     expect(root.all('h1').map((node) => node.text)).toEqual(['Tabellen']);
-    await settle();
+    await settled();
     expect(root.all('h1').map((node) => node.text)).toEqual(['Eigene']);
   });
 
   it('has a heading, a new attempt and a way out if it fails', async () => {
     const component = vi.fn().mockRejectedValueOnce(new Error('x')).mockResolvedValue({ default: { render: () => h('good') } });
     const root = show(ExtensionBoundary, { ...props, component });
-    await settle();
+    await settled();
     expect([root.all('h1')[0]?.text, root.all('v-alert')[0]?.text]).toEqual(['Tabellen', '„Größenberater“ konnte diese Seite nicht anzeigen. Erneut versuchen Zur Startseite']);
     root.all('button')[0]?.click();
-    await settle();
+    await settled();
     expect(root.all('good')).toHaveLength(1);
   });
 
   it('offers to load the page anew instead if plugins have changed in the meantime', async () => {
     Object.assign(extensions, { mode: 'ready', known: 'a', seen: 'a', refresh: () => { extensions.seen = 'b'; return Promise.resolve(); } });
     const root = show(ExtensionBoundary, { plugin: 'Größenberater', component: () => Promise.reject(new Error('404')) });
-    await settle();
+    await settled();
     expect(root.all('v-alert')[0]?.text).toBe('Plugins wurden geändert. Lade die Seite neu, wenn du fertig bist. Seite neu laden');
     expect(reload).not.toHaveBeenCalled();
     root.all('button')[0]?.click();
@@ -143,7 +143,7 @@ describe('components for plugins', () => {
     await vi.waitFor(() => expect(received).toHaveLength(1));
     expect(received[0]).toMatchObject({ fields: [{ name: 'a', help: null, required: false, scope: 'record' }], errors: {}, resettable: false });
     values.value = { a: 2 };
-    await settle();
+    await settled();
     expect(received.at(-1)?.modelValue).toEqual({ a: 2 });
   });
 

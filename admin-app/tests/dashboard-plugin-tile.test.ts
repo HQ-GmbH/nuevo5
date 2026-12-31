@@ -13,6 +13,7 @@ import DashboardTile from '../src/features/dashboard/DashboardTile.vue';
 import { i18n, loadModuleMessages } from '../src/i18n';
 import { useSessionStore } from '../src/stores/session';
 import { createApp, page, TreeNode } from './support/nodeTree';
+import { settled } from './support/settled';
 
 const data = { value: 7, rows: [{ label: 'Ohne Tabelle', value: '7' }], empty: null, linkLabel: null, link: null };
 let close = (): void => undefined;
@@ -24,7 +25,7 @@ async function show(plugin: string): Promise<TreeNode> {
   const root = new TreeNode('root');
   app.use(i18n).use(createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] })).mount(root);
   close = () => app.unmount();
-  await new Promise((resolve) => { setTimeout(resolve, 5); });
+  await settled();
   return root;
 }
 

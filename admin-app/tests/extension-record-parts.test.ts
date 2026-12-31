@@ -21,9 +21,9 @@ import * as validate from '../src/extensions/validate';
 import { i18n } from '../src/i18n';
 import { useSessionStore } from '../src/stores/session';
 import { createApp, page, TreeNode } from './support/nodeTree';
+import { settled } from './support/settled';
 
 const owner = { plugin: 'AcmeSize', label: 'Größenberater', prefix: 'acme-size' };
-const settle = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, 5); });
 let close = (): void => undefined;
 
 function show(component: Component): TreeNode {
@@ -56,7 +56,7 @@ describe('loading the record again', () => {
   const record = shallowRef<Item | null>(null);
   const [dirty, saving] = [ref(false), ref(false)];
   const answers: Array<(value: Item | Error) => void> = [];
-  const answer = async (index: number, value: Item | Error): Promise<void> => { answers[index]?.(value); await settle(); };
+  const answer = async (index: number, value: Item | Error): Promise<void> => { answers[index]?.(value); await settled(); };
   let refresh = (): Promise<void> => Promise.resolve();
   const item = (changed: string, name = 'server', id = 5): Item => ({ id, changed, name });
 
@@ -129,11 +129,11 @@ describe('part of a plugin', () => {
       count = provideDirtyParts();
       return () => h('page', [h(ExtensionCards, { kind: 'order', position: 'side', recordId: 5, changed: null, readonly: false }), h('rest')]);
     }));
-    await settle();
+    await settled();
     root.all('plugin-part')[0]?.click();
     expect(count.value).toBe(1);
     fail.value = true;
-    await settle();
+    await settled();
     expect([count.value, root.all('v-card-title')[0]?.text, root.all('rest').length]).toEqual([0, 'Größen', 1]);
     expect(root.all('v-alert')[0]?.text).toContain('„Größenberater“ konnte diesen Bereich nicht anzeigen.');
   });

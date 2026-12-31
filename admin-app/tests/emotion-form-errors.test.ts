@@ -17,10 +17,10 @@ import { useSessionStore } from '../src/stores/session';
 import detail from './fixtures/shared/emotion.json';
 import core from './fixtures/shared/emotion-components.json';
 import { createApp, page, TreeNode } from './support/nodeTree';
+import { settled } from './support/settled';
 
 const iframe = (core as unknown as EmotionComponent[]).find(({ xType }) => xType === 'emotion-components-iframe')!;
 const FIELD = iframe.fields[0]!.id;
-const settle = (): Promise<void> => new Promise((resolve) => { setTimeout(resolve, 20); });
 
 interface Form { modelValue: { iframe_url: string } }
 /** Form of a plugin with one text and one button; $broken decides what goes wrong as long as it is set */
@@ -89,15 +89,15 @@ async function open(xType = 'example-element'): Promise<Page> {
   const root = new TreeNode('root');
   app.use(i18n).mount(root);
   await designer.load();
-  await settle();
+  await settled();
   const inputs = (): TreeNode[] => root.all('plugin-form').flatMap((form) => form.all('input'));
 
   return {
     designer,
     root,
-    select: async (name) => { key.value = name; await settle(); },
+    select: async (name) => { key.value = name; await settled(); },
     url: (name = 'e5') => dataOf(designer.state.value, name).values[FIELD],
-    type: async (value) => { (inputs()[0]!.props.type as (value: string) => void)(value); await settle(); },
+    type: async (value) => { (inputs()[0]!.props.type as (value: string) => void)(value); await settled(); },
     button: (text) => root.all('button').find((node) => node.text.includes(text))!,
     general: () => root.all('text-field').filter((node) => node.props.label !== 'CSS-Klasse'),
     own: () => root.all('plugin-form'),
@@ -145,18 +145,18 @@ describe('form of an element that fails', () => {
     const form = await start();
     await form.type('/typed');
     broken.value = 'render';
-    await settle();
+    await settled();
     expect(pageFailure.value).toBeNull();
     expect([form.url(), form.own().length, form.general().length]).toEqual(['/typed', 0, 1]);
     expect(form.general()[0]?.props['model-value'] ?? form.general()[0]?.props.modelValue).toBe('/typed');
 
     // still broken: the general form comes back
     form.button('Erneut versuchen').click();
-    await settle();
+    await settled();
     expect([form.own().length, form.general().length]).toEqual([0, 1]);
     broken.value = null;
     form.button('Erneut versuchen').click();
-    await settle();
+    await settled();
     expect([form.own().length, form.general().length, alert(form)]).toEqual([1, 0, '']);
     expect(form.own()[0]?.all('input')[0]?.props.value).toBe('/typed');
     await form.type('/again');
@@ -174,7 +174,7 @@ describe('form of an element that fails', () => {
     expect(alert(form)).toContain('ein Fehler aufgetreten. Deine Eingaben bleiben erhalten.');
     broken.value = null;
     form.button('Bereich neu laden').click();
-    await settle();
+    await settled();
     expect([form.url(), form.own().length, alert(form)]).toEqual(['/more', 1, '']);
   });
 
@@ -190,7 +190,7 @@ describe('form of an element that fails', () => {
   it.each([null, 7, { iframe_url: { a: 1 } }, { iframe_url: Symbol('x') }, { iframe_url: () => 1 }])('survives a wrong value of a form (%#)', async (value) => {
     const form = await start();
     (form.own()[0]!.props.send as (value: unknown) => void)(value);
-    await settle();
+    await settled();
     expect(pageFailure.value).toBeNull();
     expect(form.root.all('plugin-form').length + form.general().length).toBe(1);
   });
@@ -202,7 +202,7 @@ describe('form of an element that fails', () => {
     expect([form.general().length, alert(form)]).toEqual([0, expect.stringContaining('nicht anzeigen. Deine Eingaben bleiben erhalten.')]);
     generalBroken.value = false;
     form.button('Erneut versuchen').click();
-    await settle();
+    await settled();
     expect([form.general().length, alert(form)]).toEqual([1, '']);
   });
 });

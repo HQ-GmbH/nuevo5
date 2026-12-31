@@ -24,6 +24,7 @@ import { translationChanges, translationEdit } from '../src/translations';
 import detail from './fixtures/shared/emotion.json';
 import core from './fixtures/shared/emotion-components.json';
 import shopList from './fixtures/shared/shops.json';
+import { settled } from './support/settled';
 
 const CORE = core as unknown as EmotionComponent[];
 const SHOPS = shopList.data as Shop[];
@@ -40,7 +41,7 @@ async function rendered(name: string, render: () => VNode, prepare: () => Promis
   app.mixin({
     created() { const own = this as unknown as Inner; if (own.$options.__name === name) { found = own; } },
     // the form of an element is loaded on demand
-    serverPrefetch: () => new Promise((resolve) => { setTimeout(resolve, 20); }),
+    serverPrefetch: settled,
   });
   await renderToString(app);
   expect(found, name).toBeDefined();

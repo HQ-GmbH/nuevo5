@@ -18,6 +18,7 @@ import { extensions } from '../src/extensions/state';
 import { i18n } from '../src/i18n';
 import { problem, type World, world } from './support/extensions';
 import { createApp, TreeNode } from './support/nodeTree';
+import { settled } from './support/settled';
 
 // import.meta.url is the address of a page in this environment
 const app = process.cwd();
@@ -85,7 +86,7 @@ async function draw(load: (() => Promise<unknown>) | undefined, props: Record<st
   app.config.warnHandler = () => undefined;
   const root = new TreeNode('root');
   app.use(router).use(i18n).mount(root);
-  await new Promise((resolve) => { setTimeout(resolve, 20); });
+  await settled();
   expect(errors.mock.calls).toEqual([]);
   return root;
 }
@@ -163,7 +164,7 @@ describe('example with a build', () => {
     assigned = null;
     used.server.answer = (path) => (path.endsWith('/assign') ? { done: 1, missing: [] } : answer(path));
     await actionsFor('record', 'article', all, 1)[0]!.run({ id: 5 });
-    await new Promise((resolve) => { setTimeout(resolve, 20); });
+    await settled();
     expect(chosen()).toBe(null);
     expect((await draw(card, record)).text).toContain('Oxford');
     expect((await draw(cell, { value: 'Hemden' })).text).toBe('Hemden');
