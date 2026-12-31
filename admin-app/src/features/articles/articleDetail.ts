@@ -130,6 +130,11 @@ export function variantEditState(variant: ArticleVariant | null, locale: string)
   };
 }
 
+/** Preselected for a new article: the highest rate, reduced ones and 0 % are the exception. */
+export function standardTax(taxes: Array<{ id: number; rate: number }>): number | null {
+  return taxes.reduce<{ id: number; rate: number } | null>((best, tax) => (best === null || tax.rate > best.rate ? tax : best), null)?.id ?? null;
+}
+
 export function editState(article: ArticleDetail | null, locale: string, today = new Date().toISOString().slice(0, 10)): ArticleEdit {
   const variant = article?.mainVariant ?? null;
   return {

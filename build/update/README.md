@@ -2,7 +2,7 @@
 
 ## Paket bauen
 
-`package.sh` baut aus dem ausgecheckten Commit das Paket für Umstieg und Updates und das Paket für neue Shops, dazu den Umstiegs-Assistenten und die Prüfsummen. Es braucht einen vollständigen Klon ohne eigene Änderungen, PHP 8.3 (`PHP_BIN`), Composer, Node.js und `zip`. Im Klon ändert es nichts.
+`package.sh` baut aus dem ausgecheckten Commit das Paket für Umstieg und Updates und das Paket für neue Shops, dazu den Umstiegs-Assistenten und die Prüfsummen. Es braucht einen vollständigen Klon ohne eigene Änderungen, PHP 8.3 (`PHP_BIN`), Composer, `zip` und Node.js in der Version aus `admin-app/.nvmrc`. Mit einer anderen Node.js-Version bricht es ab; für Probebauten, die nicht veröffentlicht werden, lässt `NUEVO5_TRIAL_BUILD=1` sie zu. Im Klon ändert es nichts.
 
 ```bash
 # erstes Paket
@@ -18,9 +18,10 @@ Heraus kommen, für dieselbe Download-Seite:
 | Datei | Wofür |
 |---|---|
 | `nuevo5-<Version>.zip` | Paket für Umstieg und Update |
-| `nuevo5-<Version>-installation.zip` | Paket für neue Shops, mit den Texten für den Installer und ohne die Dateien des Updaters (`update-assets/` würde die Wartungsseite zeigen) |
+| `nuevo5-<Version>-installation.zip` | Paket für neue Shops, mit den Texten für den Installer und ohne die Dateien des Updaters (`update-assets/` würde die Wartungsseite zeigen). Nur dieses Paket enthält `.htaccess` und eine leere `config.php`; das andere würde damit die Dateien des Shops ersetzen |
 | `nuevo5-umstieg.php` | Umstiegs-Assistent, [Anleitung](../../docs/handbuch/umstieg-von-shopware-5.md) |
 | `nuevo5-umstiegs-check.php` | Prüfung allein, für die Konsole |
+| `composer.cdx.json`, `THIRD-PARTY-LICENSES.txt` | Bibliotheken des Pakets und ihre Lizenztexte, als Anhang des Releases |
 | `nuevo5-<Version>.sha256` | Prüfsummen; der Assistent zeigt die des Pakets zum Vergleich an |
 
 Das Skript trägt drei Angaben ein:

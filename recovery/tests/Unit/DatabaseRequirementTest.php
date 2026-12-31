@@ -25,10 +25,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Pimple\Container as PimpleContainer;
 use RuntimeException;
+use Shopware\Components\Migrations\Manager;
 use Shopware\Recovery\Common\DatabaseRequirement;
 use Shopware\Recovery\Common\UnsupportedDatabaseVersionException;
 use Shopware\Recovery\Update\Controller\BatchController;
 use Shopware\Recovery\Update\DependencyInjection\Container;
+use Shopware\Recovery\Update\DowngradeCheck;
 use Slim\Environment;
 use Slim\Http\Request;
 use Slim\Http\Response;
@@ -135,6 +137,7 @@ class DatabaseRequirementTest extends TestCase
         };
         $container->set('db', $this->connection($version));
         $container->set('database.requirement', new DatabaseRequirement('8.0', '10.6'));
+        $container->set('downgrade.check', new DowngradeCheck(static::createStub(Manager::class), __DIR__));
 
         $result = (new BatchController($request, $response, $container))->checkDatabase();
 

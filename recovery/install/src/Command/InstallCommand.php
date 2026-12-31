@@ -37,6 +37,8 @@ use Shopware\Recovery\Common\DumpIterator;
 use Shopware\Recovery\Common\IOHelper;
 use Shopware\Recovery\Install\DatabaseFactory;
 use Shopware\Recovery\Install\DatabaseInteractor;
+use Shopware\Recovery\Install\Requirements;
+use Shopware\Recovery\Install\RequirementsPath;
 use Shopware\Recovery\Install\Service\AdminPassword;
 use Shopware\Recovery\Install\Service\AdminService;
 use Shopware\Recovery\Install\Service\ConfigPermissions;
@@ -44,8 +46,6 @@ use Shopware\Recovery\Install\Service\ConfigWriter;
 use Shopware\Recovery\Install\Service\CurrencyService;
 use Shopware\Recovery\Install\Service\DatabaseMigrations;
 use Shopware\Recovery\Install\Service\DatabaseService;
-use Shopware\Recovery\Install\Service\LicenseInstaller;
-use Shopware\Recovery\Install\Service\LicenseUnpackService;
 use Shopware\Recovery\Install\Service\LocaleSettingsService;
 use Shopware\Recovery\Install\Service\RequiredFields;
 use Shopware\Recovery\Install\Service\ShopService;
@@ -54,10 +54,8 @@ use Shopware\Recovery\Install\Service\WebserverCheck;
 use Shopware\Recovery\Install\Struct\AdminUser;
 use Shopware\Recovery\Install\Struct\Currency;
 use Shopware\Recovery\Install\Struct\DatabaseConnectionInformation;
-use Shopware\Recovery\Install\Struct\LicenseUnpackRequest;
 use Shopware\Recovery\Install\Struct\Locale;
 use Shopware\Recovery\Install\Struct\Shop;
-use Shopware\Recovery\Install\Struct\ShopwareEdition;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputInterface;
@@ -117,6 +115,8 @@ class InstallCommand extends Command
             $this->printStartMessage();
         }
 
+        $this->checkRequirements();
+
         $connectionInfo = new DatabaseConnectionInformation();
         $connectionInfo = $this->getConnectionInfoFromConfig(SW_PATH . '/config.php', $connectionInfo);
         $connectionInfo = $this->getConnectionInfoFromArgs($input, $connectionInfo);
@@ -125,41 +125,47 @@ class InstallCommand extends Command
             $connectionInfo
         );
 
-        /** @var ConfigWriter $configWriter */
-        $configWriter = $this->container->offsetGet('config.writer');
-        $configWriter->writeConfig($connectionInfo);
+        $shop = new Shop();
+        $shop = $this->getShopInfoFromArgs($input, $shop);
+        $shop = $this->getShopInfoFromInteractiveShell($shop);
+        if ($shop->basePath) {
+            $shop->basePath = '/' . trim($shop->basePath, '/');
+        }
+
+        if ($this->IOHelper->isInteractive() && !$this->webserverCheck($container, $shop)) {
+            $this->IOHelper->writeln('This is no problem if the web server is not set up yet or the address is not reachable from here.');
+            if (!$this->IOHelper->askConfirmation('Continue? (yes/no) [yes] ')) {
+                return 1;
+            }
+        }
+
+        $adminUser = null;
+        if (!$input->getOption('skip-admin-creation')) {
+            $adminUser = $this->getAdminInfoFromArgs($input, new AdminUser());
+            $adminUser = $this->getAdminInfoFromInteractiveShell($adminUser);
+        }
+
+        // Nothing is changed before all values are known and usable
+        $this->validate($connectionInfo, $shop, $adminUser);
 
         $conn = $this->initDatabaseConnection($connectionInfo, $container);
         $databaseService = new DatabaseService($conn);
 
+        $skipImport = $databaseService->containsShopwareSchema()
+            && !$input->getOption('no-skip-import')
+            && $this->shouldSkipImport($connectionInfo->databaseName);
+
         $databaseService->createDatabase($connectionInfo->databaseName);
         $databaseService->selectDatabase($connectionInfo->databaseName);
 
-        $skipImport = $databaseService->containsShopwareSchema()
-            && $input->getOption('no-skip-import')
-            && $this->shouldSkipImport();
+        /** @var ConfigWriter $configWriter */
+        $configWriter = $this->container->offsetGet('config.writer');
+        $configWriter->writeConfig($connectionInfo);
 
         if (!$skipImport) {
             $this->importDatabase();
             $this->applyMigrations();
             $this->importSnippets();
-        }
-
-        $shop = new Shop();
-        $shop = $this->getShopInfoFromArgs($input, $shop);
-        $shop = $this->getShopInfoFromInteractiveShell($shop);
-
-        if ($this->IOHelper->isInteractive() && !$this->webserverCheck($container, $shop)) {
-            $this->IOHelper->writeln('Could not verify');
-            if (!$this->IOHelper->askConfirmation('Continue?')) {
-                return 1;
-            }
-        }
-
-        $adminUser = new AdminUser();
-        if (!$input->getOption('skip-admin-creation')) {
-            $adminUser = $this->getAdminInfoFromArgs($input, $adminUser);
-            $adminUser = $this->getAdminInfoFromInteractiveShell($adminUser);
         }
 
         $shopService = new ShopService($conn, $container['uniqueid.generator']);
@@ -172,7 +178,7 @@ class InstallCommand extends Command
         $localeService = new LocaleSettingsService($conn, $container);
         $localeService->updateLocaleSettings($shop->locale);
 
-        if (!$input->getOption('skip-admin-creation')) {
+        if ($adminUser !== null) {
             $adminService = new AdminService($conn);
             $adminService->createAdmin($adminUser);
             $adminService->addWidgets($adminUser);
@@ -180,19 +186,6 @@ class InstallCommand extends Command
 
         $this->activateResponsiveTheme();
         $container->offsetGet('shopware.secrets')->setUp();
-
-        if ($this->IOHelper->isInteractive()) {
-            $this->IOHelper->cls();
-            $this->IOHelper->writeln('<info>=== License Information ===</info>');
-
-            /** @var LicenseUnpackService $licenseService */
-            $licenseService = $container->offsetGet('license.service');
-
-            /** @var LicenseInstaller $licenseInstaller */
-            $licenseInstaller = $container->offsetGet('license.installer');
-
-            $this->askShopwareEdition($shop, $licenseService, $licenseInstaller);
-        }
 
         /** @var \Shopware\Recovery\Common\SystemLocker $systemLocker */
         $systemLocker = $this->container->offsetGet('system.locker');
@@ -206,14 +199,91 @@ class InstallCommand extends Command
 
         $container->offsetGet('shopware.notify')->doTrackEvent('Installer finished', $additionalInformation);
 
-        if ($this->IOHelper->isInteractive()) {
-            $this->IOHelper->writeln('<info>Shop successfully installed.</info>');
-        }
+        $url = 'http://' . $shop->host . $shop->basePath;
+        $this->IOHelper->writeln('<info>nuevo5 is installed.</info>');
+        $this->IOHelper->writeln('Shop:            ' . $url . '/');
+        $this->IOHelper->writeln('New backend:     ' . $url . '/admin/');
+        $this->IOHelper->writeln('Classic backend: ' . $url . '/backend/');
         foreach ((new ConfigPermissions(SW_PATH))->hint(SW_PATH . '/config.php') as $line) {
             $this->IOHelper->writeln(OutputFormatter::escape($line));
         }
 
         return 0;
+    }
+
+    /**
+     * The same checks as in the browser: something is missing or a directory cannot be written
+     *
+     * @throws RuntimeException
+     */
+    protected function checkRequirements(): void
+    {
+        if (!$this->container->offsetExists('translations')) {
+            $this->container->offsetSet('translations', require __DIR__ . '/../../data/lang/en.php');
+        }
+
+        /** @var Requirements $requirements */
+        $requirements = $this->container->offsetGet('install.requirements');
+        $missing = [];
+        foreach ($requirements->toArray()['checks'] as $check) {
+            if ($check['status'] === 'error') {
+                $missing[] = sprintf('%s (required: %s, found: %s)', $check['name'], $check['required'], $check['version'] ?: 'nothing');
+            }
+        }
+
+        /** @var RequirementsPath $paths */
+        $paths = $this->container->offsetGet('install.requirementsPath');
+        foreach ($paths->check()->toArray() as $path) {
+            if (!$path['existsAndWriteable']) {
+                $missing[] = $path['name'] . ' (must exist and be writable)';
+            }
+        }
+
+        if ($missing !== []) {
+            throw new RuntimeException("Your server does not meet all requirements:\n- " . implode("\n- ", $missing));
+        }
+    }
+
+    /**
+     * @throws RuntimeException
+     */
+    protected function validate(DatabaseConnectionInformation $database, Shop $shop, ?AdminUser $adminUser): void
+    {
+        $values = [
+            'db-user' => $database->username,
+            'db-name' => $database->databaseName,
+            'shop-name' => $shop->name,
+            'shop-email' => $shop->email,
+            'shop-host' => $shop->host,
+            'shop-locale' => $shop->locale,
+            'shop-currency' => $shop->currency,
+        ];
+        if ($adminUser !== null) {
+            $values += [
+                'admin-username' => $adminUser->username,
+                'admin-password' => $adminUser->password,
+                'admin-email' => $adminUser->email,
+                'admin-locale' => $adminUser->locale,
+                'admin-name' => $adminUser->name,
+            ];
+        }
+
+        $errors = [];
+        foreach ($values as $option => $value) {
+            if (trim((string) $value) === '') {
+                $errors[] = sprintf('--%s is missing', $option);
+            } elseif (str_ends_with($option, '-email') && !$this->isEmail($value)) {
+                $errors[] = sprintf('--%s is not an e-mail address', $option);
+            } elseif (str_ends_with($option, '-locale') && !\in_array($value, Locale::getValidLocales(), true)) {
+                $errors[] = sprintf('--%s must be one of %s', $option, implode(', ', Locale::getValidLocales()));
+            } elseif ($option === 'shop-currency' && !\in_array($value, Currency::getValidCurrencies(), true)) {
+                $errors[] = sprintf('--%s must be one of %s', $option, implode(', ', Currency::getValidCurrencies()));
+            }
+        }
+
+        if ($errors !== []) {
+            throw new RuntimeException("Nothing was installed:\n- " . implode("\n- ", $errors));
+        }
     }
 
     /**
@@ -228,7 +298,7 @@ class InstallCommand extends Command
             $this->IOHelper->writeln('Checking ping to: ' . $pingUrl);
             $webserverCheck->checkPing($shop);
         } catch (Exception $e) {
-            $this->IOHelper->writeln('Could not verify web server' . $e->getMessage());
+            $this->IOHelper->writeln('Could not verify the web server: ' . $e->getMessage());
 
             return false;
         }
@@ -279,10 +349,6 @@ class InstallCommand extends Command
         $adminUser->locale = $input->getOption('admin-locale');
         $adminUser->name = $input->getOption('admin-name');
 
-        if ($adminUser->locale && !\in_array($adminUser->locale, Locale::getValidLocales())) {
-            throw new RuntimeException('Invalid admin-locale provided');
-        }
-
         return $adminUser;
     }
 
@@ -299,7 +365,7 @@ class InstallCommand extends Command
 
         $adminUsername = $this->askRequired('Admin username', $adminUser->username);
         $adminName = $this->askRequired('Admin full name', $adminUser->name);
-        $adminEmail = $this->askRequired('Admin email', $adminUser->email);
+        $adminEmail = $this->askForEmail('Admin email', $adminUser->email);
         $adminPassword = $this->askPassword($adminUser->password);
 
         $adminLocale = $this->askForAdminLocale(Locale::getValidLocales());
@@ -329,7 +395,7 @@ class InstallCommand extends Command
         $shop->host = $this->IOHelper->ask(sprintf('Shop host (%s): ', $shop->host), $shop->host);
         $shop->basePath = $this->IOHelper->ask(sprintf('Shop base path (%s): ', $shop->basePath), $shop->basePath);
         $shop->name = $this->askRequired('Shop name', $shop->name);
-        $shop->email = $this->askRequired('Shop email', $shop->email);
+        $shop->email = $this->askForEmail('Shop email', $shop->email);
 
         $question = new ChoiceQuestion(
             sprintf('Shop currency (%s): ', $shop->currency),
@@ -352,11 +418,7 @@ class InstallCommand extends Command
         $shop->host = $input->getOption('shop-host');
         $shop->basePath = $input->getOption('shop-path');
         $shop->locale = $input->getOption('shop-locale');
-        $shop->currency = $input->getOption('shop-currency');
-
-        if ($shop->locale && !\in_array($shop->locale, Locale::getValidLocales())) {
-            throw new RuntimeException('Invalid shop-locale provided');
-        }
+        $shop->currency = $input->getOption('shop-currency') ?: $shop->currency;
 
         return $shop;
     }
@@ -374,21 +436,20 @@ class InstallCommand extends Command
     }
 
     /**
-     * @return bool
+     * @throws RuntimeException without a dialog: nobody can say what happens to the existing shop
      */
-    protected function shouldSkipImport()
+    protected function shouldSkipImport(string $databaseName): bool
     {
         if (!$this->IOHelper->isInteractive()) {
-            return true;
+            throw new RuntimeException(sprintf('The database "%s" already contains a shop. Nothing was changed. Use an empty database, or --no-skip-import to replace all data in it.', $databaseName));
         }
 
         $question = new ConfirmationQuestion(
-            'The database already contains nuevo5 tables. Skip import? (yes/no) [yes]',
+            'The database already contains nuevo5 tables. Keep them and skip the import? "no" replaces all data. (yes/no) [yes] ',
             true
         );
-        $skipImport = $this->IOHelper->ask($question);
 
-        return (bool) $skipImport;
+        return (bool) $this->IOHelper->ask($question);
     }
 
     /**
@@ -561,7 +622,7 @@ class InstallCommand extends Command
                 'no-skip-import',
                 null,
                 InputOption::VALUE_NONE,
-                'Import database data even if a valid schema already exists'
+                'Import the data even if the database already contains a shop. This replaces all of its data.'
             )
         ;
     }
@@ -795,65 +856,23 @@ EOT;
         $this->IOHelper->writeln('');
     }
 
-    private function askShopwareEdition(
-        Shop $shop,
-        LicenseUnpackService $licenseService,
-        LicenseInstaller $licenseInstaller
-    ) {
-        $shopwareEdition = $this->askEdition();
-        if (!$shopwareEdition->isCommercial()) {
-            return;
-        }
+    private function askForEmail(string $label, ?string $default): string
+    {
+        $question = new Question($label . ($default ? ' (' . $default . ')' : '') . ': ', $default);
 
-        $licenseUnpackRequest = new LicenseUnpackRequest(
-            $shopwareEdition->licence,
-            $shop->host
-        );
+        return (string) $this->IOHelper->askAndValidate($question, function ($answer): string {
+            $answer = trim((string) $answer);
+            if (!$this->isEmail($answer)) {
+                throw new RuntimeException('Please enter an e-mail address.');
+            }
 
-        try {
-            $licenseInformation = $licenseService->evaluateLicense($licenseUnpackRequest);
-            $licenseInstaller->installLicense($licenseInformation);
-        } catch (RuntimeException $e) {
-            $this->IOHelper->writeln('<error>Could not validate license</error>');
-            $this->askShopwareEdition($shop, $licenseService, $licenseInstaller);
-        }
+            return $answer;
+        });
     }
 
-    /**
-     * @return ShopwareEdition
-     */
-    private function askEdition()
+    private function isEmail(string $value): bool
     {
-        $choices = [
-            'ce' => 'nuevo5 Community Edition (License: AGPL-3.0)',
-            'cm' => 'Commercial edition (License: Commercial / License key required)',
-        ];
-
-        $hint = 'For PE/EB/EC a Commercial License key is required)';
-        $question = new ChoiceQuestion("Please select your edition\n" . $hint, $choices);
-        $question->setErrorMessage('Edition %s is invalid.');
-        $edition = $this->IOHelper->ask($question);
-
-        $edition = strtoupper($edition);
-
-        $license = null;
-        if ($edition != ShopwareEdition::CE) {
-            $license = $this->askLicence();
-        }
-
-        $shopwareEdition = ShopwareEdition::createFromEditionAndLicence($edition, $license);
-
-        return $shopwareEdition;
-    }
-
-    /**
-     * @return string
-     */
-    private function askLicence()
-    {
-        return $this->IOHelper->askMultiLineQuestion(
-            new Question("Please provide licence. An empty line will exit the input: \n")
-        );
+        return preg_match('/^[^\s@]+@[^\s@]+$/D', $value) === 1;
     }
 
     private function printStartMessage()

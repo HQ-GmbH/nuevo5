@@ -64,6 +64,7 @@ return [
     'step2_files_delete_info' => 'De volgende Folders moeten <strong>verwijderd</strong> worden.',
     'step2_error' => 'Sommige vereisten zijn niet vervuld',
     'step2_database_error' => 'Uw databaseserver (%1$s) is te oud. nuevo5 vereist minimaal MySQL %2$s of MariaDB %3$s. Werk de databaseserver bij of neem contact op met uw hostingprovider. De database is niet gewijzigd.',
+    'step2_downgrade_error' => 'De database van deze shop hoort bij een nieuwere versie van nuevo5 dan dit pakket (stap %1$s, het pakket eindigt bij %2$s). Terug naar een oudere versie kan alleen met uw back-up: zet de bestanden en de database volledig terug.',
     'step2_php_info' => 'Uw server moet de volgende systeemvereisten vervullen, voordat nuevo5 uit te voeren is.',
     'step2_system_colcheck' => 'Voorwaarde',
     'step2_system_colrequired' => 'Vereiste',

@@ -26,6 +26,10 @@
  */
 
 return [
+    // Preselected in the basic settings; the shop itself comes in German and English
+    'locale' => 'en_GB',
+    'currency' => 'EUR',
+
     'menuitem_language-selection' => 'Start',
     'menuitem_requirements' => 'Wymagania systemowe',
     'menuitem_database-configuration' => 'Konfiguracja bazy danych',
@@ -76,6 +80,7 @@ EOT
     'requirements_tablefiles_colstatus' => 'Status',
     'requirements_error' => '<h3 class="alert-heading">Uwaga!</h3>Nie wszystkie wymagania zostały spełnione',
     'requirements_success' => '<h3 class="alert-heading">Gratulacje!</h3>Wszystkie wymagania zostały spełnione',
+    'requirements_warning' => '<h3 class="alert-heading">Prawie gotowe</h3>Możesz kontynuować. Niektóre wartości są niższe od zalecanych, zaznaczono je poniżej. Popraw je przed uruchomieniem sklepu.',
     'requirements_php_info' => 'Twój serwer musi spełniać następujące wymagania systemowe, aby móc uruchomić nuevo5',
     'requirements_php_max_compatible_version' => 'Ta wersja nuevo5 obsługuje PHP do wersji %s. Pełna funkcjonalność z nowszymi wersjami PHP nie może być zagwarantowana.',
     'requirements_system_colcheck' => 'Zelażność',
@@ -98,6 +103,10 @@ EOT
     'database-configuration_field_database' => 'Nazwa bazy danych:',
     'database-configuration_info' => 'Dane dostępu do bazy danych są wymagane w celu zainstalowania nuevo5 w twoim systemie. Jeśli nie masz pewności, co wpisać, skontaktuj się z administratorem / dostawcą usług hostingowych.',
     'database-configuration_version_error' => 'Twój serwer bazy danych (%1$s) jest za stary. nuevo5 wymaga co najmniej MySQL %2$s lub MariaDB %3$s. Zaktualizuj serwer bazy danych lub skontaktuj się z dostawcą usług hostingowych.',
+    'database-configuration_error_access' => 'Użytkownik lub hasło jest nieprawidłowe.',
+    'database-configuration_error_rights' => 'Użytkownik nie może korzystać z tej bazy danych. Sprawdź nazwę bazy danych i uprawnienia użytkownika.',
+    'database-configuration_error_missing' => 'Ta baza danych nie istnieje. Sprawdź nazwę lub najpierw ją utwórz.',
+    'database-configuration_error_connection' => 'Serwer bazy danych nie odpowiada. Sprawdź serwer i port.',
     'database-configuration-create_new_database' => 'Utwórz nową bazę danych',
 
     'database-import_header' => 'Instalacja',
@@ -134,15 +143,17 @@ EOT
     'finish_info' => 'Pomyślnie zainstalowałeś nuevo5!',
     'finish_info_heading' => 'Hurra!',
     'finish_first_steps' => '"Przewodnik "Pierwsze kroki"',
+    'finish_first_steps_url' => 'https://github.com/HQ-GmbH/nuevo5/blob/main/docs/BETA.en.md#first-steps',
     'finish_frontend' => 'Idź do frontendu sklepu',
-    'finish_backend' => 'Idź do backendu sklepu (administracja)',
+    'finish_admin' => 'Otwórz nowy backend',
+    'finish_backend' => 'Otwórz klasyczny backend',
     'finish_message' => '
 <p>
     <strong>Witamy w nuevo5,</strong>
 </p>
 <p>
     Z radością witamy Cię w naszej społeczności. Pomyślnie zainstalowałeś nuevo5.
-<p>Twój sklep jest gotowy do użycia. Jeśli jesteś nowym użytkownikiem nuevo5, zalecamy zapoznanie się z przewodnikiem <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Pierwsze kroki w nuevo5"</a>. Kiedy zalogujesz się do sklepu po raz pierwszy, nasz "Kreator pierwszego uruchomienia" poprowadzi cię przez kolejne podstawowe ustawienia.</p>
+<p>Twój sklep jest gotowy do użycia. Jeśli jesteś nowym użytkownikiem nuevo5, zalecamy zapoznanie się z przewodnikiem <a href="https://github.com/HQ-GmbH/nuevo5/blob/main/docs/BETA.en.md#first-steps" target="_blank">"Pierwsze kroki w nuevo5"</a>. Kiedy zalogujesz się do sklepu po raz pierwszy, nasz "Kreator pierwszego uruchomienia" poprowadzi cię przez kolejne podstawowe ustawienia.</p>
 <p>Ciesz się swoim nowym sklepem internetowym!</p>',
 
     'error_required_fields' => 'Wypełnij wszystkie pola.',

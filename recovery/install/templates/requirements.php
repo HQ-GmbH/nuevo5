@@ -17,6 +17,14 @@
     </div>
 
 <?php
+    } elseif ($warning) {
+        ?>
+    <div class="alert alert-warning">
+        <i class="icon-info22 huge"></i>
+        <?= $t->t('requirements_warning'); ?>
+    </div>
+
+<?php
     } else {
         ?>
     <div class="alert alert-success">
@@ -44,9 +52,10 @@
     </table>
 </div>
 
-<h4 class="<?php if (!$systemError): ?>success<?php endif; ?><?php if ($systemError): ?>error<?php endif; ?>"><?= $t->t('requirements_header_system'); ?> <small><a href="#systemchecks" data-shown="<?= $t->t('requirements_hide_all'); ?>" data-hidden="<?= $t->t('requirements_show_all'); ?>"><?= $t->t('requirements_show_all'); ?></a></small></h4>
+<?php $isOpen = $warning && !$systemError; ?>
+<h4 class="<?= $systemError ? 'error' : 'success'; ?>"><?= $t->t('requirements_header_system'); ?> <small><a href="#systemchecks" data-shown="<?= $t->t('requirements_hide_all'); ?>" data-hidden="<?= $t->t('requirements_show_all'); ?>"><?= $t->t($isOpen ? 'requirements_hide_all' : 'requirements_show_all'); ?></a></small></h4>
 
-<div id="systemchecks" class="<?php if (!$systemError): ?>is--hidden<?php endif; ?> <?php if ($systemError): ?>hide-successful<?php endif; ?>" <?php if ($systemError): ?>data-hide-successful="true"<?php endif; ?>>
+<div id="systemchecks" class="<?php if (!$systemError && !$isOpen): ?>is--hidden<?php endif; ?> <?php if ($systemError): ?>hide-successful<?php endif; ?>" <?php if ($systemError): ?>data-hide-successful="true"<?php endif; ?>>
     <p>
         <?= $t->t('requirements_php_info'); ?>
     </p>

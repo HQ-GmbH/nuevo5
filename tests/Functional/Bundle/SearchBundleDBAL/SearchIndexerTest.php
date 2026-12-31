@@ -30,6 +30,7 @@ namespace Shopware\Tests\Functional\Bundle\SearchBundleDBAL;
 use Doctrine\DBAL\DriverManager;
 use Nuevo5\Components\Dbal\ShopLock;
 use PHPUnit\Framework\TestCase;
+use Shopware\Bundle\SearchBundleDBAL\SearchTerm\SearchIndexer;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 
 class SearchIndexerTest extends TestCase
@@ -49,8 +50,11 @@ class SearchIndexerTest extends TestCase
         // Load example content
         $connection->executeStatement(file_get_contents(__DIR__ . '/fixtures/data.sql'));
 
-        // Build search index with populated values
-        Shopware()->Container()->get('shopware_searchdbal.search_indexer')->build();
+        // Build search index with populated values, without the protection of small shops
+        $indexer = new class(Shopware()->Container()->get('config'), $connection, Shopware()->Container()->get('shopware_searchdbal.search_term_helper')) extends SearchIndexer {
+            public const INDEX_DELETE_MINIMUM = 0;
+        };
+        $indexer->build();
 
         // If keyword/index cleanup wouldn't work, we'd have 10 keywords indexed overall:
         // - testarticle (10 matches) / examplearticle (1 match)
@@ -69,6 +73,16 @@ class SearchIndexerTest extends TestCase
 
         // The 4 "example..." keywords + all "foo" (5) and "bar" (6) keywords
         static::assertCount(15, $index);
+    }
+
+    public function testASmallShopFindsWordsOfAllItsArticles(): void
+    {
+        $connection = Shopware()->Models()->getConnection();
+        $connection->executeStatement((string) file_get_contents(__DIR__ . '/fixtures/data.sql'));
+
+        Shopware()->Container()->get('shopware_searchdbal.search_indexer')->build();
+
+        static::assertContains('testarticle', $connection->fetchFirstColumn('SELECT keyword FROM s_search_keywords'));
     }
 
     public function testARowWithoutArticleAtTheEndLosesNoKeywords(): void

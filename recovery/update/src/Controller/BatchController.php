@@ -111,7 +111,7 @@ class BatchController
     /**
      * First step of the update: stops before any file or table is changed, even if the page "checks" was skipped.
      *
-     * @return bool false if the database server is too old; the response then contains the error
+     * @return bool false if the database server is too old or the package is older than the database; the response then contains the error
      */
     public function checkDatabase(): bool
     {
@@ -123,6 +123,13 @@ class BatchController
             $this->container->get('database.requirement')->checkConnection($this->container->get('db'));
         } catch (UnsupportedDatabaseVersionException $e) {
             $this->toJson(200, $this->resultMapper->toExtJs(new ErrorResult($e->getMessage(), $e)));
+
+            return false;
+        }
+
+        $downgradeError = $this->container->get('downgrade.check')->getError();
+        if ($downgradeError !== null) {
+            $this->toJson(200, $this->resultMapper->toExtJs(new ErrorResult($downgradeError)));
 
             return false;
         }

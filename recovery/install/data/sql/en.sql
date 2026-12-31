@@ -345,7 +345,7 @@ Billing address:
 {$billingaddress.company}
 {$billingaddress.firstname} {$billingaddress.lastname}
 {$billingaddress.street} {$billingaddress.streetnumber}
-{if {config name=showZipBeforeCity}}{$billingaddress.zipcode} {$billingaddress.city}{else}{$billingaddress.city} {$billingaddress.zipcode}{/if}
+{if {config name=showZipBeforeCity}}{$billingaddress.zipcode} {$billingaddress.city}{else}{$billingaddress.city} {$billingaddress.zipcode}{/if}\n
 {$additional.country.countryname}
 
 Shipping address:

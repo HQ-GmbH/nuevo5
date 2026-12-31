@@ -26,6 +26,10 @@
  */
 
 return [
+    // Preselected in the basic settings; the shop itself comes in German and English
+    'locale' => 'en_GB',
+    'currency' => 'EUR',
+
     'menuitem_language-selection' => 'Inicio',
     'menuitem_requirements' => 'Requisitos del sistema',
     'menuitem_database-configuration' => 'Base de datos',
@@ -76,6 +80,7 @@ EOT
     'requirements_tablefiles_colstatus' => 'Estado',
     'requirements_error' => '<h3 class="alert-heading">¡Atención!</h3>No se cumplen todos los requisitos necesarios para una instalación correcta',
     'requirements_success' => '<h3 class="alert-heading">¡Felicidades!</h3>Se cumplen todos los requisitos necesarios para una instalación correcta',
+    'requirements_warning' => '<h3 class="alert-heading">Casi listo</h3>Puedes continuar. Algunos valores están por debajo de lo recomendado y aparecen marcados abajo. Ajústalos antes de poner la tienda en marcha.',
     'requirements_php_info' => 'Tu servidor debe cumplir los siguientes requisitos del sistema para que nuevo5 sea ejecutable',
     'requirements_php_max_compatible_version' => 'Esta versión de nuevo5 soporta PHP hasta la versión %s. No se puede garantizar la funcionalidad completa con las versiones más nuevas de PHP.',
     'requirements_system_colcheck' => 'Requisito',
@@ -98,6 +103,10 @@ EOT
     'database-configuration_field_database' => 'Nombre de la base de datos:',
     'database-configuration_info' => 'Para poder instalar nuevo5 en tu sistema se requieren los datos de acceso a la base de datos. Si no estás seguro de los datos que debes introducir, ponte en contacto con tu administrador o proveedor de servicios de hosting.',
     'database-configuration_version_error' => 'Tu servidor de base de datos (%1$s) es demasiado antiguo. nuevo5 requiere como mínimo MySQL %2$s o MariaDB %3$s. Actualiza el servidor de base de datos o ponte en contacto con tu proveedor de servicios de hosting.',
+    'database-configuration_error_access' => 'El usuario o la contraseña no son correctos.',
+    'database-configuration_error_rights' => 'El usuario no puede utilizar esta base de datos. Comprueba el nombre de la base de datos y los permisos del usuario.',
+    'database-configuration_error_missing' => 'Esta base de datos no existe. Comprueba el nombre o créala primero.',
+    'database-configuration_error_connection' => 'El servidor de base de datos no responde. Comprueba el servidor y el puerto.',
     'database-configuration-create_new_database' => 'Crear nueva base de datos',
 
     'database-import_header' => 'Instalación',
@@ -134,15 +143,17 @@ EOT
     'finish_info' => 'Has instalado nuevo5 correctamente.',
     'finish_info_heading' => '¡Hurra!',
     'finish_first_steps' => 'Guía de "primeros pasos"',
+    'finish_first_steps_url' => 'https://github.com/HQ-GmbH/nuevo5/blob/main/docs/BETA.en.md#first-steps',
     'finish_frontend' => 'Ir al front-end de la tienda',
-    'finish_backend' => 'Ir al back-end de la tienda (administración)',
+    'finish_admin' => 'Abrir el nuevo back-end',
+    'finish_backend' => 'Abrir el back-end clásico',
     'finish_message' => '
 <p>
     <strong>Bienvenido a nuevo5:</strong>
 </p>
 <p>
     Nos complace poder darte la bienvenida a nuestra comunidad. Has instalado nuevo5 correctamente.
-<p>Ya puedes empezar a utilizar tu tienda. Si eres nuevo en nuevo5, te recomendamos que leas la guía <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Primeros pasos en nuevo5"</a>. Cuando te registres por primera vez en el back-end de la tienda, nuestro asistente de instalación te guiará para que definas los ajustes básicos.</p>
+<p>Ya puedes empezar a utilizar tu tienda. Si eres nuevo en nuevo5, te recomendamos que leas la guía <a href="https://github.com/HQ-GmbH/nuevo5/blob/main/docs/BETA.en.md#first-steps" target="_blank">"Primeros pasos en nuevo5"</a>. Cuando te registres por primera vez en el back-end de la tienda, nuestro asistente de instalación te guiará para que definas los ajustes básicos.</p>
 <p>¡Disfruta mucho de tu nueva tienda online!</p>',
 
     'error_required_fields' => 'Rellena todos los campos.',

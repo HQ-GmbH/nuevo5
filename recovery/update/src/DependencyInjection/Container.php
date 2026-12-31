@@ -38,6 +38,7 @@ use Shopware\Recovery\Update\CleanupFilesFinder;
 use Shopware\Recovery\Update\Controller\BatchController;
 use Shopware\Recovery\Update\Controller\CleanupController;
 use Shopware\Recovery\Update\Controller\RequirementsController;
+use Shopware\Recovery\Update\DowngradeCheck;
 use Shopware\Recovery\Update\DummyPluginFinder;
 use Shopware\Recovery\Update\FilePermissionChanger;
 use Shopware\Recovery\Update\FilesystemFactory;
@@ -101,6 +102,10 @@ class Container extends BaseContainer
             $migrationManger = new MigrationManager($db, $migrationPath);
 
             return $migrationManger;
+        };
+
+        $container['downgrade.check'] = function () use ($me) {
+            return new DowngradeCheck($me->get('migration.manager'), UPDATE_ASSET_PATH . DIRECTORY_SEPARATOR . 'migrations');
         };
 
         $container['dump'] = function () {

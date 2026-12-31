@@ -46,7 +46,7 @@ fix-code-style: .make.install.composer-dependencies
 	php -d memory_limit=-1 ./vendor/bin/php-cs-fixer fix -v --config engine/Library/Enlight/.php-cs-fixer.php
 
 check-phpstan: .make.install.composer-dependencies
-	php ./vendor/bin/phpstan analyze -c .phpstan.neon
+	php -d memory_limit=-1 ./vendor/bin/phpstan analyze -c .phpstan.neon
 
 generate-phpstan-baseline: .make.install.composer-dependencies
 	mv .phpstan-baseline.neon phpstan-baseline.neon

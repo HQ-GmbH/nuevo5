@@ -294,6 +294,7 @@ class NeutralBrandingTest extends TestCase
         $config = $this->read('recovery/install/config/production.php');
         static::assertStringNotContainsString("'edition'", $config);
         static::assertFileDoesNotExist(self::ROOT . 'recovery/install/templates/edition.php');
+        static::assertDoesNotMatchRegularExpression('/edition|licen[cs]e/i', explode('namespace ', $this->read('recovery/install/src/Command/InstallCommand.php'), 2)[1]);
 
         foreach (glob(self::ROOT . 'recovery/install/data/lang/*.php') ?: [] as $file) {
             $translations = (string) file_get_contents($file);

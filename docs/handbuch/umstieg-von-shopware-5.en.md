@@ -60,10 +60,12 @@ You can run the assistant in the copy as often as you like: afterwards, take the
 
 ## 4. Uploading the files
 
-You need two files from the nuevo5 download page:
+You need two files from the [project's releases on GitHub](https://github.com/HQ-GmbH/nuevo5/releases):
 
 - `nuevo5-<Version>.zip`, the package,
 - `nuevo5-umstieg.php`, the assistant.
+
+The file `nuevo5-<Version>.sha256` next to them contains the checksums: if the checksum of the package shown by the assistant matches the line in it, the package is complete and unchanged.
 
 Upload both to the **root directory of the shop**, where `shopware.php` and `config.php` are. The package stays a ZIP file: **do not unpack it** (on the Mac, Safari unpacks downloads by itself; in that case, right-click and download with “Download Linked File As…”). In your FTP program, choose the transfer mode “binary”.
 
@@ -116,7 +118,7 @@ If it says **“Eigene Änderungen an Kerndateien”** (own changes to core file
 ## 6. Migrating in the browser
 
 1. Click **“Umstieg starten”** (start migration). The shop now shows a maintenance page. If the check is more than one day old, the assistant wants a new one first.
-2. **Wait.** The assistant backs up the files and the database, verifies the backup, switches off plugins and unpacks the package. The page reloads by itself. Depending on the size, this takes from a few minutes to half an hour. You may close the window; later, open the same address and click “Weitermachen” (continue).
+2. **Wait.** The assistant backs up the files and the database, verifies the backup, switches off plugins and unpacks the package. The page reloads by itself. Depending on the size, this takes from a few minutes to half an hour. You may close the window; later, open the same address and click “Weitermachen” (continue). If you have quit the browser, the assistant asks for the code from `nuevo5-umstieg-code.php` again.
 3. **Switch PHP.** When the assistant says “Jetzt PHP umstellen” (switch PHP now), choose PHP 8.3, 8.4 or 8.5 for this domain in the administration area of your hosting provider. This often takes a few minutes to take effect. Then click “Noch einmal prüfen” (check again). If a PHP extension is missing, the assistant names it; switch it on in the same place or ask your hosting provider.
 4. **“Updater vorbereiten”** (prepare updater), then **“Updater öffnen”** (open updater). It replaces the files and adapts the database, which takes a few minutes. When it shows “Cleanup”, click “Forward”: this deletes files that only Shopware 5 needed.
 5. Click **“Open the backend”** when “Update finished” appears. **Only then does the shop open again.** You arrive in the new backend at the migration report. Sign in with your usual user. Continue with [section 8](#8-checks-after-the-migration).
@@ -191,7 +193,7 @@ You need the following points only if they apply to your shop.
 - **Deleting in the classic backend:** Countries, country areas, currencies, languages, units, price groups and manufacturers that are still in use are kept; a message gives the reason. Under “Cancelled orders”, only cancelled orders without documents can be deleted.
 - **Further changes in the classic backend:** A copied shopping world is always inactive. For blog comments, the module changes only the approval and the shop, not the text. Newsletter recipients need a valid address and appear only once per group. Remnants of deleted shops under “Shipping costs” are hidden instead of deleted; the new backend shows them.
 - **Classic backend with your own extensions:** Table columns without a `renderer` and fields of the type `displayfield` output plain text. They show HTML only with `allowHtml: true`, for columns together with a `renderer`. Selection fields without their own `tpl` also show their entries as plain text. Names in trees (`treecolumn`) are also plain text, except with `allowHtml: true`. Messages, window and group titles, help texts and names of free text fields may still contain formatting and links, but no scripts and no attributes such as `onclick`.
-- **Your own `.htaccess`:** If you have adapted the file yourself, copy the new lines from `.htaccess.dist`, most recently the rule for `files/update` and `files/backup`. For nginx, the same applies in your configuration. Both templates send `X-Content-Type-Options: nosniff`: the browser accepts scripts and stylesheets only with a matching MIME type. `.htaccess.dist` sets it for the usual file types; a plugin that delivers scripts of its own through PHP has to send it itself.
+- **Your own `.htaccess`:** The updater replaces the section between `# BEGIN Shopware` and `# END Shopware`. Everything above or below it stays. Enter your own lines inside it (e.g. `RewriteBase`) again; the migration check names them, and the old file is in the backup. If the two markers are missing, the updater changes nothing: then copy the new lines from `.htaccess.dist`, most recently the rule for `files/update` and `files/backup`. For nginx, the same applies in your configuration. Both templates send `X-Content-Type-Options: nosniff`: the browser accepts scripts and stylesheets only with a matching MIME type. `.htaccess.dist` sets it for the usual file types; a plugin that delivers scripts of its own through PHP has to send it itself.
 - **Documents:** create a sample invoice and look at it (documents are now created with Dompdf). If images are missing that are on an **external host** (e.g. media on S3 or a CDN, a logo with an external address): for security reasons, nuevo5 loads them only once the host has been allowed in `config.php`, e.g. `'pdf' => ['allowedRemoteHosts' => ['medien.example']]` (only the host name, without `https://` and path). Images from your own shop need no entry. Details: [`STICHPUNKTE.md`](./STICHPUNKTE.md#pdf-belege-mit-dompdf) (in German).
 - **Plugins:** reactivate previously deactivated plugins only one at a time, if there is a suitable version, and check the storefront and ordering after each plugin.
 - **Functions of plugins without a right of their own:** The system check in the new backend names functions of active plugins for which there is no right. The shop does not change anything about how the plugins behave.
@@ -226,6 +228,8 @@ The way back is available from the moment the backup is complete: during the mig
 
 > [!IMPORTANT]
 > Everything that has happened in the shop since the backup is lost, including new orders. Write them down beforehand.
+>
+> The **number ranges** also jump back to the state of the backup. To make sure that no order, invoice or customer number is assigned twice, afterwards set them above the last assigned number under Configuration › Basic settings › Shop settings › Number ranges.
 
 **In the browser:**
 
@@ -238,7 +242,7 @@ The way back is available from the moment the backup is complete: during the mig
 
 If your browser still shows images of nuevo5 afterwards, such as the logo, it has stored them. Reload the page with Ctrl+F5 (Mac: Cmd+Shift+R).
 
-The assistant removes files that nuevo5 brought with it. Your own files that were added after the backup stay in place, and so do new images.
+The assistant removes files that nuevo5 brought with it. Your own files that were added after the backup stay in place, and so do new images and the PDF documents of the lost orders in `files/documents`. Keep these documents.
 
 If the backup is not complete yet, there is nothing to restore: “Abbrechen und Shop wieder öffnen” (cancel and reopen shop) (console: `abbrechen`) is enough.
 
@@ -251,10 +255,10 @@ If the backup is not complete yet, there is nothing to restore: “Abbrechen und
 | “Das ging nicht” (that did not work) with disk space | Free up space, then “Weitermachen” (continue) |
 | “… kann nicht geschrieben werden” (… cannot be written) | The files belong to another user. Ask your hosting provider to correct the ownership of the shop directory. |
 | “Die Sicherung … ist beschädigt” (the backup … is damaged) | The way back has not started, the shop stays as it is. If you have downloaded the backup, upload its folder to `files/backup` again and try once more. |
-| The updater shows an error | Note down the error, open `nuevo5-umstieg.php` and “Updater fortsetzen” (continue updater): it carries on, completed steps do not run twice. If the error comes back, take the way back and report it. |
+| The updater shows an error | Note down the error, open `nuevo5-umstieg.php`, click “Updater fortsetzen” (continue updater) and then “Updater öffnen” (open updater): it carries on, completed steps do not run twice. If the error comes back, take the way back and report it. |
 | After the migration, the shop shows an error message about the PHP version | Switch the PHP of the domain |
 | After the migration, the shop or the backend shows only an error | Usually the cause is a plugin that was not switched off. Open `nuevo5-umstieg.php` and “Alle Plugins abschalten” (switch off all plugins) (console: `plugins-aus`), then switch them on again one at a time in the backend. If that does not help, use “restart PHP” at your hosting provider ([background](./STICHPUNKTE.md#zwischenspeicher-nach-updates), in German) |
-| The shop still shows the maintenance page although the updater has finished | Open `nuevo5-umstieg.php`, click “Updater fortsetzen” (continue updater) and “Open the backend” at the end; if the page stays, delete the folder `update-assets/` in the shop |
+| The shop still shows the maintenance page although the updater has finished | Open `nuevo5-umstieg.php`, click “Updater fortsetzen” (continue updater), “Updater öffnen” (open updater) and “Open the backend” at the end; if the page stays, delete the folder `update-assets/` in the shop |
 | “In diesem Shop läuft schon nuevo5” (this shop already runs nuevo5) | The migration is complete. You install new versions in the backend. |
 
 ## 11. New backend: where everything is
@@ -316,7 +320,7 @@ mysqldump --single-transaction --default-character-set=utf8mb4 -u BENUTZER -p DA
 
 1. Unpack the package and copy the content over the files of the shop. `config.php`, `media/`, `files/` and your plugins are not in the package and stay. The folder `update-assets/` makes sure that the shop stays closed.
 2. Switch the PHP of the domain to 8.3, 8.4 or 8.5.
-3. Start the updater: `php8.4 recovery/update/index.php` (without any further option) or in the browser `https://dein-shop.de/recovery/update/`. The access code for it is in `update-assets/access-code.php`.
+3. Start the updater: `php8.4 recovery/update/index.php` (without any further option; press Enter to start) or in the browser `https://dein-shop.de/recovery/update/`. The access code for it is in `update-assets/access-code.php`.
 4. Delete the folder `update-assets/`, then run `php8.4 bin/console sw:cache:clear` and `php8.4 bin/console sw:theme:cache:generate`.
 5. Switch off maintenance mode.
 

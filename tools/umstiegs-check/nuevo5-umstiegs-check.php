@@ -1748,6 +1748,7 @@ final class Checker
         $this->checkDiskAndPermissions();
         $this->checkChangedFeatures();
         $this->checkCoreFiles();
+        $this->checkHtaccess();
     }
 
     /**
@@ -2330,6 +2331,59 @@ final class Checker
             'Wer die Datei geändert hat (Agentur, Entwickler), soll die Änderung in ein Plugin oder ein eigenes Theme übertragen. Steht hier etwas, das niemand geändert hat, den Shop auf fremden Code prüfen lassen.',
             $details
         );
+    }
+
+    /**
+     * The updater replaces everything between the markers in .htaccess (recovery/update/src/UpdateHtaccess.php). Lines of
+     * the operator in there, such as RewriteBase or redirects, must be entered again.
+     */
+    private function checkHtaccess(): void
+    {
+        $own = $this->htaccessBlock($this->root . '/.htaccess');
+        $delivered = $this->htaccessBlock($this->root . '/.htaccess.dist');
+        if ($own === null || $delivered === null) {
+            return;
+        }
+        $details = [];
+        foreach (['geändert oder ergänzt' => array_diff($own, $delivered), 'entfernt' => array_diff($delivered, $own)] as $label => $lines) {
+            foreach (\array_slice(array_values($lines), 0, 50) as $line) {
+                $details[] = $label . ': ' . $line;
+            }
+            if (\count($lines) > 50) {
+                $details[] = sprintf('%s: … und %d weitere', $label, \count($lines) - 50);
+            }
+        }
+        if ($details === []) {
+            return;
+        }
+        $this->report->add(
+            'Kern',
+            STATUS_WARNING,
+            'Eigene Zeilen in der .htaccess',
+            'Im Abschnitt zwischen „# BEGIN Shopware“ und „# END Shopware“ weicht deine .htaccess von der mitgelieferten ab. Der Umstieg ersetzt diesen Abschnitt. Was darüber oder darunter steht, bleibt.',
+            'Eigene Regeln vor dem Umstieg über „# BEGIN Shopware“ oder unter „# END Shopware“ verschieben. Zeilen, die nur innerhalb wirken (z. B. RewriteBase), nach dem Umstieg neu eintragen.',
+            $details
+        );
+    }
+
+    /**
+     * @return list<string>|null directives between the markers, null without file or markers
+     */
+    private function htaccessBlock(string $file): ?array
+    {
+        $content = is_file($file) ? (string) @file_get_contents($file) : '';
+        if (!preg_match('/^# BEGIN Shopware\b.*?\R(.*?)^# END Shopware\b/ms', $content, $match)) {
+            return null;
+        }
+        $lines = [];
+        foreach (preg_split('/\R/', $match[1]) ?: [] as $line) {
+            $line = trim((string) preg_replace('/\s+/', ' ', $line));
+            if ($line !== '' && $line[0] !== '#') {
+                $lines[] = $line;
+            }
+        }
+
+        return $lines;
     }
 
     /**
@@ -3097,6 +3151,7 @@ final class Feedback
         'PHP-Einstellungen' => 'php-einstellungen',
         'Loader für verschlüsselte Plugins' => 'loader',
         'Eigene Änderungen an Kerndateien' => 'kerndateien',
+        'Eigene Zeilen in der .htaccess' => 'htaccess-abschnitt',
         'Alte Templates' => 'alte-templates',
         'Eingabefelder ohne Label' => 'felder-ohne-label',
         'Verzeichnisse mit Pfaden des neuen Backends' => 'backend-pfad-verzeichnis',

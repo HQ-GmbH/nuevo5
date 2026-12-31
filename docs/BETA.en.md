@@ -36,15 +36,19 @@ All details: [System requirements](./SYSTEMANFORDERUNGEN.en.md).
 | `nuevo5-umstiegs-check.php` | only the check beforehand, for the console |
 | `nuevo5-1.0.0-beta.1.sha256` | checksums |
 
-Download the files only from the [project's releases on GitHub](https://github.com/HQ-GmbH/nuevo5/releases); the beta will be published there as a pre-release. The checksum shows you whether a file is complete and unchanged: `sha256sum -c nuevo5-1.0.0-beta.1.sha256` (all files must be in the same folder).
+Download the files only from the [project's releases on GitHub](https://github.com/HQ-GmbH/nuevo5/releases); the beta will be published there as a pre-release. The checksum shows you whether a file is complete and unchanged. Put the `.sha256` file into the same folder:
+
+- Linux: `sha256sum -c --ignore-missing nuevo5-1.0.0-beta.1.sha256`
+- macOS: `shasum -a 256 -c --ignore-missing nuevo5-1.0.0-beta.1.sha256`
+- Windows: `certutil -hashfile nuevo5-1.0.0-beta.1.zip SHA256` and compare the result with the line in the `.sha256` file
 
 ## New installation
 
-1. Create an empty database and unpack the package `…-installation.zip` into the empty directory of the subdomain.
+1. Create an empty database and unpack the package `…-installation.zip` into the empty directory of the subdomain, including the hidden file `.htaccess`. With nginx, use the template `nginx.conf.dist` from the package instead.
 2. Open `https://test.dein-shop.de/recovery/install/` in the browser and follow the steps.
 3. After that, `/admin/` opens the new backend and `/backend/` the classic one.
 
-On the console, in the directory of the shop (the database must already exist):
+On the console, in the directory of the shop:
 
 *MIT-0: our own example code, free to copy (`LICENSES/MIT-0.txt`).*
 
@@ -52,7 +56,15 @@ On the console, in the directory of the shop (the database must already exist):
 php recovery/install/index.php
 ```
 
-The installer asks for everything it needs. It does not suggest a shop name, email addresses, a user name or a password. With `--no-interaction` these details must be given as options, otherwise it stops before it changes anything.
+The installer asks for what it needs. It does not suggest a shop name, email addresses, a user name or a password. You choose a database or let the installer create it if the user may do so. If the installer cannot reach the shop at the given address, it says so and asks whether to go on; this is no problem if the web server is not set up yet. With `--no-interaction` all details must be given as options, otherwise it stops before it changes anything; `php recovery/install/index.php --help` lists all options.
+
+## First steps
+
+1. Log in to the new backend (`/admin/`). The checklist there shows what is still missing: address, payment, shipping, legal texts.
+2. Set up the cron jobs: `php bin/console sw:cron:run`, every minute, as the user of the shop. Without them, mass editing, imports and exports of products come to a halt, for example.
+3. Sample products, if you want them for trying things out: `php bin/console nuevo5:demodata:install`. `--remove` removes them again.
+
+If you have chosen English as the language of the shop, some of the supplied texts are still German, such as shop pages and sample data. Check them before use.
 
 ## Testing the migration with a copy
 
@@ -64,7 +76,7 @@ Test payments only with a test account from the provider.
 
 ## Installing a new test version
 
-Back up files and database. Unpack the package without `-installation` in its name over the files of the shop, open `/recovery/update/` and follow the steps. The access code that the page asks for is in the file `update-assets/access-code.php`. At the end, delete the folder `update-assets`. The only way back to an older test version is your backup.
+Back up files and database. Unpack the package without `-installation` in its name over the files of the shop, open `/recovery/update/` and follow the steps (on the console: `php recovery/update/index.php`). The access code that the page asks for is in the file `update-assets/access-code.php`. At the end, delete the folder `update-assets`. The only way back to an older test version is your backup: empty the directory and the database and restore both completely. Unpacking an older package over the shop is not enough.
 
 The running version is shown in the new backend on the page “Updates” and in the system info under “Versions”, and in the classic backend under “?” › “About nuevo5”. You will also see 5.7.20 there: this is the version nuevo5 is based on. Plugins check this number.
 

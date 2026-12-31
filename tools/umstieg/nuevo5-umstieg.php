@@ -724,6 +724,8 @@ final class Figures
      */
     public const GROWING = ['pages', 'settings', 'seo_urls'];
 
+    public const DIFFERENT = '„anders“ ist normal, wenn seit dem Umstieg bestellt oder im Backend gearbeitet wurde. Direkt nach dem Umstieg müssen die Zahlen gleich sein.';
+
     public static function judge(string $key, ?string $before, ?string $after): string
     {
         if ($before === $after) {
@@ -1041,7 +1043,7 @@ final class Assistant
             'stage' => $stages[$data['phase']] ?? null,
             'target' => $data['package']['version'] ?? null,
             // The console may still run with the old version
-            'phpNew' => $isUpdated && version_compare(\PHP_VERSION, TARGET_PHP, '>=') ? \PHP_VERSION : null,
+            'phpNew' => $isUpdated ? ($data['phpNew'] ?? (version_compare(\PHP_VERSION, TARGET_PHP, '>=') ? \PHP_VERSION : null)) : null,
             'obstacles' => $obstacles,
             'outcome' => $outcome,
             'problem' => $problem,
@@ -1167,8 +1169,10 @@ final class Assistant
 
     /**
      * Hands over to the updater of nuevo5, which lets in who has the code.
+     *
+     * @param string $php version that the updater runs with
      */
-    public function handOver(string $code): void
+    public function handOver(string $code, string $php = \PHP_VERSION): void
     {
         $state = $this->state();
         if (!\in_array($state->data['phase'], ['ready', 'updating'], true)) {
@@ -1186,6 +1190,7 @@ final class Assistant
             'run' => $state->data['started'],
         ]));
         $state->data['phase'] = 'updating';
+        $state->data['phpNew'] = $php;
         $state->save();
     }
 
@@ -1236,6 +1241,10 @@ final class Assistant
             throw new Problem('Der Rückweg ist noch nicht fertig.');
         }
         $this->open();
+        $documents = $this->lostDocuments();
+        if ($documents > 0) {
+            $state->note(sprintf('In files/documents %s seit der Sicherung, zu %s es keine Bestellung mehr gibt. Bewahre sie auf: Du brauchst sie, um diese Bestellungen neu zu erfassen, und als Beleg.', $documents === 1 ? 'liegt 1 PDF' : 'liegen ' . $documents . ' PDF', $documents === 1 ? 'dem' : 'denen'));
+        }
         $state->data['phase'] = 'returned';
         $state->data['finished'] = gmdate('Y-m-d\TH:i:s\Z');
         $state->save();
@@ -1327,6 +1336,27 @@ final class Assistant
         }
 
         return $names;
+    }
+
+    /**
+     * Documents that nuevo5 has created: their orders are gone, the files are not.
+     */
+    private function lostDocuments(): int
+    {
+        $started = (int) strtotime((string) $this->state()->data['started']);
+        $count = 0;
+        try {
+            foreach (glob($this->root . '/files/documents/*.pdf') ?: [] as $file) {
+                if (filemtime($file) >= $started && $this->database()->value('SELECT COUNT(*) FROM s_order_documents WHERE hash = ?', [basename($file, '.pdf')]) === '0') {
+                    ++$count;
+                }
+            }
+        } catch (Throwable $e) {
+            // Only a hint: the shop is back in any case
+            return 0;
+        }
+
+        return $count;
     }
 
     private function isSpaceMissing(): bool
@@ -2691,7 +2721,7 @@ final class Pages
     private function confirmBack(): void
     {
         $this->page('Zurück zum alten Stand', '<p>Der Assistent spielt Dateien und Datenbank aus der Sicherung vom ' . self::e(State::localTime($this->assistant->state()->data['started'])) . ' zurück.</p>'
-            . '<p class="warn">Alles, was seitdem im Shop passiert ist, geht verloren: Bestellungen, Kunden, Änderungen im Backend. Schreibe dir neue Bestellungen vorher auf.</p>'
+            . '<p class="warn">Alles, was seitdem im Shop passiert ist, geht verloren: Bestellungen, Kunden, Änderungen im Backend. Schreibe dir neue Bestellungen vorher auf. Auch die Nummern für Bestellungen, Rechnungen und Kunden springen zurück: Damit keine Nummer zweimal vergeben wird, setze danach in den Grundeinstellungen unter „Nummernkreise“ jeden Kreis über die letzte vergebene Nummer.</p>'
             . $this->form('back', 'Ja, alten Stand zurückspielen', '<input type="hidden" name="sure" value="1">') . '<p><a href="' . self::e(basename(__FILE__)) . '">Nein, zurück zur Übersicht</a></p>');
     }
 
@@ -2721,12 +2751,14 @@ final class Pages
 
     private function comparison(): string
     {
+        $isDifferent = false;
         $html = '<table class="numbers"><thead><tr><th>Was</th><th>Vorher</th><th>Nachher</th><th></th></tr></thead><tbody>';
         foreach ($this->assistant->comparison() as $row) {
+            $isDifferent = $isDifferent || $row['result'] === 'anders';
             $html .= '<tr><td>' . self::e($row['label']) . '</td><td>' . self::e($row['before'] ?? '–') . '</td><td>' . self::e($row['after'] ?? '–') . '</td><td>' . ($row['result'] === 'anders' ? '<strong>anders</strong>' : $row['result']) . '</td></tr>';
         }
 
-        return $html . '</tbody></table>';
+        return $html . '</tbody></table>' . ($isDifferent ? '<p>' . self::e(Figures::DIFFERENT) . '</p>' : '');
     }
 
     private function notes(): string
@@ -2789,6 +2821,11 @@ final class Console
      */
     private $assistant;
 
+    /**
+     * @var string version of the PHP that findPhp() has found
+     */
+    private $phpVersion = \PHP_VERSION;
+
     public function __construct(Assistant $assistant)
     {
         $this->assistant = $assistant;
@@ -2808,6 +2845,11 @@ final class Console
                 return 2;
             }
             $options[$match[1]] = $match[2] ?? '';
+        }
+        if (\in_array($command, ['hilfe', '--help', '-h'], true)) {
+            $this->help();
+
+            return 0;
         }
         try {
             $this->assertOwner();
@@ -2838,12 +2880,6 @@ final class Console
                     }
                     $this->assistant->cleanUp(isset($options['mit-sicherung']));
                     $this->line('Gelöscht.');
-
-                    return 0;
-                case 'hilfe':
-                case '--help':
-                case '-h':
-                    $this->help();
 
                     return 0;
             }
@@ -2889,6 +2925,9 @@ final class Console
      */
     private function assertOwner(): void
     {
+        if (!is_file($this->assistant->root . '/shopware.php')) {
+            throw new Problem('Hier liegt kein Shop. Lege nuevo5-umstieg.php in das Hauptverzeichnis des Shops, neben shopware.php, und rufe es dort auf.');
+        }
         if (!\function_exists('posix_geteuid')) {
             return;
         }
@@ -2998,7 +3037,7 @@ final class Console
             throw new Problem('Der Rückweg hat begonnen. Mache ihn mit „zurueck“ fertig.');
         }
         $this->work();
-        $this->assistant->handOver(Pages::readCode($this->assistant->root . '/' . Assistant::CODE_FILE));
+        $this->assistant->handOver(Pages::readCode($this->assistant->root . '/' . Assistant::CODE_FILE), $this->phpVersion);
         $this->line("\nDer Updater von nuevo5 arbeitet …");
         if (!\function_exists('passthru')) {
             throw new Problem('Der Assistent darf hier keine Programme starten. Führe selbst aus: ' . $php . ' recovery/update/index.php -n');
@@ -3030,7 +3069,7 @@ final class Console
             return 0;
         }
         if ($state->data['phase'] !== 'back' && $state->data['phase'] !== 'restored') {
-            if ($this->assistant->hasBackup() && !$this->confirm('Alles seit der Sicherung vom ' . State::localTime($state->data['started']) . ' geht verloren, auch neue Bestellungen. Alten Stand zurückspielen?', $options)) {
+            if ($this->assistant->hasBackup() && !$this->confirm('Alles seit der Sicherung vom ' . State::localTime($state->data['started']) . ' geht verloren, auch neue Bestellungen. Auch die Nummernkreise springen zurück: Setze sie danach über die letzten vergebenen Nummern. Alten Stand zurückspielen?', $options)) {
                 return 1;
             }
             $this->assistant->startBack();
@@ -3070,6 +3109,9 @@ final class Console
             // sprintf() counts bytes, not letters
             $this->line($row['label'] . str_repeat(' ', max(1, 33 - \strlen((string) preg_replace('/[\x80-\xBF]/', '', $row['label'])))) . sprintf('%16s %16s %s', $row['before'] ?? '-', $row['after'] ?? '-', $row['result']));
         }
+        if (!$isSame) {
+            $this->line(Figures::DIFFERENT);
+        }
         foreach ($this->assistant->state()->data['notes'] ?? [] as $note) {
             $this->line('Hinweis: ' . $note);
         }
@@ -3101,6 +3143,8 @@ final class Console
                 @exec(escapeshellarg($candidate) . ' -r ' . escapeshellarg('echo PHP_VERSION;') . ' 2>/dev/null', $lines);
                 $version = (string) end($lines);
                 if (version_compare($version, TARGET_PHP, '>=') && version_compare($version, '8.6.0', '<')) {
+                    $this->phpVersion = $version;
+
                     return $candidate;
                 }
             }

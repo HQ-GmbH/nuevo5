@@ -156,6 +156,23 @@ function localeForLanguage($language)
     return strtolower($language) . '_' . strtoupper($language);
 }
 
+/**
+ * Says in the language of the installer what is wrong with the connection; the message of the server follows
+ */
+function databaseError(Exception $e, TranslationService $translations): string
+{
+    $message = htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8');
+    $key = $e instanceof PDOException ? match ((int) ($e->errorInfo[1] ?? $e->getCode())) {
+        1044 => 'database-configuration_error_rights',
+        1045, 1698 => 'database-configuration_error_access',
+        1049 => 'database-configuration_error_missing',
+        2002, 2003, 2005, 2006 => 'database-configuration_error_connection',
+        default => null,
+    } : null;
+
+    return $key === null ? $message : $translations->t($key) . '<br><small>' . $message . '</small>';
+}
+
 function prefixSessionVars(Slim $app, Container $container)
 {
     /** @var AntiXSS $antiXss */
@@ -326,7 +343,7 @@ $app->map('/database-configuration/', function () use ($app, $container, $menuHe
 
         return;
     } catch (\Exception $e) {
-        $app->render('database-configuration.php', ['error' => $e->getMessage()]);
+        $app->render('database-configuration.php', ['error' => databaseError($e, $container->offsetGet('translation.service'))]);
 
         return;
     }

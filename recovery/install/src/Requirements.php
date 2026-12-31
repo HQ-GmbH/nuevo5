@@ -229,13 +229,26 @@ class Requirements
     }
 
     /**
-     * Checks the php version
+     * Only Apache has it; .htaccess.dist sets the variable. Other web servers and the command line are not checked.
      *
      * @return bool
      */
     private function checkModRewrite()
     {
-        return isset($_SERVER['MOD_REWRITE']);
+        return isset($_SERVER['MOD_REWRITE']) || stripos((string) ($_SERVER['SERVER_SOFTWARE'] ?? ''), 'apache') === false;
+    }
+
+    /**
+     * The value of the server: the installer raises it for itself
+     */
+    private function checkMaxExecutionTime(): string
+    {
+        $current = (string) \ini_get('max_execution_time');
+        ini_restore('max_execution_time');
+        $configured = (string) \ini_get('max_execution_time');
+        ini_set('max_execution_time', $current);
+
+        return $configured;
     }
 
     /**

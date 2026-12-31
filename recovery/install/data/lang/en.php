@@ -26,6 +26,10 @@
  */
 
 return [
+    // Preselected in the basic settings; the shop itself comes in German and English
+    'locale' => 'en_GB',
+    'currency' => 'EUR',
+
     'menuitem_language-selection' => 'Start',
     'menuitem_requirements' => 'System requirements',
     'menuitem_database-configuration' => 'Database',
@@ -72,6 +76,7 @@ return [
     'requirements_tablefiles_colstatus' => 'Status',
     'requirements_error' => '<h3 class="alert-heading">Something is missing</h3>Your server does not meet all requirements. Fix the marked items and reload the page.',
     'requirements_success' => '<h3 class="alert-heading">Everything is ready</h3>Your server meets all requirements.',
+    'requirements_warning' => '<h3 class="alert-heading">Almost ready</h3>You can go on. Some values are below the recommendation, they are marked below. Adjust them before the shop goes live.',
     'requirements_php_info' => 'nuevo5 needs this on your server.',
     'requirements_php_max_compatible_version' => 'This version of nuevo5 is tested up to PHP %s. Errors can occur with a newer PHP version.',
     'requirements_system_colcheck' => 'Requirement',
@@ -94,6 +99,10 @@ return [
     'database-configuration_field_database' => 'Name of the database:',
     'database-configuration_info' => 'Enter the access data of your database. You get it from your hosting provider or administrator.',
     'database-configuration_version_error' => 'Your database server (%1$s) is too old. nuevo5 needs at least MySQL %2$s or MariaDB %3$s. Update the database server or contact your hosting provider.',
+    'database-configuration_error_access' => 'User or password is wrong.',
+    'database-configuration_error_rights' => 'The user may not use this database. Check the name of the database and the rights of the user.',
+    'database-configuration_error_missing' => 'This database does not exist. Check the name or create it first.',
+    'database-configuration_error_connection' => 'The database server does not answer. Check server and port.',
     'database-configuration-create_new_database' => 'Create new database',
 
     'database-import_header' => 'Installation',
@@ -130,11 +139,13 @@ return [
     'finish_info' => 'nuevo5 is installed.',
     'finish_info_heading' => 'Done!',
     'finish_first_steps' => 'First steps',
+    'finish_first_steps_url' => 'https://github.com/HQ-GmbH/nuevo5/blob/main/docs/BETA.en.md#first-steps',
     'finish_frontend' => 'Open the shop',
-    'finish_backend' => 'Open the backend',
+    'finish_admin' => 'Open the new backend',
+    'finish_backend' => 'Open the classic backend',
     'finish_message' => '
 <p>
-    Log in to the backend to continue setting up your shop. New to nuevo5? Then start with the <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">first steps</a>.
+    Log in to the backend to continue setting up your shop. New to nuevo5? Then start with the <a href="https://github.com/HQ-GmbH/nuevo5/blob/main/docs/BETA.en.md#first-steps" target="_blank">first steps</a>.
 </p>
 <p>Good luck with your shop!</p>',
 

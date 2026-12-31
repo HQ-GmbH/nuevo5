@@ -42,8 +42,6 @@ use Shopware\Recovery\Common\SystemLocker;
 use Shopware\Recovery\Install\Service\ConfigWriter;
 use Shopware\Recovery\Install\Service\DatabaseMigrations;
 use Shopware\Recovery\Install\Service\DatabaseService;
-use Shopware\Recovery\Install\Service\LicenseInstaller;
-use Shopware\Recovery\Install\Service\LocalLicenseUnpackService;
 use Shopware\Recovery\Install\Service\ThemeService;
 use Shopware\Recovery\Install\Service\TranslationService;
 use Shopware\Recovery\Install\Service\WebserverCheck;
@@ -189,14 +187,6 @@ class ContainerProvider implements ServiceProviderInterface
 
         $container['database.service'] = function ($c) {
             return new DatabaseService($c['db']);
-        };
-
-        $container['license.service'] = function ($c) {
-            return new LocalLicenseUnpackService();
-        };
-
-        $container['license.installer'] = function ($c) {
-            return new LicenseInstaller($c['db']);
         };
 
         $container['menu.helper'] = function ($c) {

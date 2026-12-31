@@ -121,9 +121,7 @@ class Shopware_Controllers_Backend_FirstRunWizard extends Shopware_Controllers_B
             ];
         }, $themeConfigKeys);
 
-        $theme = $this->container->get(ModelManager::class)
-            ->getRepository(Template::class)
-            ->findOneBy(['template' => 'Responsive']);
+        $theme = $this->getConfigurableTheme($defaultShop);
 
         $themeConfigValues = array_filter($themeConfigValues, function ($config) {
             return !empty($config['value']);
@@ -233,7 +231,7 @@ class Shopware_Controllers_Backend_FirstRunWizard extends Shopware_Controllers_B
     public function loadConfigurationAction()
     {
         $defaultShop = $this->container->get(ModelManager::class)->getRepository(Shop::class)->getDefault();
-        $theme = $this->container->get(ModelManager::class)->getRepository(Template::class)->findOneBy(['template' => 'Responsive']);
+        $theme = $this->getConfigurableTheme($defaultShop);
 
         /**
          * Load theme config values
@@ -629,6 +627,27 @@ class Shopware_Controllers_Backend_FirstRunWizard extends Shopware_Controllers_B
         $localeCode = Shopware()->Container()->get('auth')->getIdentity()->locale->getLocale();
 
         return $locales[$localeCode] ?? $locales['en_GB'] ?? null;
+    }
+
+    /**
+     * The theme of the shop, or the nearest one it is based on that has the logo as a setting
+     */
+    private function getConfigurableTheme(Shop $shop): Template
+    {
+        for ($theme = $shop->getTemplate(); $theme instanceof Template; $theme = $theme->getParent()) {
+            foreach ($theme->getElements() as $element) {
+                if ($element->getName() === 'desktopLogo') {
+                    return $theme;
+                }
+            }
+        }
+
+        $responsive = $this->container->get(ModelManager::class)->getRepository(Template::class)->findOneBy(['template' => 'Responsive']);
+        if (!$responsive instanceof Template) {
+            throw new RuntimeException('The theme "Responsive" is missing');
+        }
+
+        return $responsive;
     }
 
     /**

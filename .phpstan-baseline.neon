@@ -27739,18 +27739,6 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/FirstRunWizard.php
 
 		-
-			rawMessage: 'Parameter #1 $template of method Shopware\Components\Theme\Service::getConfig() expects Shopware\Models\Shop\Template, Shopware\Models\Shop\Template|null given.'
-			identifier: argument.type
-			count: 1
-			path: engine/Shopware/Controllers/Backend/FirstRunWizard.php
-
-		-
-			rawMessage: 'Parameter #1 $template of method Shopware\Components\Theme\Service::saveConfig() expects Shopware\Models\Shop\Template, Shopware\Models\Shop\Template|null given.'
-			identifier: argument.type
-			count: 1
-			path: engine/Shopware/Controllers/Backend/FirstRunWizard.php
-
-		-
 			rawMessage: 'Cannot call method getName() on Shopware\Bundle\PluginInstallerBundle\Struct\LocaleStruct|null.'
 			identifier: method.nonObject
 			count: 1

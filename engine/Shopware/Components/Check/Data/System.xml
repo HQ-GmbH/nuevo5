@@ -17,16 +17,16 @@
         <database>1</database>
     </requirement>
     <requirement>
-        <name>pdo</name><group>extension</group><required>1</required>
+        <name>pdo</name><group>extension</group><required>1</required><error>1</error>
     </requirement>
     <requirement>
-        <name>pdo_mysql</name><group>extension</group><required>1</required>
+        <name>pdo_mysql</name><group>extension</group><required>1</required><error>1</error>
     </requirement>
     <requirement>
         <name>mysql_strict_mode</name><group>core</group><required>0</required><database>1</database>
     </requirement>
     <requirement>
-        <name>gd</name><group>extension</group><required>2.0.0</required>
+        <name>gd</name><group>extension</group><required>2.0.0</required><error>1</error>
     </requirement>
     <requirement>
         <name>gd_jpg</name><group>extension</group><required>1</required>
@@ -38,55 +38,55 @@
         <name>libxml</name><group>extension</group><required>2.6.26</required>
     </requirement>
     <requirement>
-        <name>curl</name><group>extension</group><required>7.0.0</required>
+        <name>curl</name><group>extension</group><required>7.0.0</required><error>1</error>
     </requirement>
     <requirement>
-        <name>openssl</name><group>extension</group><required>1</required>
+        <name>openssl</name><group>extension</group><required>1</required><error>1</error>
     </requirement>
     <requirement>
-        <name>session</name><group>extension</group><required>1</required>
+        <name>session</name><group>extension</group><required>1</required><error>1</error>
     </requirement>
     <requirement>
-        <name>mbstring</name><group>extension</group><required>1</required>
+        <name>mbstring</name><group>extension</group><required>1</required><error>1</error>
     </requirement>
     <requirement>
-        <name>iconv</name><group>extension</group><required>1</required>
+        <name>iconv</name><group>extension</group><required>1</required><error>1</error>
     </requirement>
     <requirement>
-        <name>json</name><group>extension</group><required>1</required>
+        <name>json</name><group>extension</group><required>1</required><error>1</error>
     </requirement>
     <requirement>
-        <name>xml</name><group>extension</group><required>1</required>
+        <name>xml</name><group>extension</group><required>1</required><error>1</error>
     </requirement>
     <requirement>
-        <name>simplexml</name><group>extension</group><required>1</required>
+        <name>simplexml</name><group>extension</group><required>1</required><error>1</error>
     </requirement>
     <requirement>
-        <name>xmlreader</name><group>extension</group><required>1</required>
+        <name>xmlreader</name><group>extension</group><required>1</required><error>1</error>
     </requirement>
     <requirement>
-        <name>xmlwriter</name><group>extension</group><required>1</required>
+        <name>xmlwriter</name><group>extension</group><required>1</required><error>1</error>
     </requirement>
     <requirement>
-        <name>ctype</name><group>extension</group><required>1</required>
+        <name>ctype</name><group>extension</group><required>1</required><error>1</error>
     </requirement>
     <requirement>
-        <name>dom</name><group>extension</group><required>1</required>
+        <name>dom</name><group>extension</group><required>1</required><error>1</error>
     </requirement>
     <requirement>
-        <name>filter</name><group>extension</group><required>1</required>
+        <name>filter</name><group>extension</group><required>1</required><error>1</error>
     </requirement>
     <requirement>
         <name>tokenizer</name><group>extension</group><required>1</required>
     </requirement>
     <requirement>
-        <name>zlib</name><group>extension</group><required>1</required>
+        <name>zlib</name><group>extension</group><required>1</required><error>1</error>
     </requirement>
     <requirement>
         <name>fileinfo</name><group>extension</group><required>1</required>
     </requirement>
     <requirement>
-        <name>intl</name><group>extension</group><required>1</required>
+        <name>intl</name><group>extension</group><required>1</required><error>1</error>
     </requirement>
     <requirement>
         <name>ini_set</name><group>config</group><required>1</required>
@@ -133,7 +133,7 @@
         <notice>The php function "parse_ini_file" must be enabled to use plugins which provide custom snippets.</notice>
     </requirement>
     <requirement>
-        <name>zip</name><group>extension</group><required>1</required>
+        <name>zip</name><group>extension</group><required>1</required><error>1</error>
     </requirement>
     <requirement>
         <name>ftp</name><group>extension</group><required>1</required>

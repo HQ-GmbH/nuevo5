@@ -64,6 +64,7 @@ return [
     'step2_files_delete_info' => 'These directories must be <strong>deleted</strong>:',
     'step2_error' => 'Some requirements are not met.',
     'step2_database_error' => 'Your database server (%1$s) is too old. nuevo5 requires at least MySQL %2$s or MariaDB %3$s. Please update the database server or contact your hosting provider. The database has not been changed.',
+    'step2_downgrade_error' => 'The database of this shop belongs to a newer version of nuevo5 than this package (step %1$s, the package ends at %2$s). A way back to an older version is only possible with your backup: restore the files and the database completely.',
     'step2_php_info' => 'Your server must meet the following requirements in order to run nuevo5',
     'step2_system_colcheck' => 'Check',
     'step2_system_colrequired' => 'Required',

@@ -43,6 +43,12 @@ class SearchIndexer implements SearchIndexerInterface
     public const INDEX_DELETE_THRESHOLD = 0.9;
 
     /**
+     * Up to this number of matches a keyword always stays: in a small shop it belongs to all articles without being
+     * a filler word, and with a single article nothing would be found
+     */
+    public const INDEX_DELETE_MINIMUM = 50;
+
+    /**
      * Also held by the run of the new backend that builds the index
      */
     private const LOCK = 'nuevo5_search_index';
@@ -284,7 +290,8 @@ class SearchIndexer implements SearchIndexerInterface
             ->innerJoin('si', 's_search_keywords', 'sk', 'si.keywordID=sk.id')
             ->groupBy('si.keywordID')
             ->addGroupBy('si.fieldID')
-            ->setParameter('threshold', static::INDEX_DELETE_THRESHOLD);
+            ->setParameter('threshold', static::INDEX_DELETE_THRESHOLD)
+            ->setParameter('minimum', static::INDEX_DELETE_MINIMUM);
 
         $selected = []; // To avoid identical selects
         foreach ($tables as $table) {
@@ -305,7 +312,7 @@ class SearchIndexer implements SearchIndexerInterface
             if (!\in_array($table['reference_table'] ?: $table['table'], $selected)) {
                 $qb->addSelect(
                     sprintf(
-                        '(SELECT COUNT(*) * :threshold FROM %s) AS cnt_%1$s',
+                        '(SELECT GREATEST(COUNT(*) * :threshold, :minimum) FROM %s) AS cnt_%1$s',
                         $selected[] = ($table['reference_table'] ?: $table['table'])
                     )
                 );

@@ -97,6 +97,10 @@ class RequirementsController
             $databaseError = $e->format($this->app->view()->get('language')['step2_database_error']);
             $hasErrors = true;
         }
+        if ($databaseError === null) {
+            $databaseError = $this->container->get('downgrade.check')->getError($this->app->view()->get('language')['step2_downgrade_error']);
+            $hasErrors = $hasErrors || $databaseError !== null;
+        }
 
         $directoriesToDelete = [
             'engine/Library/Mpdf/tmp' => false,

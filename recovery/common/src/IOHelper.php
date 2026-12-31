@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-31; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Recovery\Common;
@@ -242,13 +245,12 @@ class IOHelper
      */
     private function getBanner()
     {
-        $banner = <<<EOT
-     _
- ___| |__   ___  _ ____      ____ _ _ __ ___
-/ __| '_ \ / _ \| '_ \ \ /\ / / _` | '__/ _ \
-\__ \ | | | (_) | |_) \ V  V / (_| | | |  __/
-|___/_| |_|\___/| .__/ \_/\_/ \__,_|_|  \___|
-                |_|
+        $banner = <<<'EOT'
+                            ____
+ _ __  _   _  _____   _____ | ___|
+| '_ \| | | |/ _ \ \ / / _ \|___ \
+| | | | |_| |  __/\ V / (_) |___) |
+|_| |_|\__,_|\___| \_/ \___/|____/
 EOT;
 
         return $banner;

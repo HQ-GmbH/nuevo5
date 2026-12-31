@@ -26,6 +26,10 @@
  */
 
 return [
+    // Preselected in the basic settings; the shop itself comes in German and English
+    'locale' => 'en_GB',
+    'currency' => 'EUR',
+
     'menuitem_language-selection' => 'Início',
     'menuitem_requirements' => 'Requisitos do sistema',
     'menuitem_database-configuration' => 'Base de dados',
@@ -76,6 +80,7 @@ EOT
     'requirements_tablefiles_colstatus' => 'Estado',
     'requirements_error' => '<h3 class="alert-heading">Atenção!</h3>Não estão satisfeitos todos os requisitos necessários para uma instalação correta',
     'requirements_success' => '<h3 class="alert-heading">Parabéns!</h3>Estão satisfeitos todos os requisitos para uma instalação correta',
+    'requirements_warning' => '<h3 class="alert-heading">Quase pronto</h3>Pode continuar. Alguns valores estão abaixo do recomendado e estão assinalados em baixo. Ajuste-os antes de colocar a loja em funcionamento.',
     'requirements_php_info' => 'O seu servidor deve satisfazer os seguintes requisitos de sistema para que possa executar o nuevo5',
     'requirements_php_max_compatible_version' => 'Esta versão do nuevo5 suporta PHP até a versão %s. A funcionalidade completa com versões mais recentes do PHP não pode ser garantida.',
     'requirements_system_colcheck' => 'Requisitos',
@@ -98,6 +103,10 @@ EOT
     'database-configuration_field_database' => 'Nome da base de dados:',
     'database-configuration_info' => 'Para instalar o nuevo5 no seu sistema são necessários os dados de acesso à base de dados. Caso não tenha a certeza dos dados que deve introduzir, contacte o seu administrador/anfitrião.',
     'database-configuration_version_error' => 'O seu servidor de base de dados (%1$s) é demasiado antigo. O nuevo5 requer, no mínimo, MySQL %2$s ou MariaDB %3$s. Atualize o servidor de base de dados ou contacte o seu fornecedor de alojamento.',
+    'database-configuration_error_access' => 'O utilizador ou a palavra-passe não está correto.',
+    'database-configuration_error_rights' => 'O utilizador não pode usar esta base de dados. Verifique o nome da base de dados e os direitos do utilizador.',
+    'database-configuration_error_missing' => 'Esta base de dados não existe. Verifique o nome ou crie-a primeiro.',
+    'database-configuration_error_connection' => 'O servidor de base de dados não responde. Verifique o servidor e a porta.',
     'database-configuration-create_new_database' => 'Criar uma nova base de dados',
 
     'database-import_header' => 'Instalação',
@@ -134,15 +143,17 @@ EOT
     'finish_info' => 'Instalou o nuevo5 com êxito!',
     'finish_info_heading' => 'Parabéns!',
     'finish_first_steps' => 'Guia "Passos iniciais"',
+    'finish_first_steps_url' => 'https://github.com/HQ-GmbH/nuevo5/blob/main/docs/BETA.en.md#first-steps',
     'finish_frontend' => 'Ir para front-end da loja',
-    'finish_backend' => 'Ir para back-end da loja (administração)',
+    'finish_admin' => 'Abrir o novo back-end',
+    'finish_backend' => 'Abrir o back-end clássico',
     'finish_message' => '
 <p>
     <strong>Seja bem vindo ao nuevo5,</strong>
 </p>
 <p>
     Ficamos muitos satisfeitos em recebê-lo na nossa comunidade. Instalou o nuevo5 com êxito.
-<p>A sua loja está operacional. Caso esteja agora a começar a utilizar o nuevo5, recomendamos a leitura do guia <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Passos iniciais no nuevo5"</a>. Caso esteja a entrar pela primeira vez no back-end da loja, terá a ajuda do nosso assistente de primeira execução para o guiar durante o processo.</p>
+<p>A sua loja está operacional. Caso esteja agora a começar a utilizar o nuevo5, recomendamos a leitura do guia <a href="https://github.com/HQ-GmbH/nuevo5/blob/main/docs/BETA.en.md#first-steps" target="_blank">"Passos iniciais no nuevo5"</a>. Caso esteja a entrar pela primeira vez no back-end da loja, terá a ajuda do nosso assistente de primeira execução para o guiar durante o processo.</p>
 <p>Esperamos que se divirta na nossa nova loja online!</p>',
 
     'error_required_fields' => 'Preencha todos os campos.',

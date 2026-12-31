@@ -64,6 +64,7 @@ return [
     'step2_files_delete_info' => 'Diese Verzeichnisse müssen <strong>gelöscht</strong> sein:',
     'step2_error' => 'Einige Voraussetzungen sind nicht erfüllt.',
     'step2_database_error' => 'Dein Datenbank-Server (%1$s) ist zu alt. nuevo5 benötigt mindestens MySQL %2$s oder MariaDB %3$s. Aktualisiere den Datenbank-Server oder wende dich an deinen Hoster. Die Datenbank wurde nicht verändert.',
+    'step2_downgrade_error' => 'Die Datenbank dieses Shops gehört zu einer neueren Version von nuevo5 als dieses Paket (Schritt %1$s, das Paket endet bei %2$s). Zurück zu einer älteren Version geht es nur mit deiner Sicherung: Stelle die Dateien und die Datenbank vollständig wieder her.',
     'step2_php_info' => 'Dein Server muss diese Voraussetzungen erfüllen, damit nuevo5 läuft:',
     'step2_system_colcheck' => 'Voraussetzung',
     'step2_system_colrequired' => 'Erforderlich',

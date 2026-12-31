@@ -66,7 +66,7 @@ Versionen bestehen aus ein bis vier Zahlen mit Punkten. Nur `nuevo5` kann zusät
 | Shop | `shop-verzeichnis`, `unfertiges-update`, `zweite-konfiguration`, `shopware-version`, `nuevo5-vorhanden`, `config-php`, `proxy` |
 | Datenbank | `datenbank-verbindung`, `datenbank-version`, `datenbank-rechte`, `datenbank-abfrage`, `migrationen-unvollstaendig` |
 | PHP | `php-erweiterungen`, `php-einstellungen`, `php-konsole` |
-| Plugins und Kern | `plugins` (Einzelheiten in der Liste), `loader` (für verschlüsselte Plugins), `kerndateien` |
+| Plugins und Kern | `plugins` (Einzelheiten in der Liste), `loader` (für verschlüsselte Plugins), `kerndateien`, `htaccess-abschnitt` |
 | Themes und Pfade | `alte-templates`, `felder-ohne-label`, `backend-pfad-verzeichnis`, `backend-pfad-seo` |
 | Server | `speicherplatz`, `schreibrechte`; nur vom Assistenten: `speicherplatz-sicherung`, `nicht-beschreibbar` |
 | Sonst | `unerwarteter-fehler`, `sonstiges` |

@@ -26,6 +26,10 @@
  */
 
 return [
+    // Preselected in the basic settings; the shop itself comes in German and English
+    'locale' => 'en_GB',
+    'currency' => 'EUR',
+
     'menuitem_language-selection' => 'Start',
     'menuitem_requirements' => 'Systeemvereisten',
     'menuitem_database-configuration' => 'Databaseconfiguratie',
@@ -76,6 +80,7 @@ EOT
     'requirements_tablefiles_colstatus' => 'Status',
     'requirements_error' => '<h3 class="alert-heading">Let op!</h3>Er is niet aan alle vereisten voor een geslaagde installatie voldaan',
     'requirements_success' => '<h3 class="alert-heading">Gefeliciteerd</h3>Er is aan alle vereisten voor een geslaagde installatie voldaan',
+    'requirements_warning' => '<h3 class="alert-heading">Bijna klaar</h3>Je kunt doorgaan. Sommige waarden liggen onder de aanbeveling, ze zijn hieronder gemarkeerd. Pas ze aan voordat de shop live gaat.',
     'requirements_php_info' => 'Je server moet aan de volgende systeemvereisten voldoen om nuevo5 te kunnen gebruiken',
     'requirements_php_max_compatible_version' => 'Deze versie van nuevo5 ondersteunt PHP tot en met versie %s. Volledige functionaliteit met nieuwere PHP-versies kan niet worden gegarandeerd.',
     'requirements_system_colcheck' => 'Vereiste',
@@ -98,6 +103,10 @@ EOT
     'database-configuration_field_database' => 'Databasenaam:',
     'database-configuration_info' => 'De toegangsgegevens van de database zijn vereist om nuevo5 op je systeem te installeren. Als je niet zeker weet wat je moet invoeren, neem je contact op met je beheerder/host.',
     'database-configuration_version_error' => 'Je databaseserver (%1$s) is te oud. nuevo5 vereist minimaal MySQL %2$s of MariaDB %3$s. Werk de databaseserver bij of neem contact op met je host.',
+    'database-configuration_error_access' => 'Gebruiker of wachtwoord is niet juist.',
+    'database-configuration_error_rights' => 'De gebruiker mag deze database niet gebruiken. Controleer de naam van de database en de rechten van de gebruiker.',
+    'database-configuration_error_missing' => 'Deze database bestaat niet. Controleer de naam of maak de database eerst aan.',
+    'database-configuration_error_connection' => 'De databaseserver antwoordt niet. Controleer server en poort.',
     'database-configuration-create_new_database' => 'Nieuwe database maken',
 
     'database-import_header' => 'Installatie',
@@ -134,15 +143,17 @@ EOT
     'finish_info' => 'nuevo5 is geïnstalleerd!',
     'finish_info_heading' => 'Jippie!',
     'finish_first_steps' => '"Eerste stappen" - gids',
+    'finish_first_steps_url' => 'https://github.com/HQ-GmbH/nuevo5/blob/main/docs/BETA.en.md#first-steps',
     'finish_frontend' => 'Naar Shop-frontend',
-    'finish_backend' => 'Naar Shop-backend (beheer)',
+    'finish_admin' => 'Nieuwe backend openen',
+    'finish_backend' => 'Klassieke backend openen',
     'finish_message' => '
 <p>
     <strong>Hartelijk welkom bij nuevo5,</strong>
 </p>
 <p>
     Fijn dat je je bij onze community hebt aangesloten. Je hebt nuevo5 geïnstalleerd.
-<p>Je winkel is nu gebruiksklaar. Als je nuevo5 nog niet eerder hebt gebruikt, raden we je aan de gids <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Eerste stappen in nuevo5"</a> eens door te lezen. Wanneer je je voor het eerst bij de Shop-backend aanmeldt, leidt onze "First Run Wizard" je verder door de basisinrichting.</p>
+<p>Je winkel is nu gebruiksklaar. Als je nuevo5 nog niet eerder hebt gebruikt, raden we je aan de gids <a href="https://github.com/HQ-GmbH/nuevo5/blob/main/docs/BETA.en.md#first-steps" target="_blank">"Eerste stappen in nuevo5"</a> eens door te lezen. Wanneer je je voor het eerst bij de Shop-backend aanmeldt, leidt onze "First Run Wizard" je verder door de basisinrichting.</p>
 <p>Veel plezier met je nieuwe online winkel!</p>',
 
     'error_required_fields' => 'Vul alle velden in.',

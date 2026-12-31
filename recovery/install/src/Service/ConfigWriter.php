@@ -73,7 +73,7 @@ class ConfigWriter
                 $key = $mapping[$key];
             }
 
-            $config['db'][$key] = trim($parameter);
+            $config['db'][$key] = trim((string) $parameter);
         }
 
         $template = '<?php return ' . var_export($config, true) . ';';

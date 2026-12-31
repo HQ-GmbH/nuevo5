@@ -1,19 +1,21 @@
 #!/usr/bin/env bash
 # Builds the package nuevo5-<version>.zip for the migration from Shopware 5.7.20 and for updates, the package
-# nuevo5-<version>-installation.zip for new shops, plus the migration assistant and the checksums:
+# nuevo5-<version>-installation.zip for new shops, plus the migration assistant, the list of the libraries with their
+# licences and the checksums:
 #
 #     bash build/update/package.sh <version> <earlier version>[:<earlier version>…] <target directory>
 #
 # An earlier version is the vendor directory of Shopware 5.7.20 ("composer install --no-dev" of the first commit of this
 # repository), always needed, or the directory of an unpacked package of nuevo5, one for each version that can be
 # updated. The updater removes the files of theirs that are gone. A version like 1.0.0-beta.1 is a pre-release.
-# Needs a clone with the whole history without local changes, PHP 8.3 (PHP_BIN), Composer, Node.js and zip.
+# Needs a clone with the whole history without local changes, PHP 8.3 (PHP_BIN), Composer, zip and the version of Node.js
+# in admin-app/.nvmrc. NUEVO5_TRIAL_BUILD=1 accepts another one, for packages that are not published.
 # Builds from the commit that is checked out, in a temporary directory; nothing in the clone is changed.
 # Without network: COMPOSER_DISABLE_NETWORK=1 npm_config_offline=true, with filled caches of Composer and npm.
 set -euo pipefail
 umask 022
 
-[ $# -eq 3 ] || { sed -n '2,12p' "$0"; exit 2; }
+[ $# -eq 3 ] || { sed -n '2,14p' "$0"; exit 2; }
 version=$1
 IFS=: read -r -a earlier <<< "$2"
 mkdir -p "$3"
@@ -38,6 +40,14 @@ for file in "$zip" "$install_zip"; do
 done
 [ "$(git -C "$repository" rev-parse --is-shallow-repository)" = false ] || { echo "Needs the whole history: git fetch --unshallow"; exit 2; }
 [ -z "$(git -C "$repository" status --porcelain)" ] || { echo "The clone has local changes"; exit 2; }
+node_version=$(tr -d 'v[:space:]' < "$repository/admin-app/.nvmrc")
+case "$(node --version)" in
+    "v$node_version" | "v$node_version".*) ;;
+    *)
+        echo "Needs Node.js $node_version (admin-app/.nvmrc), found $(node --version)"
+        [ "${NUEVO5_TRIAL_BUILD:-}" = 1 ] || exit 2
+        ;;
+esac
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/nuevo5-package.XXXXXX")
 trap 'rm -rf "$work"' EXIT
@@ -52,6 +62,9 @@ git -C "$sources" archive HEAD | tar -x -C "$package"
 echo "== Libraries"
 (cd "$package" && "$php" "$composer" install --quiet --no-interaction --no-dev --optimize-autoloader)
 [ -f "$package/recovery/common/vendor/autoload.php" ] || "$php" "$composer" install --quiet --no-interaction --no-dev --optimize-autoloader -d "$package/recovery/common"
+# Only for the development of the libraries: settings and certificates of their tests, instructions for editors
+find "$package/vendor" "$package/recovery/common/vendor" -type d \( -name .ci -o -name .github \) -prune -exec rm -rf {} +
+find "$package/vendor" "$package/recovery/common/vendor" -type f -name AGENTS.md -delete
 
 echo "== Backend and scripts of the themes"
 (cd "$sources/admin-app" && npm ci --no-audit --no-fund --loglevel=error && npm run --silent build)
@@ -98,7 +111,7 @@ echo "== Deleted files"
     for directory in "${earlier[@]}"; do
         if [ -f "$directory/shopware.php" ]; then
             # Data of the operator never belongs into the list, even if a package had placeholders there
-            (cd "$directory" && find . -type f | sed 's|^\./||' | grep -vE '^(config[^/]*\.php$|(custom|files|media|var|update-assets|_sql/migrations|engine/Shopware/Plugins/(Community|Local))/)')
+            (cd "$directory" && find . -type f | sed 's|^\./||' | grep -vE '^(\.htaccess$|config[^/]*\.php$|(custom|files|media|var|update-assets|_sql/migrations|engine/Shopware/Plugins/(Community|Local))/)')
         else
             (cd "$directory" && find . -type f | sed 's|^\./|vendor/|')
         fi
@@ -110,8 +123,16 @@ echo "== Archive"
 # New shops: without the files of the updater, which would show the maintenance page, but with the texts for the installer
 cp "$assets/snippets.sql" "$package/recovery/install/data/sql/snippets.sql"
 rm -r "$assets"
+# Neither belongs into the other package, which would replace the ones of the shop. The installer fills config.php.
+cp "$package/.htaccess.dist" "$package/.htaccess"
+: > "$package/config.php"
 (cd "$package" && zip -q -r -X "$install_zip" .)
+for file in .htaccess config.php; do
+    unzip -Z1 "$install_zip" "$file" > /dev/null || { echo "$file is missing in $install_zip"; exit 1; }
+    ! unzip -Z1 "$zip" "$file" > /dev/null 2>&1 || { echo "$file must not be in $zip"; exit 1; }
+done
+cp "$sources/sbom/composer.cdx.json" "$package/THIRD-PARTY-LICENSES.txt" "$target/"
 cp "$sources/tools/umstieg/nuevo5-umstieg.php" "$sources/tools/umstiegs-check/nuevo5-umstiegs-check.php" "$target/"
 # The assistant applies the same checks to the package before it changes anything
 "$php" -r 'require $argv[1]; print_r(Nuevo5\Umstieg\Package::check($argv[2]));' "$target/nuevo5-umstieg.php" "$zip"
-(cd "$target" && { command -v sha256sum > /dev/null && sha256sum "nuevo5-$version.zip" "nuevo5-$version-installation.zip" ./*.php || shasum -a 256 "nuevo5-$version.zip" "nuevo5-$version-installation.zip" ./*.php; } | sed 's|\./||' | tee "nuevo5-$version.sha256")
+(cd "$target" && { command -v sha256sum > /dev/null && sha256sum "nuevo5-$version.zip" "nuevo5-$version-installation.zip" ./*.php composer.cdx.json THIRD-PARTY-LICENSES.txt || shasum -a 256 "nuevo5-$version.zip" "nuevo5-$version-installation.zip" ./*.php composer.cdx.json THIRD-PARTY-LICENSES.txt; } | sed 's|\./||' | tee "nuevo5-$version.sha256")

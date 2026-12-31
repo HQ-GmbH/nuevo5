@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { ArticleDetail } from '../src/api/types/articles';
 import {
   addRow, amountInput, articleBody, changedFields, copyRows, editState, otherAmount, parseNumber, percentOf, priceErrors, withoutMissing,
-  priceFromPercent, priceState, priceWarnings, pricesBody, removeRow, rowTo, splitErrors, type PriceRowEdit,
+  priceFromPercent, priceState, priceWarnings, pricesBody, removeRow, rowTo, splitErrors, standardTax, type PriceRowEdit,
 } from '../src/features/articles/articleDetail';
 
 const suppliers = [{ id: 3, name: 'Hersteller' }];
@@ -111,6 +111,14 @@ describe('article master data (C3c2)', () => {
     const body = changedFields(null, articleBody(edit, suppliers));
     expect(body.added).toBe('2026-12-19');
     expect((body.mainVariant as Record<string, unknown>).minPurchase).toBe(1);
+  });
+});
+
+describe('tax rate of a new article', () => {
+  it('is the highest one, whatever the order', () => {
+    expect(standardTax([{ id: 5, rate: 0 }, { id: 4, rate: 7 }, { id: 1, rate: 19 }])).toBe(1);
+    expect(standardTax([{ id: 1, rate: 20 }, { id: 4, rate: 10 }])).toBe(1);
+    expect(standardTax([])).toBeNull();
   });
 });
 

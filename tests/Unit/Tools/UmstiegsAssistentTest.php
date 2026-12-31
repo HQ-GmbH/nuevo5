@@ -22,6 +22,7 @@ use Nuevo5\AdminApi\Migration\KeyFigures;
 use Nuevo5\AdminApi\Migration\MigrationState;
 use Nuevo5\Components\Update\PackageContents;
 use Nuevo5\Umstieg\Assistant;
+use Nuevo5\Umstieg\Console;
 use Nuevo5\Umstieg\Figures;
 use Nuevo5\Umstieg\Files;
 use Nuevo5\Umstieg\Package;
@@ -356,6 +357,38 @@ class UmstiegsAssistentTest extends TestCase
             static::assertSame($code, KeyFigures::judge($key, $before, $after));
         }
         static::assertSame('unknown', KeyFigures::judge('orders', null, '5'));
+    }
+
+    public function testConsoleHelpsWithoutAShop(): void
+    {
+        ob_start();
+        try {
+            $status = (new Console(new Assistant($this->root)))->run(['--help']);
+        } finally {
+            $output = (string) ob_get_clean();
+        }
+        static::assertSame(0, $status);
+        static::assertStringContainsString('php nuevo5-umstieg.php umstieg', $output);
+
+        $this->expectException(Problem::class);
+        $this->expectExceptionMessage('Hier liegt kein Shop');
+        (new ReflectionMethod(Console::class, 'assertOwner'))->invoke(new Console(new Assistant($this->root)));
+    }
+
+    public function testVersionOfTheUpdaterIsRemembered(): void
+    {
+        $assistant = $this->prepared();
+        static::assertNotNull($assistant->state);
+        $assistant->state->data['phase'] = 'ready';
+        $assistant->state->data['shop'] = '';
+        $assistant->handOver('code', '8.4.1');
+        unlink($this->root . '/' . Assistant::UPDATE_FILE);
+        $this->write('engine/Nuevo5/Components/Update/Nuevo5Version.php', '<?php', 0644);
+        $this->write(Assistant::CHECK, (string) file_get_contents(__DIR__ . '/../../../tools/umstiegs-check/nuevo5-umstiegs-check.php'), 0644);
+
+        $feedback = json_decode($assistant->feedback(), true, 512, \JSON_THROW_ON_ERROR);
+
+        static::assertSame('8.4.1', $feedback['versionen']['php_neu']);
     }
 
     public function testNamesOutsideOfTheShopAreRefused(): void

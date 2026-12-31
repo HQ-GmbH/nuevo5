@@ -32,8 +32,12 @@ namespace Shopware\Recovery\Tests\Install\Command;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\TestCase;
 use Pimple\Container;
+use RuntimeException;
 use Shopware\Recovery\Common\IOHelper;
 use Shopware\Recovery\Install\Command\InstallCommand;
+use Shopware\Recovery\Install\Struct\AdminUser;
+use Shopware\Recovery\Install\Struct\DatabaseConnectionInformation;
+use Shopware\Recovery\Install\Struct\Shop;
 use Shopware\Recovery\Tests\Traits\InstallCommandTestTrait;
 use Symfony\Component\Console\Question\Question;
 
@@ -69,5 +73,36 @@ class InstallCommandTest extends TestCase
         $executeStartMessage = $this->initializeCommandAndCall($ioHelper, $container, 'printStartMessage');
 
         $executeStartMessage->call(new InstallCommand());
+    }
+
+    public function testExistingShopIsNotOverwrittenWithoutADialog(): void
+    {
+        $ioHelper = static::createStub(IOHelper::class);
+        $ioHelper->method('isInteractive')->willReturn(false);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('The database "shop" already contains a shop. Nothing was changed.');
+        $this->initializeCommandAndCall($ioHelper, static::createStub(Container::class), 'shouldSkipImport', ['shop'])->call(new InstallCommand());
+    }
+
+    public function testAllMissingValuesAreNamedAtOnce(): void
+    {
+        $database = new DatabaseConnectionInformation(['username' => 'user']);
+        $shop = new Shop(['name' => 'Shop', 'host' => 'localhost', 'email' => 'shop', 'locale' => 'fr_FR', 'currency' => 'EUR']);
+        $admin = new AdminUser(['username' => 'admin', 'name' => 'Admin', 'password' => 'secret', 'email' => 'admin@example.com', 'locale' => 'de_DE']);
+        $validate = fn (array $arguments) => $this->initializeCommandAndCall(static::createStub(IOHelper::class), static::createStub(Container::class), 'validate', $arguments)->call(new InstallCommand());
+
+        try {
+            $validate([$database, $shop, $admin]);
+            static::fail('Values are missing');
+        } catch (RuntimeException $e) {
+            static::assertSame("Nothing was installed:\n- --db-name is missing\n- --shop-email is not an e-mail address\n- --shop-locale must be one of de_DE, en_GB", $e->getMessage());
+        }
+
+        $database->databaseName = 'shop';
+        $shop->email = 'shop@localhost';
+        $shop->locale = 'en_GB';
+        $validate([$database, $shop, $admin]);
+        $validate([$database, $shop, null]);
     }
 }

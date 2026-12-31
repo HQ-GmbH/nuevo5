@@ -60,10 +60,12 @@ Den Assistenten kannst Du in der Kopie beliebig oft laufen lassen: Nimm danach d
 
 ## 4. Dateien hochladen
 
-Du brauchst zwei Dateien von der Download-Seite von nuevo5:
+Du brauchst zwei Dateien aus den [Releases des Projekts auf GitHub](https://github.com/HQ-GmbH/nuevo5/releases):
 
 - `nuevo5-<Version>.zip`, das Paket,
 - `nuevo5-umstieg.php`, den Assistenten.
+
+Die Datei `nuevo5-<Version>.sha256` daneben enthält die Prüfsummen: Stimmt die Summe des Pakets, die der Assistent anzeigt, mit der Zeile darin überein, ist das Paket vollständig und unverändert.
 
 Lade beide in das **Hauptverzeichnis des Shops**, dorthin, wo `shopware.php` und `config.php` liegen. Das Paket bleibt eine ZIP-Datei: **nicht entpacken** (auf dem Mac entpackt Safari Downloads von selbst; dann mit Rechtsklick „Verknüpfte Datei laden unter …“ laden). Im FTP-Programm die Übertragungsart „binär“ wählen.
 
@@ -116,7 +118,7 @@ Steht dort **„Eigene Änderungen an Kerndateien“**, hat jemand Programmdatei
 ## 6. Umstellen im Browser
 
 1. **„Umstieg starten“** anklicken. Der Shop zeigt jetzt eine Wartungsseite. Ist die Prüfung älter als einen Tag, will der Assistent zuerst eine neue.
-2. **Warten.** Der Assistent sichert Dateien und Datenbank, prüft die Sicherung, schaltet Plugins ab und entpackt das Paket. Die Seite lädt sich selbst neu. Je nach Größe dauert das wenige Minuten bis eine halbe Stunde. Du darfst das Fenster schließen; öffne später dieselbe Adresse und klicke „Weitermachen“.
+2. **Warten.** Der Assistent sichert Dateien und Datenbank, prüft die Sicherung, schaltet Plugins ab und entpackt das Paket. Die Seite lädt sich selbst neu. Je nach Größe dauert das wenige Minuten bis eine halbe Stunde. Du darfst das Fenster schließen; öffne später dieselbe Adresse und klicke „Weitermachen“. Hast Du den Browser beendet, fragt der Assistent wieder nach dem Code aus `nuevo5-umstieg-code.php`.
 3. **PHP umstellen.** Sagt der Assistent „Jetzt PHP umstellen“, wähle in der Verwaltung Deines Hosters PHP 8.3, 8.4 oder 8.5 für diese Domain. Das wirkt oft erst nach einigen Minuten. Klicke dann „Noch einmal prüfen“. Fehlt eine PHP-Erweiterung, nennt der Assistent sie; schalte sie an derselben Stelle ein oder frage Deinen Hoster.
 4. **„Updater vorbereiten“**, dann **„Updater öffnen“**. Er tauscht die Dateien aus und passt die Datenbank an, das dauert einige Minuten. Zeigt er „Aufräumen“, klicke auf „Weiter“: Damit löschst Du Dateien, die nur Shopware 5 brauchte.
 5. **„Zum Backend“** anklicken, wenn „Update abgeschlossen“ erscheint. **Erst damit öffnet der Shop wieder.** Du landest im neuen Backend beim Prüfbericht. Melde Dich mit Deinem gewohnten Benutzer an. Weiter mit [Abschnitt 8](#8-prüfung-nach-dem-umstieg).
@@ -191,7 +193,7 @@ Die folgenden Punkte brauchst Du nur, wenn sie auf Deinen Shop zutreffen.
 - **Löschen im klassischen Backend:** Länder, Ländergruppen, Währungen, Sprachen, Einheiten, Preisgruppen und Hersteller, die noch verwendet werden, bleiben bestehen; eine Meldung nennt den Grund. Unter „Abgebrochene Bestellungen“ lassen sich nur abgebrochene Bestellungen ohne Belege löschen.
 - **Weitere Änderungen im klassischen Backend:** Eine kopierte Einkaufswelt ist immer inaktiv. Bei Blog-Kommentaren ändert das Modul nur Freigabe und Shop, nicht den Text. Newsletter-Empfänger brauchen eine gültige Adresse und stehen je Gruppe nur einmal. Reste gelöschter Shops unter „Versandkosten“ sind ausgeblendet statt gelöscht; das neue Backend zeigt sie.
 - **Klassisches Backend mit eigenen Erweiterungen:** Tabellenspalten ohne `renderer` und Felder vom Typ `displayfield` geben reinen Text aus. HTML zeigen sie nur mit `allowHtml: true`, bei Spalten zusammen mit einem `renderer`. Auswahlfelder ohne eigene `tpl` zeigen ihre Einträge ebenfalls als reinen Text. Namen in Bäumen (`treecolumn`) sind ebenfalls reiner Text, außer mit `allowHtml: true`. Meldungen, Fenster- und Gruppentitel, Hilfetexte und Namen von Freitextfeldern dürfen weiter Formatierungen und Links enthalten, aber keine Skripte und keine Attribute wie `onclick`.
-- **Eigene `.htaccess`:** Hast Du die Datei selbst angepasst, übernimm die neuen Zeilen aus `.htaccess.dist`, zuletzt die Regel für `files/update` und `files/backup`. Für nginx gilt dasselbe in Deiner Konfiguration. Beide Vorlagen senden `X-Content-Type-Options: nosniff`: Der Browser nimmt Skripte und Stylesheets nur mit passendem MIME-Typ an. Für die üblichen Dateitypen setzt ihn `.htaccess.dist`; liefert ein Plugin eigene Skripte über PHP aus, muss es ihn selbst senden.
+- **Eigene `.htaccess`:** Der Updater ersetzt den Abschnitt zwischen `# BEGIN Shopware` und `# END Shopware`. Was darüber oder darunter steht, bleibt. Eigene Zeilen innerhalb (z. B. `RewriteBase`) trägst Du neu ein; der Umstiegs-Check nennt sie, die alte Datei liegt in der Sicherung. Fehlen die beiden Markierungen, ändert der Updater nichts: Übernimm dann die neuen Zeilen aus `.htaccess.dist`, zuletzt die Regel für `files/update` und `files/backup`. Für nginx gilt dasselbe in Deiner Konfiguration. Beide Vorlagen senden `X-Content-Type-Options: nosniff`: Der Browser nimmt Skripte und Stylesheets nur mit passendem MIME-Typ an. Für die üblichen Dateitypen setzt ihn `.htaccess.dist`; liefert ein Plugin eigene Skripte über PHP aus, muss es ihn selbst senden.
 - **Belege:** eine Probe-Rechnung erzeugen und ansehen (Belege entstehen jetzt mit Dompdf). Fehlen Bilder, die auf einem **fremden Host** liegen (z. B. Medien auf S3 oder einem CDN, ein Logo mit fremder Adresse): Aus Sicherheitsgründen lädt nuevo5 sie erst, wenn der Host in `config.php` freigegeben ist, z. B. `'pdf' => ['allowedRemoteHosts' => ['medien.example']]` (nur der Hostname, ohne `https://` und Pfad). Bilder aus Deinem eigenen Shop brauchen keinen Eintrag. Einzelheiten: [`STICHPUNKTE.md`](./STICHPUNKTE.md#pdf-belege-mit-dompdf).
 - **Plugins:** vorher deaktivierte Plugins nur einzeln wieder aktivieren, wenn es dafür eine passende Fassung gibt, und nach jedem Plugin Storefront und Bestellung prüfen.
 - **Funktionen von Plugins ohne eigenes Recht:** Die Systemprüfung im neuen Backend nennt Funktionen aktiver Plugins, für die es kein Recht gibt. Am Verhalten der Plugins ändert der Shop nichts.
@@ -226,6 +228,8 @@ Der Rückweg geht ab dem Moment, in dem die Sicherung fertig ist: während des U
 
 > [!IMPORTANT]
 > Alles, was seit der Sicherung im Shop passiert ist, geht verloren, auch neue Bestellungen. Schreibe sie vorher ab.
+>
+> Auch die **Nummernkreise** springen auf den Stand der Sicherung zurück. Damit keine Bestell-, Rechnungs- oder Kundennummer zweimal vergeben wird, setze sie danach unter Einstellungen › Grundeinstellungen › Shopeinstellungen › Nummernkreise über die letzte vergebene Nummer.
 
 **Im Browser:**
 
@@ -238,7 +242,7 @@ Der Rückweg geht ab dem Moment, in dem die Sicherung fertig ist: während des U
 
 Siehst Du danach im Browser noch Bilder von nuevo5, etwa das Logo, hat er sie gespeichert. Lade die Seite neu mit Strg+F5 (Mac: Cmd+Shift+R).
 
-Dateien, die nuevo5 mitgebracht hat, entfernt der Assistent. Eigene Dateien, die nach der Sicherung dazugekommen sind, bleiben liegen, ebenso neue Bilder.
+Dateien, die nuevo5 mitgebracht hat, entfernt der Assistent. Eigene Dateien, die nach der Sicherung dazugekommen sind, bleiben liegen, ebenso neue Bilder und die PDF-Belege der verlorenen Bestellungen in `files/documents`. Hebe die Belege auf.
 
 Ist die Sicherung noch nicht fertig, gibt es nichts zurückzuspielen: „Abbrechen und Shop wieder öffnen“ (Konsole: `abbrechen`) genügt.
 
@@ -251,10 +255,10 @@ Ist die Sicherung noch nicht fertig, gibt es nichts zurückzuspielen: „Abbrech
 | „Das ging nicht“ mit Speicherplatz | Platz schaffen, dann „Weitermachen“ |
 | „… kann nicht geschrieben werden“ | Die Dateien gehören einem anderen Benutzer. Bitte Deinen Hoster, die Besitzrechte des Shop-Verzeichnisses zu korrigieren. |
 | „Die Sicherung … ist beschädigt“ | Der Rückweg hat nicht begonnen, der Shop bleibt, wie er ist. Hast Du die Sicherung heruntergeladen, lade ihren Ordner wieder nach `files/backup` hoch und versuche es noch einmal. |
-| Der Updater zeigt einen Fehler | Fehler notieren, `nuevo5-umstieg.php` öffnen und „Updater fortsetzen“: Er macht weiter, erledigte Schritte laufen nicht doppelt. Kommt der Fehler wieder, nimm den Rückweg und melde ihn. |
+| Der Updater zeigt einen Fehler | Fehler notieren, `nuevo5-umstieg.php` öffnen, „Updater fortsetzen“ und dann „Updater öffnen“: Er macht weiter, erledigte Schritte laufen nicht doppelt. Kommt der Fehler wieder, nimm den Rückweg und melde ihn. |
 | Der Shop zeigt nach dem Umstieg eine Fehlermeldung zur PHP-Version | PHP der Domain umstellen |
 | Der Shop oder das Backend zeigt nach dem Umstieg nur einen Fehler | Meist ist ein Plugin schuld, das nicht abgeschaltet wurde. `nuevo5-umstieg.php` öffnen und „Alle Plugins abschalten“ (Konsole: `plugins-aus`), danach im Backend einzeln wieder einschalten. Hilft das nicht, beim Hoster „PHP neu starten“ ([Hintergrund](./STICHPUNKTE.md#zwischenspeicher-nach-updates)) |
-| Der Shop zeigt weiter die Wartungsseite, obwohl der Updater fertig ist | `nuevo5-umstieg.php` öffnen, „Updater fortsetzen“ und am Ende „Zum Backend“ anklicken; bleibt sie, den Ordner `update-assets/` im Shop löschen |
+| Der Shop zeigt weiter die Wartungsseite, obwohl der Updater fertig ist | `nuevo5-umstieg.php` öffnen, „Updater fortsetzen“, „Updater öffnen“ und am Ende „Zum Backend“ anklicken; bleibt sie, den Ordner `update-assets/` im Shop löschen |
 | „In diesem Shop läuft schon nuevo5“ | Der Umstieg ist fertig. Neue Versionen spielst Du im Backend ein. |
 
 ## 11. Neues Backend: wo alles steht
@@ -316,7 +320,7 @@ mysqldump --single-transaction --default-character-set=utf8mb4 -u BENUTZER -p DA
 
 1. Paket entpacken und den Inhalt über die Dateien des Shops kopieren. `config.php`, `media/`, `files/` und Deine Plugins sind nicht im Paket und bleiben. Der Ordner `update-assets/` sorgt dafür, dass der Shop geschlossen bleibt.
 2. PHP der Domain auf 8.3, 8.4 oder 8.5 umstellen.
-3. Updater starten: `php8.4 recovery/update/index.php` (ohne weitere Angabe) oder im Browser `https://dein-shop.de/recovery/update/`. Der Zugangscode dafür steht in `update-assets/access-code.php`.
+3. Updater starten: `php8.4 recovery/update/index.php` (ohne weitere Angabe; beginnt mit der Eingabetaste, Meldungen auf Englisch) oder im Browser `https://dein-shop.de/recovery/update/`. Der Zugangscode dafür steht in `update-assets/access-code.php`.
 4. Ordner `update-assets/` löschen, dann `php8.4 bin/console sw:cache:clear` und `php8.4 bin/console sw:theme:cache:generate`.
 5. Wartungsmodus ausschalten.
 

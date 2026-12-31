@@ -35,6 +35,7 @@ use Nuevo5\UmstiegsCheck\TemplateLabelScanner;
 use Nuevo5\UmstiegsCheck\Util;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
 
 use function Nuevo5\UmstiegsCheck\parseArguments;
 
@@ -556,6 +557,33 @@ XML;
             foreach (['engine/Shopware/Plugins/Local', 'engine/Shopware/Plugins', 'engine/Shopware', 'engine', ''] as $directory) {
                 rmdir($root . '/' . $directory);
             }
+        }
+    }
+
+    public function testOwnLinesInTheBlockOfHtaccessAreReported(): void
+    {
+        $root = sys_get_temp_dir() . '/umstiegs-check-' . bin2hex(random_bytes(6));
+        mkdir($root);
+        $block = "# BEGIN Shopware\n# text\n<IfModule mod_rewrite.c>\nRewriteEngine on\n%s</IfModule>\n# END Shopware\n";
+        $result = static function (string $htaccess) use ($root): ?array {
+            file_put_contents($root . '/.htaccess', $htaccess);
+            $report = new Report();
+            (new ReflectionMethod(Checker::class, 'checkHtaccess'))->invoke(new Checker($root, $report, false));
+
+            return ($report->getResults()[0] ?? null)?->details;
+        };
+        try {
+            file_put_contents($root . '/.htaccess.dist', \sprintf($block, "#RewriteBase /shopware/\nOptions -Indexes\n"));
+            static::assertNull($result('Redirect / /shop'));
+            static::assertNull($result("Redirect /a /b\r\n" . str_replace("\n", "\r\n", \sprintf($block, "  Options  -Indexes\n")) . 'Redirect /c /d'));
+            static::assertSame(
+                ['geändert oder ergänzt: RewriteBase /shop/', 'entfernt: Options -Indexes'],
+                $result(\sprintf($block, "RewriteBase /shop/\n"))
+            );
+        } finally {
+            unlink($root . '/.htaccess');
+            unlink($root . '/.htaccess.dist');
+            rmdir($root);
         }
     }
 

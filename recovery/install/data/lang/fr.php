@@ -26,6 +26,10 @@
  */
 
 return [
+    // Preselected in the basic settings; the shop itself comes in German and English
+    'locale' => 'en_GB',
+    'currency' => 'EUR',
+
     'menuitem_language-selection' => 'Démarrage',
     'menuitem_requirements' => 'Configuration requise',
     'menuitem_database-configuration' => 'Base de données',
@@ -76,6 +80,7 @@ EOT
     'requirements_tablefiles_colstatus' => 'Statut',
     'requirements_error' => '<h3 class="alert-heading">Attention!</h3>L\'installation ne peut être réalisée car la configuration requise n\'est pas satisfaite',
     'requirements_success' => '<h3 class="alert-heading">Félicitations!</h3>L\'installation peut être réalisée car la configuration requise est satisfaite',
+    'requirements_warning' => '<h3 class="alert-heading">Presque prêt</h3>Tu peux continuer. Certaines valeurs sont inférieures aux recommandations, elles sont signalées ci-dessous. Corrige-les avant la mise en service de la boutique.',
     'requirements_php_info' => 'Afin que nuevo5 soit fonctionnel, ton serveur doit disposer de la configuration requise suivante',
     'requirements_php_max_compatible_version' => 'Cette version de nuevo5 supporte PHP jusqu\'à la version %s. La fonctionnalité complète avec les plus nouvelles versions de PHP ne peut être garantie.',
     'requirements_system_colcheck' => 'Configuration requise',
@@ -98,6 +103,10 @@ EOT
     'database-configuration_field_database' => 'Nom de la base de données:',
     'database-configuration_info' => 'Pour installer nuevo5 sur ton système, les informations de connexion à la base de données sont nécessaires. Si tu n\'es pas sûr de ce que tu dois saisir, contacte ton administrateur/hôte.',
     'database-configuration_version_error' => 'Ton serveur de base de données (%1$s) est trop ancien. nuevo5 nécessite au minimum MySQL %2$s ou MariaDB %3$s. Mets à jour le serveur de base de données ou contacte ton hébergeur.',
+    'database-configuration_error_access' => 'L\'utilisateur ou le mot de passe est incorrect.',
+    'database-configuration_error_rights' => 'L\'utilisateur n\'a pas accès à cette base de données. Vérifie le nom de la base de données et les droits de l\'utilisateur.',
+    'database-configuration_error_missing' => 'Cette base de données n\'existe pas. Vérifie le nom ou crée-la d\'abord.',
+    'database-configuration_error_connection' => 'Le serveur de base de données ne répond pas. Vérifie le serveur et le port.',
     'database-configuration-create_new_database' => 'Créer une nouvelle base de données',
 
     'database-import_header' => 'Installation',
@@ -134,15 +143,17 @@ EOT
     'finish_info' => 'nuevo5 a été installé!',
     'finish_info_heading' => 'Ouah!',
     'finish_first_steps' => '"Premiers pas" - Guide',
+    'finish_first_steps_url' => 'https://github.com/HQ-GmbH/nuevo5/blob/main/docs/BETA.en.md#first-steps',
     'finish_frontend' => 'Vers le frontend de la boutique',
-    'finish_backend' => 'Vers le backend de la boutique (Administrateur)',
+    'finish_admin' => 'Ouvrir le nouveau backend',
+    'finish_backend' => 'Ouvrir le backend classique',
     'finish_message' => '
 <p>
     <strong>Bienvenue sur nuevo5,</strong>
 </p>
 <p>
     Nous nous réjouissons de t\'accueillir dans notre communauté. nuevo5 a été installé.
-<p>Ta boutique est maintenant opérationnelle. Si tu utilises nuevo5 pour la première fois, nous te conseillons de consulter le guide <a href="https://github.com/HQ-GmbH/nuevo5#fragen-und-probleme--questions-and-problems" target="_blank">"Premiers pas sur nuevo5"</a>. Si tu te connectes pour la première fois au backend de la boutique, notre "First Run Wizard" t\'accompagnera à travers l\'installation de base.</p>
+<p>Ta boutique est maintenant opérationnelle. Si tu utilises nuevo5 pour la première fois, nous te conseillons de consulter le guide <a href="https://github.com/HQ-GmbH/nuevo5/blob/main/docs/BETA.en.md#first-steps" target="_blank">"Premiers pas sur nuevo5"</a>. Si tu te connectes pour la première fois au backend de la boutique, notre "First Run Wizard" t\'accompagnera à travers l\'installation de base.</p>
 <p>Profite bien de ta nouvelle boutique en ligne!</p>',
 
     'error_required_fields' => 'Remplis tous les champs.',

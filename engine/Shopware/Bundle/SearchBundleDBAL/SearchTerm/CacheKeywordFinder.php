@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-31; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundleDBAL\SearchTerm;
@@ -73,11 +76,14 @@ class CacheKeywordFinder implements KeywordFinderInterface
 
         $keywords = $this->keywordFinder->getKeywordsOfTerm($term);
 
-        $this->cache->save(
-            $id,
-            $keywords,
-            $this->config->get('cachesearch')
-        );
+        // An article that is added next should be found without waiting for the cache
+        if ($keywords !== []) {
+            $this->cache->save(
+                $id,
+                $keywords,
+                $this->config->get('cachesearch')
+            );
+        }
 
         return $keywords;
     }

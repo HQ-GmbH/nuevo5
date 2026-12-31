@@ -16,7 +16,7 @@ import { useRouter } from 'vue-router';
 import { ApiError } from '../../api/client';
 import type { ArticleDetail, ArticleFormOptions, ArticlePriceHistory } from '../../api/types/articles';
 import type { FieldValue } from '../../api/types/common';
-import { addRow, articleBody, changedFields, editState, priceErrors, priceState, pricesBody, splitErrors, withoutMissing, type ArticleEdit, type PriceEdit } from './articleDetail';
+import { addRow, articleBody, changedFields, editState, priceErrors, priceState, pricesBody, splitErrors, standardTax, withoutMissing, type ArticleEdit, type PriceEdit } from './articleDetail';
 import ConfigForm from '../../components/ConfigForm.vue';
 import PageHeader from '../../components/PageHeader.vue';
 import { provideDirtyParts } from '../../composables/useDirtyParts';
@@ -199,7 +199,7 @@ async function load(): Promise<void> {
     options.value ??= await session.api().get<ArticleFormOptions>('/articles/form-options');
     if (record === null) {
       edit.value = editState(null, locale.value);
-      edit.value.taxId = options.value.taxes[0]?.id ?? null;
+      edit.value.taxId = standardTax(options.value.taxes);
       edit.value.mainVariant.number = options.value.numberSuggestion ?? '';
       original.value = null;
       // As the Ext JS module: a new article starts with one price row for the customer groups that need prices
