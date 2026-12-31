@@ -39,7 +39,6 @@ const de = {
     },
   },
   customers: {
-    nav: 'Kunden (Vorschau)',
     heading: 'Kunden',
     preview: 'Vorschau',
     intro: 'Zeile anklicken öffnet den Kunden.',
@@ -236,7 +235,6 @@ const en: typeof de = {
     },
   },
   customers: {
-    nav: 'Customers (preview)',
     heading: 'Customers',
     preview: 'Preview',
     intro: 'Click a row to open the customer.',

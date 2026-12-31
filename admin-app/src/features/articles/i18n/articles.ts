@@ -4,7 +4,6 @@
 
 const de = {
   articles: {
-    nav: 'Artikel (Vorschau)',
     heading: 'Artikel',
     preview: 'Vorschau',
     intro: 'Zeile anklicken öffnet den Artikel, das Stift-Symbol ändert Werte direkt in der Liste.',
@@ -206,7 +205,6 @@ const de = {
 
 const en: typeof de = {
   articles: {
-    nav: 'Articles (preview)',
     heading: 'Articles',
     preview: 'Preview',
     intro: 'Click a row to open the article; the pencil symbol changes values directly in the list.',

@@ -46,6 +46,7 @@
 - Hinweise: Datei nach dem Prüflauf löschen. Ergebnis gilt für die PHP-Version der Kommandozeile; für den Shop zählt die neue PHP-Version im Webserver.
 - Fundstellen: `tools/umstiegs-check/nuevo5-umstiegs-check.php`, Test `tests/Unit/Tools/UmstiegsCheckTest.php` (Versionsbedingungen, Erkennung verschlüsselter Dateien, `plugin.xml`/`plugin.json`/`composer.json`, `SHOW GRANTS`, Bereinigung von Fehlermeldungen, Abgleich mit `composer.json`, `System.xml` und `_sql/migrations`, keine Syntax neuer als PHP 7.4, nur lesende Abfragen).
 - Seit 23.12.2026: Datenbank OK bei MySQL 8.0 und 8.4 sowie MariaDB 10.6 und 10.11 (die Versionen der automatischen Tests); bei älteren als der empfohlenen Version (MySQL 8.4, MariaDB 10.11) mit Hinweis auf die Empfehlung. Zusätzlich geprüfte Erweiterung: `tokenizer`. Die Angaben oben sind damit überholt.
+- Seit 31.12.2026: `--rueckmeldung=DATEI` schreibt eine kurze Datei für eine freiwillige Rückmeldung, zeigt sie an und überschreibt nichts Vorhandenes. `--bericht` ist damit nicht mehr die einzige Schreiboperation.
 
 ### Lizenz und Herkunft
 
@@ -790,6 +791,8 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 ### Plugin-Konfiguration im neuen Backend
 
 - HTML-Felder (erweitert 22.12.2026): Der Editor kann auch Bilder aus der Medienverwaltung (mit Bildbeschreibung und Größe), Tabellen und Ausrichtung. `<div>`, `<span>`, `<img>`, `class`, `id` und einfache Styles (Ausrichtung, Breite, Höhe) bleiben jetzt erhalten; nur bei anderem Markup bleibt das Feld im Quelltext. Bilder werden wie im klassischen Backend gespeichert. Die Bild-Schaltfläche erscheint nur mit dem Recht, Medien zu lesen. Text in Listenpunkten und Tabellenzellen wird nicht mehr in `<p>` gesetzt.
+- Eigene Seiten eines Plugins (seit 31.12.2026): Die Konfiguration zeigt sie unter „Mehr zu diesem Plugin“, die Plugin-Liste in der Spalte „Konfiguration“. Du siehst nur Seiten, für die du das Recht hast.
+- „Nicht im Formular“: Sieh zuerst auf den Seiten des Plugins nach. Fehlt dort etwas, findest du es im klassischen Backend.
 
 ### Diagramme im neuen Backend
 
@@ -897,7 +900,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 
 <a id="eigenschaften"></a>
 - Was: Merkmale von Artikeln, die der Shop auf der Artikelseite zeigt und in Listen als Filter anbietet, z. B. Farbe oder Material.
-- Wo: neues Backend, „Eigenschaften“ unter „Artikel“. Das klassische Modul bleibt erreichbar.
+- Wo: neues Backend, „Eigenschaften“ unter „Artikel“. Das klassische Modul öffnet der Link in der Kopfzeile.
 - Drei Begriffe: Ein **Set** (z. B. „Kissen“) fasst Eigenschaften zusammen, ein Artikel hat höchstens ein Set. Eine **Eigenschaft** (z. B. „Farbe“) kann in mehreren Sets stehen. Ein **Wert** (z. B. „rot“) gehört zu einer Eigenschaft. Im klassischen Modul heißen sie Set, Gruppe und Option.
 - Einrichten: Eigenschaft anlegen, Werte eintragen, Set anlegen und die Eigenschaften hinzufügen, dann am Artikel das Set und die Werte wählen.
 - Sortierung der Werte: gilt je Set. Alphabetisch (9 cm vor 10 cm), nach Zahlenwert (auch mit Komma) oder in eigener Reihenfolge. Die eigene Reihenfolge steht auf der Seite der Eigenschaft unter „Reihenfolge ändern“.
@@ -911,12 +914,13 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 
 <a id="grundeinstellungen-im-neuen-backend"></a>
 - Was: Name und Anschrift des Shops, E-Mail-Versand, Anmeldung und Registrierung, Warenkorb und Kasse, Datenschutz, SEO und alle weiteren Grundeinstellungen.
-- Wo: Neues Backend > Einstellungen > Alle Einstellungen. Das klassische Modul bleibt daneben verfügbar.
+- Wo: Neues Backend > Einstellungen > „Alle Einstellungen“. Das klassische Modul öffnet der Link in der Kopfzeile.
 - Suchen: Ein Wort genügt, z. B. „Gutschein“ oder „Captcha“. Unter jedem Treffer stehen die gefundenen Felder.
 - Mehrere Shops: Oben den Shop wählen. Felder ohne eigenen Wert übernehmen den des Hauptshops; „Zurücksetzen“ entfernt den eigenen Wert. Einige Felder gelten für alle Shops und sind nur beim ersten Shop änderbar.
 - Vor folgenreichen Änderungen fragt das Backend nach, z. B. beim Wartungsmodus oder beim Abschalten der Widerrufsfunktion.
 - Passwörter werden nie angezeigt. Leer lassen heißt: Das gespeicherte bleibt.
 - „Shopseiten sofort aktualisieren“ leert den Seiten-Cache. Ohne Häkchen sehen Besucher Änderungen erst, wenn der Cache abläuft.
+- Versandkosten > „SQL-Erweiterung für eigene Versandregeln“: nur mit dem Recht für eigenes SQL bei den Versandkosten änderbar. Der Shop probiert den Text vor dem Speichern mit einem Beispiel-Warenkorb aus, auch zusammen mit den eigenen Bedingungen der aktiven Versandarten. Prüfe danach die Kasse und die Produktexporte.
 
 ### Steuern, Kundengruppen, Preisgruppen
 
@@ -946,7 +950,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 
 <a id="freitextfelder-verwalten"></a>
 - Was: eigene Felder für Artikel, Kunden, Bestellungen und viele andere Datensätze, z. B. „Material“ oder „Pflegehinweis“.
-- Wo: neues Backend, „Freitextfelder“ unter „Einstellungen“. Das klassische Modul bleibt erreichbar.
+- Wo: neues Backend, „Freitextfeld-Verwaltung“ unter „Einstellungen“ > „Alle Einstellungen“. Das klassische Modul öffnet der Link in der Kopfzeile.
 - Anlegen: Bereich wählen, „Neues Feld“, Bezeichnung eingeben, Art der Eingabe wählen, speichern. Danach steht das Feld im Formular des Datensatzes. Damit der Shop den Wert zeigt, muss das Theme das Feld ausgeben.
 - Technischer Name: entsteht aus der Bezeichnung und heißt so in Theme, Import und Export. Nach einer Umbenennung müssen Theme, Plugins und Importdateien angepasst werden.
 - Drei Gruppen: eigene Felder (alles änderbar), vorbereitete Felder wie `attr1` (einrichten ja, umbenennen und löschen nein) und Felder von Plugins oder vom Shop (nur ansehen).
@@ -1119,7 +1123,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Meldung „Die Tabelle passt nicht zum Inhaltstyp“: „Reparieren“ gleicht sie an und fragt, bevor Werte verloren gehen.
 - Meldung, dass der Cache nicht geleert wurde: erst Cache leeren, dann Plugins installieren.
 - Verweise auf den eigenen Inhaltstyp und gegenseitige Verweise sind möglich, z. B. „verwandte Fragen“. Ein Eintrag, der schon geladen wird, erscheint in der tieferen Ebene nicht noch einmal.
-- Menüsymbole eigener CSS-Klassen bleiben erhalten; das neue Backend zeigt dafür ein allgemeines Symbol.
+- Menüsymbol: eines der 41 Symbole oder „Andere CSS-Klasse“, z. B. von einem Plugin. Das neue Backend zeigt dafür ein allgemeines Symbol.
 
 ### PDF-Belege im neuen Backend
 
@@ -1156,7 +1160,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 
 <a id="plugins-verwalten"></a>
 - Was: Plugins installieren, einschalten, aktualisieren und entfernen; neue Plugins als ZIP-Datei hochladen.
-- Wo: neues Backend → Einstellungen → „Plugin Manager“. Der klassische Plugin-Manager bleibt erreichbar.
+- Wo: neues Backend → Einstellungen → „Plugin Manager“. Den klassischen Plugin-Manager öffnet der Link in der Kopfzeile.
 - Neues Plugin: „Plugin hochladen“, ZIP-Datei wie vom Hersteller geliefert wählen, Ergebnis der Prüfung lesen, übernehmen, installieren, aktivieren. Beim Prüfen ändert sich am Shop noch nichts.
 - Nur Plugins aus vertrauenswürdiger Quelle hochladen: Ein Plugin hat Zugriff auf den ganzen Shop. Die Prüfung findet Fehler, keine bösen Absichten.
 - Neue Version: genauso hochladen, danach „Aktualisieren“. Vorher eine Datensicherung anlegen; zurück zur alten Version geht es sonst oft nicht.
@@ -1705,6 +1709,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Sicherung: `files/backup/nuevo5-umstieg-…`, übliche Formate (`tar.gz`, `sql.gz`). Sie enthält Kundendaten. `media/` und `files/` nur auf Wunsch, der Umstieg ändert sie nicht.
 - Zeigt der Shop nach dem Umstieg nur Fehler: im Assistenten „Alle Plugins abschalten“, Konsole `php nuevo5-umstieg.php plugins-aus`.
 - Danach: Prüfbericht im neuen Backend unter `/admin/migration-report`, dann Assistent und Paket löschen.
+- Rückmeldung (seit 31.12.2026): „Rückmeldung ansehen“ zeigt die Datei vor dem Herunterladen, Konsole `php nuevo5-umstieg.php rueckmeldung [--datei=PFAD]`. Der Assistent sendet nichts. Vor dem Aufräumen erstellen.
 
 ### Überschrift (H1) für Seiten ohne Überschrift
 
@@ -3247,6 +3252,11 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Eigenes Recht für Zugangsdaten: `credentialRights` und `credentialSettings` in der `extension.json`. Der Shop prüft es, auch bei ausgeschaltetem Plugin: [`../plugins/sicherheit.md`](../plugins/sicherheit.md#eigenes-recht-für-zugangsdaten).
 - Verschlüsselte Werte in eigenen Tabellen: Dienst `SecretCipher`, Tag `nuevo5.plugin_sdk.secret_store` und `"storesSecrets": true`. Anleitung: [`../plugins/geheimnisse.md`](../plugins/geheimnisse.md).
 
+### Knöpfe der config.xml durch eigene Seiten ersetzen
+
+- Was: `replacedSettings` in der `extension.json` nennt je Knopf die Seite, die ihn ersetzt. Die Plugin-Konfiguration verlinkt sie dann.
+- Anleitung: [`docs/plugins/oberflaeche.md`](../plugins/oberflaeche.md#knöpfe-der-configxml-ersetzen).
+
 ---
 
 ## 3. Entwicklung und Betrieb
@@ -3676,6 +3686,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Der Assistent läuft mit PHP 7.4 bis 8.5, ohne Code des Shops, in kurzen Stücken; der Stand steht in `stand.json` bei der Sicherung. Den liest auch der Prüfbericht (`Nuevo5\AdminApi\Migration`).
 - Die Kennzahlen stehen im Assistenten (`Figures`) und in `KeyFigures`; `UmstiegsAssistentTest` vergleicht beide und die Regeln für den Inhalt des Pakets.
 - `build/umstiegs-check/generate.php` schreibt Regeln, Dienste und Prüfsummen an das Ende des Umstiegs-Checks; `build/update/package.sh` baut das Paket ([Anleitung](../../build/update/README.md)).
+- Rückmeldung: Klasse `Feedback` im Umstiegs-Check, Format in [`umstieg-rueckmeldung.md`](../umstieg-rueckmeldung.md). Neue Prüfungen mit Warnung oder Fehler brauchen dort eine Kennung in `CODES`, neue Gründe bei Plugins eine in `REASONS`; `UmstiegsRueckmeldungTest` prüft das. In `KNOWN_PLUGINS` nur Plugins mit öffentlicher Quelle aufnehmen.
 
 ### Fehler auf der Konsole
 

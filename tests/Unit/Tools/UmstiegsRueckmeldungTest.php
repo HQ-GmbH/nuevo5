@@ -220,6 +220,23 @@ class UmstiegsRueckmeldungTest extends TestCase
         $this->assertHarmless((string) file_get_contents($file));
     }
 
+    public function testFeedbackIsOfferedWhereTheMigrationGotStuck(): void
+    {
+        $assistant = $this->assistant();
+        $hint = new ReflectionMethod(Console::class, 'feedbackHintAfterFailure');
+        ob_start();
+        $hint->invoke(new Console($assistant), 'pruefen');
+        static::assertSame('', (string) ob_get_clean());
+        ob_start();
+        $hint->invoke(new Console($assistant), 'umstieg');
+        static::assertStringContainsString('nuevo5-umstieg.php rueckmeldung', (string) ob_get_clean());
+
+        $assistant->state()->data['phase'] = 'forward';
+        ob_start();
+        (new ReflectionMethod(Pages::class, 'problem'))->invoke(new Pages($assistant), 'Test');
+        static::assertStringContainsString('Rückmeldung ansehen', (string) ob_get_clean());
+    }
+
     public function testAssistantNamesTheStage(): void
     {
         $assistant = $this->assistant();

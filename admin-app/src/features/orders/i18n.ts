@@ -4,7 +4,6 @@
 
 const de = {
   orderList: {
-    nav: 'Bestellungen (Vorschau)',
     heading: 'Bestellungen',
     intro: 'Zeile anklicken zeigt Positionen und Dokumente darunter.',
     classic: 'Klassisches Bestellmodul',
@@ -411,7 +410,6 @@ const de = {
 
 const en: typeof de = {
   orderList: {
-    nav: 'Orders (preview)',
     heading: 'Orders',
     intro: 'Click a row to see its positions and documents below.',
     classic: 'Classic order module',
