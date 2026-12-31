@@ -163,6 +163,7 @@ class DatevApiTest extends TestCase
         static::assertSame(200, $this->request('GET', $path . '/items?state=error,warning', $cookies)->getStatusCode());
         static::assertSame(422, $this->request('GET', $path . '/items?state=foo', $cookies)->getStatusCode());
         static::assertSame(404, $this->request('GET', $path . '/download/extf', $cookies)->getStatusCode());
+        static::assertStringContainsString('Datei nicht vorhanden', (string) $this->request('GET', $path . '/download/xmls_2', $cookies)->getContent(), 'A known file, not an unknown route');
         static::assertSame(404, $this->request('GET', '/v1/datev/runs/999999999', $cookies)->getStatusCode());
         static::assertSame(204, $this->request('DELETE', $path, $cookies, $writing)->getStatusCode());
 

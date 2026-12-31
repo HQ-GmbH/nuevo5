@@ -76,6 +76,7 @@ class DocumentPackageTest extends TestCase
         static::assertSame('RE_RE-2026-1001_5.pdf', DocumentPackage::fileName(DatevDocument::TYPE_INVOICE, 'RE/2026/1001', 5));
         static::assertSame('GS_Gutschrift-1_6.pdf', DocumentPackage::fileName(DatevDocument::TYPE_CREDIT, 'Gutschrift 1ä', 6));
         static::assertSame('SR_7.pdf', DocumentPackage::fileName(DatevDocument::TYPE_CANCELLATION, '', 7));
+        static::assertSame('RE_1001_8.xml', DocumentPackage::fileName(DatevDocument::TYPE_INVOICE, '1001', 8, 'xml'));
 
         static::assertTrue(DocumentPackage::fits(0, 0, DocumentPackage::MAX_BYTES * 2), 'An empty package takes any file');
         static::assertFalse(DocumentPackage::fits(DocumentPackage::MAX_DOCUMENTS, 0, 1));

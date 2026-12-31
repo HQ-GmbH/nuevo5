@@ -46,11 +46,11 @@ Angemeldet, Recht `datev` / `read`. Die letzten Läufe, neueste zuerst.
 
 ## `POST /v1/datev/runs` – Lauf anlegen
 
-Mit `X-CSRF-Token`. `kind` ist `preview` (Recht `preview`), `trial` (Probeexport, Recht `export`) oder `final` (endgültiger Export mit Festschreibung, Recht `finalize`); dazu `from`, `to` und optional `pdfs`, `debtors` und `background`. Der Lauf legt seine Belege fest. Mit `background` (Standard `true`) setzt ihn der gemeinsame Hintergrund-Ausführer fort (Cronjob `Nuevo5BackgroundRuns`, Konsole `nuevo5:runs:work`); `GET …/runs/{id}` zeigt den Fortschritt, `GET /v1/background-runs/status`, ob ein Ausführer arbeitet. Mit `false` ruft das Skript `POST …/step` auf, bis `status` nicht mehr `open` ist. `409` mit `inactive`, `period`, `fiscal_year`, `settings_incomplete`, `period_open` (endgültig nur für abgeschlossene Zeiträume), `final_open`, `busy` oder `no_documents`.
+Mit `X-CSRF-Token`. `kind` ist `preview` (Recht `preview`), `trial` (Probeexport, Recht `export`) oder `final` (endgültiger Export mit Festschreibung, Recht `finalize`); dazu `from`, `to` und optional `pdfs` (Belegpaket und eigenständige E-Rechnungen; in der Vorschau nur die Prüfung, ob die Dateien da sind), `debtors` und `background`. Der Lauf legt seine Belege fest. Mit `background` (Standard `true`) setzt ihn der gemeinsame Hintergrund-Ausführer fort (Cronjob `Nuevo5BackgroundRuns`, Konsole `nuevo5:runs:work`); `GET …/runs/{id}` zeigt den Fortschritt, `GET /v1/background-runs/status`, ob ein Ausführer arbeitet. Mit `false` ruft das Skript `POST …/step` auf, bis `status` nicht mehr `open` ist. `409` mit `inactive`, `period`, `fiscal_year`, `settings_incomplete`, `period_open` (endgültig nur für abgeschlossene Zeiträume), `final_open`, `busy` oder `no_documents`.
 
 ## `GET /v1/datev/runs/{id}` – Lauf
 
-Angemeldet, Recht `datev` / `read`. Fortschritt (`total`, `processed`), Summen je Konto, BU-Schlüssel, Steuerfall und Satz (`summary.accounts`), Zähler je Zustand, Dateien und Meldung.
+Angemeldet, Recht `datev` / `read`. Fortschritt (`total`, `processed`), Summen je Konto, BU-Schlüssel, Steuerfall und Satz (`summary.accounts`), Zähler je Zustand, eigenständige und fehlende E-Rechnungen (`summary.eInvoices` mit `files` und `missing`), Dateien und Meldung.
 
 ## `POST /v1/datev/runs/{id}/step` – nächsten Schritt ausführen
 
@@ -66,7 +66,7 @@ Angemeldet, Recht `datev` / `read`. `state` (kommagetrennt aus `open`, `ok`, `wa
 
 ## `GET /v1/datev/runs/{id}/download/{file}` – Datei herunterladen
 
-Angemeldet, Recht `datev` / `export`. `extf` (EXTF-Buchungsstapel), `pdfs` (Belegpaket: ZIP mit den Beleg-PDFs und der `document.xml`; weitere Pakete `pdfs_2`, `pdfs_3`, …) oder `debtors` (EXTF „Debitoren/Kreditoren“). `404`, solange der Lauf nicht fertig ist.
+Angemeldet, Recht `datev` / `export`. `extf` (EXTF-Buchungsstapel), `pdfs` (Belegpaket: ZIP mit den Beleg-PDFs und der `document.xml`; weitere Pakete `pdfs_2`, `pdfs_3`, …), `xmls` (ZIP mit den E-Rechnungen, die nicht im PDF stecken; weitere `xmls_2`, …) oder `debtors` (EXTF „Debitoren/Kreditoren“). `404`, solange der Lauf nicht fertig ist.
 
 ## `DELETE /v1/datev/runs/{id}` – Lauf löschen
 

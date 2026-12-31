@@ -1,6 +1,6 @@
 # DATEV-Export
 
-Der DATEV-Export gibt Rechnungen, Gutschriften und Stornorechnungen eines Zeitraums als **Buchungsstapel im DATEV-Format** (Datei „EXTF“) aus. Die Datei geht an die Steuerberatung oder wird in DATEV importiert. Auf Wunsch kommen die Debitoren im DATEV-Format „Debitoren/Kreditoren“ und die Beleg-PDFs als Belegpaket für die XML-Schnittstelle von DATEV dazu; jede Buchung trägt dann den Link auf ihr Belegbild.
+Der DATEV-Export gibt Rechnungen, Gutschriften und Stornorechnungen eines Zeitraums als **Buchungsstapel im DATEV-Format** (Datei „EXTF“) aus. Die Datei geht an die Steuerberatung oder wird in DATEV importiert. Auf Wunsch kommen die Debitoren im DATEV-Format „Debitoren/Kreditoren“ und die Beleg-PDFs als Belegpaket für die XML-Schnittstelle von DATEV dazu; jede Buchung trägt dann den Link auf ihr Belegbild. E-Rechnungen, die nicht im PDF stecken, liegen als XML in einer eigenen ZIP-Datei.
 
 **Alle Konten sind Vorschläge:** Die Vorbelegung folgt dem DATEV-Standardkontenrahmen 2026. Bitte stimme die Konten mit deiner Buchhaltung bzw. Steuerberatung ab; die Einstellungsseite weist oben darauf hin. Keine Steuerberatung.
 
@@ -63,7 +63,7 @@ An jedem Feld steht ein Info-Symbol mit einer kurzen Erklärung. Es lässt sich 
   - Ein Gutschein mit Steuer in der Bestellung wird als Rabatt gebucht, mit Hinweis.
 - **Rundung:** Weicht der Belegbetrag um höchstens 10 Cent von der Summe der Positionen ab, wird die Differenz auf Rundungsertrag oder Rundungsaufwand gebucht. Größere Abweichungen sind ein Fehler; der Beleg geht dann nicht in den Export.
 - **Inhalt des Exports:**
-  - Beleg-PDFs als Belegpaket (siehe „Belegbilder“).
+  - Beleg-PDFs als Belegpaket (siehe „Belegbilder“), dazu eigenständige E-Rechnungen in eigener ZIP-Datei (siehe „E-Rechnungen als XML“).
   - Beleglink in den Buchungen (Standard an): verknüpft jede Buchung mit ihrem Belegbild.
   - Debitoren im DATEV-Format (siehe „Debitoren“).
   - Nur neue oder geänderte Debitoren (Standard an).
@@ -145,17 +145,27 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
 - **Verknüpfung:** Die GUID steht in der Buchung als Beleglink (Feld 20). DATEV ordnet so jedem Buchungssatz sein Belegbild zu.
 - **Hochladen:** Das Paket wird mit der DATEV-App „Belegtransfer“ übertragen; der Buchungsstapel wie gewohnt importiert.
 - **Dateinamen:** `RE_<Belegnummer>_<ID>.pdf` usw., nur ASCII.
-- **Grenzen:** höchstens 4999 Belege (XML-Schema) und 100 MB je Paket (DATEV empfiehlt 100 MB, erlaubt 465 MB), höchstens 20 MB je Datei. Größere Exporte bekommen mehrere Pakete (`Belege_<Zeitraum>_Teil2.zip` usw.). Fehlt ein PDF oder ist es zu groß, meldet die Vorschau den Beleg; die Buchung geht ohne Beleglink hinaus.
+- **Grenzen:** höchstens 4999 Belege (XML-Schema) und 100 MB je Paket (DATEV empfiehlt 100 MB, erlaubt 465 MB), höchstens 20 MB je Datei. Größere Exporte bekommen mehrere Pakete (`Belege_<Zeitraum>_Teil2.zip` usw.). Fehlt ein PDF oder ist es zu groß, melden Vorschau und Export den Beleg (Auswahl „Beleg-PDFs“ eingeschaltet); die Buchung geht ohne Beleglink hinaus.
 - **Belegkreis:** Jeder Beleg trägt `type="2"` (Belegkreis Rechnungsausgang), weil Rechnungen, Gutschriften und Stornorechnungen Ausgangsbelege sind.
 - **Nicht genutzt:** `processID` und `repository`. Mit `processID` 1 landen die Bilder im Posteingang von Belege online; dort kann DATEV Buchungsdaten vorschlagen, und neben dem Buchungsstapel würde doppelt gebucht. Mit 2 braucht es einen Ablageort des Mandanten, und die Bilder werden festgeschrieben. Ohne beides liegen die Bilder unter ihrer GUID für den Beleglink bereit. Wer einen festen Ablageort möchte, klärt das mit der Steuerberatung.
 - **Prüfung gegen das XML-Schema:** Die document.xml ist gegen `Document_v060.xsd` geprüft (Stand der Schema-Dateien: Download „XSD“ auf der Seite „XML-Schnittstelle online“, gelesen am 20.12.2026). Das Schema liegt nicht im Repository: Die Nutzungsbedingungen des DATEV Developer Portals erlauben die Weitergabe der Portalinhalte nicht. Der Test prüft gegen das Schema, wenn `DATEV_XSD_DIR` auf ein Verzeichnis mit den Schema-Dateien zeigt; sonst wird er übersprungen.
 - **Quelle:** DATEV Developer Portal, „XML-Schnittstelle online“, Abschnitte Document-Package und document.xml (developer.datev.de, gelesen am 20.12.2026).
 
-**E-Rechnungen:** Das Belegpaket enthält nur PDF-Dateien. Eine XML, die im PDF steckt (ZUGFeRD), ist damit enthalten. Eigenständige XML-Dateien, zum Beispiel XRechnungen, lädst du einzeln aus dem Shop herunter und archivierst sie selbst; die XML ist das Original.
+## E-Rechnungen als XML
+
+- **Im PDF (ZUGFeRD):** Die XML steckt im PDF und ist damit im Belegpaket. Das PDF bleibt unverändert, eine zweite XML-Datei gibt es nicht. Fehlt das PDF oder ist es zu groß, kommt die im Shop gespeicherte XML in die eigene ZIP-Datei; fehlt auch sie, wird der Beleg als fehlende E-Rechnung gemeldet.
+- **Eigenständig:** Andere E-Rechnungen kommen unverändert in die Datei `E-Rechnungen_<Zeitraum>.zip` neben dem Belegpaket. Das sind XRechnungen, E-Rechnungen bei ausgeschaltetem ZUGFeRD und solche, deren Einbetten ins PDF fehlgeschlagen ist. Die XML ist hier das Original; ein PDF des Belegs liegt zusätzlich im Belegpaket.
+- **Auswahl:** dieselbe wie für die Beleg-PDFs. Ohne sie enthält der Export weder PDF noch XML.
+- **Dateinamen:** wie das PDF, mit der Endung `.xml`, z. B. `RE_1001_5.xml`. Große Exporte werden geteilt (`_Teil2` usw.).
+- **Fehlende Originale:** Vorschau und Export melden jeden Beleg, dessen XML fehlt, nicht lesbar ist oder beim Erstellen des Belegs nicht erzeugt wurde. Die Zahl steht oben beim Lauf. Der Hinweis hält den Export nicht auf; prüfe ihn vor dem endgültigen Export.
+- **Warum nicht im Belegpaket:** Das XML-Schema lässt in der `document.xml` jeden Dateinamen zu. Es beschreibt diese Dateien aber als Belegbilder und verweist für die erlaubten Formate auf die Programmhilfe von Belege online. Ob DATEV dort eine XRechnung annimmt, ist damit nicht belegt und **noch nicht mit DATEV hochgeladen**.
+- **Übergabe:** Kläre mit der Steuerberatung, wie sie die XML-Dateien bekommt, und archiviere sie selbst.
+- **Schon exportierte Belege:** Endgültige Exporte von früher bekommen die XML nicht nachträglich. Lade sie bei Bedarf einzeln aus dem Shop herunter.
 
 ## Festschreibung
 
 - **Wann:** Der endgültige Export schreibt nach dem letzten Schritt **in einer Transaktion** fest. Das passiert nur, wenn kein Beleg einen Fehler hat und keiner während des Laufs geändert oder gelöscht wurde (Nummer, Datum, Betrag). Sonst endet der Lauf mit „fehlgeschlagen“ und nichts ist festgeschrieben.
+- **Schreibfehler und Abbruch:** Lässt sich eine Datei nicht vollständig schreiben (z. B. kein Speicherplatz), schlägt der Lauf fehl; starte ihn danach neu. Bricht ein Schritt mittendrin ab (z. B. Neustart des Servers), wird er beim Fortsetzen vollständig wiederholt.
 - **Protokoll:** Zeitpunkt, Benutzer, Zeitraum, Anzahl der Belege und Buchungen, Dateiname und SHA-256 der EXTF-Datei. Siehe „Endgültige Exporte“ auf der Exportseite und `bin/console nuevo5:datev:unlock`.
 - **Wirkung:** Festgeschriebene Belege gehen in keinen weiteren endgültigen Export ein.
 - **Schutz der Belege:** Rechnungen, Gutschriften, Stornorechnungen und eigene Belegarten lassen sich schon ab dem Erstellen weder löschen noch neu erzeugen, im klassischen Backend ebenso wenig wie im neuen. Eine Bestellung mit solchen Belegen lässt sich nicht löschen. Korrekturen gehen nur mit Gutschrift oder Stornorechnung. Der Schutz hängt nicht vom DATEV-Export ab.
@@ -252,6 +262,7 @@ Der Shop rechnet nicht von selbst mit den Sätzen anderer Länder. Die Steuerreg
 
 - **Nicht enthalten:** keine Finanzbuchhaltung im Shop; keine direkte Übertragung an DATEV; Zahlungen und Verrechnung mit Zahlungsanbietern sind nicht enthalten.
 - **Belegpaket:** gegen das XML-Schema geprüft, aber noch nicht mit DATEV Belegtransfer hochgeladen; bitte den ersten Upload mit der Steuerberatung testen.
+- **E-Rechnungen (XML):** eigene ZIP-Datei; noch nicht mit DATEV hochgeladen. Ob eine XRechnung im Belegpaket angenommen, angezeigt und mit der Buchung verknüpft wird, ist offen.
 - **OSS-Steuerregeln:** nur der Normalsatz ist vorbelegt; ermäßigte Sätze, regionale Sätze und Satzänderungen pflegt der Betreiber.
 - **Mit der Steuerberatung abzustimmen:**
   - die Konten (alle sind Vorschläge), besonders Einzweckgutscheine und Reverse Charge Inland, falls sie vorkommen;

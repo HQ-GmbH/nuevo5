@@ -30,6 +30,8 @@ use Nuevo5\Components\Datev\Extf\ExtfHeader;
 use Nuevo5\Components\Datev\Extf\ExtfWriter;
 use Nuevo5\Components\Dbal\ShopLock;
 use Nuevo5\Components\Document\DocumentLog;
+use Nuevo5\Components\EInvoice\EInvoiceResult;
+use Nuevo5\Components\EInvoice\EInvoiceService;
 use Nuevo5\Components\EInvoice\EInvoiceSettingsReader;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -45,7 +47,13 @@ use ZipArchive;
  * of export runs are appended to the EXTF file, the PDFs to the ZIP files of the document package (DocumentPackage),
  * the customer accounts into a table of the run (one row per account). At the end the document.xml of each package
  * and the file "Debitoren/Kreditoren" are written from the tables, a block at a time. Memory stays constant: nothing
- * of the whole period is kept in PHP. A run is worked on by one request at a time (MySQL lock) and can be cancelled.
+ * of the whole period is kept in PHP. With the document package, e-invoices that are an XML file of their own go into
+ * a separate ZIP file: the schema of DATEV allows any file name in document.xml, but describes the files as document
+ * images and leaves the formats to the program help, so an XRechnung in the package is not proven to be accepted.
+ * Missing originals are a warning at the document, already in the preview.
+ * A run is worked on by one request at a time (MySQL lock) and can be cancelled. The results of a step are stored in
+ * one transaction after its files are written: a step that was killed is done again from the start (the booking file is
+ * cut back to its stored size, files in the ZIP files are overwritten). If a file cannot be written, the run fails.
  *
  * The final export locks its documents only after the last step, in one transaction, and only if no document has an
  * error and none was changed since the run was created; otherwise the run fails and nothing is locked.
@@ -98,6 +106,11 @@ class DatevRuns
 
     public const FILE_PDFS = 'pdfs';
 
+    /**
+     * E-invoices that are not embedded into the PDF (e.g. XRechnung)
+     */
+    public const FILE_XMLS = 'xmls';
+
     public const FILE_DEBTORS = 'debtors';
 
     public const RUN_FILES = 's_nuevo5_datev_run_files';
@@ -112,6 +125,17 @@ class DatevRuns
      * Rows read at a time when the files are written at the end.
      */
     private const BLOCK = 1000;
+
+    /**
+     * Bytes copied at a time.
+     */
+    private const COPY_BYTES = 1024 * 1024;
+
+    private const PDF_UNREADABLE = 'PDF des Belegs nicht lesbar; der Beleg steht ohne Bild im Export.';
+
+    private const WRITE_FAILED = 'Eine Datei des Exports konnte nicht vollständig geschrieben werden (z. B. Speicherplatz). Nichts wurde festgeschrieben; bitte den Export neu starten.';
+
+    private const XML_UNREADABLE = 'E-Rechnung (XML) des Belegs nicht lesbar; das Original fehlt im Export.';
 
     public function __construct(
         private readonly Connection $connection,
@@ -175,17 +199,19 @@ class DatevRuns
             }
             $taxSettings = $this->taxSettings->forShop(1);
             $now = (new DateTimeImmutable())->format('Y-m-d H:i:s');
+            $options = [
+                // In a preview: only check whether the originals (PDF, XML) are there
+                'pdfs' => $pdfs,
+                'debtors' => $debtors && $kind !== self::KIND_PREVIEW,
+                'sellerCountry' => strtoupper($taxSettings->sellerCountry),
+                'ossCountries' => $this->loader->ossCountries($taxSettings->sellerCountry),
+            ];
             $this->connection->insert(self::RUNS, [
                 'kind' => $kind,
                 'status' => 'open',
                 'period_from' => $from->format('Y-m-d'),
                 'period_to' => $to->format('Y-m-d'),
-                'options' => self::json([
-                    'pdfs' => $pdfs && $kind !== self::KIND_PREVIEW,
-                    'debtors' => $debtors && $kind !== self::KIND_PREVIEW,
-                    'sellerCountry' => strtoupper($taxSettings->sellerCountry),
-                    'ossCountries' => $this->loader->ossCountries($taxSettings->sellerCountry),
-                ]),
+                'options' => self::json($options),
                 'settings' => self::json($settings->toArray()),
                 'user_id' => $userId,
                 'user_name' => mb_substr($userName, 0, 255),
@@ -209,7 +235,14 @@ class DatevRuns
             $exported = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . self::ITEMS . ' WHERE run_id = ? AND state = ?', [$runId, self::STATE_EXPORTED]);
             $this->connection->update(self::RUNS, ['total' => $total, 'processed' => $exported, 'summary' => self::json(self::emptySummary())], ['id' => $runId]);
             if ($kind !== self::KIND_PREVIEW) {
-                $this->startFiles($runId, $kind, $from, $to, $settings);
+                try {
+                    $options['extfSize'] = $this->startFiles($runId, $kind, $from, $to, $settings);
+                    $this->connection->update(self::RUNS, ['options' => self::json($options)], ['id' => $runId]);
+                } catch (DatevFileException $exception) {
+                    $this->failWriting($runId, $exception);
+
+                    return $runId;
+                }
             }
             if ($exported === $total) {
                 $this->finish($runId);
@@ -224,7 +257,8 @@ class DatevRuns
     }
 
     /**
-     * Processes the next $limit open documents of a run. Returns the number processed in this step.
+     * Processes the next $limit open documents of a run. Returns the number processed in this step (0 if a file could
+     * not be written; the run has failed then).
      */
     public function step(int $runId, int $limit = self::DEFAULT_STEP): int
     {
@@ -252,16 +286,21 @@ class DatevRuns
             }
             $loaded = $this->loader->load($ids);
             $summary = self::decode($run['summary']) + self::emptySummary();
-            $extf = $export ? $this->open($runId, 'extf.csv') : null;
             $withDebtors = $export && (bool) ($options['debtors'] ?? false);
-            $withPdfs = $export && (bool) ($options['pdfs'] ?? false);
-            $stored = \is_array($options['package'] ?? null) ? $options['package'] : [];
-            $package = ['number' => max(1, (int) ($stored['number'] ?? 1)), 'count' => (int) ($stored['count'] ?? 0), 'bytes' => (int) ($stored['bytes'] ?? 0)];
-            /** @var array<int, ZipArchive> $zips */
+            $withOriginals = (bool) ($options['pdfs'] ?? false);
+            $originals = $withOriginals ? $this->originals($ids) : [];
+            $package = self::packageState($options['package'] ?? null);
+            $xmlPackage = self::packageState($options['xmlPackage'] ?? null);
+            /** @var array<string, ZipArchive> $zips */
             $zips = [];
-            $pdfTemp = [];
+            $temporary = [];
+            /** @var list<array{string, list<mixed>}> $statements results of the step, stored after its files */
+            $statements = [];
+            $extf = null;
+            $failure = null;
 
             try {
+                $extf = $export ? $this->openExtf($runId, $options) : null;
                 foreach ($ids as $id) {
                     $document = $loaded['documents'][$id] ?? null;
                     if ($document === null) {
@@ -275,17 +314,35 @@ class DatevRuns
                         }
                     }
                     $debtor = null;
-                    if ($export && $document !== null && !$result->hasErrors()) {
+                    if ($document !== null && !$result->hasErrors() && ($export || $withOriginals)) {
                         $warnings = $result->warnings;
                         $bookings = $result->bookings;
-                        if ($withPdfs) {
-                            $pdf = $this->addPdf($zips, $package, $runId, $document, $warnings);
+                        if ($withOriginals) {
+                            $original = $originals[$id] ?? ['hash' => '', 'status' => '', 'pdf' => ''];
+                            $warning = $this->checkPdf($original['hash'], $id);
+                            $pdf = $export && $warning === null ? $this->addPdf($zips, $package, $statements, $runId, $document, $original['hash'], $warning) : null;
+                            if ($warning !== null) {
+                                $warnings[] = $warning;
+                            }
                             if ($pdf !== null) {
-                                $pdfTemp[] = $pdf['temp'];
+                                $temporary[] = $pdf['temp'];
                                 if ($settings->documentLinks) {
                                     $link = DocumentPackage::link($pdf['guid']);
                                     $bookings = array_map(static fn (Booking $booking): Booking => $booking->withDocumentLink($link), $bookings);
                                 }
+                            }
+                            // An XML embedded into the PDF (ZUGFeRD) is delivered with it, unless the PDF is left out
+                            $embedded = $original['pdf'] === EInvoiceService::PDF_ZUGFERD && $warning === null;
+                            if ($original['status'] !== '' && !$embedded) {
+                                $warning = $this->checkXml($original['hash'], $original['status'], $id);
+                                $temp = $export && $warning === null ? $this->addXml($zips, $xmlPackage, $runId, $document, $original['hash'], $warning) : null;
+                                if ($temp !== null) {
+                                    $temporary[] = $temp;
+                                }
+                                if ($warning !== null) {
+                                    $warnings[] = $warning;
+                                }
+                                ++$summary['eInvoices'][$warning === null ? 'files' : 'missing'];
                             }
                         }
                         if ($withDebtors && $bookings !== []) {
@@ -300,11 +357,13 @@ class DatevRuns
                         $result = new DocumentResult($bookings, $result->details, $result->errors, $warnings);
                     }
                     $state = $result->hasErrors() ? self::STATE_ERROR : ($result->warnings !== [] ? self::STATE_WARNING : self::STATE_OK);
-                    $this->connection->update(self::ITEMS, [
-                        'state' => $state,
-                        'bookings' => self::json(['bookings' => array_map(static fn (Booking $booking): array => $booking->toArray(), $result->bookings), 'details' => $result->details]),
-                        'messages' => $result->errors !== [] || $result->warnings !== [] ? self::json(['errors' => $result->errors, 'warnings' => $result->warnings]) : null,
-                    ], ['run_id' => $runId, 'position' => $id]);
+                    $statements[] = ['UPDATE ' . self::ITEMS . ' SET state = ?, bookings = ?, messages = ? WHERE run_id = ? AND position = ?', [
+                        $state,
+                        self::json(['bookings' => array_map(static fn (Booking $booking): array => $booking->toArray(), $result->bookings), 'details' => $result->details]),
+                        $result->errors !== [] || $result->warnings !== [] ? self::json(['errors' => $result->errors, 'warnings' => $result->warnings]) : null,
+                        $runId,
+                        $id,
+                    ]];
                     $summary = self::addToSummary($summary, $state, $result);
 
                     if (!$export || $state === self::STATE_ERROR || $document === null) {
@@ -316,30 +375,52 @@ class DatevRuns
                     if ($debtor !== null) {
                         $row = DebtorFormat::dataRow($debtor);
                         // The latest document of the run wins (same account, newer address)
-                        $this->connection->executeStatement(
+                        $statements[] = [
                             'INSERT INTO ' . self::RUN_DEBTORS . ' (run_id, account, data, hash) VALUES (?, ?, ?, ?)
                              ON DUPLICATE KEY UPDATE data = VALUES(data), hash = VALUES(hash)',
-                            [$runId, $debtor->account, self::json($debtor->toArray()), sha1($row)]
-                        );
+                            [$runId, $debtor->account, self::json($debtor->toArray()), sha1($row)],
+                        ];
                     }
                 }
+                if ($extf !== null) {
+                    $options['extfSize'] = (int) (fstat($extf)['size'] ?? 0);
+                }
+            } catch (DatevFileException $exception) {
+                $failure = $exception;
             } finally {
                 if ($extf !== null) {
                     fclose($extf);
                 }
-                foreach ($zips as $zip) {
-                    $zip->close();
+                foreach ($zips as $name => $zip) {
+                    // The files are written only now; an incomplete ZIP file must not pass as an export
+                    if (!@$zip->close()) {
+                        $failure ??= new DatevFileException('ZIP file ' . $name . ' of the DATEV export could not be written.');
+                    }
                 }
-                foreach ($pdfTemp as $file) {
+                foreach ($temporary as $file) {
                     @unlink($file);
                 }
             }
 
-            if ($withPdfs) {
-                $options['package'] = $package;
-                $this->connection->update(self::RUNS, ['options' => self::json($options)], ['id' => $runId]);
+            if ($failure !== null) {
+                $this->failWriting($runId, $failure);
+
+                return 0;
             }
-            $this->connection->update(self::RUNS, ['processed' => (int) $run['processed'] + \count($ids), 'summary' => self::json($summary)], ['id' => $runId]);
+            if ($export && $withOriginals) {
+                $options['package'] = $package;
+                $options['xmlPackage'] = $xmlPackage;
+            }
+            $this->connection->transactional(function () use ($runId, $run, $ids, $statements, $options, $summary): void {
+                foreach ($statements as [$sql, $parameters]) {
+                    $this->connection->executeStatement($sql, $parameters);
+                }
+                $this->connection->update(self::RUNS, [
+                    'options' => self::json($options),
+                    'processed' => (int) $run['processed'] + \count($ids),
+                    'summary' => self::json($summary),
+                ], ['id' => $runId]);
+            });
             if ((int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . self::ITEMS . ' WHERE run_id = ? AND state = ?', [$runId, self::STATE_OPEN]) === 0) {
                 $this->finish($runId);
             }
@@ -550,6 +631,19 @@ class DatevRuns
     }
 
     /**
+     * Protected for the tests only (ZIP files that cannot be written).
+     */
+    protected function zip(int $runId, string $file): ZipArchive
+    {
+        $zip = new ZipArchive();
+        if (@$zip->open($this->directory . '/' . $runId . '/' . $file, ZipArchive::CREATE) !== true) {
+            throw new DatevFileException('ZIP file of the DATEV export could not be opened.');
+        }
+
+        return $zip;
+    }
+
+    /**
      * Finishes a run whose documents are all processed: files, and for a final export the lock.
      */
     private function finish(int $runId): void
@@ -560,7 +654,13 @@ class DatevRuns
         $this->connection->update(self::RUNS, ['summary' => self::json($summary)], ['id' => $runId]);
         $files = [];
         if ($run['kind'] !== self::KIND_PREVIEW) {
-            $files = $this->closeFiles($runId, $run);
+            try {
+                $files = $this->closeFiles($runId, $run);
+            } catch (DatevFileException $exception) {
+                $this->failWriting($runId, $exception);
+
+                return;
+            }
         }
         if ($run['kind'] !== self::KIND_FINAL) {
             $this->connection->update(self::RUNS, ['status' => 'done', 'finished_at' => self::now(), 'files' => self::json($files)], ['id' => $runId]);
@@ -676,11 +776,20 @@ class DatevRuns
         $this->connection->update(self::RUNS, ['status' => 'failed', 'finished_at' => self::now(), 'message' => $message], ['id' => $runId]);
     }
 
-    private function startFiles(int $runId, string $kind, DateTimeImmutable $from, DateTimeImmutable $to, DatevSettings $settings): void
+    private function failWriting(int $runId, DatevFileException $exception): void
+    {
+        $this->logger->error('DATEV export: a file could not be written.', ['run' => $runId, 'exception' => $exception]);
+        $this->fail($runId, self::WRITE_FAILED);
+    }
+
+    /**
+     * Starts the booking file and returns its size.
+     */
+    private function startFiles(int $runId, string $kind, DateTimeImmutable $from, DateTimeImmutable $to, DatevSettings $settings): int
     {
         $directory = $this->directory . '/' . $runId;
-        if (!is_dir($directory) && !mkdir($directory, 0o770, true) && !is_dir($directory)) {
-            throw new RuntimeException('Directory of the DATEV export could not be created.');
+        if (!is_dir($directory) && !@mkdir($directory, 0o770, true) && !is_dir($directory)) {
+            throw new DatevFileException('Directory of the DATEV export could not be created.');
         }
         [$month, $day] = $settings->fiscalYearStartParts();
         $header = new ExtfHeader(
@@ -697,6 +806,8 @@ class DatevRuns
         $stream = $this->open($runId, 'extf.csv', 'wb');
         try {
             ExtfWriter::start($stream, $header);
+
+            return (int) (fstat($stream)['size'] ?? 0);
         } finally {
             fclose($stream);
         }
@@ -725,6 +836,15 @@ class DatevRuns
                 $name = 'Belege_' . $suffix . (\count($packages) > 1 ? '_Teil' . $number : '') . '.zip';
                 $files[$key] = self::describeFile($directory, self::packageFile($number), $name, 'application/zip');
             }
+            $xmlPackages = 0;
+            while (is_file($directory . '/' . self::xmlPackageFile($xmlPackages + 1))) {
+                ++$xmlPackages;
+            }
+            for ($number = 1; $number <= $xmlPackages; ++$number) {
+                $key = $number === 1 ? self::FILE_XMLS : self::FILE_XMLS . '_' . $number;
+                $name = 'E-Rechnungen_' . $suffix . ($xmlPackages > 1 ? '_Teil' . $number : '') . '.zip';
+                $files[$key] = self::describeFile($directory, self::xmlPackageFile($number), $name, 'application/zip');
+            }
         }
         if ((bool) ($options['debtors'] ?? false)) {
             [$written, $unchanged] = $this->writeDebtors($runId, $run, $settings);
@@ -746,10 +866,14 @@ class DatevRuns
     {
         $xmlPath = $this->directory . '/' . $runId . '/document-' . $number . '.xml';
         DocumentPackage::writeDocumentXml($xmlPath, $this->packageDocuments($runId, $number), new DateTimeImmutable());
-        $zip = $this->zip($runId, $number);
-        $zip->addFile($xmlPath, DocumentPackage::FILE);
-        $zip->close();
+        $zip = $this->zip($runId, self::packageFile($number));
+        $added = $zip->addFile($xmlPath, DocumentPackage::FILE);
+        // Written only now; without document.xml the package must not pass as an export
+        $closed = @$zip->close();
         @unlink($xmlPath);
+        if (!$added || !$closed) {
+            throw new DatevFileException('document.xml could not be added to package ' . $number . ' of the DATEV export.');
+        }
     }
 
     /**
@@ -829,65 +953,191 @@ class DatevRuns
     }
 
     /**
+     * Hash (file name) of the documents and the state of their e-invoice (empty without one).
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, array{hash: string, status: string, pdf: string}>
+     */
+    private function originals(array $ids): array
+    {
+        $originals = [];
+        $rows = $this->connection->fetchAllAssociative(
+            'SELECT d.id, d.hash, e.status, e.pdf FROM s_order_documents d
+             LEFT JOIN s_nuevo5_e_invoice e ON e.document_id = d.id
+             WHERE d.id IN (' . implode(',', array_map('intval', $ids)) . ')'
+        );
+        foreach ($rows as $row) {
+            $originals[(int) $row['id']] = ['hash' => (string) $row['hash'], 'status' => (string) $row['status'], 'pdf' => (string) $row['pdf']];
+        }
+
+        return $originals;
+    }
+
+    /**
+     * Warning if the PDF of a document cannot go into the package, otherwise null.
+     */
+    private function checkPdf(string $hash, int $documentId): ?string
+    {
+        try {
+            $path = EInvoiceService::pdfPath($hash);
+            if ($hash === '' || !$this->privateFiles->fileExists($path)) {
+                return 'PDF des Belegs nicht gefunden; der Beleg steht ohne Bild im Export.';
+            }
+            if ($this->privateFiles->fileSize($path) > DocumentPackage::MAX_FILE_BYTES) {
+                return 'PDF größer als 20 MB (Grenze von DATEV); der Beleg steht ohne Bild im Export.';
+            }
+        } catch (Throwable $exception) {
+            $this->logger->warning('DATEV export: PDF of a document could not be read.', ['document' => $documentId, 'exception' => $exception]);
+
+            return self::PDF_UNREADABLE;
+        }
+
+        return null;
+    }
+
+    /**
+     * Warning if the e-invoice of a document that should be an XML file of its own is missing, otherwise null.
+     */
+    private function checkXml(string $hash, string $status, int $documentId): ?string
+    {
+        if ($status !== EInvoiceResult::STATUS_CREATED) {
+            return 'E-Rechnung wurde beim Erstellen des Belegs nicht erzeugt; der Beleg steht ohne E-Rechnung im Export.';
+        }
+        try {
+            if ($hash === '' || !$this->privateFiles->fileExists(EInvoiceService::path($hash))) {
+                return 'E-Rechnung (XML) des Belegs nicht gefunden; das Original fehlt im Export.';
+            }
+        } catch (Throwable $exception) {
+            $this->logger->warning('DATEV export: e-invoice of a document could not be read.', ['document' => $documentId, 'exception' => $exception]);
+
+            return self::XML_UNREADABLE;
+        }
+
+        return null;
+    }
+
+    /**
      * Copies the PDF of a document into a temporary file and adds it to the ZIP file of the current package (written
      * when the ZIP file is closed at the end of the step); a new package when the current one is full. The document
      * gets its GUID. Returns the temporary file and the GUID, or null with a warning.
      *
-     * @param array<int, ZipArchive>                     $zips
+     * @param array<string, ZipArchive>                  $zips
      * @param array{number: int, count: int, bytes: int} $package
-     * @param list<string>                               $warnings
+     * @param list<array{string, list<mixed>}>           $statements
      *
      * @return array{temp: string, guid: string}|null
      */
-    private function addPdf(array &$zips, array &$package, int $runId, DatevDocument $document, array &$warnings): ?array
+    private function addPdf(array &$zips, array &$package, array &$statements, int $runId, DatevDocument $document, string $hash, ?string &$warning): ?array
     {
-        $hash = (string) $this->connection->fetchOne('SELECT hash FROM s_order_documents WHERE id = ?', [$document->id]);
-        $path = sprintf('documents/%s.pdf', basename($hash));
-        $temp = $this->directory . '/' . $runId . '/pdf-' . $document->id . '.tmp';
-        try {
-            if ($hash === '' || !$this->privateFiles->fileExists($path)) {
-                $warnings[] = 'PDF des Belegs nicht gefunden; der Beleg steht ohne Bild im Export.';
-
-                return null;
-            }
-            $source = $this->privateFiles->readStream($path);
-            $target = fopen($temp, 'wb');
-            if ($target === false) {
-                throw new RuntimeException('Temporary file could not be opened.');
-            }
-            stream_copy_to_stream($source, $target);
-            fclose($target);
-            fclose($source);
-        } catch (Throwable $exception) {
-            $this->logger->warning('DATEV export: PDF of a document could not be read.', ['document' => $document->id, 'exception' => $exception]);
-            @unlink($temp);
-            $warnings[] = 'PDF des Belegs nicht lesbar; der Beleg steht ohne Bild im Export.';
+        $temp = $this->copy(EInvoiceService::pdfPath($hash), $runId, 'pdf-' . $document->id . '.tmp');
+        if ($temp === null) {
+            $warning = self::PDF_UNREADABLE;
 
             return null;
-        }
-        $size = (int) filesize($temp);
-        if ($size > DocumentPackage::MAX_FILE_BYTES) {
-            @unlink($temp);
-            $warnings[] = 'PDF größer als 20 MB (Grenze von DATEV); der Beleg steht ohne Bild im Export.';
-
-            return null;
-        }
-        if (!DocumentPackage::fits($package['count'], $package['bytes'], $size)) {
-            $package = ['number' => $package['number'] + 1, 'count' => 0, 'bytes' => 0];
         }
         $guid = $this->guidFor($document->id);
         $file = DocumentPackage::fileName($document->type, $document->number, $document->id);
-        $zips[$package['number']] ??= $this->zip($runId, $package['number']);
-        $zips[$package['number']]->addFile($temp, $file);
-        $this->connection->executeStatement(
+        $this->addToPackage($zips, $package, $runId, self::packageFile(...), $temp, $file);
+        $statements[] = [
             'INSERT INTO ' . self::RUN_FILES . ' (run_id, document_id, package, file_name, guid) VALUES (?, ?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE package = VALUES(package), file_name = VALUES(file_name), guid = VALUES(guid)',
-            [$runId, $document->id, $package['number'], $file, $guid]
-        );
-        ++$package['count'];
-        $package['bytes'] += $size;
+            [$runId, $document->id, $package['number'], $file, $guid],
+        ];
 
         return ['temp' => $temp, 'guid' => $guid];
+    }
+
+    /**
+     * Adds the e-invoice of a document unchanged to the ZIP file of the e-invoices, with the name of its PDF. Returns
+     * the temporary file, or null with a warning.
+     *
+     * @param array<string, ZipArchive>                  $zips
+     * @param array{number: int, count: int, bytes: int} $package
+     */
+    private function addXml(array &$zips, array &$package, int $runId, DatevDocument $document, string $hash, ?string &$warning): ?string
+    {
+        $temp = $this->copy(EInvoiceService::path($hash), $runId, 'xml-' . $document->id . '.tmp');
+        if ($temp === null) {
+            $warning = self::XML_UNREADABLE;
+
+            return null;
+        }
+        $this->addToPackage($zips, $package, $runId, self::xmlPackageFile(...), $temp, DocumentPackage::fileName($document->type, $document->number, $document->id, 'xml'));
+
+        return $temp;
+    }
+
+    /**
+     * @param array<string, ZipArchive>                  $zips
+     * @param array{number: int, count: int, bytes: int} $package
+     * @param callable(int): string                      $zipName
+     */
+    private function addToPackage(array &$zips, array &$package, int $runId, callable $zipName, string $temp, string $file): void
+    {
+        $size = (int) filesize($temp);
+        if (!DocumentPackage::fits($package['count'], $package['bytes'], $size)) {
+            $package = ['number' => $package['number'] + 1, 'count' => 0, 'bytes' => 0];
+        }
+        $name = $zipName($package['number']);
+        $zips[$name] ??= $this->zip($runId, $name);
+        if (!@$zips[$name]->addFile($temp, $file)) {
+            throw new DatevFileException('File could not be added to a ZIP file of the DATEV export.');
+        }
+        ++$package['count'];
+        $package['bytes'] += $size;
+    }
+
+    /**
+     * Copies a private file into the directory of the run; null (logged) if it cannot be read completely. If the copy
+     * cannot be written, that is no fault of the document: the run fails (DatevFileException).
+     */
+    private function copy(string $path, int $runId, string $name): ?string
+    {
+        $temp = $this->directory . '/' . $runId . '/' . $name;
+        $target = $this->open($runId, $name, 'wb');
+        try {
+            $source = $this->privateFiles->readStream($path);
+            try {
+                $bytes = 0;
+                while (!feof($source)) {
+                    $data = fread($source, self::COPY_BYTES);
+                    if ($data === false) {
+                        break;
+                    }
+                    self::put($target, $data);
+                    $bytes += \strlen($data);
+                }
+            } finally {
+                fclose($source);
+            }
+            if ($bytes !== $this->privateFiles->fileSize($path)) {
+                throw new RuntimeException('File was not read completely.');
+            }
+        } catch (DatevFileException $exception) {
+            @unlink($temp);
+
+            throw $exception;
+        } catch (Throwable $exception) {
+            $this->logger->warning('DATEV export: file of a document could not be read.', ['run' => $runId, 'path' => $path, 'exception' => $exception]);
+            @unlink($temp);
+
+            return null;
+        } finally {
+            fclose($target);
+        }
+
+        return $temp;
+    }
+
+    /**
+     * @return array{number: int, count: int, bytes: int}
+     */
+    private static function packageState(mixed $stored): array
+    {
+        $stored = \is_array($stored) ? $stored : [];
+
+        return ['number' => max(1, (int) ($stored['number'] ?? 1)), 'count' => (int) ($stored['count'] ?? 0), 'bytes' => (int) ($stored['bytes'] ?? 0)];
     }
 
     /**
@@ -908,14 +1158,33 @@ class DatevRuns
         return 'belege-' . $number . '.zip';
     }
 
-    private function zip(int $runId, int $number): ZipArchive
+    private static function xmlPackageFile(int $number): string
     {
-        $zip = new ZipArchive();
-        if ($zip->open($this->directory . '/' . $runId . '/' . self::packageFile($number), ZipArchive::CREATE) !== true) {
-            throw new RuntimeException('ZIP file of the DATEV export could not be opened.');
+        return 'e-rechnungen-' . $number . '.zip';
+    }
+
+    /**
+     * Booking file for appending, cut back to the size after the last finished step (rows of a killed step).
+     *
+     * @param array<mixed> $options
+     *
+     * @return resource
+     */
+    private function openExtf(int $runId, array $options)
+    {
+        $stream = $this->open($runId, 'extf.csv');
+        // Runs started before the size was stored: nothing to compare with
+        $stored = $options['extfSize'] ?? null;
+        if (\is_int($stored)) {
+            $size = (int) (fstat($stream)['size'] ?? 0);
+            if ($size < $stored || ($size > $stored && !ftruncate($stream, max(0, $stored)))) {
+                fclose($stream);
+
+                throw new DatevFileException('The booking file of the DATEV export is incomplete.');
+            }
         }
 
-        return $zip;
+        return $stream;
     }
 
     /**
@@ -923,9 +1192,9 @@ class DatevRuns
      */
     private function open(int $runId, string $name, string $mode = 'ab')
     {
-        $stream = fopen($this->directory . '/' . $runId . '/' . $name, $mode);
+        $stream = @fopen($this->directory . '/' . $runId . '/' . $name, $mode);
         if ($stream === false) {
-            throw new RuntimeException('File of the DATEV export could not be opened.');
+            throw new DatevFileException('File of the DATEV export could not be opened.');
         }
 
         return $stream;
@@ -971,16 +1240,21 @@ class DatevRuns
     private static function describeFile(string $directory, string $file, string $name, string $type): array
     {
         $path = $directory . '/' . $file;
+        $size = @filesize($path);
+        $hash = @hash_file('sha256', $path);
+        if ($size === false || $hash === false) {
+            throw new DatevFileException('File ' . $file . ' of the DATEV export could not be read.');
+        }
 
-        return ['name' => $name, 'file' => $file, 'type' => $type, 'size' => (int) filesize($path), 'sha256' => (string) hash_file('sha256', $path)];
+        return ['name' => $name, 'file' => $file, 'type' => $type, 'size' => $size, 'sha256' => $hash];
     }
 
     /**
-     * @return array{states: array<string, int>, accounts: array<string, mixed>, bookings: int, debitCents: int, creditCents: int, gaps: list<array{type: string, from: int, to: int}>, debtors: array{written: int, unchanged: int}}
+     * @return array{states: array<string, int>, accounts: array<string, mixed>, bookings: int, debitCents: int, creditCents: int, gaps: list<array{type: string, from: int, to: int}>, debtors: array{written: int, unchanged: int}, eInvoices: array{files: int, missing: int}}
      */
     private static function emptySummary(): array
     {
-        return ['states' => ['ok' => 0, 'warning' => 0, 'error' => 0], 'accounts' => [], 'bookings' => 0, 'debitCents' => 0, 'creditCents' => 0, 'gaps' => [], 'debtors' => ['written' => 0, 'unchanged' => 0]];
+        return ['states' => ['ok' => 0, 'warning' => 0, 'error' => 0], 'accounts' => [], 'bookings' => 0, 'debitCents' => 0, 'creditCents' => 0, 'gaps' => [], 'debtors' => ['written' => 0, 'unchanged' => 0], 'eInvoices' => ['files' => 0, 'missing' => 0]];
     }
 
     /**
@@ -1023,8 +1297,8 @@ class DatevRuns
      */
     private static function put($stream, string $data): void
     {
-        if (fwrite($stream, $data) !== \strlen($data)) {
-            throw new RuntimeException('File of the DATEV export could not be written.');
+        if (@fwrite($stream, $data) !== \strlen($data)) {
+            throw new DatevFileException('File of the DATEV export could not be written.');
         }
     }
 

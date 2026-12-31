@@ -48,7 +48,7 @@ class DatevExportCommand extends ShopwareCommand
             ->addOption('month', null, InputOption::VALUE_REQUIRED, 'Month instead of --from/--to (YYYY-MM)')
             ->addOption('preview', null, InputOption::VALUE_NONE, 'Only check and total the bookings, no files')
             ->addOption('final', null, InputOption::VALUE_NONE, 'Final export: locks the documents after the last step')
-            ->addOption('pdfs', null, InputOption::VALUE_REQUIRED, 'PDFs as DATEV document package (1/0, default from the settings)')
+            ->addOption('pdfs', null, InputOption::VALUE_REQUIRED, 'PDFs as DATEV document package, separate e-invoices (XML) in their own ZIP file (1/0, default from the settings)')
             ->addOption('debtors', null, InputOption::VALUE_REQUIRED, 'Customer master data in the DATEV format "Debitoren/Kreditoren" (1/0, default from the settings)')
             ->addOption('no-wait', null, InputOption::VALUE_NONE, 'Only create the run; the background worker (cron job or nuevo5:runs:work) finishes it')
             ->addOption('copy-to', null, InputOption::VALUE_REQUIRED, 'Directory to copy the files of the run into')
@@ -123,6 +123,9 @@ class DatevExportCommand extends ShopwareCommand
         ));
         foreach ($summary['gaps'] as $gap) {
             $output->writeln(\sprintf('<comment>Gap in the numbers (%s): %d to %d</comment>', $gap['type'], $gap['from'], $gap['to']));
+        }
+        if ($summary['eInvoices']['files'] > 0 || $summary['eInvoices']['missing'] > 0) {
+            $output->writeln(\sprintf('E-invoices as XML files of their own: %d, missing: %d', $summary['eInvoices']['files'], $summary['eInvoices']['missing']));
         }
         if ($present['message'] !== null) {
             $output->writeln('<comment>' . $present['message'] . '</comment>');

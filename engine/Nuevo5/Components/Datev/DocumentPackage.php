@@ -19,7 +19,6 @@ declare(strict_types=1);
 namespace Nuevo5\Components\Datev;
 
 use DateTimeImmutable;
-use RuntimeException;
 use XMLWriter;
 
 /**
@@ -91,7 +90,7 @@ final class DocumentPackage
     /**
      * File name in the package: ASCII only, unique by the document ID.
      */
-    public static function fileName(string $type, string $number, int $documentId): string
+    public static function fileName(string $type, string $number, int $documentId, string $extension = 'pdf'): string
     {
         $prefix = match ($type) {
             DatevDocument::TYPE_CREDIT => 'GS',
@@ -100,7 +99,7 @@ final class DocumentPackage
         };
         $number = trim(substr((string) preg_replace('/[^A-Za-z0-9-]+/', '-', $number), 0, 40), '-');
 
-        return implode('_', array_filter([$prefix, $number, (string) $documentId], static fn (string $part): bool => $part !== '')) . '.pdf';
+        return implode('_', array_filter([$prefix, $number, (string) $documentId], static fn (string $part): bool => $part !== '')) . '.' . $extension;
     }
 
     /**
@@ -132,8 +131,8 @@ final class DocumentPackage
     public static function writeDocumentXml(string $path, iterable $documents, DateTimeImmutable $created): void
     {
         $xml = new XMLWriter();
-        if (!$xml->openUri($path)) {
-            throw new RuntimeException('document.xml could not be written.');
+        if (!@$xml->openUri($path)) {
+            throw new DatevFileException('document.xml could not be written.');
         }
         $xml->setIndent(true);
         $xml->startDocument('1.0', 'utf-8');
@@ -165,5 +164,11 @@ final class DocumentPackage
         $xml->endElement();
         $xml->endDocument();
         $xml->flush();
+        unset($xml);
+        // XMLWriter does not report a failed write: the end of the file shows whether it is complete
+        $size = @filesize($path);
+        if ($size === false || !str_ends_with(rtrim((string) @file_get_contents($path, false, null, max(0, $size - 32))), '</archive>')) {
+            throw new DatevFileException('document.xml was not written completely.');
+        }
     }
 }

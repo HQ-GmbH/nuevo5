@@ -155,6 +155,7 @@ Der Grund der Korrektur steht: `[z. B. im internen Kommentar der Bestellung]`. D
 - **Fehlende Datei:** Fehlt die PDF-Datei eines Belegs, erstellt der Shop sie nicht neu, weil der Inhalt abweichen könnte. Sie wird aus einer Sicherung wiederhergestellt.
 - **Prüfsumme:** Beim Erstellen speichert der Shop eine Prüfsumme (SHA-256) der PDF- und XML-Datei. Weicht eine Datei später davon ab, zeigt das neue Backend es an der Bestellung. Alle Belege auf einmal prüft `bin/console nuevo5:documents:verify`; das macht `[Name]` `[monatlich]`.
 - **DATEV-Export:** Die Festschreibung eines DATEV-Exports lässt sich nur mit einem eigenen Recht oder an der Konsole des Servers aufheben, jeweils mit Angabe eines Grundes. Die Belege werden dann noch einmal exportiert, bleiben aber unverändert. Der Shop protokolliert das. Bei uns darf das nur `[Name]`, nach Absprache mit der Steuerberatung.
+- **Vollständigkeit beim DATEV-Export:** Mit der Auswahl „Beleg-PDFs und E-Rechnungen“ gibt der Shop die PDFs als Belegpaket aus und eigenständige E-Rechnungen (XML) in einer eigenen ZIP-Datei. Fehlt eine Datei, melden Vorschau und Export den Beleg; der Export läuft trotzdem weiter. Die Meldungen prüft `[Name]` vor dem endgültigen Export.
 
 ### 4.4 Arbeitsanweisung
 
@@ -250,7 +251,7 @@ Das Protokoll der Belege liegt nur in der Datenbank des Shops. Gesichert wird es
 | Berichte der Zahlungsanbieter | `[…]` | `[…]` | `[…]` |
 | E-Mails mit Kunden | `[…]` | `[…]` | `[…]` |
 
-Das Belegpaket enthält nur die PDF-Dateien. Eigene XML-Dateien von E-Rechnungen, etwa XRechnungen, sind nicht darin und werden einzeln aus dem Shop heruntergeladen.
+Das Belegpaket enthält nur die PDF-Dateien. Eigene XML-Dateien von E-Rechnungen, etwa XRechnungen, gibt der DATEV-Export mit der Auswahl „Beleg-PDFs und E-Rechnungen“ in einer eigenen ZIP-Datei aus (Abschnitt 4.3). XML-Dateien zu Belegen, die schon vorher endgültig exportiert waren, laden wir einzeln aus dem Shop herunter.
 
 `[Name]` prüft `[einmal im Jahr]` an Stichproben, ob archivierte Belege vollständig und lesbar sind.
 

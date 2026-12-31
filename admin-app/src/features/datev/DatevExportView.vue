@@ -307,6 +307,10 @@ onBeforeUnmount(() => {
         <v-alert v-if="run.summary.gaps?.length" type="warning" variant="tonal" class="mb-2">
           {{ t('datev.export.gaps', { list: run.summary.gaps.map((gap) => `${t(`datev.export.type.${gap.type}`)} ${gap.from === gap.to ? gap.from : `${gap.from}–${gap.to}`}`).join(', ') }) }}
         </v-alert>
+        <p v-if="run.summary.eInvoices?.files" class="mb-2">{{ t('datev.export.eInvoiceFiles', { count: run.summary.eInvoices.files }) }}</p>
+        <v-alert v-if="run.summary.eInvoices?.missing" type="warning" variant="tonal" class="mb-2">
+          {{ t('datev.export.eInvoicesMissing', { count: run.summary.eInvoices.missing }) }}
+        </v-alert>
         <template v-if="run.summary.accounts.length">
           <h3>{{ t('datev.export.totals') }}</h3>
           <v-table density="compact" class="mb-2">

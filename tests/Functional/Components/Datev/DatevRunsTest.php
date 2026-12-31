@@ -30,6 +30,7 @@ use Nuevo5\Components\Datev\DocumentBookingBuilder;
 use Nuevo5\Components\Datev\DocumentPackage;
 use Nuevo5\Components\Document\DocumentLog;
 use Nuevo5\Components\EInvoice\EInvoiceSettingsReader;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -103,7 +104,7 @@ class DatevRunsTest extends TestCase
         $runs = $this->runs();
 
         // Preview: bookings and totals, no files
-        $preview = $this->complete($runs->create(DatevRuns::KIND_PREVIEW, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), true, true, null, 'Test'));
+        $preview = $this->complete($runs->create(DatevRuns::KIND_PREVIEW, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, true, null, 'Test'));
         static::assertSame('done', $preview['status']);
         static::assertSame(2, $preview['total']);
         static::assertSame(['ok' => 2, 'warning' => 0, 'error' => 0], $preview['summary']['states']);
@@ -254,6 +255,87 @@ class DatevRunsTest extends TestCase
         }
     }
 
+    public function testStandaloneEInvoicesInTheirOwnFile(): void
+    {
+        $files = $this->getContainer()->get('shopware.filesystem.private');
+        $prefix = 'n5dvtest' . bin2hex(random_bytes(8));
+        $paths = [];
+        // suffix => [status, pdf, XML file there, PDF there]
+        $cases = [
+            'A' => ['created', '', true, true],         // XRechnung
+            'B' => ['created', 'zugferd', true, true],  // XML is in the PDF
+            'C' => ['created', 'failed', true, true],   // embedding failed: the XML is the original
+            'D' => ['created', '', false, true],        // original lost
+            'E' => ['failed', '', false, true],         // never created
+            'F' => [null, '', false, true],             // customer without e-invoice
+            'G' => ['created', '', true, false],        // XML without PDF
+            'H' => ['created', 'zugferd', false, true], // copy of the embedded XML lost: nothing is missing
+            'I' => ['created', 'zugferd', true, false], // ZUGFeRD PDF lost: the stored XML is delivered
+            'J' => ['created', 'zugferd', false, false], // both lost
+        ];
+        $documents = [];
+        try {
+            foreach ($cases as $suffix => [$status, $pdf, $withXml, $withPdf]) {
+                $hash = $prefix . $suffix;
+                $id = $documents[$suffix] = $this->insertInvoice($suffix, '2020-02-10', 11900);
+                $this->connection->update('s_order_documents', ['hash' => $hash], ['id' => $id]);
+                if ($withPdf) {
+                    $files->write($paths[] = 'documents/' . $hash . '.pdf', '%PDF-1.4 ' . $suffix);
+                }
+                if ($withXml) {
+                    $files->write($paths[] = 'documents/' . $hash . '.xml', '<xml>' . $suffix . '</xml>');
+                }
+                if ($status !== null) {
+                    $this->connection->insert('s_nuevo5_e_invoice', [
+                        'document_id' => $id, 'order_id' => 0, 'invoice_number' => (string) $this->number($suffix), 'format' => 'xrechnung',
+                        'status' => $status, 'messages' => '[]', 'pdf' => $pdf, 'created_at' => '2020-02-10 10:00:00',
+                    ]);
+                }
+            }
+            $runs = $this->runs();
+            $from = new DateTimeImmutable(self::FROM);
+            $to = new DateTimeImmutable(self::TO);
+
+            // The preview already reports what is missing, without writing files
+            $preview = $this->complete($runs->create(DatevRuns::KIND_PREVIEW, $from, $to, true, false, null, 'Test'));
+            static::assertSame([], $preview['files']);
+            static::assertSame(['files' => 4, 'missing' => 3], $preview['summary']['eInvoices']);
+            static::assertSame($this->expectedWarnings($documents), $this->warnings($runs, $preview['id']));
+
+            $trial = $this->complete($runs->create(DatevRuns::KIND_TRIAL, $from, $to, true, false, null, 'Test'));
+            static::assertSame('done', $trial['status'], (string) $trial['message']);
+            static::assertSame(['extf', 'pdfs', 'xmls'], array_column($trial['files'], 'key'));
+            static::assertSame('E-Rechnungen_20200201_20200229_Probe.zip', $trial['files'][2]['name']);
+            static::assertSame(['files' => 4, 'missing' => 3], $trial['summary']['eInvoices']);
+            static::assertSame($this->expectedWarnings($documents), $this->warnings($runs, $trial['id']));
+
+            $zip = new ZipArchive();
+            static::assertTrue($zip->open($runs->file($trial['id'], 'xmls')['path']));
+            static::assertSame(4, $zip->numFiles);
+            foreach (['A', 'C', 'G', 'I'] as $suffix) {
+                static::assertSame('<xml>' . $suffix . '</xml>', $zip->getFromName($this->fileName($documents, $suffix, 'xml')));
+            }
+            $zip->close();
+
+            // The document package stays as it was: PDFs only, no reference to an XML file
+            static::assertTrue($zip->open($runs->file($trial['id'], 'pdfs')['path']));
+            static::assertSame(8, $zip->numFiles, 'Seven PDFs and document.xml');
+            static::assertSame('%PDF-1.4 B', $zip->getFromName($this->fileName($documents, 'B', 'pdf')));
+            static::assertStringNotContainsString('.xml"/>', (string) $zip->getFromName('document.xml'));
+            $zip->close();
+
+            // Without the documents there is neither a file nor a check
+            $without = $this->complete($runs->create(DatevRuns::KIND_TRIAL, $from, $to, false, false, null, 'Test'));
+            static::assertSame(['extf'], array_column($without['files'], 'key'));
+            static::assertSame(['files' => 0, 'missing' => 0], $without['summary']['eInvoices']);
+            static::assertSame([], $this->warnings($runs, $without['id']));
+        } finally {
+            foreach ($paths as $path) {
+                $files->delete($path);
+            }
+        }
+    }
+
     public function testGapsInTheNumbers(): void
     {
         $this->insertInvoice('A', '2020-02-10', 11900);
@@ -311,7 +393,124 @@ class DatevRunsTest extends TestCase
         static::assertArrayHasKey(999999999, $loaded['failed']);
     }
 
-    private function runs(): DatevRuns
+    /**
+     * The ZIP file cannot be written while the PDFs are added (first opening) or when document.xml is added at the end
+     * (second opening): the final run fails and locks nothing.
+     */
+    #[DataProvider('failingZips')]
+    public function testUnwritableZipFailsTheRun(int $opening, string $method): void
+    {
+        $this->withPdfs(['A'], function (array $documents) use ($opening, $method): void {
+            $zip = $this->createStub(ZipArchive::class);
+            $zip->method('addFile')->willReturn($method !== 'addFile');
+            $zip->method('close')->willReturn($method !== 'close');
+            $runs = $this->runs($opening, $zip);
+            $runId = $runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), true, false, null, 'Test');
+            $this->runIds[] = $runId;
+            $runs->step($runId);
+
+            $run = $runs->present($runs->run($runId));
+            static::assertSame('failed', $run['status']);
+            static::assertStringContainsString('nicht vollständig geschrieben', (string) $run['message']);
+            static::assertSame([], $run['files']);
+            static::assertNull((new DatevLock($this->connection))->exportOf($documents['A']));
+            // A new run is possible at once
+            $final = $this->complete($this->runs()->create(DatevRuns::KIND_FINAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), true, false, null, 'Test'));
+            static::assertSame('done', $final['status'], (string) $final['message']);
+        });
+    }
+
+    /**
+     * @return iterable<string, array{int, string}>
+     */
+    public static function failingZips(): iterable
+    {
+        yield 'PDF not added' => [1, 'addFile'];
+        yield 'PDFs not written' => [1, 'close'];
+        yield 'document.xml not added' => [2, 'addFile'];
+        yield 'document.xml not written' => [2, 'close'];
+    }
+
+    public function testUnwritableDocumentXmlOrCopyFailsTheRun(): void
+    {
+        $this->withPdfs(['A'], function (array $documents): void {
+            // A directory in the place of the file: cannot be written, whoever runs the test
+            foreach (['document-1.xml', 'pdf-' . $documents['A'] . '.tmp'] as $file) {
+                $runs = $this->runs();
+                $runId = $runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), true, false, null, 'Test');
+                $path = $this->directory . '/' . $runId . '/' . $file;
+                static::assertTrue(mkdir($path));
+                $run = $this->complete($runId);
+                rmdir($path);
+                static::assertSame('failed', $run['status'], $file);
+                static::assertNull((new DatevLock($this->connection))->exportOf($documents['A']));
+            }
+        });
+    }
+
+    /**
+     * A step killed after its files were written but before its results were stored is done again: every booking once,
+     * every file there.
+     */
+    public function testInterruptedStepIsRepeated(): void
+    {
+        $this->withPdfs(['A', 'C', 'D'], function (array $documents): void {
+            $runs = $this->runs();
+            $runId = $runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), true, true, null, 'Test');
+            $this->runIds[] = $runId;
+            $runs->step($runId, 1);
+
+            // The results of the second step are lost, its files stay
+            $this->connection->beginTransaction();
+            $runs->step($runId, 1);
+            $this->connection->rollBack();
+            static::assertSame(1, (int) $runs->run($runId)['processed']);
+
+            $final = $this->complete($runId);
+            static::assertSame('done', $final['status'], (string) $final['message']);
+            static::assertSame(['ok' => 3, 'warning' => 0, 'error' => 0], $final['summary']['states']);
+            static::assertCount(5, (array) file($runs->file($runId, 'extf')['path']), 'Header, column names, three bookings');
+            $zip = new ZipArchive();
+            static::assertTrue($zip->open($runs->file($runId, 'pdfs')['path']));
+            static::assertSame(4, $zip->numFiles);
+            $xml = (string) $zip->getFromName('document.xml');
+            foreach (array_keys($documents) as $suffix) {
+                $name = $this->fileName($documents, $suffix, 'pdf');
+                static::assertSame('%PDF-1.4 ' . $suffix, $zip->getFromName($name));
+                static::assertSame(1, substr_count($xml, '"' . $name . '"'));
+            }
+            $zip->close();
+        });
+    }
+
+    /**
+     * @param list<string>                       $suffixes
+     * @param callable(array<string, int>): void $test
+     */
+    private function withPdfs(array $suffixes, callable $test): void
+    {
+        $files = $this->getContainer()->get('shopware.filesystem.private');
+        $prefix = 'n5dvtest' . bin2hex(random_bytes(8));
+        $documents = [];
+        $paths = [];
+        try {
+            foreach ($suffixes as $suffix) {
+                $documents[$suffix] = $this->insertInvoice($suffix, '2020-02-10', 11900);
+                $this->connection->update('s_order_documents', ['hash' => $prefix . $suffix], ['id' => $documents[$suffix]]);
+                $files->write($paths[] = 'documents/' . $prefix . $suffix . '.pdf', '%PDF-1.4 ' . $suffix);
+            }
+            $test($documents);
+        } finally {
+            foreach ($paths as $path) {
+                $files->delete($path);
+            }
+        }
+    }
+
+    /**
+     * @param int $opening which opening of a ZIP file gets $zip instead (0: none)
+     */
+    private function runs(int $opening = 0, ?ZipArchive $zip = null): DatevRuns
     {
         // Given positions: one article at 19 % per order, with the net amount set by insertInvoice() (default 10.00)
         $nets = $this->nets;
@@ -319,7 +518,7 @@ class DatevRunsTest extends TestCase
             ['quantity' => 1, 'amount_netto' => $nets[$orderId] ?? 10.0, 'tax' => 19.0, 'taxID' => 1, 'modus' => 0, 'articleordernumber' => 'SW10001', 'name' => 'Artikel', 'shipping' => false],
         ]);
 
-        return new DatevRuns(
+        $arguments = [
             $this->connection,
             $this->store,
             $loader,
@@ -329,7 +528,56 @@ class DatevRunsTest extends TestCase
             $this->directory,
             new NullLogger(),
             $this->getContainer()->get(DocumentLog::class),
-        );
+        ];
+        if ($zip === null) {
+            return new DatevRuns(...$arguments);
+        }
+        $runs = new class(...$arguments) extends DatevRuns {
+            public int $opening = 0;
+
+            public ?ZipArchive $replacement = null;
+
+            protected function zip(int $runId, string $file): ZipArchive
+            {
+                return --$this->opening === 0 && $this->replacement !== null ? $this->replacement : parent::zip($runId, $file);
+            }
+        };
+        $runs->opening = $opening;
+        $runs->replacement = $zip;
+
+        return $runs;
+    }
+
+    /**
+     * @param array<string, int> $documents
+     */
+    private function fileName(array $documents, string $suffix, string $extension): string
+    {
+        return 'RE_' . $this->number($suffix) . '_' . $documents[$suffix] . '.' . $extension;
+    }
+
+    /**
+     * @param array<string, int> $documents
+     *
+     * @return array<int, list<string>>
+     */
+    private function expectedWarnings(array $documents): array
+    {
+        return [
+            $documents['D'] => ['E-Rechnung (XML) des Belegs nicht gefunden; das Original fehlt im Export.'],
+            $documents['E'] => ['E-Rechnung wurde beim Erstellen des Belegs nicht erzeugt; der Beleg steht ohne E-Rechnung im Export.'],
+            $documents['G'] => ['PDF des Belegs nicht gefunden; der Beleg steht ohne Bild im Export.'],
+            $documents['I'] => ['PDF des Belegs nicht gefunden; der Beleg steht ohne Bild im Export.'],
+            $documents['J'] => ['PDF des Belegs nicht gefunden; der Beleg steht ohne Bild im Export.', 'E-Rechnung (XML) des Belegs nicht gefunden; das Original fehlt im Export.'],
+        ];
+    }
+
+    /**
+     * @return array<int, list<string>>
+     */
+    private function warnings(DatevRuns $runs, int $runId): array
+    {
+        return array_column($runs->items($runId, [DatevRuns::STATE_WARNING], 1, 50)['items'], 'warnings', 'documentId');
     }
 
     /**

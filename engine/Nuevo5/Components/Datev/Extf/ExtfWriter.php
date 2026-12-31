@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\Components\Datev\Extf;
 
+use Nuevo5\Components\Datev\DatevFileException;
 use RuntimeException;
 
 /**
@@ -72,8 +73,8 @@ final class ExtfWriter
      */
     private static function put($stream, string $data): void
     {
-        if (fwrite($stream, $data) !== \strlen($data)) {
-            throw new RuntimeException('The DATEV file could not be written.');
+        if (@fwrite($stream, $data) !== \strlen($data)) {
+            throw new DatevFileException('The DATEV file could not be written.');
         }
     }
 }

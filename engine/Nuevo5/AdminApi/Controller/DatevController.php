@@ -54,7 +54,7 @@ final class DatevController
 {
     private const ID = ['id' => '\d+'];
 
-    private const FILE = ['id' => '\d+', 'file' => 'extf|pdfs(?:_[1-9][0-9]{0,3})?|debtors'];
+    private const FILE = ['id' => '\d+', 'file' => 'extf|(?:pdfs|xmls)(?:_[1-9][0-9]{0,3})?|debtors'];
 
     private const KIND_PRIVILEGE = [
         DatevRuns::KIND_PREVIEW => 'preview',
@@ -361,7 +361,7 @@ final class DatevController
     }
 
     /**
-     * File of a finished export run: extf (EXTF booking batch), pdfs (DATEV document package; further packages pdfs_2, …), debtors (EXTF "Debitoren/Kreditoren").
+     * File of a finished export run: extf (EXTF booking batch), pdfs (DATEV document package; further packages pdfs_2, …), xmls (ZIP with the e-invoices that are XML files of their own; further ones xmls_2, …), debtors (EXTF "Debitoren/Kreditoren").
      */
     #[AdminRoute(path: '/datev/runs/{id}/download/{file}', methods: ['GET'], name: 'datev.runs.file', acl: 'datev:export', requirements: self::FILE)]
     public function file(Request $request): Response
