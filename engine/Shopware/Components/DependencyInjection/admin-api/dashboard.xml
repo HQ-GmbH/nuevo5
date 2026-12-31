@@ -67,6 +67,11 @@
             <tag name="nuevo5.admin_api.dashboard_tile"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\Dashboard\Tile\DemandTile" class="Nuevo5\AdminApi\Dashboard\Tile\DemandTile">
+            <argument type="service" id="dbal_connection"/>
+            <tag name="nuevo5.admin_api.dashboard_tile"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Dashboard\Tile\OssTile" class="Nuevo5\AdminApi\Dashboard\Tile\OssTile">
             <argument type="service" id="Nuevo5\Components\Datev\DatevStatus"/>
             <tag name="nuevo5.admin_api.dashboard_tile"/>

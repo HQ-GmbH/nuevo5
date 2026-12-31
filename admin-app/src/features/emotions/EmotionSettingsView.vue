@@ -33,6 +33,7 @@ import EmotionPages from './EmotionPages.vue';
 import { deviceText, rebase, type SettingsBody, settingsBody, type SettingsEdit, settingsState, timeProblems } from './emotions';
 import { hintTexts } from './hints';
 import { pageSubtitle } from './pageHead';
+import { loadOtherChange, type OtherChange, otherChangeTitle } from './otherChange';
 import PeriodField from './PeriodField.vue';
 import StreamListEmpty from './StreamListEmpty.vue';
 import { useSavedNote } from './useSavedNote';
@@ -65,6 +66,7 @@ function apply(answer: Emotion): void {
 
 // Saving
 
+const otherChange = shallowRef<OtherChange | null>(null);
 /** The form as it was sent: what is typed during the request stays */
 let sent: SettingsEdit | null = null;
 const { saving, conflict, errors, message, save, clear } = useSave<SettingsBody, SavedEmotion>({
@@ -130,6 +132,13 @@ async function submit(force = false): Promise<void> {
     if (saved) {
       await note.show([message.value?.text ?? '', ...hintTexts(data.value.warnings, t)].join(' '));
       return;
+    }
+    if (conflict.value) {
+      const change = await loadOtherChange(session.api(), data.value);
+      if (id !== props.id) {
+        return;
+      }
+      otherChange.value = change;
     }
   }
   await showRefusal();
@@ -333,7 +342,7 @@ async function deactivate(): Promise<void> {
     <EmotionPages :id="data.id" current="settings" />
     <div ref="messages" class="messages">
       <v-alert v-if="actionError" type="error" variant="tonal" density="compact" class="mb-3" role="alert">{{ actionError }}</v-alert>
-      <SaveMessages :message="message" :conflict="conflict" @reload="reload" @force="submit(true)" />
+      <SaveMessages :message="message" :conflict="conflict" :conflict-title="otherChangeTitle(otherChange, t, locale)" @reload="reload" @force="submit(true)" />
       <StreamListEmpty :key="data.id" :emotion="data" :unsaved="dirty" :disabled="saving || conflict" @saved="takeOver" />
       <v-alert v-if="hints.length > 0" type="warning" variant="tonal" density="compact" class="mb-3" :title="t('emotionHints.title')">
         <ul class="ps-5">

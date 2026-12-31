@@ -82,6 +82,7 @@ Angemeldet, Recht `emotion` / `read`. `404` bei unbekannter ID und bei Kopien, d
   "id": 12,
   "changed": "h:0123456789abcdef",
   "modifiedAt": "2026-12-22T10:00:00+01:00",
+  "modifiedBy": {"name": "Ada Beispiel", "self": false},
   "createdAt": "2026-12-01T09:00:00+01:00",
   "settings": {"name": "Startseite", "active": true, "mode": "fluid", "cols": 4, "rows": 20, "devices": [0, 1, 2, 3, 4]},
   "autofill": null,
@@ -101,6 +102,7 @@ Angemeldet, Recht `emotion` / `read`. `404` bei unbekannter ID und bei Kopien, d
 Das Beispiel ist gekürzt; vollständig ist `tests/Unit/AdminApi/Emotion/fixtures/emotion.json`.
 
 - `changed`: Prüfwert über Einstellungen, Elemente, Ansichten, Werte, Kategorien, Shops und Freitextfelder, auch über Spalten, die die API nicht kennt. Übersetzungen gehören nicht dazu.
+- `modifiedBy`: wer zuletzt gespeichert oder den Status geändert hat. Den Namen gibt es für eigene Änderungen, sonst nur mit `usermanager` / `read` oder `log` / `read`. `null`, wenn er fehlt: Änderung über einen Zugriffsschlüssel, gelöschter Benutzer oder kein Recht. Antworten älterer Versionen haben das Feld nicht.
 - `elements`: nach Zeile, Spalte und ID. Zeilen und Spalten zählen ab 1, die Endwerte gehören dazu.
 - `viewports`: nur gespeicherte Ansichten; für die übrigen gilt `position`. Ist eine Ansicht doppelt gespeichert, gilt die mit der kleinsten ID.
 - `values`: Text wie gespeichert, bei `valueType` `json` dekodiert. Leeres JSON (`''`, NULL, `null`) ist `null`. Nicht lesbares JSON bleibt Text und trägt `"invalid": true`. Ist ein Feldname doppelt gespeichert, gilt wie im Shop die letzte Zeile.
@@ -114,6 +116,8 @@ Das Beispiel ist gekürzt; vollständig ist `tests/Unit/AdminApi/Emotion/fixture
 ## `POST /v1/emotions` – Einkaufswelt anlegen
 
 Angemeldet, Recht `emotion` / `create`; mit Sitzung zusätzlich `X-CSRF-Token`. Body bis 8 MiB (sonst `413`) mit `settings`, `autofill`, `attributes` und `elements`, Aufbau wie beim Lesen. Pflicht ist `settings.name`, bei normalen Einkaufswelten auch `settings.categoryIds`. Nicht gesendete Einstellungen bekommen die `defaults` aus `form-options`; neue Einkaufswelten sind also inaktiv. Antwort `201` wie beim Speichern.
+
+Mit `"emptyOldLinks": true` leert der Server Links in Bannern, Bannerbereichen und Slidern, die nach den heutigen Regeln nicht erlaubt sind, statt sie mit `422` abzulehnen, und nennt sie in `warnings` (`link_removed`). Gedacht ist das für Kopien alter Einkaufswelten. Die Regeln selbst bleiben gleich; ein nicht erlaubter Link wird nie gespeichert.
 
 ## `PUT /v1/emotions/{id}` – Einkaufswelt speichern
 
@@ -182,6 +186,7 @@ Werden `mode`, `cols` oder `rows` kleiner oder anders, zählen alle Elemente. Oh
 | `same_category_device` | weitere aktive Einkaufswelten (`emotions`) mit derselben Kategorie und Ansicht im selben Zeitraum |
 | `outside_grid` | Elemente (`elementIds`) außerhalb des Rasters |
 | `value_missing` | Pflichtfelder (`fields`) ohne Wert |
+| `link_removed` | nur nach dem Anlegen mit `emptyOldLinks`: geleerte Links (`links`, höchstens zehn) eines Elements (`elementIds`) |
 
 ## `POST /v1/emotions/{id}/duplicate` – Einkaufswelt kopieren
 

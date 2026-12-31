@@ -649,6 +649,11 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
             $emotion->setActive($data['active']);
             $emotion->setPosition($data['position']);
             $emotion->setModified(new DateTime());
+            // nuevo5: who changed it last, named to others who save at the same time
+            $userId = (int) ($this->get('auth')->getIdentity()->id ?? 0);
+            if ($userId > 0) {
+                $emotion->setUser($manager->find(User::class, $userId));
+            }
 
             $manager->flush();
 

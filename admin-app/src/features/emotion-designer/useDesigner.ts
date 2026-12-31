@@ -11,6 +11,7 @@ import { problemKey, type SaveMessage, useSave } from '../../composables/useSave
 import { useSessionStore } from '../../stores/session';
 import { previewProblemKey } from '../emotion-preview/usePagePreview';
 import { hintTexts } from '../emotions/hints';
+import { loadOtherChange, type OtherChange } from '../emotions/otherChange';
 import {
   addProblem, copyBody, dataOf, type DesignerField, elementProblems, type ElementProblem, fieldsOf, findProblems, isCssClass, type LeftOut, newElement, openEmotion, type PreparedChange, prepareChange, presetState, savedChanges, withValue,
 } from './document';
@@ -59,8 +60,8 @@ export interface Designer {
   redoStep: ComputedRef<StepText | null>;
   saving: Ref<boolean>;
   conflict: Ref<boolean>;
-  /** When the other change was made; null: unknown */
-  conflictTime: Ref<string | null>;
+  /** Who made the other change and when; null: unknown */
+  otherChange: Ref<OtherChange | null>;
   message: Ref<SaveMessage | null>;
   undoStepBack: () => void;
   redoStepAgain: () => void;
@@ -135,7 +136,7 @@ export function useDesigner(options: DesignerOptions): Designer {
   const selected = ref<string | null>(null);
   const problems = ref<ElementProblem[]>([]);
   const notice = ref<SaveMessage | null>(null);
-  const conflictTime = ref<string | null>(null);
+  const otherChange = shallowRef<OtherChange | null>(null);
   const previewing = ref(false);
   const previewRefused = ref(false);
   let counter = 0;
@@ -697,9 +698,9 @@ export function useDesigner(options: DesignerOptions): Designer {
   }
 
   /** Saved in the meantime by StreamListEmpty.vue: only what belongs to the stored state, the input stays */
-  function streamsRemoved({ changed, warnings, settings }: SavedEmotion): void {
+  function streamsRemoved({ changed, modifiedAt, warnings, settings }: SavedEmotion): void {
     if (emotion.value !== null) {
-      emotion.value = { ...emotion.value, changed, warnings, settings: { ...emotion.value.settings, customerStreamIds: settings.customerStreamIds } };
+      emotion.value = { ...emotion.value, changed, modifiedAt, warnings, settings: { ...emotion.value.settings, customerStreamIds: settings.customerStreamIds } };
     }
   }
 
@@ -733,19 +734,9 @@ export function useDesigner(options: DesignerOptions): Designer {
     }
     problems.value = elementProblems(errors.value, keys);
     if (conflict.value) {
-      await loadConflictTime();
+      otherChange.value = await loadOtherChange(session.api(), emotion.value);
     }
     return offerNewElements(force);
-  }
-
-  /** The answer 409 does not say who or when; the time comes from the current state. */
-  async function loadConflictTime(): Promise<void> {
-    conflictTime.value = null;
-    try {
-      conflictTime.value = (await session.api().get<Emotion>(`/emotions/${options.id()}`)).modifiedAt;
-    } catch {
-      // the message works without the time
-    }
   }
 
   /** Someone else removed elements that are still here: they can be saved as new ones. */
@@ -768,7 +759,8 @@ export function useDesigner(options: DesignerOptions): Designer {
 
   /**
    * In a new shopping world everything counts as new: the server also refuses what may stay in the old one, e.g. gaps,
-   * elements on top of each other or of an inactive plugin. The copy then works without it, if wanted.
+   * elements on top of each other or of an inactive plugin. The copy then works without it, if wanted. Old links that are
+   * no longer allowed are emptied by the server and named afterwards.
    */
   async function sendCopy(without: LeftOut): Promise<number | null> {
     const source = emotion.value;
@@ -777,8 +769,13 @@ export function useDesigner(options: DesignerOptions): Designer {
     }
     const copy = copyBody(source, state.value, t('designer.conflict.copyName', { name: source.settings.name }), components.value, without);
     try {
-      const created = await session.api().post<SavedEmotion>('/emotions', copy);
-      nextNotice = withWarnings(t('designer.conflict.copied'), created) ?? { type: 'success', text: t('designer.conflict.copied') };
+      const created = await session.api().post<SavedEmotion>('/emotions', { ...copy, emptyOldLinks: true });
+      const keys = new Map(Object.entries(created.created ?? {}).map(([key, id]) => [id, key]));
+      const labelOf = (id: number): string | null => {
+        const key = keys.get(id);
+        return key === undefined ? null : options.label(key);
+      };
+      nextNotice = withWarnings(t('designer.conflict.copied'), created, labelOf) ?? { type: 'success', text: t('designer.conflict.copied') };
       return created.id;
     } catch (error) {
       const refused = error instanceof ApiError && error.problem.status === 422 ? error.problem.errors ?? [] : [];
@@ -853,7 +850,7 @@ export function useDesigner(options: DesignerOptions): Designer {
     emotion, components, loading, loadError, load, state, layout, saved, dirty, canEdit, canCreate, canArrange, view, views, selected, problems, conflictsHere, notice,
     undoStep: computed(() => undoText(history.value)),
     redoStep: computed(() => redoText(history.value)),
-    saving, conflict, conflictTime, message,
+    saving, conflict, otherChange, message,
     undoStepBack: () => steps(undo, undoText(history.value), 'designer.announce.undone'),
     redoStepAgain: () => steps(redo, redoText(history.value), 'designer.announce.redone'),
     setView, connect, separateAll, componentOf, fields, addable, addElement, moveElement, resizeElement, placeElement, placeFree, duplicateElements, hideElements, showElement, removeElements, addRow, removeRowAt,

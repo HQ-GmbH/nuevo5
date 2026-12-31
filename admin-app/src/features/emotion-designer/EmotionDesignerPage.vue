@@ -16,7 +16,6 @@ import PageHeader from '../../components/PageHeader.vue';
 import SaveMessages from '../../components/SaveMessages.vue';
 import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { focusHeading, focusIfLost, returnFocus } from '../../focus';
-import { formatDateTime } from '../../format';
 import { findMenuItemByController, recordFromQuery } from '../../legacy';
 import { missingRecord } from '../../missingRecord';
 import { useSessionStore } from '../../stores/session';
@@ -25,6 +24,7 @@ import DesignerAutofill from '../emotion-autofill/DesignerAutofill.vue';
 import { useGridAutofill } from '../emotion-autofill/useGridAutofill';
 import EmotionPages from '../emotions/EmotionPages.vue';
 import { visibleToNobody } from '../emotions/hints';
+import { otherChangeTitle } from '../emotions/otherChange';
 import { pageSubtitle } from '../emotions/pageHead';
 import StreamListEmpty from '../emotions/StreamListEmpty.vue';
 import { useSavedNote } from '../emotions/useSavedNote';
@@ -85,7 +85,7 @@ function announce(text: string): void {
 }
 
 const designer = useDesigner({ id: () => Number(props.id), ask, announce, label: (key) => label(key) });
-const { emotion, components, loading, loadError, state, layout, dirty, canEdit, canCreate, canArrange, view, views, selected, problems, conflictsHere, notice, undoStep, redoStep, saving, previewRefused, conflict, conflictTime, message } = designer;
+const { emotion, components, loading, loadError, state, layout, dirty, canEdit, canCreate, canArrange, view, views, selected, problems, conflictsHere, notice, undoStep, redoStep, saving, previewRefused, conflict, otherChange, message } = designer;
 // Its own message stays for every other reason
 watch(loadError, (key) => {
   if (key === 'designer.load.notFound') {
@@ -538,7 +538,7 @@ const steps = computed(() => [
       </div>
 
       <div ref="messages" tabindex="-1" class="designer__messages">
-        <v-alert v-if="conflict" type="warning" variant="tonal" class="mb-3" role="alert" :title="conflictTime ? t('designer.conflict.titleTime', { time: formatDateTime(conflictTime, locale) }) : t('designer.conflict.title')">
+        <v-alert v-if="conflict" type="warning" variant="tonal" class="mb-3" role="alert" :title="otherChangeTitle(otherChange, t, locale)">
           <p>{{ t('designer.conflict.text') }}</p>
           <p v-if="canCreate">{{ t('designer.conflict.copyText') }}</p>
           <div class="d-flex flex-wrap ga-2 mt-3">

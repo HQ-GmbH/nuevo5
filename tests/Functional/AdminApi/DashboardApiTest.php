@@ -64,11 +64,46 @@ class DashboardApiTest extends TestCase
         $this->signIn();
         $tiles = array_values(array_filter($this->requestJson(200, 'GET', '/v1/dashboard')['tiles'], static fn (array $tile): bool => $tile['plugin'] === null));
 
-        static::assertSame(['setup', 'todo', 'sales', 'last', 'note', 'online', 'reviews', 'oss', 'news'], array_column($tiles, 'name'));
-        static::assertSame([true, true, true, true, true, false, false, false, false], array_column($tiles, 'visible'));
-        foreach (['setup', 'todo', 'sales', 'last', 'note', 'online', 'reviews', 'oss'] as $name) {
+        static::assertSame(['setup', 'todo', 'sales', 'last', 'note', 'online', 'reviews', 'demand', 'oss', 'news'], array_column($tiles, 'name'));
+        static::assertSame([true, true, true, true, true, false, false, false, false, false], array_column($tiles, 'visible'));
+        foreach (['setup', 'todo', 'sales', 'last', 'note', 'online', 'reviews', 'demand', 'oss'] as $name) {
             static::assertSame($name, $this->requestJson(200, 'GET', '/v1/dashboard/tiles/' . $name)['name']);
         }
+    }
+
+    public function testMostWantedSoldOutArticles(): void
+    {
+        $this->connection->executeStatement('DELETE FROM s_articles_notification');
+        $this->signInWithPrivileges(['notification' => ['read']]);
+        static::assertSame(['demand'], array_column($this->requestJson(200, 'GET', '/v1/dashboard')['tiles'], 'name'));
+        static::assertSame([], $this->requestJson(200, 'GET', '/v1/dashboard/tiles/demand')['data']['articles']);
+
+        $articles = $this->connection->fetchAllAssociative(
+            'SELECT d.id, d.articleID, d.ordernumber FROM s_articles a INNER JOIN s_articles_details d ON d.id = a.main_detail_id WHERE a.active = 1 AND d.active = 1 ORDER BY a.id LIMIT 7'
+        );
+        static::assertCount(7, $articles);
+        foreach ($articles as $index => $article) {
+            $this->connection->update('s_articles', ['notification' => $index === 6 ? 0 : 1], ['id' => (int) $article['articleID']]);
+            $this->connection->update('s_articles_details', ['instock' => $index === 5 ? 3 : 0, 'minpurchase' => $index === 5 ? 1 : 2], ['id' => (int) $article['id']]);
+            for ($number = 0; $number <= $index; ++$number) {
+                $this->registerNotification($article['ordernumber'], $number);
+            }
+        }
+        // Several units at once: too little stock is as good as none; whoever got a mail waits no longer
+        $this->connection->update('s_articles_details', ['instock' => 1], ['id' => (int) $articles[0]['id']]);
+        $this->registerNotification($articles[0]['ordernumber'], 9, 1);
+        $this->registerNotification('N5-GONE', 1);
+
+        $data = $this->requestJson(200, 'GET', '/v1/dashboard/tiles/demand')['data'];
+        static::assertSame(
+            array_map(static fn (int $index): array => [$articles[$index]['ordernumber'], $index + 1], [4, 3, 2, 1, 0]),
+            array_map(static fn (array $row): array => [$row['articleNumber'], $row['waiting']], $data['articles'])
+        );
+        static::assertSame((int) $articles[4]['articleID'], $data['articles'][0]['articleId']);
+        static::assertStringNotContainsString('example.org', json_encode($data, \JSON_THROW_ON_ERROR));
+
+        $this->connection->update('s_articles_details', ['active' => 0], ['id' => (int) $articles[4]['id']]);
+        static::assertSame($articles[3]['ordernumber'], $this->requestJson(200, 'GET', '/v1/dashboard/tiles/demand')['data']['articles'][0]['articleNumber']);
     }
 
     public function testTilesNeedTheirOwnRight(): void
@@ -77,7 +112,7 @@ class DashboardApiTest extends TestCase
 
         static::assertSame(['sales'], array_column($this->requestJson(200, 'GET', '/v1/dashboard')['tiles'], 'name'));
         $this->requestJson(200, 'GET', '/v1/dashboard/tiles/sales');
-        foreach (['setup', 'todo', 'last', 'note', 'online', 'reviews', 'oss', 'news', 'unknown'] as $name) {
+        foreach (['setup', 'todo', 'last', 'note', 'online', 'reviews', 'demand', 'oss', 'news', 'unknown'] as $name) {
             $this->requestJson(404, 'GET', '/v1/dashboard/tiles/' . $name);
         }
         $this->requestJson(403, 'PUT', '/v1/dashboard/note', ['text' => 'x', 'changed' => null]);
@@ -256,6 +291,14 @@ class DashboardApiTest extends TestCase
 
         $this->expectException(QueryTooSlowException::class);
         $limit->run(200, fn (): mixed => $this->connection->fetchOne('SELECT SLEEP(2) FROM s_core_shops LIMIT 1'));
+    }
+
+    private function registerNotification(string $number, int $person, int $send = 0): void
+    {
+        $this->connection->executeStatement(
+            "INSERT INTO s_articles_notification (ordernumber, mail, date, send, language, shopLink) VALUES (?, ?, '2026-06-01 10:00:00', ?, '1', 'http://localhost/')",
+            [$number, 'n5' . $person . '@example.org', $send]
+        );
     }
 
     /**

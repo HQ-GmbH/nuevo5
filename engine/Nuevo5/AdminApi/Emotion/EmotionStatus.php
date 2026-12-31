@@ -22,8 +22,11 @@ use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Form\BodyFields;
 use Nuevo5\AdminApi\Form\ChangeGuard;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Runs\RunUsers;
+use Nuevo5\AdminApi\Security\AdminApiContext;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Emotion\Emotion;
+use Shopware\Models\User\User;
 use Throwable;
 
 /**
@@ -50,7 +53,7 @@ final class EmotionStatus
      *
      * @return list<array<string, mixed>> warnings as after saving
      */
-    public function change(int $id, array $body): array
+    public function change(int $id, array $body, AdminApiContext $context): array
     {
         $this->connection->beginTransaction();
         try {
@@ -68,6 +71,8 @@ final class EmotionStatus
                 $emotion->setActive($active);
                 $emotion->setPosition($position);
                 $emotion->setModified(new DateTime());
+                $userId = RunUsers::of($context)['userId'];
+                $emotion->setUser($userId !== null ? $this->models->find(User::class, $userId) : null);
                 $this->models->flush();
             }
             $after = $this->reader->raw($id);

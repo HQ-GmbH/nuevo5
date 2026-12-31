@@ -253,8 +253,6 @@ export default {
         kept: 'Deine Änderungen bleiben auf dieser Seite erhalten.',
       },
       conflict: {
-        title: 'Jemand anderes hat diese Einkaufswelt geändert.',
-        titleTime: 'Jemand anderes hat diese Einkaufswelt geändert ({time}).',
         text: 'Speicherst du trotzdem, geht dieser Stand verloren. Lädst du neu, gehen deine Änderungen verloren.',
         copied: 'Die Kopie ist angelegt.',
         copyText: 'Als Kopie gespeichert wird deine Fassung eine neue, inaktive Einkaufswelt. Übersetzungen kommen dabei nicht mit.',
@@ -589,8 +587,6 @@ export default {
         kept: 'Your changes stay on this page.',
       },
       conflict: {
-        title: 'Someone else changed this shopping world.',
-        titleTime: 'Someone else changed this shopping world ({time}).',
         text: 'If you save anyway, that state is lost. If you reload, your changes are lost.',
         copied: 'The copy has been created.',
         copyText: 'Saved as a copy, your version becomes a new, inactive shopping world. Translations are not copied.',

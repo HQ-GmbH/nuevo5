@@ -278,6 +278,7 @@ return [
         'Nuevo5\AdminApi\Dashboard\Task\SoftwareUpdateTask',
         'Nuevo5\AdminApi\Dashboard\Task\UnassignedWithdrawalsTask',
         'Nuevo5\AdminApi\Dashboard\Task\WithdrawalsTask',
+        'Nuevo5\AdminApi\Dashboard\Tile\DemandTile',
         'Nuevo5\AdminApi\Dashboard\Tile\LastOrdersTile',
         'Nuevo5\AdminApi\Dashboard\Tile\NewsTile',
         'Nuevo5\AdminApi\Dashboard\Tile\NoteTile',

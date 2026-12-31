@@ -74,6 +74,11 @@ final class EmotionInput
      */
     private array $recordErrors = [];
 
+    /**
+     * An area of a banner may be without a link, because an old one was removed from it
+     */
+    private bool $areasWithoutLink = false;
+
     public function __construct(
         private readonly Connection $connection,
         private readonly AttributeForm $attributeForm,
@@ -93,9 +98,10 @@ final class EmotionInput
      *
      * @return Plan
      */
-    public function check(array $body, ?array $raw, array $components, AdminApiContext $context): array
+    public function check(array $body, ?array $raw, array $components, AdminApiContext $context, bool $areasWithoutLink = false): array
     {
         $this->recordErrors = [];
+        $this->areasWithoutLink = $areasWithoutLink;
         $errors = [];
         foreach (array_diff(array_keys($body), ['settings', 'autofill', 'attributes', 'elements']) as $name) {
             $errors[] = ['field' => (string) $name, 'code' => 'unknown'];
@@ -724,6 +730,9 @@ final class EmotionInput
         $errors = [];
         if ($format === 'banner-areas') {
             $errors = EmotionLists::areas($rows, $before);
+            if ($this->areasWithoutLink) {
+                $errors = array_values(array_filter($errors, static fn (array $error): bool => $error['code'] !== 'required' || !str_ends_with($error['field'], '.link')));
+            }
         } elseif ($format === 'banner-slides') {
             $errors = EmotionLists::slides($this->storedPaths($rows, $before), $before, $this->mediaPaths($rows));
         } elseif ($format === 'manufacturers') {

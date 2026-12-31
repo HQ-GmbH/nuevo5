@@ -6,6 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { type Component, createSSRApp, defineComponent, h, ref } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { createMemoryHistory, createRouter } from 'vue-router';
+import DemandTile from '../src/features/dashboard/tiles/DemandTile.vue';
 import LastOrdersTile from '../src/features/dashboard/tiles/LastOrdersTile.vue';
 import NewsTile from '../src/features/dashboard/tiles/NewsTile.vue';
 import OnlineTile from '../src/features/dashboard/tiles/OnlineTile.vue';
@@ -100,6 +101,9 @@ describe('tiles', () => {
     expect(await render(OnlineTile, { data: { visitors: 1, currency: 'EUR', customers: [{ id: 3, name: 'Beispiel GmbH', basket: 10 }] } })).toMatch(/Ein Besucher[^]*Beispiel GmbH[^]*Warenkorb 10,00 €/);
     expect(await render(OnlineTile, { data: { visitors: 0, currency: 'EUR', customers: [] } })).toContain('0 Besucher');
     expect(await render(ReviewsTile, { data: { total: 7, reviews: [{ id: 1, article: 'Becher', headline: '<script>', author: 'M', points: 4.5, date: '2026-12-01 10:00:00' }] } })).toMatch(/&lt;script&gt;[^]*4,5 Punkte[^]*1 von 7/);
+    const demand = await render(DemandTile, { data: { articles: [{ articleId: 4, articleNumber: 'SW4', article: '<b>Becher', variant: 'rot', waiting: 12 }, { articleId: 5, articleNumber: 'SW5', article: 'Tasse', variant: null, waiting: 1 }] } });
+    expect(demand).toMatch(/&lt;b&gt;Becher[^]*rot, SW4, 12 Personen warten[^]*SW5, eine Person wartet/);
+    expect(await render(DemandTile, { data: { articles: [] } })).toContain('niemand');
     const news = await render(NewsTile, { data: { items: [{ title: 'Neu', link: 'javascript:alert(1)', date: null }, { title: 'Alt', link: 'https://example.com', date: '2026-12-01' }] } });
     expect(news).not.toContain('javascript:');
     expect(news).toContain('href="https://example.com"');

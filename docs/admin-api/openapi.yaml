@@ -4297,7 +4297,8 @@ paths:
       description: >-
         Needs the privilege of the type: articlelist/read for mass_edit, articlelist/import for import,
         articlelist/export for export, datev/read for datev. 404 for unknown types, runs without this answer and
-        unknown ids.
+        unknown ids. Runs of emotion_import and plugin_migration are found only by the user or access token that started
+        them.
       parameters:
         - {name: type, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9_-]{0,19}$', example: import}}
         - {name: id, in: path, required: true, schema: {type: integer}}
@@ -27562,6 +27563,15 @@ components:
         id: {type: integer}
         changed: {type: string, description: 'opaque value for the next change; covers settings, elements, assignments and free text fields'}
         modifiedAt: {type: [string, 'null'], format: date-time}
+        modifiedBy:
+          description: >-
+            who saved it last; name only for the own changes or with usermanager/read or log/read. null: not known (changed
+            with an access token, deleted user) or not allowed. Missing in answers of older versions
+          type: [object, 'null']
+          required: [name, self]
+          properties:
+            name: {type: string}
+            self: {type: boolean, description: 'the signed-in user'}
         createdAt: {type: [string, 'null'], format: date-time}
         settings: {$ref: '#/components/schemas/EmotionSettings'}
         autofill:
@@ -27613,9 +27623,10 @@ components:
       type: object
       required: [code]
       properties:
-        code: {type: string, enum: [no_shop, parent_inactive, replacement_without_streams, stream_list_empty, stream_missing, same_category_device, outside_grid, value_missing]}
-        elementIds: {type: array, items: {type: integer}, description: outside_grid and value_missing}
+        code: {type: string, enum: [no_shop, parent_inactive, replacement_without_streams, stream_list_empty, stream_missing, same_category_device, outside_grid, value_missing, link_removed]}
+        elementIds: {type: array, items: {type: integer}, description: 'outside_grid, value_missing and link_removed'}
         fields: {type: array, items: {type: string}, description: 'value_missing: names of the required fields without a value'}
+        links: {type: array, items: {type: string}, description: 'link_removed: the emptied links as they were, at most 10 per element'}
         emotions:
           type: array
           description: 'same_category_device: other active shopping worlds'

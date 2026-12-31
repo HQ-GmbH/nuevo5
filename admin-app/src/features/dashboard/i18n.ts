@@ -29,6 +29,7 @@ const de = {
       note: 'Notizzettel',
       online: 'Besucher online',
       reviews: 'Neueste Bewertungen',
+      demand: 'Gefragt und ausverkauft',
       oss: 'OSS-Lieferschwelle',
       news: 'nuevo5 News',
     },
@@ -40,6 +41,7 @@ const de = {
       note: 'Eigene Notizen, nur für dieses Konto',
       online: 'Wer gerade im Shop ist',
       reviews: 'Bewertungen, die auf Freischaltung warten',
+      demand: 'Ausverkaufte Artikel mit den meisten offenen Benachrichtigungen',
       oss: 'Stand der Schwelle für EU-Verkäufe',
       news: 'Neuigkeiten zum Projekt',
     },
@@ -49,6 +51,7 @@ const de = {
       last: 'Alle Bestellungen',
       online: 'Alle Kunden',
       reviews: 'Alle Bewertungen',
+      demand: 'Alle gewünschten Artikel',
       oss: 'DATEV-Export',
     },
     setup: {
@@ -95,6 +98,7 @@ const de = {
       line: '{article}, {points} Punkte, von {author} am {date}',
       more: '{shown} von {total}, die ältesten zuerst.',
     },
+    demand: { empty: 'Zurzeit wartet niemand auf einen ausverkauften Artikel.', waiting: 'eine Person wartet | {n} Personen warten' },
     news: { empty: 'Zurzeit keine Neuigkeiten. Der Abruf lässt sich in den Einstellungen abschalten.', newTab: '(öffnet in neuem Tab)' },
     settings: {
       intro: 'Die Auswahl gilt nur für das eigene Benutzerkonto.',
@@ -140,6 +144,7 @@ const en: typeof de = {
       note: 'Notes',
       online: 'Visitors online',
       reviews: 'Latest reviews',
+      demand: 'Wanted and sold out',
       oss: 'OSS threshold',
       news: 'nuevo5 news',
     },
@@ -151,6 +156,7 @@ const en: typeof de = {
       note: 'Own notes, only for this account',
       online: 'Who is in the shop right now',
       reviews: 'Reviews waiting for approval',
+      demand: 'Sold-out items with the most open notifications',
       oss: 'State of the threshold for EU sales',
       news: 'News about the project',
     },
@@ -160,6 +166,7 @@ const en: typeof de = {
       last: 'All orders',
       online: 'All customers',
       reviews: 'All reviews',
+      demand: 'All wanted items',
       oss: 'DATEV export',
     },
     setup: {
@@ -206,6 +213,7 @@ const en: typeof de = {
       line: '{article}, {points} points, by {author} on {date}',
       more: '{shown} of {total}, the oldest first.',
     },
+    demand: { empty: 'Nobody is waiting for a sold-out item at the moment.', waiting: 'one person is waiting | {n} people are waiting' },
     news: { empty: 'No news at the moment. The retrieval can be switched off in the settings.', newTab: '(opens in a new tab)' },
     settings: {
       intro: 'The selection only applies to your own user account.',

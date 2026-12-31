@@ -131,7 +131,9 @@ class EmotionListApiTest extends TestCase
         static::assertEqualsCanonicalizing(['e' . $id, 'c' . $this->categoryId], array_values(array_unique($renewed)));
         $after = $this->stored($id);
         static::assertNotSame($before['modified'], $after['modified']);
-        static::assertSame(['active' => 0, 'modified' => null] + $before, ['active' => (int) $after['active'], 'modified' => null] + $after);
+        // Who changed it is named in the conflict of the others
+        static::assertSame(1, (int) $after['userID']);
+        static::assertSame(['active' => 0, 'modified' => null, 'userID' => null] + $before, ['active' => (int) $after['active'], 'modified' => null, 'userID' => null] + $after);
 
         static::assertSame('changed', $this->requestJson(409, 'PATCH', $path, ['changed' => $changed, 'position' => 5])['code']);
         static::assertSame(5, $this->requestJson(200, 'PATCH', $path, ['changed' => $changed, 'force' => true, 'position' => 5])['position']);

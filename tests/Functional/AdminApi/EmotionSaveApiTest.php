@@ -122,6 +122,32 @@ class EmotionSaveApiTest extends TestCase
         static::assertSame($rows, $this->rows($id));
     }
 
+    public function testNamesWhoChangedItLastOnlyToThoseWhoMaySeeUsers(): void
+    {
+        $demo = (int) $this->connection->fetchOne("SELECT id FROM s_core_auth WHERE username = 'demo'");
+        $this->connection->update('s_core_auth', ['name' => 'Demo Person'], ['id' => $demo]);
+        $this->signIn();
+        $id = $this->emotion([]);
+        $path = '/v1/emotions/' . $id;
+        static::assertNull($this->requestJson(200, 'GET', $path)['modifiedBy'], 'Old rows without a user');
+        $changed = $this->requestJson(200, 'GET', '/v1/emotions?filter[id]=' . $id)['data'][0]['statusChanged'];
+        $this->requestJson(200, 'PATCH', $path . '/status', ['changed' => $changed, 'position' => 7]);
+        static::assertSame(['name' => 'Demo Person', 'self' => true], $this->requestJson(200, 'GET', $path)['modifiedBy']);
+
+        $this->signInWithPrivileges(['emotion' => ['read', 'update']]);
+        static::assertNull($this->requestJson(200, 'GET', $path)['modifiedBy']);
+        foreach (['usermanager', 'log'] as $resource) {
+            $this->signInWithPrivileges(['emotion' => ['read', 'update'], $resource => ['read']]);
+            static::assertSame(['name' => 'Demo Person', 'self' => false], $this->requestJson(200, 'GET', $path)['modifiedBy']);
+        }
+
+        $emotion = $this->requestJson(200, 'GET', $path);
+        $saved = $this->requestJson(200, 'PUT', $path, ['changed' => $emotion['changed'], 'settings' => ['name' => 'N5 changed']]);
+        static::assertTrue($saved['modifiedBy']['self']);
+        $this->connection->update('s_emotion', ['userID' => 987654], ['id' => $id]);
+        static::assertNull($this->requestJson(200, 'GET', $path)['modifiedBy'], 'Deleted user');
+    }
+
     public function testConflict(): void
     {
         $this->signIn();
@@ -320,6 +346,47 @@ class EmotionSaveApiTest extends TestCase
         static::assertSame(['angebote', 'B'], [$values['link'], $values['title']]);
         static::assertSame(['/angebote', 'angebote'], array_column(array_column($emotion['elements'][1]['values'], 'value', 'name')['banner_slider'], 'link'));
         $this->save($change('shopware.php?sViewport=cat&sCategory=3', [$slide]));
+    }
+
+    /**
+     * "My version as a copy" of an old shopping world: links that are not allowed today are emptied and named.
+     */
+    public function testANewShoppingWorldWithEmptiedOldLinks(): void
+    {
+        $this->signIn();
+        $medium = $this->connection->fetchAssociative("SELECT id, path FROM s_media WHERE type = 'IMAGE' ORDER BY id LIMIT 1");
+        static::assertIsArray($medium);
+        $slide = ['path' => $medium['path'], 'mediaId' => (int) $medium['id'], 'link' => 'angebote', 'title' => ''];
+        $area = ['x' => 1, 'y' => 2, 'width' => 3, 'height' => 4, 'title' => 'A', 'link' => 'javascript:alert(1)', 'as_tooltip' => 0];
+        $elements = [
+            ['key' => 'banner'] + $this->newElement(self::BANNER, [1, 1, 1, 4], ['file' => $medium['path'], 'link' => 'angebote', 'bannerMapping' => [$area, ['link' => '/new'] + $area]]),
+            ['key' => 'slider'] + $this->newElement(self::SLIDER, [2, 1, 2, 4], ['banner_slider_scrollspeed' => '500', 'banner_slider_rotatespeed' => '5000', 'banner_slider' => [$slide, ['link' => '/new', 'title' => 'B'] + $slide]]),
+            ['key' => 'fine'] + $this->newElement(self::BANNER, [3, 1, 3, 4], ['file' => $medium['path'], 'link' => '/new']),
+        ];
+        $body = ['settings' => ['name' => 'N5 (Kopie)', 'active' => false, 'categoryIds' => [$this->categoryId]], 'elements' => $elements];
+
+        $before = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_emotion');
+        static::assertEqualsCanonicalizing(
+            ['elements.0.values.link', 'elements.0.values.bannerMapping.0.link', 'elements.1.values.banner_slider.0.link'],
+            array_column($this->requestJson(422, 'POST', '/v1/emotions', $body)['errors'], 'field')
+        );
+        static::assertSame([['field' => 'emptyOldLinks', 'code' => 'type']], $this->requestJson(422, 'POST', '/v1/emotions', ['emptyOldLinks' => 'yes'] + $body)['errors']);
+        static::assertSame($before, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_emotion'));
+
+        $saved = $this->requestJson(201, 'POST', '/v1/emotions', ['emptyOldLinks' => true] + $body);
+        static::assertSame([
+            ['code' => 'link_removed', 'elementIds' => [$saved['created']['banner']], 'links' => ['angebote', 'javascript:alert(1)']],
+            ['code' => 'link_removed', 'elementIds' => [$saved['created']['slider']], 'links' => ['angebote']],
+        ], array_values(array_filter($saved['warnings'], static fn (array $warning): bool => $warning['code'] === 'link_removed')));
+        $values = array_map(static fn (array $element): array => array_column($element['values'], 'value', 'name'), $saved['elements']);
+        static::assertSame(['', ['', '/new']], [$values[0]['link'], array_column($values[0]['bannerMapping'], 'link')]);
+        static::assertSame(['', '/new'], array_column($values[1]['banner_slider'], 'link'));
+        static::assertSame('/new', $values[2]['link']);
+        static::assertSame(0, (int) $this->connection->fetchOne("SELECT COUNT(*) FROM s_emotion_element_value WHERE emotionID = ? AND value LIKE '%javascript%'", [$saved['id']]));
+
+        // The option is for new ones only, and the copy can be saved as it is
+        static::assertSame([['field' => 'emptyOldLinks', 'code' => 'unknown']], $this->requestJson(422, 'PUT', '/v1/emotions/' . $saved['id'], ['changed' => $saved['changed'], 'emptyOldLinks' => true])['errors']);
+        $this->save($saved);
     }
 
     /**

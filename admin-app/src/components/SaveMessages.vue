@@ -12,6 +12,8 @@ const props = defineProps<{
   message: { type: 'success' | 'error' | 'warning'; text: string } | null;
   /** The record was changed in the meantime (409) */
   conflict: boolean;
+  /** Says more about the conflict than the general heading, e.g. who changed the record */
+  conflictTitle?: string;
 }>();
 const emit = defineEmits<{
   /** Load the current state, the own input is lost */
@@ -30,7 +32,7 @@ watch(() => props.message, (message) => {
 </script>
 
 <template>
-  <v-alert v-if="conflict" type="warning" variant="tonal" class="mb-3" role="alert" :title="t('save.conflictTitle')">
+  <v-alert v-if="conflict" type="warning" variant="tonal" class="mb-3" role="alert" :title="conflictTitle ?? t('save.conflictTitle')">
     <p>{{ t('save.conflictText') }}</p>
     <div class="d-flex flex-wrap ga-2 mt-2">
       <v-btn size="small" color="primary" variant="flat" @click="emit('reload')">{{ t('save.reload') }}</v-btn>

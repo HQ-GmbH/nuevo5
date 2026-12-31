@@ -35,7 +35,7 @@ Was der Shop daraus macht, bestimmt `BannerComponentHandler`:
 | Fläche | `shopware.php?…` | Bestellnummer | `/…` | `http(s)://`, `mailto:` |
 | Bild im Slider | nein | nein | `/…` | `http(s)://` in Kleinbuchstaben |
 
-Beim Slider setzt der Shop seine Adresse vor alles andere, `shopware.php?…` bekäme dort keine SEO-Adresse. Deshalb gibt es keine Auswahl von Datensätzen. Ein gespeicherter Link, der nicht in die Tabelle passt, erscheint als „Bisherige Angabe“ und bleibt speicherbar, bis ihn jemand ändert. Der Server vergleicht dafür mit dem gespeicherten Element, bei Kopien mit der Vorlage. Bilder im Slider haben keine Nummer: Jeder gespeicherte Link zählt für ein Bild, zuerst für das mit derselben Datei.
+Beim Slider setzt der Shop seine Adresse vor alles andere, `shopware.php?…` bekäme dort keine SEO-Adresse. Deshalb gibt es keine Auswahl von Datensätzen. Ein gespeicherter Link, der nicht in die Tabelle passt, erscheint als „Bisherige Angabe“ und bleibt speicherbar, bis ihn jemand ändert. Der Server vergleicht dafür mit dem gespeicherten Element, bei Kopien mit der Vorlage. „Meine Fassung als Kopie“ leert solche Links und nennt sie. Bilder im Slider haben keine Nummer: Jeder gespeicherte Link zählt für ein Bild, zuerst für das mit derselben Datei.
 
 `LinkField.vue` merkt sich je Ziel die letzte Eingabe und ergänzt fehlendes `/` und `https://`.
 

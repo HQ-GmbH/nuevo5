@@ -28,7 +28,8 @@ paths:
       description: >-
         Needs the privilege of the type: articlelist/read for mass_edit, articlelist/import for import,
         articlelist/export for export, datev/read for datev. 404 for unknown types, runs without this answer and
-        unknown ids.
+        unknown ids. Runs of emotion_import and plugin_migration are found only by the user or access token that started
+        them.
       parameters:
         - {name: type, in: path, required: true, schema: {type: string, pattern: '^[a-z][a-z0-9_-]{0,19}$', example: import}}
         - {name: id, in: path, required: true, schema: {type: integer}}

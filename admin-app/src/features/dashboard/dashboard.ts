@@ -88,6 +88,7 @@ export function tileLink(name: string, menu: readonly MenuItem[], can: Can): { l
     last: () => (can('order', 'read') ? { name: 'orders' } : null),
     online: () => (can('customer', 'read') ? { name: 'customers' } : null),
     reviews: () => menuTarget(menu, 'Vote'),
+    demand: () => (can('notification', 'read') ? { name: 'stock-notifications' } : null),
     oss: () => (can('datev', 'read') ? { name: 'datev-export' } : null),
   };
   const target = Object.hasOwn(targets, name) ? targets[name]!() : null;

@@ -10,6 +10,8 @@ Seite: `/stock-notifications` mit den Reitern „Gewünschte Artikel“, „Anme
 2. Der Cronjob `notification` schickt die E-Mail `sARTICLEAVAILABLE`, sobald Artikel und Variante aktiv sind, der Artikel Benachrichtigungen erlaubt und der Bestand die Mindestabnahme erreicht. Die Liste nennt je Artikel, woran es liegt, wenn noch keine E-Mail hinausgeht.
 3. Benachrichtigte Anmeldungen löscht der Shop nach der eingestellten Frist (`Nuevo5\AdminApi\StockNotification\NotificationRetention`, Einstellung `nuevo5NotificationRetentionDays`), nach jedem Lauf des Cronjobs. Neue Installationen: 30 Tage. Bestehende Shops: 0 (nie), die Seite empfiehlt eine Frist.
 
+Die Startseite kann die gefragtesten ausverkauften Artikel als Kachel zeigen ([Startseite](dashboard.md#startseite)).
+
 ## Korrekturen im Shop
 
 - Der Cronjob markierte nach der ersten E-Mail alle Anmeldungen zu dieser Artikelnummer als benachrichtigt, die übrigen bekamen nie eine. Jetzt gilt das je Adresse, mit Zeitpunkt (`sent_at`, Migration 3211). Wer sich mehrfach für denselben Artikel angemeldet hat, bekommt eine E-Mail; alle diese Anmeldungen gelten dann als benachrichtigt.

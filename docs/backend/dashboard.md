@@ -12,6 +12,7 @@ Modulname `dashboard`. Endpunkte: [`../admin-api/dashboard.md`](../admin-api/das
 - Hat jemand die Kachel „OSS-Lieferschwelle“ ausgeblendet, erscheint ab der Warnstufe trotzdem ein Hinweis über den Kacheln, wenn der DATEV-Export eingeschaltet ist.
 - Findet die [Systemprüfung](system-check.md) Fehler, stehen Cronjobs still oder ist der Shop geschlossen, steht das über den Kacheln, mit Link zur Systemprüfung (`SystemCheckHint.vue`, Recht `systeminfo`/`read`). Die Texte lädt der Hinweis erst bei Bedarf.
 - Die Kachel „Einrichtung“ gibt es nur, solange in der [Checkliste](setup-checklist.md) etwas offen ist (`ConditionalTile`). Diese Abfrage begrenzt der Server auf eine Sekunde; dauert sie länger, fehlt die Kachel.
+- Die Kachel „Gefragt und ausverkauft“ zeigt die fünf Artikel, auf die die meisten Menschen warten: offene Anmeldungen aus den [Benachrichtigungen bei Verfügbarkeit](stock-notifications.md), nur aktive Artikel ohne ausreichenden Bestand, wie der Zustand „wartet auf Bestand“ der Liste. Adressen enthält die Antwort nicht. Zu sehen ist sie erst, wenn jemand sie unter „Startseite anpassen“ einschaltet. Das Zählen braucht nur den Index aus Migration 3370.
 - „Bewertungen freischalten“ öffnet die Ansicht „Noch nicht freigeschaltet“ (`/reviews?view=waiting`).
 
 ### Auswahl und Reihenfolge

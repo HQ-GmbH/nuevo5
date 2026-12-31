@@ -14,6 +14,7 @@ import ExtensionBoundary from '../../extensions/ExtensionBoundary.vue';
 import { tileFor } from '../../extensions/registry';
 import { useSessionStore } from '../../stores/session';
 import { tileError, tileLink } from './dashboard';
+import DemandTile from './tiles/DemandTile.vue';
 import LastOrdersTile from './tiles/LastOrdersTile.vue';
 import NewsTile from './tiles/NewsTile.vue';
 import NoteTile from './tiles/NoteTile.vue';
@@ -33,6 +34,7 @@ const TILES: Readonly<Record<string, Component>> = {
   note: NoteTile,
   online: OnlineTile,
   reviews: ReviewsTile,
+  demand: DemandTile,
   oss: OssTile,
   news: NewsTile,
 };

@@ -24,6 +24,7 @@ use Enlight_Event_EventManager;
 use Nuevo5\AdminApi\Form\AttributeForm;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Media\MediaLibrary;
+use Nuevo5\AdminApi\Runs\RunUsers;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Shop\PageAddresses;
 use Shopware\Components\Model\ModelManager;
@@ -179,12 +180,30 @@ final class EmotionReader
         $fields = $this->attributeForm->describe(self::ATTRIBUTE_TABLE, $context->getIdentity()->locale ?? null)['fields'];
 
         return $presented + [
+            'modifiedBy' => $this->modifiedBy($raw['emotion']['userID'], $context),
             'attributes' => (object) $this->attributeForm->values(self::ATTRIBUTE_TABLE, $id, $fields),
             'elements' => $elements,
             'children' => $this->children($id),
             'addresses' => $this->addresses($raw['emotion'], $request),
             'media' => (object) $this->media(EmotionFormat::mediaPaths($raw, $this->mediaTypes())),
         ];
+    }
+
+    /**
+     * Who changed it last; null if nobody knows (an access key, a deleted user) or the user may not see names of others.
+     *
+     * @return array{name: string, self: bool}|null
+     */
+    private function modifiedBy(mixed $userId, AdminApiContext $context): ?array
+    {
+        $userId = (int) $userId;
+        $self = $userId > 0 && RunUsers::of($context)['userId'] === $userId;
+        if ($userId <= 0 || (!$self && !$context->isAllowed('usermanager', 'read') && !$context->isAllowed('log', 'read'))) {
+            return null;
+        }
+        $row = $this->connection->fetchAssociative('SELECT name, username FROM s_core_auth WHERE id = ?', [$userId]);
+
+        return $row !== false ? ['name' => trim((string) $row['name']) !== '' ? trim((string) $row['name']) : (string) $row['username'], 'self' => $self] : null;
     }
 
     /**

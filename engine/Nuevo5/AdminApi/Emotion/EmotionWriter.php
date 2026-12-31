@@ -295,20 +295,32 @@ final class EmotionWriter
     private function save(?int $id, array $body, AdminApiContext $context): array
     {
         $components = array_column($this->components->all($context->getIdentity()->locale ?? null), null, 'id');
-        [$before, $after, $created] = $this->transactional(function () use ($id, $body, $components, $context): array {
+        $isCleaned = $id === null && EmotionOldLinks::areToBeEmptied($body);
+        $removed = [];
+        if ($isCleaned) {
+            ['body' => $body, 'removed' => $removed] = EmotionOldLinks::emptied($body, $components);
+        }
+        [$before, $after, $created] = $this->transactional(function () use ($id, $body, $components, $context, $isCleaned): array {
             $this->lock($id, $body);
             $before = null;
             if ($id !== null) {
                 $before = $this->reader->raw($id, true);
                 $body = ChangeGuard::check(EmotionFormat::fingerprint($before), $body, 'The shopping world was changed in the meantime.');
             }
-            $plan = $this->input->check($body, $before, $components, $context);
+            $plan = $this->input->check($body, $before, $components, $context, $isCleaned);
             [$emotionId, $created] = $this->store($id, $plan, $before, $context);
 
             return [$before, $this->reader->raw($emotionId), $created];
         });
 
-        return $this->finish($before, $after, $created, $components);
+        $saved = $this->finish($before, $after, $created, $components);
+        foreach ($removed as $key => $links) {
+            if (isset($created[$key])) {
+                $saved['warnings'][] = ['code' => EmotionOldLinks::REMOVED, 'elementIds' => [$created[$key]], 'links' => $links];
+            }
+        }
+
+        return $saved;
     }
 
     /**
@@ -346,10 +358,8 @@ final class EmotionWriter
             $emotion->setCreateDate($now);
         }
         if ($id === null || self::changesAnything($plan)) {
-            $user = $this->user($context);
-            if ($user !== null) {
-                $emotion->setUser($user);
-            }
+            // Whoever changed it last; nobody if it was an access key, otherwise the user before would count as the author
+            $emotion->setUser($this->user($context));
         }
         $created = $this->write($emotion, $id === null ? $plan['settings'] + EmotionFormOptions::DEFAULTS : $plan['settings'], $plan, $before);
 

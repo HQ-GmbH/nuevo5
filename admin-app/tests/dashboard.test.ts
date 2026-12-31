@@ -93,6 +93,7 @@ describe('links of the start page', () => {
     expect(taskTarget(task('reviews'), [item(50, 'Vote')], all, all)).toEqual({ name: 'reviews', query: { view: 'waiting' } });
     expect(tileLink('last', [], none)).toBeNull();
     expect(tileLink('note', [], all)).toBeNull();
+    expect([tileLink('demand', [], none), tileLink('demand', [], all)]).toEqual([null, { label: 'dashboard.link.demand', to: { name: 'stock-notifications' } }]);
   });
 
   it('opens pages and menu entries of plugins', () => {

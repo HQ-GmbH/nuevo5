@@ -11,6 +11,7 @@ import type { Answer, Question } from '../src/features/emotion-designer/question
 import { fieldsOf } from '../src/features/emotion-designer/document';
 import { elementOf } from '../src/features/emotion-designer/layout';
 import { type Designer, useDesigner } from '../src/features/emotion-designer/useDesigner';
+import { otherChangeTitle } from '../src/features/emotions/otherChange';
 import { i18n, loadModuleMessages } from '../src/i18n';
 import { useSessionStore } from '../src/stores/session';
 import detail from './fixtures/shared/emotion.json';
@@ -27,6 +28,7 @@ const problem = (status: number, more: Partial<Problem> = {}): ApiError => new A
 
 interface Page {
   designer: Designer;
+  get: ReturnType<typeof vi.fn>;
   put: ReturnType<typeof vi.fn>;
   post: ReturnType<typeof vi.fn>;
   questions: Question[];
@@ -40,14 +42,14 @@ async function open(change: (emotion: Emotion) => void = () => undefined): Promi
   const emotion = structuredClone(detail) as unknown as Emotion;
   change(emotion);
   let created = 900;
-  const get = vi.fn((path: string) => Promise.resolve(path === '/emotions/components' ? { data: CORE } : structuredClone(emotion)));
+  const get = vi.fn((path: string): Promise<unknown> => Promise.resolve(path === '/emotions/components' ? { data: CORE } : structuredClone(emotion)));
   const put = vi.fn((_path: string, body: { elements: Array<{ id: number | null; key?: string }>; settings?: object }) => Promise.resolve({
     ...structuredClone(emotion), changed: 'saved', settings: { ...emotion.settings, ...body.settings },
     created: Object.fromEntries(body.elements.filter(({ id }) => id === null).map(({ key }) => [key, ++created])),
   }));
   const post = vi.fn().mockResolvedValue({ ...structuredClone(emotion), id: 77 });
   useSessionStore().use({ get, put, post } as unknown as AdminApiClient);
-  const page = { put, post, questions: [], spoken: [], answers: [], wait: null } as unknown as Page;
+  const page = { get, put, post, questions: [], spoken: [], answers: [], wait: null } as unknown as Page;
   const app = createApp({
     setup() {
       page.designer = useDesigner({
@@ -221,16 +223,50 @@ describe('designer', () => {
   });
 
   it('overwrites with the whole state, or keeps the own version as an inactive copy', async () => {
-    const { designer, put, post } = await open();
+    const { designer, get, put, post } = await open();
     put.mockRejectedValueOnce(problem(409, { code: 'changed' }));
     designer.changeCells({ cellSpacing: 20 });
+    get.mockResolvedValueOnce({ ...detail, modifiedAt: '2026-12-30T10:00:00+01:00', modifiedBy: { name: 'Ada', self: false } });
     expect(await designer.save()).toBe(false);
-    expect([designer.conflict.value, designer.conflictTime.value]).toEqual([true, detail.modifiedAt]);
+    expect([designer.conflict.value, designer.otherChange.value]).toEqual([true, { time: '2026-12-30T10:00:00+01:00', by: { name: 'Ada', self: false } }]);
     expect(await designer.saveAsCopy()).toBe(77);
-    expect(post.mock.calls[0]?.[1]).toMatchObject({ settings: { active: false, cellSpacing: 20 } });
+    expect(post.mock.calls[0]?.[1]).toMatchObject({ emptyOldLinks: true, settings: { active: false, cellSpacing: 20 } });
     expect(await designer.save(true)).toBe(true);
     expect(body(put, 1)).toMatchObject({ force: true, settings: { cellSpacing: 20, cols: 4 } });
     expect(designer.conflict.value).toBe(false);
+  });
+
+  it('names who changed it, if that is known', async () => {
+    const { designer, get, put } = await open();
+    const title = (): string => otherChangeTitle(designer.otherChange.value, (key, values) => i18n.global.t(key, values ?? {}), 'de');
+    const at = '2026-12-30T10:00:00+01:00';
+    const cases: Array<[unknown, RegExp]> = [
+      [{ ...detail, modifiedAt: at, modifiedBy: { name: 'Ada', self: false } }, /^Ada hat .*30\.12\.2026/],
+      [{ ...detail, modifiedAt: at, modifiedBy: { name: 'Ich', self: true } }, /^Du hast .*30\.12\.2026/],
+      [{ ...detail, modifiedAt: at, modifiedBy: null }, /^Jemand anderes .*30\.12\.2026/],
+      // an older server
+      [{ ...detail, modifiedAt: at }, /^Jemand anderes .*30\.12\.2026/],
+      // the last saving is the one that is open here
+      [{ ...detail, modifiedBy: { name: 'Ada', self: false } }, /^Jemand anderes hat diese Einkaufswelt geändert\.$/],
+    ];
+    for (const [answer, expected] of cases) {
+      put.mockRejectedValueOnce(problem(409, { code: 'changed' }));
+      get.mockResolvedValueOnce(answer);
+      await designer.save();
+      expect(title()).toMatch(expected);
+    }
+    put.mockRejectedValueOnce(problem(409, { code: 'changed' }));
+    get.mockRejectedValueOnce(problem(500));
+    await designer.save();
+    expect(designer.otherChange.value).toBeNull();
+  });
+
+  it('names the elements of a copy whose old links were emptied', async () => {
+    const { designer, post } = await open();
+    post.mockResolvedValueOnce({ ...detail, id: 77, created: { e101: 501 }, warnings: [{ code: 'link_removed', elementIds: [501], links: ['angebote', 'javascript:alert(1)'] }] });
+    expect(await designer.saveAsCopy()).toBe(77);
+    await designer.load();
+    expect(designer.notice.value).toMatchObject({ type: 'warning', text: expect.stringContaining('„e101: angebote, javascript:alert(1)“') });
   });
 
   it('offers a copy without what the server refuses in a new shopping world', async () => {
@@ -341,7 +377,7 @@ describe('designer', () => {
   });
 
   it('has a text for every hint and shows those of a copy when it opens', async () => {
-    const codes = ['no_shop', 'parent_inactive', 'replacement_without_streams', 'stream_list_empty', 'stream_missing', 'same_category_device', 'outside_grid', 'value_missing'];
+    const codes = ['no_shop', 'parent_inactive', 'replacement_without_streams', 'stream_list_empty', 'stream_missing', 'same_category_device', 'outside_grid', 'value_missing', 'link_removed'];
     const { designer, post } = await open();
     post.mockResolvedValueOnce({ ...detail, id: 77, created: {}, warnings: codes.map((code) => ({ code })) });
     expect(await designer.saveAsCopy()).toBe(77);

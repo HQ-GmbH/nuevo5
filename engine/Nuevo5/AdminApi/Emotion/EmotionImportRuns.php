@@ -23,9 +23,9 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Runs\BackgroundRuns;
+use Nuevo5\AdminApi\Runs\OwnedRunProgress;
 use Nuevo5\AdminApi\Runs\OwnTableRunHandler;
 use Nuevo5\AdminApi\Runs\RunProgress;
-use Nuevo5\AdminApi\Runs\RunProgressProvider;
 use Nuevo5\AdminApi\Runs\RunUsers;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\Components\Dbal\ShopLock;
@@ -51,7 +51,7 @@ use UnexpectedValueException;
  * @phpstan-import-type Package from EmotionImportPackage
  * @phpstan-import-type Content from EmotionPresetData
  */
-class EmotionImportRuns implements OwnTableRunHandler, RunProgressProvider
+class EmotionImportRuns implements OwnTableRunHandler, OwnedRunProgress
 {
     public const TYPE = 'emotion_import';
     public const TABLE = 's_nuevo5_emotion_import_runs';
@@ -389,6 +389,11 @@ class EmotionImportRuns implements OwnTableRunHandler, RunProgressProvider
         return [['emotion', 'create']];
     }
 
+    public function isOwnRun(int $runId, AdminApiContext $context): bool
+    {
+        return $this->find($runId, $context) !== null;
+    }
+
     public function runProgress(int $runId): ?RunProgress
     {
         $run = $this->connection->fetchAssociative('SELECT * FROM ' . self::TABLE . ' WHERE id = ?', [$runId]);
@@ -699,12 +704,20 @@ class EmotionImportRuns implements OwnTableRunHandler, RunProgressProvider
      */
     private function own(int $id, AdminApiContext $context): array
     {
+        return $this->find($id, $context) ?? throw ProblemException::notFound('Unknown import.');
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function find(int $id, AdminApiContext $context): ?array
+    {
         $user = RunUsers::of($context);
 
         return $this->connection->fetchAssociative(
             'SELECT * FROM ' . self::TABLE . ' WHERE id = ? AND user_id <=> ? AND token_id <=> ?',
             [$id, $user['userId'], $user['tokenId']]
-        ) ?: throw ProblemException::notFound('Unknown import.');
+        ) ?: null;
     }
 
     /**

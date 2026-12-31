@@ -70,6 +70,16 @@ class BannerMappingTemplateTest extends TestCase
         static::assertStringContainsString('<a href="/?a=1&amp;b=2"', $this->render('/?a=1&amp;b=2'));
     }
 
+    /**
+     * A copy of a shopping world empties links that are no longer allowed; href="" would load the page again.
+     */
+    public function testAreaWithoutLinkIsNoLink(): void
+    {
+        $html = $this->render('');
+        static::assertStringNotContainsString('<a ', $html);
+        static::assertStringContainsString('banner--image-src', $html);
+    }
+
     #[DataProvider('links')]
     public function testAddressInSliderStaysTheSame(string $link, ?string $expected = null): void
     {

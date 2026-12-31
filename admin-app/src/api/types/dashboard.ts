@@ -64,6 +64,11 @@ export interface ReviewsData {
   reviews: { id: number; article: string; headline: string; author: string; points: number; date: string }[];
 }
 
+/** Sold-out articles most people wait for */
+export interface DemandData {
+  articles: { articleId: number; articleNumber: string; article: string; variant: string | null; waiting: number }[];
+}
+
 export interface NewsData {
   items: { title: string; link: string; date: string | null }[];
 }

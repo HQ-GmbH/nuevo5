@@ -67,7 +67,7 @@ final class EmotionListController
     public function status(Request $request, AdminApiContext $context): array
     {
         $id = (int) $request->attributes->get('id');
-        $warnings = $this->status->change($id, JsonBody::decode($request));
+        $warnings = $this->status->change($id, JsonBody::decode($request), $context);
 
         return $this->emotions->row($id) + ['warnings' => $warnings];
     }

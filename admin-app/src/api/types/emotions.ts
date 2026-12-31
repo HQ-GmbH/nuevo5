@@ -92,6 +92,8 @@ export interface Emotion {
   id: number;
   changed: string;
   modifiedAt: string | null;
+  /** Last change; null: not known, or a name the role may not see. Not in answers of older servers */
+  modifiedBy?: { name: string; self: boolean } | null;
   createdAt: string | null;
   settings: EmotionSettings;
   /** null: none, or stored settings that cannot be read */
@@ -112,6 +114,8 @@ export interface EmotionWarning {
   elementIds?: number[];
   fields?: string[];
   emotions?: Array<{ id: number; name: string }>;
+  /** link_removed: the links as they were */
+  links?: string[];
 }
 
 /** Element as it is sent. Values and views that are not sent stay as they are. */

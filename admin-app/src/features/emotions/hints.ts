@@ -5,9 +5,9 @@ import type { EmotionWarning } from '../../api/types/emotions';
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 
-const KNOWN = ['no_shop', 'parent_inactive', 'replacement_without_streams', 'stream_list_empty', 'stream_missing', 'same_category_device', 'outside_grid', 'value_missing'];
+const KNOWN = ['no_shop', 'parent_inactive', 'replacement_without_streams', 'stream_list_empty', 'stream_missing', 'same_category_device', 'outside_grid', 'value_missing', 'link_removed'];
 /** Their texts can name the shopping worlds or elements */
-const NAMED = ['same_category_device', 'outside_grid', 'value_missing'];
+const NAMED = ['same_category_device', 'outside_grid', 'value_missing', 'link_removed'];
 const MAX_NAMES = 5;
 
 /** "A", "B" and 3 more */
@@ -25,9 +25,14 @@ export function visibleToNobody(warnings: readonly EmotionWarning[] | undefined)
 /** One text per code. $elementName names an element, null if the page does not know it; then none is named. */
 export function hintTexts(warnings: readonly EmotionWarning[] | undefined, t: Translate, elementName: (id: number) => string | null = () => null): string[] {
   const byCode = new Map<string, Array<string | null>>();
-  for (const { code, emotions, elementIds } of warnings ?? []) {
+  const named = (id: number, links: readonly string[] | undefined): string | null => {
+    const name = elementName(id);
+
+    return name === null || links === undefined ? name : [name, links.filter((link) => link !== '').join(', ')].filter((part) => part !== '').join(': ');
+  };
+  for (const { code, emotions, elementIds, links } of warnings ?? []) {
     const key = KNOWN.includes(code) ? code : 'other';
-    byCode.set(key, [...(byCode.get(key) ?? []), ...(emotions?.map(({ name }) => name) ?? elementIds?.map(elementName) ?? [])]);
+    byCode.set(key, [...(byCode.get(key) ?? []), ...(emotions?.map(({ name }) => name) ?? elementIds?.map((id) => named(id, links)) ?? [])]);
   }
 
   return [...byCode].map(([code, found]) => {

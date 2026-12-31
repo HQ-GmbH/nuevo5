@@ -21,6 +21,7 @@ Antwort `{"name": …, "data": …}`. Jede Kachel ist eine eigene Anfrage mit Ze
 | `note` | `widgets` / `swag-notice-widget` | `text`, `changed`; nicht mit Zugangsschlüssel (`403`, `code: session_required`) |
 | `online` | `widgets` / `swag-visitors-customers-widget` | `visitors`, `currency`, `customers` (höchstens sechs): `id`, `name`, `basket` (`null` ohne Warenkorb) |
 | `reviews` | `widgets` / `swag-rating-widget` oder `vote` / `read` | `total`, `reviews` (höchstens fünf): `id`, `article`, `headline`, `author`, `points`, `date` |
+| `demand` | `notification` / `read` | `articles` (höchstens fünf, die gefragtesten zuerst): `articleId`, `articleNumber`, `article`, `variant` (`null` ohne), `waiting` (offene Anmeldungen) |
 | `oss` | `datev` / `read` | `active` (DATEV-Export eingeschaltet), `oss` wie bei [`GET /v1/datev/status`](./datev.md) |
 | `news` | `widgets` / `read` | `items` (höchstens fünf): `title`, `link`, `date` |
 | Plugins | nennt das Plugin | `rows` (höchstens zehn) mit `label` und `value`, `empty`, `linkLabel`, `link` |

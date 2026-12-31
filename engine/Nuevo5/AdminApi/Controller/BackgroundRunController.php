@@ -21,6 +21,7 @@ namespace Nuevo5\AdminApi\Controller;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Runs\BackgroundRuns;
+use Nuevo5\AdminApi\Runs\OwnedRunProgress;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\RegisteredRights;
 use Symfony\Component\HttpFoundation\Request;
@@ -45,7 +46,8 @@ final class BackgroundRunController
     }
 
     /**
-     * Progress of one run in the same form for all kinds. The right depends on the kind.
+     * Progress of one run in the same form for all kinds. The right depends on the kind; some runs are only there for the
+     * one who started them.
      *
      * @return array{type: string, id: int, status: string, done: int, total: int|null, background: bool, backgroundError: string|null, finished: bool, result: object|null, startedAt: string|null, finishedAt: string|null}
      */
@@ -57,6 +59,9 @@ final class BackgroundRunController
         RegisteredRights::validate(sprintf('The run "%s"', $type), $provider->runRights(), false);
         RegisteredRights::assert($context, $provider->runRights());
         $id = (int) $request->attributes->get('id');
+        if ($provider instanceof OwnedRunProgress && !$provider->isOwnRun($id, $context)) {
+            throw ProblemException::notFound('Unknown run.');
+        }
 
         return ($provider->runProgress($id) ?? throw ProblemException::notFound('Unknown run.'))->toArray($type, $id);
     }

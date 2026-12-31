@@ -97,7 +97,7 @@ Recht `create`.
 
 - Jede Übersetzung der Datei muss in `translationShops` stehen, `null` lässt sie weg. Derselbe Shop zweimal: `422` mit `duplicate`.
 - `categoryIds` darf leer bleiben: Die neue Einkaufswelt ist immer inaktiv.
-- Kleine Dateien sind mit der Antwort fertig, andere laufen im Hintergrund weiter (Stand auch über `GET /v1/background-runs/emotion_import/{id}`).
+- Kleine Dateien sind mit der Antwort fertig, andere laufen im Hintergrund weiter (Stand auch über `GET /v1/background-runs/emotion_import/{id}`, nur für den, der den Import gestartet hat).
 - `409`: `plugins_missing`, `closed` (schon gestartet), `busy`.
 
 ## `DELETE /v1/emotion-imports/{id}` – Abbrechen oder entfernen

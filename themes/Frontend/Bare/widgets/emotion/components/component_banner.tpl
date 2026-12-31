@@ -78,6 +78,8 @@
                     {if $Data.bannerMapping}
                         <div class="banner--mapping {$Data.bannerPosition}">
                             {foreach $Data.bannerMapping as $mapping}
+                                {* nuevo5: href="" would load the page again; an area without a link is no link *}
+                                {if $mapping.link|default:'' === ''}{continue}{/if}
                                 <a href="{$mapping.link|escape:'html':null:false}"
                                    class="banner--mapping-link"
                                    aria-label="{$mapping.title|default:$Data.title|default:$mapping.productName|default:$bannerLinkName|escape}"

@@ -237,9 +237,12 @@ class EmotionTransferApiTest extends TestCase
     {
         $this->signIn();
         $path = self::PATH . '/' . $this->upload($this->package(['name' => 'N5', 'elements' => []]))['id'];
+        $progress = '/v1/background-runs/' . EmotionImportRuns::TYPE . '/' . basename($path);
         $this->requestJson(200, 'GET', $path);
+        static::assertSame((int) basename($path), $this->requestJson(200, 'GET', $progress)['id']);
         $this->signInWithPrivileges(['emotion' => ['read', 'create']]);
         $this->requestJson(404, 'GET', $path);
+        $this->requestJson(404, 'GET', $progress);
         $this->requestJson(404, 'POST', $path . '/start', []);
         $this->requestJson(404, 'DELETE', $path);
     }
