@@ -20,8 +20,8 @@ namespace Nuevo5\AdminApi\Order;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityNotFoundException;
-use League\Flysystem\FilesystemOperator;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\Components\Document\DocumentLock;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\NumberRangeIncrementerInterface;
 use Shopware\Models\Article\Detail as ProductVariant;
@@ -49,7 +49,7 @@ class CancelledOrders
         private readonly Connection $connection,
         private readonly ModelManager $models,
         private readonly NumberRangeIncrementerInterface $numbers,
-        private readonly FilesystemOperator $privateFiles,
+        private readonly DocumentLock $lock,
     ) {
     }
 
@@ -140,25 +140,18 @@ class CancelledOrders
             if (!$order instanceof Order) {
                 return 'missing';
             }
-            $documents = $this->connection->fetchAllAssociative(
-                'SELECT doc.hash, t.`key` AS type FROM s_order_documents doc LEFT JOIN s_core_documents t ON t.id = doc.type WHERE doc.orderID = ?',
-                [$id]
-            );
-            foreach ($documents as $document) {
-                if ($document['type'] !== OrderDocuments::DELIVERY_NOTE) {
-                    return 'accounting_documents';
-                }
-                $hashes[] = (string) $document['hash'];
+            if (DocumentLock::numbersOf($this->connection, [$id]) !== []) {
+                return 'accounting_documents';
             }
+            $hashes = $this->connection->fetchFirstColumn('SELECT hash FROM s_order_documents WHERE orderID = ?', [$id]);
             $this->models->remove($order);
             $this->models->flush();
 
             return 'deleted';
         });
         foreach ($hashes as $hash) {
-            $file = sprintf('documents/%s.pdf', basename($hash));
-            if ($result === 'deleted' && $hash !== '' && $this->privateFiles->fileExists($file)) {
-                $this->privateFiles->delete($file);
+            if ($result === 'deleted') {
+                $this->lock->deleteFile((string) $hash);
             }
         }
 

@@ -303,7 +303,7 @@ const de = {
       unlock: 'Festschreibung aufheben',
       unlocked: 'aufgehoben am {date}',
       unlockTitle: 'Festschreibung von Export {id} aufheben?',
-      unlockText: 'Die Belege lassen sich danach wieder ändern und werden beim nächsten Export erneut übergeben. Die Steuerberatung muss davon wissen, sonst werden Belege doppelt gebucht.',
+      unlockText: 'Die Belege werden beim nächsten Export erneut übergeben. Ändern oder löschen lassen sie sich weiterhin nicht. Die Steuerberatung muss davon wissen, sonst werden Belege doppelt gebucht.',
       unlockReason: 'Grund (wird protokolliert)',
       unlockDone: 'Festschreibung aufgehoben: {count} Belege.',
       type: {
@@ -644,7 +644,7 @@ const en: typeof de = {
       unlock: 'Lift the lock',
       unlocked: 'lifted on {date}',
       unlockTitle: 'Lift the lock of export {id}?',
-      unlockText: 'The documents can then be changed again and are exported again with the next export. Your tax adviser must know, otherwise documents are booked twice.',
+      unlockText: 'The documents are exported again with the next export. They still cannot be changed or deleted. Your tax adviser must know, otherwise documents are booked twice.',
       unlockReason: 'Reason (logged)',
       unlockDone: 'Lock lifted: {count} documents.',
       type: {

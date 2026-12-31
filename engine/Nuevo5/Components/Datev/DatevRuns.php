@@ -29,6 +29,7 @@ use Nuevo5\Components\Datev\Extf\ExtfFormat;
 use Nuevo5\Components\Datev\Extf\ExtfHeader;
 use Nuevo5\Components\Datev\Extf\ExtfWriter;
 use Nuevo5\Components\Dbal\ShopLock;
+use Nuevo5\Components\Document\DocumentLog;
 use Nuevo5\Components\EInvoice\EInvoiceSettingsReader;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -121,6 +122,7 @@ class DatevRuns
         private readonly FilesystemOperator $privateFiles,
         private readonly string $directory,
         private readonly LoggerInterface $logger,
+        private readonly ?DocumentLog $documentLog = null,
     ) {
     }
 
@@ -605,6 +607,12 @@ class DatevRuns
                 'INSERT INTO ' . DatevLock::DOCUMENTS . ' (document_id, export_id, exported_at)
                  SELECT document_id, ?, ? FROM ' . self::ITEMS . ' WHERE run_id = ? AND state IN (?, ?)',
                 [$exportId, self::now(), $runId, self::STATE_OK, self::STATE_WARNING]
+            );
+            $this->documentLog?->write(
+                DocumentLog::EXPORTED,
+                array_map(intval(...), $this->connection->fetchFirstColumn('SELECT document_id FROM ' . DatevLock::DOCUMENTS . ' WHERE export_id = ?', [$exportId])),
+                'DATEV ' . $exportId,
+                $userName
             );
             // Customer accounts as delivered: later exports only contain new or changed ones
             $this->connection->executeStatement(

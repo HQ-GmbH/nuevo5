@@ -53,7 +53,7 @@ Vieles hängt an der ID und übersteht eine Umbenennung. Nicht so diese Stellen:
 ## Nummernkreise
 
 - Gespeichert ist die **zuletzt vergebene** Nummer. Die Seite zeigt deshalb immer auch die nächste.
-- `NumberRanges` ordnet Belegarten ihren Nummernkreisen zu, mit `OrderDocuments::numberRange()` wie die Dokumenten-Komponente. Die Stornorechnung hat die Nummer der Rechnung und nur mit eingeschalteter E-Rechnung einen eigenen Nummernkreis (`doc_3`).
+- `NumberRanges` ordnet Belegarten ihren Nummernkreisen zu, mit `DocumentLock::numberRange()` wie die Dokumenten-Komponente. Die Stornorechnung hat ihren eigenen Nummernkreis (ohne Zuordnung `doc_3`); ältere können die Nummer der Rechnung tragen.
 - **Regel** (`NumberRangeRule`): Senken unter vergebene Nummern ist bei aufzubewahrenden Belegen (alles außer Lieferschein, `OrderDocuments::isAccounting()`) nicht möglich, bei Bestellungen, Kunden und Lieferscheinen nach Rückfrage. Erhöhen auf einen Wert, der noch unter einer vergebenen Nummer liegt, verlangt ebenfalls eine Bestätigung. Bei Artikeln überspringt der Shop belegte Nummern.
 - Nutzt eine Belegart den Nummernkreis der Bestellungen, zählen Bestellungen und Belege, und es gilt die strengere Regel.
 - Gezählt werden Nummern aus Ziffern: Kundennummern auch aus Rechnungsadressen gelöschter Kunden, Artikelnummern mit dem Präfix der Grundeinstellungen. Gibt es andere, z. B. mit Buchstaben von einem Plugin, oder gehört der Nummernkreis einem Plugin, sind nicht alle Nummern bekannt (`complete: false`); Senken verlangt dann immer eine Bestätigung.

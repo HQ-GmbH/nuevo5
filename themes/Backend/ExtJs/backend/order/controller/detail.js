@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-31; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Order
  * @subpackage Controller
@@ -600,7 +603,10 @@ Ext.define('Shopware.apps.Order.controller.Detail', {
         panel.setLoading(true);
 
         order.getReceiptStore.each(function (record) {
-            if (record.get('typeId') === config.get('documentType')) {
+            var type = record.getDocType().first();
+
+            // nuevo5: only delivery notes can be overwritten, for the others the server answers with the reason
+            if (record.get('typeId') === config.get('documentType') && type && type.get('key') === 'delivery_note') {
                 documentAlreadyCreated = true;
             }
         });

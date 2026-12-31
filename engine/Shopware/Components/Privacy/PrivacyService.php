@@ -29,6 +29,7 @@ namespace Shopware\Components\Privacy;
 
 use DateTime;
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Document\DocumentLock;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Internal\ChangeReports;
 
@@ -85,11 +86,13 @@ SQL;
             ->modify(sprintf('-%d months', $months))
             ->format('Y-m-d H:i:s');
 
+        // nuevo5: an order that has accounting documents is kept, whatever its status
         $query = <<<'SQL'
             DELETE o FROM `s_order` o
-            WHERE o.`status` = -1 
-              AND o.`ordertime` < :threshold 
-SQL;
+            WHERE o.`status` = -1
+              AND o.`ordertime` < :threshold
+              AND NOT 
+SQL . DocumentLock::hasAccountingDocuments('o.`id`');
         $this->connection->executeStatement($query, ['threshold' => $threshold]);
 
         $query = <<<'SQL'

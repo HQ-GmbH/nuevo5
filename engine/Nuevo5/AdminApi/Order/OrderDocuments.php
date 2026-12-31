@@ -25,7 +25,9 @@ use League\Flysystem\FilesystemOperator;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\Components\Dbal\ShopLock;
-use Nuevo5\Components\EInvoice\EInvoiceService;
+use Nuevo5\Components\Document\DocumentLock;
+use Nuevo5\Components\Document\DocumentLockedException;
+use Nuevo5\Components\Document\DocumentLog;
 use setasign\Fpdi\Fpdi;
 use Shopware\Models\Shop\Locale;
 use Shopware_Components_Document;
@@ -38,12 +40,12 @@ use Shopware_Components_Snippet_Manager;
  *
  * Accounting documents: every document type other than the delivery note counts as one (invoice, credit note,
  * cancellation and custom types, whose purpose is unknown), as when deleting orders. They are kept as created
- * (GoBD): neither deleted nor created again over an existing one. The core would overwrite date, amount and PDF of an
- * existing document of the same type under the same number; that is only done for delivery notes.
+ * (GoBD): neither deleted nor created again over an existing one. The rule is in {@see DocumentLock} and also applies
+ * to the core; only delivery notes are created again under the same number.
  */
 final class OrderDocuments
 {
-    public const DELIVERY_NOTE = 'delivery_note';
+    public const DELIVERY_NOTE = DocumentLock::DELIVERY_NOTE;
 
     public const INVOICE = 'invoice';
 
@@ -52,35 +54,24 @@ final class OrderDocuments
     public const CREDIT = 'credit';
 
     /**
-     * Length of s_order_documents.docID, which takes the invoice number of a cancellation.
+     * Length of s_order_documents.docID.
      */
     public const MAX_INVOICE_NUMBER = 30;
 
     public const MAX_COMMENT = 5000;
 
-    public const LOCK_PREFIX = 'nuevo5_order_documents_';
-
-    /**
-     * How long to wait for another one creating a document for the same order.
-     */
-    public const LOCK_SECONDS = 15;
-
-    /**
-     * Id of the cancellation in the document component of the core, which leaves out the number range for it
-     * (Shopware_Components_Document::saveDocument checks the id, not the key).
-     */
-    private const CANCELLATION_ID = 4;
-
     public function __construct(
         private readonly Connection $connection,
         private readonly FilesystemOperator $privateFiles,
         private readonly Shopware_Components_Snippet_Manager $snippets,
+        private readonly DocumentLock $lock,
+        private readonly DocumentLog $log,
     ) {
     }
 
     public static function isAccounting(?string $key): bool
     {
-        return $key !== self::DELIVERY_NOTE;
+        return DocumentLock::isAccounting($key);
     }
 
     /**
@@ -93,25 +84,12 @@ final class OrderDocuments
     }
 
     /**
-     * Number range of a document type as the document component of the core takes it: the column "numbers" of
-     * s_core_documents, otherwise "doc_<n>" (Shopware_Components_Document::saveDocument).
-     */
-    public static function numberRange(int $typeId, string $numbers): string
-    {
-        if ($numbers !== '') {
-            return $numbers;
-        }
-
-        return 'doc_' . (\in_array($typeId, [1, 2, 3], true) ? $typeId : $typeId + 1);
-    }
-
-    /**
-     * True for the cancellation: the core gives it the number of the invoice and takes none from a number range, unless
-     * the e-invoice is enabled (EInvoiceService::CANCELLATION_NUMBER_RANGE).
+     * True for the cancellation: those created before 31.12.2026 without the e-invoice have the number of the invoice.
+     * New ones have a number of their own.
      */
     public static function sharesInvoiceNumber(int $typeId): bool
     {
-        return $typeId === self::CANCELLATION_ID;
+        return $typeId === DocumentLock::CANCELLATION_ID;
     }
 
     /**
@@ -136,12 +114,11 @@ final class OrderDocuments
      * Number each document type would get for the order, only read from the number ranges (s_order_number), as the
      * document component of the core assigns it: "number + 1" of the range of the type. Nothing is reserved, so
      * another document created meanwhile can take it. A type the order already has keeps the number of that
-     * document ("kept"). Cancellations have no number of their own (they take the number of the invoice) unless
-     * $cancellationNumbered (e-invoice enabled for the shop of the order); then "nextNumber" is null.
+     * document ("kept"). "nextNumber" is null if the number range does not exist.
      *
      * @return list<array{id: int, nextNumber: string|null, kept: bool}>
      */
-    public function nextNumbers(int $orderId, bool $cancellationNumbered): array
+    public function nextNumbers(int $orderId): array
     {
         /** @var array<string, string> $ranges */
         $ranges = $this->connection->fetchAllKeyValue('SELECT name, number FROM s_order_number');
@@ -159,12 +136,7 @@ final class OrderDocuments
                 $result[] = ['id' => $id, 'nextNumber' => (string) $existing[(string) $id], 'kept' => true];
                 continue;
             }
-            if ($id === self::CANCELLATION_ID) {
-                $number = $cancellationNumbered ? $next(EInvoiceService::CANCELLATION_NUMBER_RANGE) : null;
-            } else {
-                $number = $next(self::numberRange($id, (string) ($row['numbers'] ?? '')));
-            }
-            $result[] = ['id' => $id, 'nextNumber' => $number, 'kept' => false];
+            $result[] = ['id' => $id, 'nextNumber' => $next(DocumentLock::numberRange($id, (string) ($row['numbers'] ?? ''))), 'kept' => false];
         }
 
         return $result;
@@ -172,7 +144,7 @@ final class OrderDocuments
 
     public static function file(string $hash): string
     {
-        return sprintf('documents/%s.pdf', basename($hash));
+        return DocumentLock::pdf($hash);
     }
 
     /**
@@ -231,10 +203,14 @@ final class OrderDocuments
         }
         $numbers = array_column($existing, 'number');
         if (self::isAccounting($type['key'])) {
-            throw new ProblemException(409, 'Conflict', 'The order already has an accounting document of this type; it is kept as created. Create a cancellation or credit note instead.', extensions: [
-                'code' => 'accounting_document_exists',
-                'documents' => $numbers,
-            ]);
+            try {
+                // Its creation was aborted, it has neither a number nor a file
+                if ($this->lock->replaceable($orderId, $type['id']) !== null) {
+                    return;
+                }
+            } catch (DocumentLockedException) {
+            }
+            throw self::refused($numbers);
         }
         if (!$overwrite) {
             throw new ProblemException(409, 'Conflict', 'The order already has a document of this type. Send "overwrite": true to create it again.', extensions: [
@@ -247,7 +223,7 @@ final class OrderDocuments
     /**
      * Runs $work (checking for existing documents and creating one) while no other request and no run in the
      * background does so for the same order; otherwise both could find no document and create one each. 409 with code
-     * "order_busy" if the other one takes longer than {@see self::LOCK_SECONDS}.
+     * "order_busy" if the other one takes longer than {@see DocumentLock::LOCK_SECONDS}.
      *
      * @template T
      *
@@ -257,8 +233,8 @@ final class OrderDocuments
      */
     public function locked(int $orderId, callable $work): mixed
     {
-        $name = self::LOCK_PREFIX . $orderId;
-        if (!ShopLock::acquire($this->connection, $name, self::LOCK_SECONDS)) {
+        $name = DocumentLock::LOCK_PREFIX . $orderId;
+        if (!ShopLock::acquire($this->connection, $name, DocumentLock::LOCK_SECONDS)) {
             throw new ProblemException(409, 'Conflict', 'Another request is creating a document for this order. Try again in a moment.', extensions: ['code' => 'order_busy']);
         }
         try {
@@ -280,6 +256,9 @@ final class OrderDocuments
             $document->render();
 
             return (int) $document->_documentRowID;
+        } catch (DocumentLockedException $exception) {
+            // The caller has checked this before, see assertCreatable()
+            throw self::refused($exception->numbers);
         } finally {
             $this->restoreLocale($context);
         }
@@ -312,19 +291,20 @@ final class OrderDocuments
     public function merge(array $orderIds, int $typeId): ?string
     {
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT orderID, hash FROM s_order_documents WHERE orderID IN (?) AND type = ? ORDER BY date, id',
+            'SELECT id, orderID, hash FROM s_order_documents WHERE orderID IN (?) AND type = ? ORDER BY date, id',
             [$orderIds, $typeId],
             [ArrayParameterType::INTEGER, ParameterType::INTEGER]
         );
         $byOrder = [];
         foreach ($rows as $row) {
-            $byOrder[(int) $row['orderID']][] = (string) $row['hash'];
+            $byOrder[(int) $row['orderID']][(int) $row['id']] = (string) $row['hash'];
         }
 
         $pdf = new Fpdi();
         $pages = 0;
+        $merged = [];
         foreach ($orderIds as $orderId) {
-            foreach ($byOrder[$orderId] ?? [] as $hash) {
+            foreach ($byOrder[$orderId] ?? [] as $documentId => $hash) {
                 $file = self::file($hash);
                 if ($hash === '' || !$this->privateFiles->fileExists($file)) {
                     continue;
@@ -335,6 +315,7 @@ final class OrderDocuments
                 }
                 fwrite($stream, $this->privateFiles->read($file));
                 rewind($stream);
+                $merged[] = $documentId;
                 $count = $pdf->setSourceFile($stream);
                 for ($page = 1; $page <= $count; ++$page) {
                     $template = $pdf->importPage($page);
@@ -349,7 +330,13 @@ final class OrderDocuments
             }
         }
 
-        return $pages > 0 ? $pdf->Output('S') : null;
+        if ($pages === 0) {
+            return null;
+        }
+        $content = $pdf->Output('S');
+        $this->log->record(DocumentLog::DOWNLOADED, $merged);
+
+        return $content;
     }
 
     /**
@@ -377,6 +364,17 @@ final class OrderDocuments
             'docComment' => $options['comment'] === null ? null : nl2br(htmlspecialchars($options['comment'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), false),
             'forceTaxCheck' => $options['forceTaxCheck'],
         ];
+    }
+
+    /**
+     * @param list<string> $numbers
+     */
+    private static function refused(array $numbers): ProblemException
+    {
+        return new ProblemException(409, 'Conflict', 'The order already has an accounting document of this type; it is kept as created. Create a cancellation or credit note instead.', extensions: [
+            'code' => 'accounting_document_exists',
+            'documents' => $numbers,
+        ]);
     }
 
     /**

@@ -102,7 +102,7 @@ class OrderDocumentApiTest extends TestCase
         $range = (int) $this->connection->fetchOne("SELECT number FROM s_order_number WHERE name = 'doc_0'");
         static::assertSame((string) ($range + 1), $next[$invoice]['nextNumber']);
         static::assertFalse($next[$invoice]['kept']);
-        static::assertNull($next[$this->typeId('cancellation')]['nextNumber']);
+        static::assertSame((string) ((int) $this->connection->fetchOne("SELECT number FROM s_order_number WHERE name = 'doc_3'") + 1), $next[$this->typeId('cancellation')]['nextNumber'], 'also without the e-invoice');
         static::assertSame([], $numbers['invoices']);
         static::assertSame($numbers, $this->decode($this->request('GET', $path . '/numbers', $cookies)));
         static::assertSame(404, $this->request('GET', '/v1/orders/999999999/documents/numbers', $cookies)->getStatusCode());
@@ -186,10 +186,13 @@ class OrderDocumentApiTest extends TestCase
         static::assertSame([['field' => 'invoiceNumber', 'code' => 'option']], $this->decode($response)['errors']);
         $response = $this->request('POST', $path, $cookies, $writing, ['typeId' => $deliveryNote, 'overwrite' => true, 'invoiceNumber' => $invoiceDocument['number']]);
         static::assertSame([['field' => 'invoiceNumber', 'code' => 'readOnly']], $this->decode($response)['errors']);
-        // The cancellation takes the number of the invoice
+        // The cancellation has a number of its own and names the invoice
+        $expected = array_column($numbers['types'], null, 'id')[$this->typeId('cancellation')]['nextNumber'];
         $response = $this->request('POST', $path, $cookies, $writing, ['typeId' => $this->typeId('cancellation')]);
         static::assertSame(201, $response->getStatusCode(), (string) $response->getContent());
-        static::assertSame($invoiceDocument['number'], $this->decode($response)['document']['number']);
+        $cancellation = $this->decode($response)['document'];
+        static::assertSame([$expected, $invoiceDocument['number']], [$cancellation['number'], $cancellation['referenceNumber']]);
+        static::assertSame('', $invoiceDocument['referenceNumber']);
 
         // Deleting: accounting documents are kept, delivery notes go with their file
         $response = $this->request('DELETE', $path . '/' . $invoiceDocument['id'], $cookies, $writing);
@@ -206,6 +209,20 @@ class OrderDocumentApiTest extends TestCase
         $keys = array_column(array_column($list, 'type'), 'key');
         sort($keys);
         static::assertSame(['cancellation', 'invoice'], $keys);
+
+        // Log: newest first, the deleted delivery note stays in it; files compared with their checksums
+        $this->request('GET', $path . '/' . $invoiceDocument['id'] . '/file', $cookies);
+        $invoiceHash = (string) $this->connection->fetchOne('SELECT hash FROM s_order_documents WHERE id = ?', [$invoiceDocument['id']]);
+        $this->files->write('documents/' . $invoiceHash . '.pdf', '%PDF changed');
+        $history = $this->decode($this->request('GET', $path . '/history', $cookies));
+        static::assertSame([$invoiceDocument['id'], 'downloaded', 'user'], [$history['items'][0]['documentId'], $history['items'][0]['action'], $history['items'][0]['origin']]);
+        static::assertNotSame('', $history['items'][0]['userName']);
+        static::assertSame([[$note['number'], 'deleted']], array_values(array_map(static fn (array $item): array => [$item['number'], $item['action']], array_filter($history['items'], static fn (array $item): bool => $item['action'] === 'deleted'))));
+        $states = array_column($history['files'], 'state', 'documentId');
+        static::assertSame(['changed', 'ok'], [$states[$invoiceDocument['id']], $states[$cancellation['id']]]);
+        static::assertArrayNotHasKey($note['id'], $states);
+        static::assertSame(404, $this->request('GET', '/v1/orders/999999999/documents/history', $cookies)->getStatusCode());
+        static::assertSame(401, $this->request('GET', $path . '/history', [])->getStatusCode());
     }
 
     private function typeId(string $key): int

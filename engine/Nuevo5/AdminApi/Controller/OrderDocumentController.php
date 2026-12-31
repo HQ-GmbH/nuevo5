@@ -28,6 +28,8 @@ use Nuevo5\AdminApi\Http\ResponseFactory;
 use Nuevo5\AdminApi\Order\OrderDocuments;
 use Nuevo5\AdminApi\Order\OrderLabels;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\Components\Document\DocumentLock;
+use Nuevo5\Components\Document\DocumentLog;
 use Nuevo5\Components\EInvoice\EInvoiceService;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Internal\ChangeReports;
@@ -60,6 +62,8 @@ final class OrderDocumentController
         private readonly Enlight_Event_EventManager $events,
         private readonly OrderDocuments $documents,
         private readonly OrderLabels $labels,
+        private readonly DocumentLock $lock,
+        private readonly DocumentLog $log,
         private readonly EInvoiceService $eInvoices,
         private readonly ?ChangeReports $changes = null,
     ) {
@@ -67,8 +71,8 @@ final class OrderDocumentController
 
     /**
      * Numbers for the document form of an order: per document type the number the next document gets from its number
-     * range (only read, nothing reserved; "kept" if the order has such a document already, null for a cancellation
-     * without number of its own), and the invoices of the order as choice for the reference of a credit note or
+     * range (only read, nothing reserved; "kept" if the order has such a document already, null if the number range
+     * does not exist), and the invoices of the order as choice for the reference of a credit note or
      * cancellation, newest first.
      *
      * @return array{types: list<array{id: int, nextNumber: string|null, kept: bool}>, invoices: list<array{id: int, number: string, date: string}>}
@@ -77,11 +81,39 @@ final class OrderDocumentController
     public function numbers(Request $request, AdminApiContext $context): array
     {
         $id = $this->order($request);
-        $shopId = (int) $this->connection->fetchOne('SELECT language FROM s_order WHERE id = ?', [$id]);
 
         return [
-            'types' => $this->documents->nextNumbers($id, $this->eInvoices->numbersCancellations($shopId)),
+            'types' => $this->documents->nextNumbers($id),
             'invoices' => $this->documents->invoices($id),
+        ];
+    }
+
+    /**
+     * Log of the documents of an order, newest first: who created, sent, downloaded, exported and deleted a document and
+     * when; it goes on after a document or the account of a user was deleted. "files" compares the files of the
+     * documents with the checksums stored when they were created: "ok", "changed", "missing", or "unknown" for documents
+     * from before the log.
+     *
+     * "order:read" on purpose, not "log:read": it is part of the order, as the status history with the names of the
+     * users (orders.history), and whoever handles the documents has to notice a changed file. "log:read" would open
+     * the log of the whole backend as well.
+     *
+     * @return array{items: list<array<string, int|string>>, files: list<array{documentId: int, state: string}>}
+     */
+    #[AdminRoute(path: '/orders/{id}/documents/history', methods: ['GET'], name: 'orders.documents.history', acl: 'order:read', requirements: self::ID)]
+    public function history(Request $request, AdminApiContext $context): array
+    {
+        $id = $this->order($request);
+        $labels = $this->labels->forUser($context);
+        $states = $this->log->fileStates($id);
+
+        return [
+            'items' => array_map(static function (array $entry) use ($labels): array {
+                $entry['typeName'] = $labels->name('documents', $entry['typeId'], $entry['typeName']);
+
+                return $entry;
+            }, $this->log->entries($id)),
+            'files' => array_map(static fn (int $documentId): array => ['documentId' => $documentId, 'state' => $states[$documentId]], array_keys($states)),
         ];
     }
 
@@ -192,12 +224,15 @@ final class OrderDocumentController
         ]]);
         $name = \is_scalar($name) && (string) $name !== '' ? (string) $name : 'document';
 
-        return self::pdf($this->privateFiles->read($file), $name . '.pdf', $request->query->getBoolean('download'));
+        $content = $this->privateFiles->read($file);
+        $this->log->record(DocumentLog::DOWNLOADED, [$document['id']]);
+
+        return self::pdf($content, $name . '.pdf', $request->query->getBoolean('download'));
     }
 
     /**
      * Deletes a delivery note with its file (privilege order/deleteDocument, as in the Ext JS backend). Accounting
-     * documents are kept: 409 with code "accounting_document". The Ext JS backend deleted every document type.
+     * documents are kept: 409 with code "accounting_document".
      */
     #[AdminRoute(path: '/orders/{id}/documents/{documentId}', methods: ['DELETE'], name: 'orders.documents.delete', acl: 'order:deleteDocument', requirements: self::IDS)]
     public function delete(Request $request, AdminApiContext $context): Response
@@ -208,12 +243,13 @@ final class OrderDocumentController
                 'code' => 'accounting_document',
             ]);
         }
-        $this->connection->delete('s_order_documents', ['id' => $document['id']]);
+        $this->connection->transactional(function () use ($document): void {
+            $this->log->deleted([$document['id']]);
+            $this->connection->delete('s_order_documents', ['id' => $document['id']]);
+        });
         $this->changes?->updated(ChangedEntity::Order, [(int) $document['orderID']], 'documents');
-        $file = OrderDocuments::file($document['hash']);
-        if ($document['hash'] !== '' && $this->privateFiles->fileExists($file)) {
-            $this->privateFiles->delete($file);
-        }
+        $this->lock->deleteFile($document['hash']);
+        $this->eInvoices->deleteForDocument($document['id'], $document['hash']);
 
         return new Response(null, Response::HTTP_NO_CONTENT);
     }
@@ -279,8 +315,7 @@ final class OrderDocumentController
                 $errors[] = ['field' => 'invoiceNumber', 'code' => 'option'];
             }
         }
-        // A cancellation takes the number of the invoice it cancels (s_order_documents.docID); without it the core
-        // would save it with the number 0. Default: the newest invoice of the order.
+        // A cancellation names the invoice it cancels. Default: the newest invoice of the order.
         if ($type !== null && $type['key'] === OrderDocuments::CANCELLATION && $invoiceNumber === null) {
             $invoiceNumber = $this->documents->invoiceNumber($orderId);
             if ($invoiceNumber === null) {
@@ -342,10 +377,12 @@ final class OrderDocumentController
             'number' => (string) $row['docID'],
             'amount' => round((float) $row['amount'], 2),
             'accounting' => OrderDocuments::isAccounting($row['type_key'] === null ? null : (string) $row['type_key']),
+            'referenceNumber' => (string) ($row['reference_number'] ?? ''),
         ], $this->connection->fetchAllAssociative(
-            'SELECT doc.id, doc.date, doc.type, t.`key` AS type_key, t.name AS type_name, doc.docID, doc.amount
+            'SELECT doc.id, doc.date, doc.type, t.`key` AS type_key, t.name AS type_name, doc.docID, doc.amount, stored.reference_number
              FROM s_order_documents doc
              LEFT JOIN s_core_documents t ON t.id = doc.type
+             LEFT JOIN s_nuevo5_documents stored ON stored.document_id = doc.id
              WHERE doc.orderID = ?
              ORDER BY doc.date DESC, doc.id DESC',
             [$orderId]

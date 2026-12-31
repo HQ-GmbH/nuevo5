@@ -25,6 +25,7 @@ use Enlight_Event_Handler_Default;
 use Nuevo5\AdminApi\ListExport\ListExportLog;
 use Nuevo5\Components\Cron\CronjobRuns;
 use Nuevo5\Components\Dbal\ShopLock;
+use Nuevo5\Components\Document\DocumentLog;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
@@ -308,6 +309,7 @@ class CronjobApiTest extends TestCase
         $config = $this->getContainer()->get('config');
         $before = $config->get('nuevo5BackendLogDays');
         $exportBefore = $config->get('nuevo5ExportLogDays');
+        $documentsBefore = $config->get('nuevo5DocumentLogYears');
         // The plugin comes with the shop, but is not installed everywhere
         require_once __DIR__ . '/../../../engine/Shopware/Plugins/Default/Frontend/CronRefresh/Bootstrap.php';
         $plugin = new Shopware_Plugins_Frontend_CronRefresh_Bootstrap('CronRefresh');
@@ -330,9 +332,17 @@ class CronjobApiTest extends TestCase
                 $plugin->onCronJobClearing($args);
                 static::assertSame($left, $exports(), $days . ' days, exports');
             }
+            // The log of the documents has years, not days, and does not depend on the others
+            $connection->insert(DocumentLog::LOG, ['document_id' => 1, 'order_id' => 1, 'document_number' => 'n5old', 'type_id' => 1, 'type_name' => '', 'action' => 'created', 'origin' => 'user', 'user_name' => '', 'reference' => '', 'created_at' => ((int) date('Y') - 9) . '-12-31 23:59:59']);
+            foreach ([0 => 1, 10 => 1, 9 => 1, 1 => 0] as $years => $left) {
+                $config->offsetSet('nuevo5DocumentLogYears', $years);
+                $plugin->onCronJobClearing($args);
+                static::assertSame($left, (int) $connection->fetchOne('SELECT COUNT(*) FROM ' . DocumentLog::LOG . " WHERE document_number = 'n5old'"), $years . ' years, documents');
+            }
         } finally {
             $config->offsetSet('nuevo5BackendLogDays', $before);
             $config->offsetSet('nuevo5ExportLogDays', $exportBefore);
+            $config->offsetSet('nuevo5DocumentLogYears', $documentsBefore);
         }
     }
 

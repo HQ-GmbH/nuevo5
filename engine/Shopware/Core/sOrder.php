@@ -25,6 +25,7 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Document\DocumentLock;
 use Nuevo5\Components\Payment\PaymentTable;
 use Nuevo5\Math\Rounding;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
@@ -382,7 +383,7 @@ class sOrder implements Enlight_Hook
         }
 
         $deleteWholeOrder = $this->db->fetchAll('
-        SELECT * FROM s_order WHERE temporaryID = ? LIMIT 2
+        SELECT * FROM s_order WHERE temporaryID = ? AND status = -1 AND NOT ' . DocumentLock::hasAccountingDocuments('s_order.id') . ' LIMIT 2
         ', [$this->getSession()->offsetGet('sessionId')]);
 
         foreach ($deleteWholeOrder as $orderDelete) {

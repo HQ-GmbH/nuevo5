@@ -29,6 +29,7 @@ namespace Shopware\Bundle\MailBundle\Service;
 
 use Enlight_Components_Mail;
 use League\Flysystem\FilesystemOperator;
+use Nuevo5\Components\Document\DocumentLog;
 use RuntimeException;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Models\Mail\Log;
@@ -115,6 +116,7 @@ class LogEntryMailBuilder implements LogEntryMailBuilderInterface
                 $this->filesystem->read($filePath)
             );
             $fileAttachment->filename = $fileName;
+            DocumentLog::attach($mail, (int) $document->getId());
         }
     }
 

@@ -218,6 +218,12 @@ Ext.define('Shopware.apps.Order.view.list.Document', {
 
         return {
             iconCls: 'sprite-minus-circle-frame',
+            // nuevo5: accounting documents are kept, only delivery notes can be deleted
+            getClass: function(value, metaData, record) {
+                var type = record.getDocType().first();
+
+                return type && type.get('key') === 'delivery_note' ? 'sprite-minus-circle-frame' : 'x-hidden';
+            },
             handler: Ext.bind(me.deleteDocument, me)
         };
     },

@@ -341,11 +341,12 @@ Anbindungen an ERP- und Warenwirtschaftssysteme gehören nicht in den Kern. Sie 
 
 ## Unveränderbare Belege und Verfahrensdokumentation – zum ersten Release
 
-**Entschieden am 27.12.2026:** Rechnungen, Gutschriften und Stornorechnungen bleiben in beiden Backends so, wie sie erstellt wurden. Stand: in Arbeit; das Muster für die Verfahrensdokumentation liegt als Entwurf vor, die übrigen Punkte sind offen. Das neue Backend schützt Belege bereits, das bekannte Backend erst nach dem endgültigen DATEV-Export.
+**Entschieden am 27.12.2026:** Rechnungen, Gutschriften und Stornorechnungen bleiben in beiden Backends so, wie sie erstellt wurden. Stand 31.12.2026: Schutz, eigene Nummern und Protokoll sind umgesetzt, das Muster für die Verfahrensdokumentation liegt als Entwurf vor, die E-Rechnungen im DATEV-Export sind offen. Aufbau: [`backend/documents.md`](./backend/documents.md).
 
-- **Schutz im bekannten Backend:** Belege lassen sich auch dort von Anfang an weder löschen noch überschreiben, Bestellungen mit Belegen nicht löschen. Lieferscheine sind ausgenommen. Vorher wird geprüft, welche anderen Wege Belege ändern (REST-API, Plugins).
-- **Eigene Nummern für Stornorechnungen:** immer, nicht nur bei eingeschalteter E-Rechnung.
-- **Protokoll je Beleg:** wer ihn wann erstellt, versendet und exportiert hat, mit eigener, langer Aufbewahrung unabhängig vom Backend-Protokoll.
+- **Schutz auf allen Wegen** (umgesetzt 31.12.2026): Belege lassen sich von Anfang an weder löschen noch überschreiben, Bestellungen mit Belegen nicht löschen. Das gilt in beiden Backends, für Plugins über den Kern und das Datenmodell und für das Aufräumen. Lieferscheine sind ausgenommen. Direkte Datenbankbefehle lassen sich nicht verhindern.
+- **Eigene Nummern für Stornorechnungen** (umgesetzt 31.12.2026): immer, nicht nur bei eingeschalteter E-Rechnung. Bestehende Belege bleiben, wie sie sind.
+- **Protokoll je Beleg** (umgesetzt 31.12.2026): wer ihn wann erstellt, versendet, heruntergeladen und exportiert hat, mit eigener Aufbewahrung (ab Werk 10 Jahre) unabhängig vom Backend-Protokoll; dazu Prüfsummen der Dateien.
+- **Offen:** Positionen, Beträge und Anschriften einer Bestellung lassen sich nach der Rechnung noch ändern. Mehrere Gutschriften je Bestellung gibt es nicht.
 - **Muster für die Verfahrensdokumentation** (Entwurf 27.12.2026): [`handbuch/verfahrensdokumentation-muster.md`](./handbuch/verfahrensdokumentation-muster.md) mit den Abläufen des Shops und Lücken für die eigenen Angaben.
 - **E-Rechnungen im DATEV-Export:** Eigenständige XML-Originale, etwa XRechnungen, werden mit ausgegeben. Vorgesehen ist das Belegpaket, mit der XML-Datei statt eines PDFs im Eintrag der `document.xml`. Vor der Umsetzung wird das an der Beschreibung von DATEV und mit einem echten Upload geprüft (zu verifizieren); sonst als eigene ZIP-Datei. ZUGFeRD-PDFs enthalten die XML bereits.
 - **Zu verifizieren mit einer Steuerberatung:** ob dieser Umfang reicht, ob Stornorechnungen eigene Nummern brauchen und ob das Muster vollständig ist. Ob ein Betrieb die GoBD einhält, hängt auch von seinen Abläufen und seinem Archiv ab.

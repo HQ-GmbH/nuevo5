@@ -137,6 +137,8 @@ class OrderTest extends ControllerTestCase
     #[Ticket('SW-7670')]
     public function testBatchProcessOrderDocument(): void
     {
+        $this->authPlugin->setNoAuth();
+        $this->authPlugin->setNoAcl();
         // Insert test data
         $orderId = $this->connection->fetchOne('SELECT id FROM s_order WHERE ordernumber = 20001');
 
@@ -155,8 +157,9 @@ class OrderTest extends ControllerTestCase
         $response = $this->dispatch('backend/Order/batchProcess')->getBody();
         static::assertIsString($response);
         $data = json_decode($response, true);
-        static::assertArrayHasKey('success', $data);
+        static::assertArrayHasKey('success', $data, $response);
         static::assertTrue($data['success']);
+        static::assertTrue($data['data'][0]['success'], $response);
 
         $finalShopCount = $this->connection->fetchOne('SELECT count(distinct id) FROM s_core_shops');
         static::assertSame($initialShopCount, $finalShopCount);
@@ -792,7 +795,7 @@ class OrderTest extends ControllerTestCase
         $documents = [];
         foreach ([self::ORDER_ID_DEMODATA_EK, self::ORDER_ID_DEMODATA_H] as $orderId) {
             $hash = bin2hex(random_bytes(16));
-            $this->connection->insert('s_order_documents', ['date' => '2026-12-25', 'type' => 1, 'userID' => 1, 'orderID' => $orderId, 'amount' => 1, 'docID' => '0', 'hash' => $hash]);
+            $this->connection->insert('s_order_documents', ['date' => '2026-12-25', 'type' => 2, 'userID' => 1, 'orderID' => $orderId, 'amount' => 1, 'docID' => '0', 'hash' => $hash]);
             $documents[$orderId] = ['id' => (int) $this->connection->lastInsertId(), 'hash' => $hash];
             $filesystem->write('documents/' . $hash . '.pdf', '%PDF');
         }

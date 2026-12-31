@@ -19,7 +19,7 @@ namespace Nuevo5\AdminApi\NumberRange;
 
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Order\OrderDocuments;
-use Nuevo5\Components\EInvoice\EInvoiceService;
+use Nuevo5\Components\Document\DocumentLock;
 use Shopware_Components_Config;
 
 /**
@@ -142,7 +142,6 @@ final class NumberRanges
 
     /**
      * Document types by the name of the range they take their number from, as the document component of the core does.
-     * The cancellation has the number of the invoice, and with the e-invoice switched on a range of its own.
      *
      * @return array<string, list<DocumentType>>
      */
@@ -151,10 +150,7 @@ final class NumberRanges
         $ranges = [];
         foreach ($this->connection->fetchAllAssociative('SELECT id, name, numbers, `key` FROM s_core_documents ORDER BY id') as $row) {
             $type = ['id' => (int) $row['id'], 'name' => (string) $row['name'], 'key' => (string) $row['key']];
-            $range = OrderDocuments::sharesInvoiceNumber($type['id'])
-                ? EInvoiceService::CANCELLATION_NUMBER_RANGE
-                : OrderDocuments::numberRange($type['id'], (string) $row['numbers']);
-            $ranges[$range][] = $type;
+            $ranges[DocumentLock::numberRange($type['id'], (string) $row['numbers'])][] = $type;
         }
 
         return $ranges;
@@ -198,7 +194,7 @@ final class NumberRanges
         foreach ($purpose['documentTypes'] as $type) {
             $part = $column('d.docID', 's_order_documents d WHERE d.type = ' . $type['id']);
             if (OrderDocuments::sharesInvoiceNumber($type['id'])) {
-                // Without the e-invoice a cancellation has the number of the invoice, not one of the range
+                // Older cancellations have the number of the invoice, not one of the range
                 $part .= " AND NOT EXISTS (SELECT 1 FROM s_order_documents i JOIN s_core_documents t ON t.id = i.type AND t.`key` = 'invoice' WHERE i.orderID = d.orderID AND i.docID = d.docID)";
             }
             $parts[] = $part;

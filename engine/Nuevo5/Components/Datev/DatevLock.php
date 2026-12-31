@@ -24,10 +24,9 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Lock of finally exported documents: a document in s_nuevo5_datev_documents cannot be created again (which in
- * Shopware 5 overwrites date and amount), nor deleted. Corrections only by new documents (credit note, cancellation
- * invoice) in an open period. The lock stays when the DATEV export is switched off. Lifting it needs the privilege
- * "datev"/"unlock" and is logged; the documents of that export can then be changed and are exported again.
+ * Documents of the final exports: a document in s_nuevo5_datev_documents is not exported again. Lifting this needs the
+ * privilege "datev"/"unlock" and is logged; the documents of that export are then exported again. None of this allows
+ * changing a document: that is ruled out from the start, exported or not, see {@see \Nuevo5\Components\Document\DocumentLock}.
  */
 class DatevLock
 {
@@ -55,19 +54,7 @@ class DatevLock
     }
 
     /**
-     * @throws RuntimeException if the document was exported finally
-     */
-    public function assertChangeable(int $documentId): void
-    {
-        $exportId = $this->exportOf($documentId);
-        if ($exportId !== null) {
-            throw new RuntimeException(sprintf('Der Beleg ist mit dem DATEV-Export Nr. %d festgeschrieben und kann nicht geändert oder gelöscht werden. Korrekturen bitte mit Gutschrift oder Stornorechnung.', $exportId));
-        }
-    }
-
-    /**
-     * Lifts the lock of a final export: its documents can be changed and are exported again. Returns the number of
-     * documents.
+     * Lifts the lock of a final export: its documents are exported again. Returns the number of documents.
      */
     public function unlock(int $exportId, string $userName, string $reason, DatevSettingsStore $store): int
     {

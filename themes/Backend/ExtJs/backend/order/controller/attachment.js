@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-31; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @author shopware AG
  */
@@ -151,7 +154,22 @@ Ext.define('Shopware.apps.Order.controller.Attachment', {
         data.store.add(data.config);
 
         data.store.sync({
-            callback: Ext.bind(me.callStoreReload, me, [data.attachmentGrid, data.addAsAttachment, data.listStore])
+            callback: function(batch) {
+                var rawData = batch.proxy.getReader().rawData;
+
+                // nuevo5: e.g. an accounting document of the type exists already
+                if (rawData && rawData.success === false) {
+                    data.attachmentGrid.setLoading(false);
+                    Shopware.Notification.createGrowlMessage(
+                        '{s name="document/attachemnt/error"}Error{/s}',
+                        rawData.message
+                    );
+
+                    return;
+                }
+
+                me.callStoreReload(data.attachmentGrid, data.addAsAttachment, data.listStore);
+            }
         });
     },
 

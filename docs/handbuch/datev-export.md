@@ -118,7 +118,7 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
   - Die Steuer wird je Steuersatz aus den Positionen gerechnet und auf die Buchungen verteilt; die Summe stimmt auf den Cent.
 - **Belegfeld 1:**
   - Enthält die Belegnummer mit den von DATEV erlaubten Zeichen, höchstens 36.
-  - Eine Stornorechnung ohne eigene Nummer trägt die Rechnungsnummer, mit Hinweis.
+  - Eine ältere Stornorechnung ohne eigene Nummer trägt die Rechnungsnummer, mit Hinweis.
 - **Buchungstext:** „RE“, „GS“ oder „SR“, Nummer und Kundenname, höchstens 60 Zeichen.
 - **OSS-Felder:** OSS-Buchungen tragen in Feld 40 das Land und in Feld 41 den Steuersatz des Bestimmungslandes. Innergemeinschaftliche Lieferungen und Reverse Charge EU tragen in Feld 40 die USt-IdNr. des Kunden.
 - **Fremdwährung:**
@@ -157,14 +157,10 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
 
 - **Wann:** Der endgültige Export schreibt nach dem letzten Schritt **in einer Transaktion** fest. Das passiert nur, wenn kein Beleg einen Fehler hat und keiner während des Laufs geändert oder gelöscht wurde (Nummer, Datum, Betrag). Sonst endet der Lauf mit „fehlgeschlagen“ und nichts ist festgeschrieben.
 - **Protokoll:** Zeitpunkt, Benutzer, Zeitraum, Anzahl der Belege und Buchungen, Dateiname und SHA-256 der EXTF-Datei. Siehe „Endgültige Exporte“ auf der Exportseite und `bin/console nuevo5:datev:unlock`.
-- **Schutz der festgeschriebenen Belege:**
-  - Sie lassen sich nicht neu erzeugen. Shopware 5 würde dabei Datum und Betrag überschreiben.
-  - Sie lassen sich nicht löschen, im klassischen Backend ebenso wenig wie im neuen.
-  - Eine Bestellung mit solchen Belegen lässt sich nicht löschen.
-  - Korrekturen gehen nur mit Gutschrift oder Stornorechnung.
-  - Der Schutz bleibt, wenn der DATEV-Export ausgeschaltet wird.
+- **Wirkung:** Festgeschriebene Belege gehen in keinen weiteren endgültigen Export ein.
+- **Schutz der Belege:** Rechnungen, Gutschriften, Stornorechnungen und eigene Belegarten lassen sich schon ab dem Erstellen weder löschen noch neu erzeugen, im klassischen Backend ebenso wenig wie im neuen. Eine Bestellung mit solchen Belegen lässt sich nicht löschen. Korrekturen gehen nur mit Gutschrift oder Stornorechnung. Der Schutz hängt nicht vom DATEV-Export ab.
 - **Nur abgeschlossene Zeiträume:** Neue Belege bekommen im Shop immer das heutige Datum. Deshalb kann in einem abgeschlossenen Zeitraum kein neuer Beleg mehr entstehen.
-- **Aufheben:** nur mit dem Recht `unlock` und einem Grund, der protokolliert wird. Die Belege lassen sich danach wieder ändern und gehen mit dem nächsten Export erneut hinaus. Die Steuerberatung muss davon wissen, sonst wird doppelt gebucht.
+- **Aufheben:** nur mit dem Recht `unlock` und einem Grund, der protokolliert wird. Die Belege gehen mit dem nächsten Export erneut hinaus; ändern oder löschen lassen sie sich weiterhin nicht. Die Steuerberatung muss davon wissen, sonst wird doppelt gebucht.
 
 ## Hintergrundläufe
 

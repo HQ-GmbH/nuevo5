@@ -9174,7 +9174,7 @@ paths:
       operationId: datev.exports.unlock
       summary: Lift the lock of a final export
       description: >-
-        Needs the privilege datev/unlock. The documents of the export can be changed again and are exported again with
+        Needs the privilege datev/unlock. The documents of the export still cannot be changed, but are exported again with
         the next export; the reason is logged. 409 with code unlock if the export is unknown or already unlocked.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
@@ -14624,8 +14624,7 @@ paths:
         Needs the privilege order/read. Per document type "nextNumber": the number the next document gets from its
         number range (s_order_number, as the document component of the core assigns it), only read: nothing is
         reserved, so a document created meanwhile can take it. "kept": the order has such a document already and a
-        delivery note created again keeps its number. Null for a cancellation without number of its own (it takes the
-        number of the cancelled invoice unless the e-invoice is enabled for the shop of the order). "invoices": the
+        delivery note created again keeps its number. Null if the number range does not exist. "invoices": the
         invoices of the order, newest first, the choice for "invoiceNumber" of a credit note or cancellation.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
@@ -14656,6 +14655,54 @@ paths:
                         id: {type: integer}
                         number: {type: string}
                         date: {type: string}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/documents/history:
+    get:
+      tags: [orders]
+      operationId: orders.documents.history
+      summary: Log of the documents of an order
+      description: >-
+        Needs the privilege order/read. Newest first, at most 500 entries: who created, sent, downloaded, exported and
+        deleted a document and when. The entries stay when a document or the account of a user is deleted. "files"
+        compares the files of the documents with the checksums stored when they were created.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Entries and state of the files
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, files]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, documentId, number, typeId, typeName, action, origin, userName, reference, createdAt]
+                      properties:
+                        id: {type: integer}
+                        documentId: {type: integer}
+                        number: {type: string}
+                        typeId: {type: integer}
+                        typeName: {type: string, description: In the language of the user}
+                        action: {type: string, enum: [created, recreated, sent, downloaded, exported, deleted]}
+                        origin: {type: string, enum: [user, token, plugin, shop, console]}
+                        userName: {type: string, description: 'Name of the user, access token or plugin at that time; empty for the storefront and jobs'}
+                        reference: {type: string, description: 'Export that contains the document, e.g. "DATEV 5"; "xml" if the file of the e-invoice was downloaded'}
+                        createdAt: {type: string}
+                  files:
+                    type: array
+                    items:
+                      type: object
+                      required: [documentId, state]
+                      properties:
+                        documentId: {type: integer}
+                        state: {type: string, enum: [ok, changed, missing, unknown], description: '"unknown": created before 31.12.2026, without a checksum'}
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
@@ -14891,7 +14938,7 @@ paths:
         each order is processed on its own and has its result in "items" (an error of one order does not stop the
         others). An existing document of the type is kept and named in "documentSkipped": accounting documents always
         ("accounting_document_exists", GoBD), delivery notes unless document.overwrite ("document_exists"). A
-        cancellation takes the number of the newest invoice of the order, else the order fails with code
+        cancellation cancels the newest invoice of the order, else the order fails with code
         "invoice_missing". mail: draft of the status mail if a status changed, else of the template document_<key> of
         the document type, else of sORDERDOCUMENTS; send it with POST /v1/orders/{id}/mail. attachDocument: the
         newest document of the type in "attachments". 400 if nothing is to be done.
@@ -26876,7 +26923,7 @@ components:
         documentCount: {type: integer}
         deletable: {type: boolean}
         keyEditable: {type: boolean}
-        sharesInvoiceNumber: {type: boolean, description: 'Cancellation: has the number of the invoice, unless the e-invoice is enabled'}
+        sharesInvoiceNumber: {type: boolean, description: 'Cancellation: new ones have a number of their own, older ones may have the number of the invoice'}
         changed: {type: string, description: Opaque; send it back when saving}
     DocumentPreviewInput:
       type: object
@@ -28730,7 +28777,7 @@ components:
             invoiceShippingNet: {type: number}
     OrderDocument:
       type: object
-      required: [id, date, type, number, amount, accounting]
+      required: [id, date, type, number, amount, accounting, referenceNumber]
       properties:
         id: {type: integer}
         date: {type: string, format: date}
@@ -28746,6 +28793,7 @@ components:
         accounting:
           type: boolean
           description: Accounting document (everything but delivery notes); kept as created, not deleted (GoBD).
+        referenceNumber: {type: string, description: 'Number of the invoice that a credit note or cancellation refers to; empty for other documents and for those created before 31.12.2026'}
     OrderDocumentInput:
       type: object
       required: [typeId]

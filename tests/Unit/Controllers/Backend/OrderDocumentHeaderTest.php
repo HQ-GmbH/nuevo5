@@ -30,7 +30,7 @@ class OrderDocumentHeaderTest extends TestCase
 {
     public function testTheHtmlViewRunsNoScripts(): void
     {
-        [$content, $policies] = $this->request('html');
+        [$content, $policies] = $this->request('html', true);
 
         static::assertSame('document of the order', $content);
         static::assertSame([FrameResponse::POLICY], $policies);
@@ -45,9 +45,20 @@ class OrderDocumentHeaderTest extends TestCase
     }
 
     /**
+     * Saving as HTML would leave a document that has a number, but no file.
+     */
+    public function testHtmlIsForThePreviewOnly(): void
+    {
+        [$content, $policies] = $this->request('html');
+
+        static::assertSame('document of the order and more', $content);
+        static::assertSame([], $policies);
+    }
+
+    /**
      * @return array{string, list<string>} content and values of the header
      */
-    private function request(string $renderer): array
+    private function request(string $renderer, bool $preview = false): array
     {
         for ($attempt = 0; $attempt < 5; ++$attempt) {
             $socket = stream_socket_server('tcp://127.0.0.1:0');
@@ -59,7 +70,7 @@ class OrderDocumentHeaderTest extends TestCase
             $server->start();
             try {
                 for ($wait = 0; $wait < 100 && $server->isRunning(); ++$wait) {
-                    $stream = @fopen('http://' . $address . '/?renderer=' . $renderer, 'r', false, stream_context_create(['http' => ['timeout' => 30.0, 'ignore_errors' => true]]));
+                    $stream = @fopen('http://' . $address . '/?renderer=' . $renderer . '&preview=' . (int) $preview, 'r', false, stream_context_create(['http' => ['timeout' => 30.0, 'ignore_errors' => true]]));
                     if ($stream === false) {
                         usleep(50000);
                         continue;

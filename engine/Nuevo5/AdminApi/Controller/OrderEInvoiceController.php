@@ -23,6 +23,7 @@ use League\Flysystem\FilesystemOperator;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\Components\Document\DocumentLog;
 use Nuevo5\Components\EInvoice\EInvoiceService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -40,6 +41,7 @@ final class OrderEInvoiceController
         private readonly Connection $connection,
         private readonly EInvoiceService $eInvoices,
         private readonly FilesystemOperator $privateFiles,
+        private readonly DocumentLog $log,
     ) {
     }
 
@@ -75,7 +77,10 @@ final class OrderEInvoiceController
         }
         $fileName = (string) preg_replace('/[^A-Za-z0-9._-]/', '_', sprintf('%s-%s.xml', $eInvoice['format'], $eInvoice['number']));
 
-        return new Response($this->privateFiles->read($eInvoice['file']), Response::HTTP_OK, [
+        $content = $this->privateFiles->read($eInvoice['file']);
+        $this->log->record(DocumentLog::DOWNLOADED, [$eInvoice['documentId']], 'xml');
+
+        return new Response($content, Response::HTTP_OK, [
             'Content-Type' => 'application/xml; charset=utf-8',
             'Content-Disposition' => 'attachment; filename="' . $fileName . '"',
             'Cache-Control' => 'private, no-store',

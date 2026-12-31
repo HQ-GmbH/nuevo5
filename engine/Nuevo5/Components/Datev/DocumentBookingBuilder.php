@@ -172,7 +172,7 @@ final class DocumentBookingBuilder
         }
         if (abs($difference) > self::ROUNDING_TOLERANCE_CENTS) {
             $errors[] = sprintf(
-                'Betrag des Belegs (%s) weicht von den Positionen der Bestellung (%s) ab; wurde die Bestellung nach dem Beleg geändert? Beleg neu erstellen oder in DATEV von Hand buchen.',
+                'Betrag des Belegs (%s) weicht von den Positionen der Bestellung (%s) ab; wurde die Bestellung nach dem Beleg geändert? Mit Stornorechnung oder Gutschrift korrigieren oder in DATEV von Hand buchen.',
                 ExtfFormat::amount($document->amountCents),
                 ExtfFormat::amount($total)
             );

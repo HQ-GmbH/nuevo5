@@ -28,10 +28,10 @@ use Nuevo5\Components\Datev\DatevSettings;
 use Nuevo5\Components\Datev\DatevSettingsStore;
 use Nuevo5\Components\Datev\DocumentBookingBuilder;
 use Nuevo5\Components\Datev\DocumentPackage;
+use Nuevo5\Components\Document\DocumentLog;
 use Nuevo5\Components\EInvoice\EInvoiceSettingsReader;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
-use RuntimeException;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use ZipArchive;
@@ -143,7 +143,11 @@ class DatevRunsTest extends TestCase
         $export = $this->connection->fetchAssociative('SELECT * FROM ' . DatevLock::EXPORTS . ' WHERE id = ?', [$final['exportId']]);
         static::assertIsArray($export);
         static::assertSame(hash_file('sha256', $runs->file($final['id'], 'extf')['path']), $export['sha256']);
-        $this->expectLocked($lock, $first);
+        static::assertSame(
+            [[$first, 'DATEV ' . $final['exportId']], [$second, 'DATEV ' . $final['exportId']]],
+            array_map(static fn (array $row): array => [(int) $row[0], (string) $row[1]], $this->connection->fetchAllNumeric('SELECT document_id, reference FROM ' . DocumentLog::LOG . " WHERE action = 'exported' AND document_id IN (?, ?) ORDER BY document_id", [$first, $second])),
+            'The log of the documents names the export; the trial does not count'
+        );
 
         // Nothing left, then only the new document
         $this->assertRefused('no_documents', fn () => $runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, false, null, 'Test'));
@@ -159,7 +163,6 @@ class DatevRunsTest extends TestCase
         // Lifting the lock
         static::assertSame(2, $lock->unlock((int) $final['exportId'], 'Test', 'Korrektur', $this->store));
         static::assertNull($lock->exportOf($first));
-        $lock->assertChangeable($first);
         static::assertSame(1, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . DatevSettingsStore::LOG . " WHERE action = 'unlock' AND export_id = ?", [$final['exportId']]));
     }
 
@@ -325,6 +328,7 @@ class DatevRunsTest extends TestCase
             $this->getContainer()->get('shopware.filesystem.private'),
             $this->directory,
             new NullLogger(),
+            $this->getContainer()->get(DocumentLog::class),
         );
     }
 
@@ -390,16 +394,6 @@ class DatevRunsTest extends TestCase
         );
 
         return (int) $this->connection->lastInsertId();
-    }
-
-    private function expectLocked(DatevLock $lock, int $document): void
-    {
-        try {
-            $lock->assertChangeable($document);
-            static::fail('The document should be locked.');
-        } catch (RuntimeException $exception) {
-            static::assertStringContainsString('festgeschrieben', $exception->getMessage());
-        }
     }
 
     /**

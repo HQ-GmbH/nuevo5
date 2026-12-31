@@ -15,7 +15,7 @@
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
             <argument type="service" id="shopware.number_range_incrementer"/>
-            <argument type="service" id="shopware.filesystem.private"/>
+            <argument type="service" id="Nuevo5\Components\Document\DocumentLock"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Order\CancelledOrderContact" class="Nuevo5\AdminApi\Order\CancelledOrderContact" public="true">

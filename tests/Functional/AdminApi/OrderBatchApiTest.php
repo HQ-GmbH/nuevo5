@@ -134,7 +134,7 @@ class OrderBatchApiTest extends TestCase
         $item = $this->decode($response)['items'][0];
         static::assertSame([true, null, 'nothing_changed', false], [$item['ok'], $item['mail'], $item['mailSkipped'], $item['mailError']]);
 
-        // The invoice is kept as created (GoBD); a cancellation takes its number; B has no invoice to cancel
+        // The invoice is kept as created (GoBD); a cancellation has a number of its own and refers to it; B has no invoice to cancel
         $response = $this->request('POST', '/v1/orders/batch', $cookies, $writing, ['orderIds' => [$a], 'document' => ['typeId' => $invoice, 'overwrite' => true]]);
         $item = $this->decode($response)['items'][0];
         static::assertTrue($item['ok']);
@@ -144,7 +144,8 @@ class OrderBatchApiTest extends TestCase
         $response = $this->request('POST', '/v1/orders/batch', $cookies, $writing, ['orderIds' => [$a, $b], 'document' => ['typeId' => $this->typeId('cancellation')]]);
         [$first, $second] = $this->decode($response)['items'];
         static::assertTrue($first['ok'], (string) json_encode($first));
-        static::assertSame((string) $this->connection->fetchOne('SELECT docID FROM s_order_documents WHERE orderID = ? AND type = ?', [$a, $invoice]), $first['document']['number']);
+        static::assertSame((string) $this->connection->fetchOne('SELECT docID FROM s_order_documents WHERE orderID = ? AND type = ?', [$a, $invoice]), $this->connection->fetchOne('SELECT reference_number FROM s_nuevo5_documents WHERE document_id = ?', [$first['document']['id']]));
+        static::assertSame((string) $this->connection->fetchOne("SELECT number FROM s_order_number WHERE name = 'doc_3'"), $first['document']['number']);
         static::assertFalse($second['ok']);
         static::assertSame('invoice_missing', $second['error']['code']);
 

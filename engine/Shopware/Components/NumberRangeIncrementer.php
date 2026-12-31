@@ -60,7 +60,11 @@ class NumberRangeIncrementer implements NumberRangeIncrementerInterface
             ++$number;
             $this->connection->commit();
         } catch (Exception $e) {
-            $this->connection->rollBack();
+            try {
+                $this->connection->rollBack();
+            } catch (Exception) {
+                // The server has rolled back on its own (deadlock, error 1020), savepoints are gone; $e says why
+            }
             throw $e;
         }
 

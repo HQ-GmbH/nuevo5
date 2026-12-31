@@ -234,13 +234,17 @@ class EInvoiceServiceTest extends TestCase
         static::assertStringContainsString('BT-25', implode(' ', $eInvoice['messages']));
     }
 
-    public function testCancellationKeepsTheInvoiceNumberWhileDisabled(): void
+    public function testCancellationHasItsOwnNumberWhileDisabled(): void
     {
         $this->prepareOrder('Muster GmbH');
+        $invoice = $this->createInvoice();
+        $number = (string) $this->connection()->fetchOne('SELECT docID FROM s_order_documents WHERE hash = ?', [$invoice]);
 
-        $hash = $this->createDocument(4, ['bid' => '20001']);
+        $hash = $this->createDocument(4, ['bid' => $number]);
 
-        static::assertSame('20001', (string) $this->connection()->fetchOne('SELECT docID FROM s_order_documents WHERE hash = ?', [$hash]));
+        $own = (string) $this->connection()->fetchOne('SELECT docID FROM s_order_documents WHERE hash = ?', [$hash]);
+        static::assertSame((string) $this->connection()->fetchOne("SELECT number FROM s_order_number WHERE name = 'doc_3'"), $own);
+        static::assertNotSame($number, $own);
         static::assertNull($this->service()->findByHash($hash));
     }
 

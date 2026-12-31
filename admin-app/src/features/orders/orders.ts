@@ -3,7 +3,7 @@
 // Orders (C3b1, C3b2): filter panel of the order list and the form of the order page, as in the Ext JS order module.
 import type { Problem } from '../../api/client';
 import type { FieldValue } from '../../api/types/common';
-import type { OrderAddress, OrderBatchResult, OrderDetail, OrderPosition } from '../../api/types/orders';
+import type { OrderAddress, OrderBatchResult, OrderDetail, OrderDocument, OrderDocumentHistory, OrderPosition } from '../../api/types/orders';
 import { ADDRESS_TEXT_FIELDS, addressBody, addressState, type AddressEdit } from '../customers/customers';
 
 export interface OrderFilterState {
@@ -381,6 +381,33 @@ export function localDate(date: Date = new Date()): string {
  */
 export function refersToInvoice(typeKey: string | null | undefined): boolean {
   return typeKey === 'credit' || typeKey === 'cancellation';
+}
+
+type HistoryEntry = OrderDocumentHistory['items'][number];
+type Translate = (key: string, params?: Record<string, unknown>) => string;
+
+/** What happened to a document, with the export or the file it was about. */
+export function historyAction(entry: Pick<HistoryEntry, 'action' | 'reference'>, t: Translate): string {
+  const action = t(`orderDocument.history.actions.${entry.action}`);
+  if (entry.reference === '') {
+    return action;
+  }
+  return t('orderDocument.history.withReference', { action, reference: entry.reference === 'xml' ? t('orderDocument.history.eInvoice') : entry.reference });
+}
+
+/** Name of the user; for others also what they are, without a name only that. */
+export function historyActor(entry: Pick<HistoryEntry, 'origin' | 'userName'>, t: Translate): string {
+  const origin = t(`orderDocument.history.origins.${entry.origin}`);
+  if (entry.userName === '') {
+    return origin;
+  }
+  return entry.origin === 'user' ? entry.userName : t('orderDocument.history.withOrigin', { name: entry.userName, origin });
+}
+
+/** Numbers of the documents whose file is in the state, with their type; empty if there is none. */
+export function documentsInState(history: OrderDocumentHistory | null, documents: OrderDocument[], state: OrderDocumentHistory['files'][number]['state']): string {
+  const ids = (history?.files ?? []).filter((file) => file.state === state).map((file) => file.documentId);
+  return documents.filter((document) => ids.includes(document.id)).map((document) => `${document.type.name} ${document.number}`).join(', ');
 }
 
 /** Numbers of the document form (GET /orders/{id}/documents/numbers). */

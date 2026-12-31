@@ -52,6 +52,7 @@ return [
     'orders.documents.create' => ['POST /v1/orders/{id}/documents', 'order:update'],
     'orders.documents.preview' => ['GET /v1/orders/{id}/documents/preview', 'order:update'],
     'orders.documents.numbers' => ['GET /v1/orders/{id}/documents/numbers', 'order:read'],
+    'orders.documents.history' => ['GET /v1/orders/{id}/documents/history', 'order:read'],
     'orders.documents.file' => ['GET /v1/orders/{id}/documents/{documentId}/file', 'order:read'],
     'orders.documents.delete' => ['DELETE /v1/orders/{id}/documents/{documentId}', 'order:deleteDocument'],
     'orders.positions.create' => ['POST /v1/orders/{id}/positions', 'order:update'],

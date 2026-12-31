@@ -18,7 +18,6 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Controller;
 
 use Doctrine\DBAL\Connection;
-use League\Flysystem\FilesystemOperator;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Attribute\ListExport;
 use Nuevo5\AdminApi\Http\ProblemException;
@@ -28,6 +27,7 @@ use Nuevo5\AdminApi\Listing\ListDefinition;
 use Nuevo5\AdminApi\Order\OrderDocuments;
 use Nuevo5\AdminApi\Order\OrderLabels;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\Components\Document\DocumentLock;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Order\Order;
 use Symfony\Component\HttpFoundation\Request;
@@ -58,15 +58,10 @@ final class OrderController
 
     private const ID = ['id' => '[1-9][0-9]{0,9}'];
 
-    /**
-     * Key of the document type "delivery note" (s_core_documents.key); the only type an order may be deleted with.
-     */
-    private const DELIVERY_NOTE = 'delivery_note';
-
     public function __construct(
         private readonly Connection $connection,
         private readonly ModelManager $models,
-        private readonly FilesystemOperator $privateFiles,
+        private readonly DocumentLock $lock,
         private readonly OrderLabels $labels,
         private readonly ExtraColumns $extraColumns,
     ) {
@@ -268,7 +263,7 @@ final class OrderController
      * Documents of an order (invoice, delivery note, …), newest first. "accounting" marks the documents that are kept
      * (everything but delivery notes, see OrderDocuments); opening, creating and deleting: OrderDocumentController.
      *
-     * @return array{items: list<array{id: int, date: string, type: array{id: int, key: string|null, name: string}, number: string, amount: float, accounting: bool}>}
+     * @return array{items: list<array{id: int, date: string, type: array{id: int, key: string|null, name: string}, number: string, amount: float, accounting: bool, referenceNumber: string}>}
      */
     #[AdminRoute(path: '/orders/{id}/documents', methods: ['GET'], name: 'orders.documents', acl: 'order:read', requirements: self::ID)]
     public function documents(Request $request, AdminApiContext $context): array
@@ -276,9 +271,10 @@ final class OrderController
         $id = $this->order($request);
         $labels = $this->labels->forUser($context);
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT doc.id, doc.date, doc.type, t.`key` AS type_key, t.name AS type_name, doc.docID, doc.amount
+            'SELECT doc.id, doc.date, doc.type, t.`key` AS type_key, t.name AS type_name, doc.docID, doc.amount, stored.reference_number
              FROM s_order_documents doc
              LEFT JOIN s_core_documents t ON t.id = doc.type
+             LEFT JOIN s_nuevo5_documents stored ON stored.document_id = doc.id
              WHERE doc.orderID = ?
              ORDER BY doc.date DESC, doc.id DESC',
             [$id]
@@ -295,6 +291,8 @@ final class OrderController
             'number' => (string) $row['docID'],
             'amount' => round((float) $row['amount'], 2),
             'accounting' => OrderDocuments::isAccounting($row['type_key'] === null ? null : (string) $row['type_key']),
+            // Invoice that a credit note or cancellation refers to; empty for documents from before the log of the documents
+            'referenceNumber' => (string) ($row['reference_number'] ?? ''),
         ], $rows)];
     }
 
@@ -315,28 +313,18 @@ final class OrderController
         if (!$order instanceof Order) {
             throw ProblemException::notFound('Unknown order.');
         }
-        $kept = $this->connection->fetchFirstColumn(
-            'SELECT doc.docID
-             FROM s_order_documents doc
-             LEFT JOIN s_core_documents t ON t.id = doc.type
-             WHERE doc.orderID = ? AND (t.`key` IS NULL OR t.`key` <> ?)
-             ORDER BY doc.date, doc.id',
-            [$id, self::DELIVERY_NOTE]
-        );
+        $kept = DocumentLock::numbersOf($this->connection, [$id]);
         if ($kept !== []) {
             throw new ProblemException(409, 'Conflict', 'An order with invoices, credit notes, cancellations or other accounting documents cannot be deleted. Cancel it instead.', extensions: [
                 'code' => 'accounting_documents',
-                'documents' => array_map(static fn ($number): string => (string) $number, $kept),
+                'documents' => $kept,
             ]);
         }
         $hashes = $this->connection->fetchFirstColumn('SELECT hash FROM s_order_documents WHERE orderID = ?', [$id]);
         $this->models->remove($order);
         $this->models->flush();
         foreach ($hashes as $hash) {
-            $file = sprintf('documents/%s.pdf', basename((string) $hash));
-            if ((string) $hash !== '' && $this->privateFiles->fileExists($file)) {
-                $this->privateFiles->delete($file);
-            }
+            $this->lock->deleteFile((string) $hash);
         }
 
         return new Response(null, Response::HTTP_NO_CONTENT);

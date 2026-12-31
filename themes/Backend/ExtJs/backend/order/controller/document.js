@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-31; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @subpackage Controller
  * @version    $Id$
@@ -100,8 +103,6 @@ Ext.define('Shopware.apps.Order.controller.Document', {
                     return;
                 }
 
-                grid.getStore().remove(record);
-
                 Ext.Ajax.request({
                     url: '{url controller="order" action="deleteDocument"}',
                     method: 'POST',
@@ -116,7 +117,10 @@ Ext.define('Shopware.apps.Order.controller.Document', {
                                 '{s name="document/attachemnt/error"}Error{/s}',
                                 response.errorMessage
                             );
+
+                            return;
                         }
+                        grid.getStore().remove(record);
                     },
                     failure: function(response) {
                         Shopware.Notification.createGrowlMessage(

@@ -35,7 +35,10 @@ use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Nuevo5\AdminApi\Http\FrameResponse;
 use Nuevo5\Components\Acl\EntityAccess;
-use Nuevo5\Components\Datev\DatevLock;
+use Nuevo5\Components\Document\DocumentLock;
+use Nuevo5\Components\Document\DocumentLockedException;
+use Nuevo5\Components\Document\DocumentLockMessages;
+use Nuevo5\Components\Document\DocumentLog;
 use Nuevo5\Components\EInvoice\EInvoiceService;
 use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\Pdf\DocumentComment;
@@ -670,20 +673,26 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             return;
         }
 
-        // nuevo5: an order with documents exported finally to DATEV is kept
-        $lock = new DatevLock($this->container->get(Connection::class));
-        foreach ($this->container->get(Connection::class)->fetchFirstColumn('SELECT id FROM s_order_documents WHERE orderID = ?', [(int) $orderId]) as $documentId) {
-            if ($lock->exportOf((int) $documentId) !== null) {
-                $this->View()->assign(['success' => false, 'message' => 'Die Bestellung hat Belege, die an DATEV festgeschrieben sind, und kann nicht gelöscht werden.']);
+        // nuevo5: an order with accounting documents is kept
+        $lock = $this->container->get(DocumentLock::class);
+        try {
+            $lock->assertOrderDeletable((int) $orderId);
+        } catch (DocumentLockedException $exception) {
+            $this->View()->assign(['success' => false, 'message' => DocumentLockMessages::translate($this->get('snippets'), $exception)]);
 
-                return;
-            }
+            return;
         }
+        $hashes = $this->container->get(Connection::class)->fetchFirstColumn('SELECT hash FROM s_order_documents WHERE orderID = ?', [(int) $orderId]);
 
         $this->getManager()->remove($entity);
 
         // Performs all the collected actions.
         $this->getManager()->flush();
+
+        // The files of the delivery notes
+        foreach ($hashes as $hash) {
+            $lock->deleteFile((string) $hash);
+        }
 
         $this->View()->assign(['success' => true]);
     }
@@ -952,19 +961,30 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
                 The setOrder function of the Shopware_Components_Document change the currency of the shop.
                 This would create a new Shop if we execute a flush(); Only create order documents when requested.
             */
+            // nuevo5: the document of one order does not stop the others
+            $documentError = null;
             if ($documentType !== 0) {
-                $this->createOrderDocuments($documentType, $documentMode, $order);
+                try {
+                    $documentError = $this->createOrderDocuments($documentType, $documentMode, $order);
+                } catch (Throwable $e) {
+                    $documentError = $e;
+                }
             }
 
-            if ($previousLocale) {
-                // This is necessary, since the "checkOrderStatus" method might change the locale due to translation issues
-                // when sending an order status mail. Therefore, we reset it here to the chosen backend language.
-                $this->get('snippets')->setLocale($previousLocale);
-                $this->get('snippets')->resetShop();
-            }
+            // This is necessary, since the "checkOrderStatus" method might change the locale due to translation issues
+            // when sending an order status mail. Therefore, we reset it here to the chosen backend language.
+            $this->restoreLocale($previousLocale);
 
             $data['paymentStatus'] = $stateTranslator->translateState(StateTranslatorService::STATE_PAYMENT, $modelManager->toArray($order->getPaymentStatus()));
             $data['orderStatus'] = $stateTranslator->translateState(StateTranslatorService::STATE_ORDER, $modelManager->toArray($order->getOrderStatus()));
+
+            if ($documentError !== null && !$documentError instanceof DocumentLockedException) {
+                // Without the document no mail that is supposed to have it is sent
+                $this->container->get('corelogger')->error('Document could not be created: ' . $documentError->getMessage(), ['exception' => $documentError]);
+                $data['mail'] = null;
+                $data['errorMessage'] = $documentError->getMessage();
+                continue;
+            }
 
             try {
                 // The method '$this->checkOrderStatus()' (even its name would not imply that) sends mails and can fail
@@ -980,8 +1000,9 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
                 continue;
             }
 
-            $data['success'] = true;
-            $data['errorMessage'] = null;
+            // nuevo5: the existing document was kept and, if wanted, sent
+            $data['success'] = $documentError === null;
+            $data['errorMessage'] = $documentError === null ? null : DocumentLockMessages::translate($this->get('snippets'), $documentError);
         }
 
         $this->View()->assign([
@@ -1024,15 +1045,18 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         }
 
         $files = [];
+        $documentIds = [];
         $models = $this->getOrderDocumentsQuery($data->orders, $data->docType)->getResult();
         foreach ($models as $model) {
             foreach ($model->getDocuments() as $document) {
                 $file = $this->downloadFileFromFilesystem(sprintf('documents/%s.pdf', $document->getHash()));
                 if ($file !== null) {
                     $files[] = $file;
+                    $documentIds[] = (int) $document->getId();
                 }
             }
         }
+        $this->container->get(DocumentLog::class)->record(DocumentLog::DOWNLOADED, $documentIds);
 
         $this->mergeDocuments($files);
 
@@ -1133,13 +1157,13 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
      */
     public function deleteDocumentAction()
     {
-        $filesystem = $this->container->get('shopware.filesystem.private');
-        $documentId = $this->request->getParam('documentId');
+        $documentId = (int) $this->request->getParam('documentId');
         $connection = $this->container->get(Connection::class);
+        $lock = $this->container->get(DocumentLock::class);
 
         try {
-            // nuevo5: documents exported finally to DATEV are kept
-            (new DatevLock($connection))->assertChangeable((int) $documentId);
+            // nuevo5: accounting documents are kept
+            $lock->assertDocumentDeletable($documentId);
 
             $document = $connection->fetchAssociative('SELECT hash, orderID FROM s_order_documents WHERE id = ?', [$documentId]);
             $orderId = (int) $this->request->getParam('orderId', 0);
@@ -1150,6 +1174,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
 
             $changes = $this->container->get(ChangeReports::class);
             $orderIds = $changes->ids('SELECT orderID FROM s_order_documents WHERE id = ?', [$documentId]);
+            $this->container->get(DocumentLog::class)->deleted([$documentId]);
             $queryBuilder = $connection->createQueryBuilder();
             $queryBuilder->delete('s_order_documents')
                 ->where('id = :documentId')
@@ -1157,13 +1182,17 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
                 ->executeStatement();
             $changes->updated(ChangedEntity::Order, $orderIds, 'documents');
 
-            $file = sprintf('documents/%s.pdf', $documentHash);
-            if ($filesystem->has($file)) {
-                $filesystem->delete($file);
-            }
+            $lock->deleteFile((string) $documentHash);
 
             // nuevo5: remove the e-invoice of the document as well
-            $this->container->get(EInvoiceService::class)->deleteForDocument((int) $documentId, (string) $documentHash);
+            $this->container->get(EInvoiceService::class)->deleteForDocument($documentId, (string) $documentHash);
+        } catch (DocumentLockedException $exception) {
+            $this->View()->assign([
+                'success' => false,
+                'errorMessage' => DocumentLockMessages::translate($this->get('snippets'), $exception),
+            ]);
+
+            return;
         } catch (Exception $exception) {
             $this->View()->assign([
                 'success' => false,
@@ -1278,7 +1307,18 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         $translationComponent = $this->get(Shopware_Components_Translation::class);
 
         if ($orderId !== 0 && $documentType !== 0) {
-            $this->createDocument($orderId, $documentType);
+            $previousLocale = $this->getCurrentLocale();
+            try {
+                $this->createDocument($orderId, $documentType);
+            } catch (DocumentLockedException $exception) {
+                $this->restoreLocale($previousLocale);
+                $this->View()->assign([
+                    'success' => false,
+                    'message' => DocumentLockMessages::translate($this->get('snippets'), $exception),
+                ]);
+
+                return;
+            }
         }
 
         $query = $this->getRepository()->getOrdersQuery([['property' => 'orders.id', 'value' => $orderId]], null, 0, 1);
@@ -1356,6 +1396,8 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             return;
         }
 
+        $this->container->get(DocumentLog::class)->record(DocumentLog::DOWNLOADED, array_map(intval(...), array_column($orderModel, 'id')));
+
         while (!feof($upstream)) {
             $read = fread($upstream, 4096);
             if (\is_string($read)) {
@@ -1389,6 +1431,8 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
 
         $this->Front()->Plugins()->ViewRenderer()->setNoRender();
         $this->Front()->Plugins()->Json()->setRenderer(false);
+
+        $this->container->get(DocumentLog::class)->record(DocumentLog::DOWNLOADED, [$eInvoice['documentId']], 'xml');
 
         $fileName = preg_replace('/[^A-Za-z0-9._-]/', '_', sprintf('%s-%s.xml', $eInvoice['format'], $eInvoice['number']));
         $response = $this->Response();
@@ -1771,12 +1815,24 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
     }
 
     /**
-     * Internal helper function which checks if the batch process needs a document creation.
+     * The document component changes the locale to the one of the order; texts for the user need the one of the backend.
      */
-    private function createOrderDocuments(int $documentTypeId, int $documentMode, Order $order): void
+    private function restoreLocale(?ShopLocale $locale): void
+    {
+        if ($locale !== null) {
+            $this->get('snippets')->setLocale($locale);
+            $this->get('snippets')->resetShop();
+        }
+    }
+
+    /**
+     * Internal helper function which checks if the batch process needs a document creation. Returns the reason if an
+     * accounting document was kept instead of creating it again.
+     */
+    private function createOrderDocuments(int $documentTypeId, int $documentMode, Order $order): ?DocumentLockedException
     {
         if ($documentTypeId === 0) {
-            return;
+            return null;
         }
 
         $documents = $order->getDocuments();
@@ -1794,8 +1850,14 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
                 $this->createDocument($order->getId(), $documentTypeId);
             }
         } else {
-            $this->createDocument($order->getId(), $documentTypeId);
+            try {
+                $this->createDocument($order->getId(), $documentTypeId);
+            } catch (DocumentLockedException $exception) {
+                return $exception;
+            }
         }
+
+        return null;
     }
 
     /**
@@ -1930,6 +1992,10 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             }
 
             $mail->addAttachment($this->createAttachment($filePath, $fileName));
+            DocumentLog::attach($mail, ...array_map(intval(...), $this->container->get(Connection::class)->fetchFirstColumn(
+                'SELECT id FROM s_order_documents WHERE orderID = ? AND hash = ?',
+                [$orderId, (string) $attachment['hash']]
+            )));
 
             // nuevo5: attach the e-invoice (XML) of the document, if one was created and is not already embedded in
             // the PDF (ZUGFeRD); one e-invoice per document, so the recipient does not process it twice
@@ -2021,8 +2087,10 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
      */
     private function createDocument(int $orderId, int $documentType): void
     {
+        $preview = $this->Request()->getParam('preview', false);
         $renderer = strtolower($this->Request()->getParam('renderer', 'pdf')); // html / pdf
-        if (!\in_array($renderer, ['html', 'pdf'])) {
+        // nuevo5: HTML only as preview, otherwise there would be a document with a number, but without a file
+        if (!$preview || !\in_array($renderer, ['html', 'pdf'])) {
             $renderer = 'pdf';
         }
 
@@ -2050,7 +2118,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
                 // Don't show shipping costs on delivery note #SW-4303
                 'shippingCostsAsPosition' => $documentType !== 2,
                 '_renderer' => $renderer,
-                '_preview' => $this->Request()->getParam('preview', false),
+                '_preview' => $preview,
                 '_previewForcePagebreak' => $this->Request()->getParam('pageBreak'),
                 '_previewSample' => $this->Request()->getParam('sampleData'),
                 'docComment' => DocumentComment::toHtml((string) $this->Request()->getParam('docComment')),
@@ -2561,7 +2629,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
 
     private function getCurrentLocale(): ?ShopLocale
     {
-        return $this->get('auth')->getIdentity()->locale;
+        return $this->get('auth')->getIdentity()?->locale;
     }
 
     private function checkIfOrderHasBeenModifiedSince(DateTime $lastOrderChange, Order $order, Enlight_Components_Snippet_Namespace $namespace): bool

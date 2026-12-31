@@ -58,13 +58,6 @@ class EInvoiceService
 
     public const PDF_FAILED = 'failed';
 
-    /**
-     * Number range of cancellation invoices (s_core_documents.numbers of "cancellation", created by migration 3095).
-     * Shopware 5 gives cancellation invoices no number of their own (docID = number of the cancelled invoice); an
-     * e-invoice needs one (BT-1). Used only while the e-invoice is enabled for the shop of the order.
-     */
-    public const CANCELLATION_NUMBER_RANGE = 'doc_3';
-
     public function __construct(
         private readonly Connection $connection,
         private readonly FilesystemOperator $privateFiles,
@@ -90,23 +83,6 @@ class EInvoiceService
     public static function pdfPath(string $hash): string
     {
         return sprintf('documents/%s.pdf', basename($hash));
-    }
-
-    /**
-     * Whether a new cancellation invoice of an order of this shop gets a number of its own from the number range
-     * "doc_3" (Shopware_Components_Document::saveDocument): only while the e-invoice is enabled for the shop and the
-     * number range exists. Otherwise the behaviour of Shopware 5 stays (number of the cancelled invoice).
-     */
-    public function numbersCancellations(int $shopId): bool
-    {
-        try {
-            return $this->settingsReader->forShop($shopId)->active
-                && $this->connection->fetchOne('SELECT 1 FROM s_order_number WHERE name = ?', [self::CANCELLATION_NUMBER_RANGE]) !== false;
-        } catch (Throwable $exception) {
-            $this->logger->error('Number range of cancellation invoices could not be checked: ' . $exception->getMessage(), ['exception' => $exception]);
-
-            return false;
-        }
     }
 
     /**

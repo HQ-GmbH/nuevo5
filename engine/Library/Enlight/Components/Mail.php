@@ -433,7 +433,7 @@ class Enlight_Components_Mail extends Zend_Mail
      *
      * @return Zend_Mail Provides fluent interface
      *
-     * @events  Enlight_Components_Mail_Send
+     * @events  Enlight_Components_Mail_Send, Nuevo5_Components_Mail_Sent
      */
     public function send($transport = null)
     {
@@ -449,6 +449,11 @@ class Enlight_Components_Mail extends Zend_Mail
             $this->setMessageId();
         }
 
-        return parent::send($transport);
+        $result = parent::send($transport);
+
+        // nuevo5: only after the mail has been handed over, unlike the event above
+        Shopware()->Events()->notify('Nuevo5_Components_Mail_Sent', ['mail' => $this]);
+
+        return $result;
     }
 }

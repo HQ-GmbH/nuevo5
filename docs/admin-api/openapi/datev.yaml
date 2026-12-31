@@ -224,7 +224,7 @@ paths:
       operationId: datev.exports.unlock
       summary: Lift the lock of a final export
       description: >-
-        Needs the privilege datev/unlock. The documents of the export can be changed again and are exported again with
+        Needs the privilege datev/unlock. The documents of the export still cannot be changed, but are exported again with
         the next export; the reason is logged. 409 with code unlock if the export is unknown or already unlocked.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}

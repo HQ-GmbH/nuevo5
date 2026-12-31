@@ -29,6 +29,7 @@ use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Order\OrderLabels;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\Components\Document\DocumentLog;
 use Nuevo5\PluginSdk\Internal\OrderStatusChanger;
 use Nuevo5\PluginSdk\Order\OrderStatusUpdate;
 use Nuevo5\PluginSdk\Order\UnknownOrderException;
@@ -361,6 +362,7 @@ final class OrderStatusController
             $part->encoding = Zend_Mime::ENCODING_BASE64;
             $part->filename = $this->attachmentName($id, (int) $document['type']);
             $mail->addAttachment($part);
+            DocumentLog::attach($mail, (int) $document['id']);
         }
         $mail->setAssociation(LogEntryBuilder::ORDER_ID_ASSOCIATION, $id);
 

@@ -26,6 +26,8 @@
  */
 
 use Nuevo5\AdminApi\Http\FrameResponse;
+use Nuevo5\Components\Document\DocumentLockedException;
+use Nuevo5\Components\Document\DocumentLockMessages;
 use Nuevo5\Components\Pdf\DocumentComment;
 use Shopware\Components\CSRFWhitelistAware;
 
@@ -49,7 +51,8 @@ class Shopware_Controllers_Backend_Document extends Enlight_Controller_Action im
         $delivery_date = $this->Request()->delivery_date;
         $bid = $this->Request()->bid;
         $renderer = strtolower($this->Request()->getParam('renderer', 'pdf')); // html / pdf
-        if (!\in_array($renderer, ['html', 'pdf'])) {
+        // nuevo5: HTML only as preview, otherwise there would be a document with a number, but without a file
+        if (!$this->isPreview() || !\in_array($renderer, ['html', 'pdf'])) {
             $renderer = 'pdf';
         }
         if ($renderer === 'html') {
@@ -76,7 +79,13 @@ class Shopware_Controllers_Backend_Document extends Enlight_Controller_Action im
             ]
         );
 
-        $document->render();
+        try {
+            $document->render();
+        } catch (DocumentLockedException $exception) {
+            $this->Response()->setHttpResponseCode(409);
+            $this->Response()->headers->set('content-type', 'text/plain; charset=utf-8', true);
+            $this->Response()->setContent(DocumentLockMessages::translate($this->get('snippets'), $exception));
+        }
     }
 
     /**

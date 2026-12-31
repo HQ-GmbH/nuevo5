@@ -54,7 +54,7 @@ interface OrderBatchActions
 
     /**
      * Creates a document with the default options of the batch window: date of today, no comment, no voucher. A
-     * cancellation takes the number of the newest invoice of the order (422 "invoice_missing" without one).
+     * cancellation cancels the newest invoice of the order (422 "invoice_missing" without one).
      *
      * @param array{id: int, key: string, name: string} $type
      *

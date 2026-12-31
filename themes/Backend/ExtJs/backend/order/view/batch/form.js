@@ -20,6 +20,9 @@
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
  *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-31; see CHANGELOG.md and the Git history for details.
+ *
  * @category   Shopware
  * @package    Order
  * @subpackage View
@@ -67,10 +70,10 @@ Ext.define('Shopware.apps.Order.view.batch.Form', {
      * Contains all snippets for the view component
      */
     snippets: {
-        info: '{s name="settings/info"}Caution: If you have selected orders with an already existing receipt, these will be regenerated.{/s}',
+        info: '{s name="settings/info"}Existing invoices, credit notes, cancellations and other accounting documents are kept. Only delivery notes can be created again.{/s}',
         mode: {
             label: '{s name="settings/mode"}Mode{/s}',
-            override: '{s name="settings/override"}Recreate all documents{/s}',
+            override: '{s name="settings/override"}Recreate delivery notes{/s}',
             notExist: '{s name="settings/not_exist"}Create only not existing documents{/s}'
         },
         documentType: '{s name="settings/document_type"}Document type{/s}',

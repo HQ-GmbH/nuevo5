@@ -199,8 +199,8 @@ final class DatevController
     }
 
     /**
-     * Lifts the lock of a final export (reason required, logged). Its documents can then be changed and are
-     * exported again.
+     * Lifts the lock of a final export (reason required, logged). Its documents are then exported again; they still
+     * cannot be changed or deleted.
      */
     #[AdminRoute(path: '/datev/exports/{id}/unlock', methods: ['POST'], name: 'datev.exports.unlock', acl: 'datev:unlock', requirements: self::ID)]
     public function unlock(Request $request, AdminApiContext $context): Response

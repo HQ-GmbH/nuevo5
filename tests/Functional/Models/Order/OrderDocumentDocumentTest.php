@@ -32,6 +32,7 @@ namespace Shopware\Tests\Functional\Models\Order;
 use Enlight_Components_Test_TestCase;
 use Exception;
 use Generator;
+use Nuevo5\Components\Document\DocumentLockedException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Shopware\Components\Model\ModelManager;
@@ -39,11 +40,13 @@ use Shopware\Models\Attribute\Document as DocumentAttribute;
 use Shopware\Models\Order\Document\Document;
 use Shopware\Models\Shop\Shop;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
+use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware_Components_Document;
 
 class OrderDocumentDocumentTest extends Enlight_Components_Test_TestCase
 {
     use ContainerTrait;
+    use DatabaseTransactionBehaviour;
 
     private ModelManager $modelManager;
 
@@ -137,17 +140,12 @@ class OrderDocumentDocumentTest extends Enlight_Components_Test_TestCase
                 'orderId' => 15,
             ]);
         static::assertCount(2, $documents);
-
-        // Revert changes of this test
-        foreach ($documents as $document) {
-            $this->modelManager->remove($document);
-        }
-        $this->modelManager->flush();
     }
 
     /**
      * Test the creation of multiple documents of the same order and the same type.
-     * Asserts the number of created documents stays 1 if the _allowMultipleDocuments flag is not set.
+     * Asserts the number of created documents stays 1 if the _allowMultipleDocuments flag is not set, and that nuevo5 keeps
+     * the first one.
      */
     public function testMultipleDocumentsOfTheSameTypeNegative(): void
     {
@@ -171,7 +169,12 @@ class OrderDocumentDocumentTest extends Enlight_Components_Test_TestCase
                 '_allowMultipleDocuments' => false,
             ]
         );
-        $document2->render();
+        try {
+            $document2->render();
+            static::fail('The existing invoice should be kept.');
+        } catch (DocumentLockedException $exception) {
+            static::assertSame(DocumentLockedException::EXISTS, $exception->reason);
+        }
 
         $documents = $this->modelManager->getRepository(Document::class)
             ->findBy([
@@ -179,12 +182,6 @@ class OrderDocumentDocumentTest extends Enlight_Components_Test_TestCase
                 'orderId' => 15,
             ]);
         static::assertCount(1, $documents);
-
-        // Revert changes of this test
-        foreach ($documents as $document) {
-            $this->modelManager->remove($document);
-        }
-        $this->modelManager->flush();
     }
 
     #[DataProvider('orderIdProvider')]

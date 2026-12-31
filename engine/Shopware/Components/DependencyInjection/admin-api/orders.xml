@@ -20,7 +20,7 @@
         <service id="Nuevo5\AdminApi\Controller\OrderController" class="Nuevo5\AdminApi\Controller\OrderController">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>
-            <argument type="service" id="shopware.filesystem.private"/>
+            <argument type="service" id="Nuevo5\Components\Document\DocumentLock"/>
             <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
             <argument type="service" id="Nuevo5\AdminApi\Listing\ExtraColumns"/>
             <tag name="nuevo5.admin_api.controller"/>
@@ -30,6 +30,7 @@
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="Nuevo5\Components\EInvoice\EInvoiceService"/>
             <argument type="service" id="shopware.filesystem.private"/>
+            <argument type="service" id="Nuevo5\Components\Document\DocumentLog"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
@@ -70,6 +71,8 @@
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="shopware.filesystem.private"/>
             <argument type="service" id="snippets"/>
+            <argument type="service" id="Nuevo5\Components\Document\DocumentLock"/>
+            <argument type="service" id="Nuevo5\Components\Document\DocumentLog"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Controller\OrderDocumentController" class="Nuevo5\AdminApi\Controller\OrderDocumentController">
@@ -78,6 +81,8 @@
             <argument type="service" id="events"/>
             <argument type="service" id="Nuevo5\AdminApi\Order\OrderDocuments"/>
             <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
+            <argument type="service" id="Nuevo5\Components\Document\DocumentLock"/>
+            <argument type="service" id="Nuevo5\Components\Document\DocumentLog"/>
             <argument type="service" id="Nuevo5\Components\EInvoice\EInvoiceService"/>
             <argument type="service" id="Nuevo5\PluginSdk\Internal\ChangeReports"/>
             <tag name="nuevo5.admin_api.controller"/>

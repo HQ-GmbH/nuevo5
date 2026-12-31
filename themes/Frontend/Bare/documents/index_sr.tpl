@@ -53,7 +53,7 @@
 
 {block name="document_index_head_bottom"}
     <h1>{s name="DocumentIndexCancelationNumber"}{/s}</h1>
-    {* nuevo5: own number of the cancellation invoice, assigned while the e-invoice is enabled (Roadmap R3) *}
+    {* nuevo5: own number of the cancellation invoice; older ones may have the number of the invoice *}
     {if $Document.id && $Document.id != $Document.bid}
         {* In one line with the page: the block has a fixed height, a further line would lie on the table *}
         {s name="DocumentIndexCancelationOwnNumber"}Stornorechnung Nr. {$Document.id}{/s} &ndash;

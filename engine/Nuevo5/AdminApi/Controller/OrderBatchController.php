@@ -43,7 +43,7 @@ use Throwable;
  * run in the background instead ({@see OrderBatchRunController}).
  *
  * Unlike the Ext JS backend: accounting documents (everything but delivery notes) are never created again over an
- * existing one (GoBD, see OrderDocuments); a cancellation takes the number of the newest invoice of the order.
+ * existing one (GoBD, see OrderDocuments); a cancellation cancels the newest invoice of the order.
  *
  * Privileges: "order" "update" for the batch, "read" for the merged PDF.
  */

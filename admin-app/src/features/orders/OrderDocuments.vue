@@ -18,6 +18,7 @@ import {
   documentBody, documentCreateError, documentMailTemplate, documentPreviewQuery, emptyDocumentForm, localDate, refersToInvoice, type DocumentForm, type DocumentNumbers,
 } from './orders';
 import { useSessionStore } from '../../stores/session';
+import OrderDocumentHistory from './OrderDocumentHistory.vue';
 import OrderMailDialog from './OrderMailDialog.vue';
 
 const props = defineProps<{ orderId: number; currency: string }>();
@@ -38,6 +39,7 @@ const overwriteText = ref<string | null>(null);
 const deleting = ref<OrderDocument | null>(null);
 const deleteBusy = ref(false);
 const mailOpen = ref(false);
+const history = ref<InstanceType<typeof OrderDocumentHistory> | null>(null);
 const mailDocument = ref<OrderDocument | null>(null);
 
 const selectedType = computed(() => options.value?.types.find((type) => type.id === form.value.typeId) ?? null);
@@ -59,7 +61,7 @@ const numberText = computed(() => {
   if (ownNumber.value === null) {
     return '';
   }
-  return ownNumber.value.nextNumber ?? t('orderDocument.noOwnNumber');
+  return ownNumber.value.nextNumber ?? t('orderDocument.noNumber');
 });
 const numberHint = computed(() => {
   if (ownNumber.value === null) {
@@ -68,7 +70,7 @@ const numberHint = computed(() => {
   if (ownNumber.value.kept) {
     return t('orderDocument.numberKept');
   }
-  return ownNumber.value.nextNumber === null ? t('orderDocument.numberOfInvoice') : t('orderDocument.numberNext');
+  return ownNumber.value.nextNumber === null ? t('orderDocument.numberRangeMissing') : t('orderDocument.numberNext');
 });
 // Reference: the newest invoice of the order when a credit note or cancellation is chosen, nothing for other types
 watch([showsReference, () => numbers.value?.invoices], ([shows]) => {
@@ -138,6 +140,7 @@ async function create(overwrite = false): Promise<void> {
     const result = await session.api().post<{ document: OrderDocument | null; items: OrderDocument[] }>(`/orders/${props.orderId}/documents`, documentBody(form.value, overwrite, selectedType.value?.key ?? null));
     documents.value = result.items;
     void loadNumbers();
+    void history.value?.refresh();
     message.value = { type: 'success', text: t('orderDocument.created', { type: result.document?.type.name ?? '', number: result.document?.number ?? '' }) };
     emit('changed');
   } catch (error) {
@@ -166,6 +169,7 @@ async function remove(): Promise<void> {
     await session.api().delete(`/orders/${props.orderId}/documents/${document.id}`);
     message.value = { type: 'success', text: t('orderDocument.deleted', { number: document.number }) };
     await load();
+    void history.value?.refresh();
     emit('changed');
   } catch (error) {
     const problem = error instanceof ApiError ? error.problem : null;
@@ -184,6 +188,7 @@ function sendByMail(document: OrderDocument): void {
 
 function mailSent(): void {
   message.value = { type: 'success', text: t('orderMail.sent') };
+  void history.value?.refresh();
 }
 
 defineExpose({ reload: load });
@@ -206,6 +211,7 @@ defineExpose({ reload: load });
       <template #[`item.type`]="{ item }">
         {{ item.type.name }}
         <v-chip v-if="item.accounting" size="x-small" variant="outlined" class="ml-1">{{ t('orderDocument.accounting') }}</v-chip>
+        <div v-if="item.referenceNumber" class="text-caption text-medium-emphasis">{{ t('orderDocument.reference', { number: item.referenceNumber }) }}</div>
       </template>
       <template #[`item.amount`]="{ item }">{{ formatMoney(item.amount, currency, locale) }}</template>
       <template #[`item.actions`]="{ item }">
@@ -226,6 +232,7 @@ defineExpose({ reload: load });
       </template>
     </v-data-table>
     <p class="text-caption text-medium-emphasis mt-n3 mb-4">{{ t('orderDocument.keptNote') }}</p>
+    <OrderDocumentHistory ref="history" :order-id="orderId" :documents="documents" class="mb-6" />
 
     <h3 class="mb-2">{{ t('orderDocument.createTitle') }}</h3>
     <v-alert v-if="!options" type="info" variant="tonal" density="compact" class="mb-2">{{ t('orderDocument.noOptions') }}</v-alert>

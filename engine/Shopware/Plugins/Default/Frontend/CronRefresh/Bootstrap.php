@@ -26,6 +26,7 @@
  */
 
 use Nuevo5\AdminApi\ListExport\ListExportLog;
+use Nuevo5\Components\Document\DocumentLog;
 
 /**
  * Shopware Plugin Frontend CronRefresh
@@ -87,6 +88,9 @@ class Shopware_Plugins_Frontend_CronRefresh_Bootstrap extends Shopware_Component
                 )
                 : 0;
         }
+
+        // Log of the documents of orders, kept for years
+        $data['document_log']['rows'] = $this->get(DocumentLog::class)->cleanUp((int) $config->get(DocumentLog::RETENTION_SETTING, DocumentLog::DEFAULT_YEARS));
 
         $data['referrer']['rows'] = $this->deleteOldReferrerData($this->get(\Shopware_Components_Config::class)->get('maximumReferrerAge'));
         $data['article_impression']['rows'] = $this->deleteOldArticleImpressionData($this->get(\Shopware_Components_Config::class)->get('maximumImpressionAge'));

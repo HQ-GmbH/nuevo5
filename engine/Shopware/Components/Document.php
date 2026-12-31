@@ -27,7 +27,9 @@
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\OptimisticLockException;
-use Nuevo5\Components\Datev\DatevLock;
+use Nuevo5\Components\Document\DocumentLock;
+use Nuevo5\Components\Document\DocumentLockedException;
+use Nuevo5\Components\Document\DocumentLog;
 use Nuevo5\Components\EInvoice\EInvoiceService;
 use Nuevo5\Components\Pdf\DocumentLanguage;
 use Nuevo5\Components\Template\StoredTemplates;
@@ -171,28 +173,28 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
     /**
      * Invoice / Document number
      *
-     * @var int
+     * @var int|string|null
      */
     public $_documentID;
 
     /**
      * Primary key of the created document row (s_order_documents)
      *
-     * @var int
+     * @var int|null
      */
     public $_documentRowID;
 
     /**
      * Hash of the created document row (s_order_documents.hash), will be used as filename when preview is false
      *
-     * @var string
+     * @var string|null
      */
     public $_documentHash;
 
     /**
      * Invoice ID for reference in shipping documents etc.
      *
-     * @var string
+     * @var string|null
      */
     public $_documentBid;
 
@@ -202,6 +204,21 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
      * @var Shopware_Components_Translation
      */
     public $translationComponent;
+
+    /**
+     * nuevo5: the document replaced an existing one (delivery notes only)
+     */
+    private bool $replacesDocument = false;
+
+    /**
+     * nuevo5: render() writes the PDF, see {@see self::renderFile()}
+     */
+    private bool $writesFile = false;
+
+    /**
+     * nuevo5: hash of the replaced document, whose files are deleted once the new ones are saved
+     */
+    private string $replacedHash = '';
 
     /**
      * Static function to initiate document class
@@ -304,6 +321,7 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
      *
      * @param string $_renderer optional define renderer (pdf,html,return)
      *
+     * @throws DocumentLockedException                                                   if the order has an accounting document of the type already
      * @throws Enlight_Event_Exception
      * @throws \Symfony\Component\DependencyInjection\Exception\InvalidArgumentException
      */
@@ -313,27 +331,18 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
             $this->_renderer = $_renderer;
         }
 
+        if ($this->_renderer === 'pdf' && !$this->_preview && $this->_order instanceof Shopware_Models_Document_Order) {
+            $this->renderFile();
+
+            return;
+        }
+
         $html = $this->renderHtml();
 
         if ($this->_renderer === 'html' || !$this->_renderer) {
             echo $html;
         } elseif ($this->_renderer === 'pdf') {
-            $pdf = $this->renderPdf($html);
-
-            if ($this->_preview == true || !$this->_documentHash) {
-                header('Content-Type: application/pdf');
-                header('Content-Disposition: inline; filename="document.pdf"');
-                echo $pdf;
-                exit;
-            }
-
-            $path = sprintf('documents/%s.pdf', $this->_documentHash);
-
-            $filesystem = Shopware()->Container()->get('shopware.filesystem.private');
-            $filesystem->write($path, $pdf);
-
-            // nuevo5: e-invoice (EN 16931) next to the PDF for invoices and credit notes, if enabled (Roadmap R3)
-            Shopware()->Container()->get(EInvoiceService::class)->createForDocument($this);
+            $this->outputPdf($this->renderPdf($html));
         }
     }
 
@@ -411,6 +420,13 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
     public function assignValues()
     {
         $this->loadConfiguration4x();
+
+        if (!empty($this->_config['bid'])) {
+            $this->_documentBid = $this->_config['bid'];
+        } elseif ($this->_typID == DocumentLock::CANCELLATION_ID && $this->_order->id) {
+            // nuevo5: without a given invoice, a cancellation cancels the newest one of the order
+            $this->_documentBid = $this->newestInvoice((int) $this->_order->id);
+        }
 
         if (!$this->_preview) {
             $this->saveDocument();
@@ -796,48 +812,41 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
             return;
         }
 
-        $bid = $this->_config['bid'];
-        if (!empty($bid)) {
-            $this->_documentBid = $bid;
-        }
-        if (empty($bid)) {
-            $bid = 0;
-        }
-
-        // Check if this kind of document already exists
         $typID = $this->_typID;
 
         $orderId = $this->_order->id;
-        $checkForExistingDocument = Shopware()->Db()->fetchRow('
-        SELECT id , docID , hash FROM s_order_documents WHERE userID = ? AND orderID = ? AND `type` = ?
-        ', [$this->_order->userID, $orderId, $typID]);
 
-        if (!$this->_allowMultipleDocuments && !empty($checkForExistingDocument['id'])) {
-            // nuevo5: a document exported finally to DATEV keeps its date and amount
-            (new DatevLock(Shopware()->Container()->get(Connection::class)))->assertChangeable((int) $checkForExistingDocument['id']);
+        // nuevo5: accounting documents are never replaced, only delivery notes (Nuevo5\Components\Document\DocumentLock)
+        $existingDocument = $this->_allowMultipleDocuments
+            ? null
+            : Shopware()->Container()->get(DocumentLock::class)->replaceable((int) $orderId, (int) $typID);
+
+        $amount = ($this->_order->order->taxfree ? true : $this->_config['netto']) ? Rounding::round($this->_order->amountNetto, 2) : Rounding::round($this->_order->amount, 2);
+        if ($typID == DocumentLock::CANCELLATION_ID) {
+            $amount *= -1;
+        }
+
+        $number = '';
+        $needsNumber = true;
+        if ($existingDocument !== null) {
             // Document already exist, and multiple documents are not allowed. Update date and amount!
-            $update = '
-            UPDATE `s_order_documents` SET `date` = now(),`amount` = ?
-            WHERE `type` = ? AND userID = ? AND orderID = ? LIMIT 1
-            ';
-            $amount = ($this->_order->order->taxfree ? true : $this->_config['netto']) ? Rounding::round($this->_order->amountNetto, 2) : Rounding::round($this->_order->amount, 2);
-            if ($typID == 4) {
-                $amount *= -1;
+            $rowID = $existingDocument['id'];
+            $hash = $existingDocument['hash'];
+            if ($hash === '' || $this->writesFile || Shopware()->Container()->get(DocumentLock::class)->sharesFile($rowID, $hash)) {
+                // nuevo5: a file of its own. The previous one stays as it is until the new one is saved, and for good if
+                // another document uses it.
+                $this->replacedHash = $this->writesFile ? $hash : '';
+                $hash = bin2hex(random_bytes(16));
             }
-            Shopware()->Db()->query($update, [
-                $amount,
-                $typID,
-                $this->_order->userID,
-                $this->_order->id,
-            ]);
+            Shopware()->Db()->query('UPDATE `s_order_documents` SET `date` = NOW(), `amount` = ?, `hash` = ? WHERE `id` = ?', [$amount, $hash, $rowID]);
+            $number = $existingDocument['number'];
+            // nuevo5: the creation of the document was aborted before it got a number
+            $needsNumber = \in_array($number, ['', '0'], true);
+            $this->replacesDocument = !$needsNumber;
 
             if (!empty($this->_config['attributes'])) {
                 // Get the updated document
-                $updatedDocument = Shopware()->Models()->getRepository(Document::class)->findOneBy([
-                    'type' => $typID,
-                    'customerId' => $this->_order->userID,
-                    'orderId' => $this->_order->id,
-                ]);
+                $updatedDocument = Shopware()->Models()->getRepository(Document::class)->find($rowID);
                 // Check its attributes
                 if ($updatedDocument->getAttribute() === null) {
                     // Create a new attribute entity for the document
@@ -854,19 +863,11 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
                 // Persist the attributes
                 Shopware()->Models()->flush();
             }
-
-            $rowID = $checkForExistingDocument['id'];
-            $bid = $checkForExistingDocument['docID'];
-            $hash = $checkForExistingDocument['hash'];
         } else {
             // Create new document
 
             $hash = bin2hex(random_bytes(16));
 
-            $amount = ($this->_order->order->taxfree ? true : $this->_config['netto']) ? Rounding::round($this->_order->amountNetto, 2) : Rounding::round($this->_order->amount, 2);
-            if ($typID == 4) {
-                $amount *= -1;
-            }
             $sql = '
             INSERT INTO s_order_documents (`date`, `type`, `userID`, `orderID`, `amount`, `docID`,`hash`)
             VALUES ( NOW() , ? , ? , ?, ?, ?,?)
@@ -876,7 +877,7 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
                 $this->_order->userID,
                 $this->_order->id,
                 $amount,
-                $bid,
+                '',
                 $hash,
             ]);
             $rowID = Shopware()->Db()->lastInsertId();
@@ -896,46 +897,132 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
             }
             // Persist the document
             Shopware()->Models()->flush();
-
-            // Update numberrange, except for cancellations
-            if ($typID != 4) {
-                if (!empty($this->_document['numbers'])) {
-                    $numberrange = $this->_document['numbers'];
-                } else {
-                    // The typID is indexed with base 0, so we need increase the typID
-                    if (!\in_array($typID, ['1', '2', '3'])) {
-                        $typID = $typID + 1;
-                    }
-                    $numberrange = 'doc_' . $typID;
-                }
-
-                /** @var NumberRangeIncrementerInterface $incrementer */
-                $incrementer = Shopware()->Container()->get(NumberRangeIncrementerInterface::class);
-
-                // Get the next number and save it in the document
-                $nextNumber = $incrementer->increment($numberrange);
-
-                Shopware()->Db()->query('
-                    UPDATE `s_order_documents` SET `docID` = ? WHERE `id` = ? LIMIT 1 ;
-                ', [$nextNumber, $rowID]);
-
-                $bid = $nextNumber;
-            } elseif (Shopware()->Container()->get(EInvoiceService::class)->numbersCancellations((int) $this->_order->order->language)) {
-                // nuevo5: cancellation invoices get a number of their own while the e-invoice is enabled (BT-1 of the
-                // e-invoice, Roadmap R3); the cancelled invoice stays in "bid"
-                $nextNumber = Shopware()->Container()->get(NumberRangeIncrementerInterface::class)->increment(EInvoiceService::CANCELLATION_NUMBER_RANGE);
-                Shopware()->Db()->query('
-                    UPDATE `s_order_documents` SET `docID` = ? WHERE `id` = ? LIMIT 1 ;
-                ', [$nextNumber, $rowID]);
-
-                $bid = $nextNumber;
-            }
         }
+
+        if ($needsNumber) {
+            // Get the next number and save it in the document. nuevo5: cancellations have a number of their own as well,
+            // the cancelled invoice stays in "bid"
+            $number = Shopware()->Container()->get(NumberRangeIncrementerInterface::class)->increment(
+                DocumentLock::numberRange((int) $typID, (string) $this->_document['numbers'])
+            );
+
+            Shopware()->Db()->query('
+                UPDATE `s_order_documents` SET `docID` = ? WHERE `id` = ? LIMIT 1 ;
+            ', [$number, $rowID]);
+        }
+
         // nuevo5: tells plugins about the change (plugin SDK)
         Shopware()->Container()->get(ChangeReports::class)->updated(ChangedEntity::Order, [$orderId], 'documents');
-        $this->_documentID = $bid;
-        $this->_documentRowID = $rowID;
+        $this->_documentID = $number;
+        $this->_documentRowID = (int) $rowID;
         $this->_documentHash = $hash;
+    }
+
+    /**
+     * Creates the document with its number, its PDF and its e-invoice, or nothing of all this if one of the steps fails:
+     * a number that was given to no document would be a gap, and a document without its file could not be created again.
+     *
+     * @throws Throwable
+     */
+    private function renderFile(): void
+    {
+        $container = Shopware()->Container();
+        $connection = $container->get(Connection::class);
+
+        $container->get(DocumentLock::class)->exclusive((int) $this->_order->id, function () use ($container, $connection): void {
+            $filesystem = $container->get('shopware.filesystem.private');
+            $lock = $container->get(DocumentLock::class);
+            // Read before the transaction, see below
+            $numberRange = $lock->numberRangeOf((int) $this->_typID);
+            $this->writesFile = true;
+            $this->replacedHash = '';
+            // Set if a plugin called renderHtml() before, which has saved the document already
+            $savedHash = $this->_documentHash;
+            $connection->beginTransaction();
+            try {
+                // Before anything is read: with innodb_snapshot_isolation (MariaDB), waiting for the number later on
+                // fails with error 1020 if another document has taken one since the first read of the transaction
+                $lock->lockNumberRange($numberRange);
+                $pdf = $this->renderPdf($this->renderHtml());
+                if ($this->_documentHash) {
+                    $filesystem->write(DocumentLock::pdf($this->_documentHash), $pdf);
+
+                    // nuevo5: e-invoice (EN 16931) next to the PDF for invoices and credit notes, if enabled (Roadmap R3)
+                    $container->get(EInvoiceService::class)->createForDocument($this);
+
+                    // After the e-invoice, which may have been embedded into the PDF
+                    $container->get(DocumentLog::class)->created(
+                        (int) $this->_documentRowID,
+                        $this->_documentHash,
+                        $this->replacesDocument,
+                        $this->refersToInvoice() ? (string) $this->_documentBid : ''
+                    );
+                }
+                $connection->commit();
+            } catch (Throwable $exception) {
+                try {
+                    $connection->rollBack();
+                } catch (Throwable) {
+                    // The server has rolled back on its own (deadlock, error 1020); the caller gets the first error
+                }
+                if ($this->_documentHash && $this->_documentHash !== $savedHash) {
+                    foreach ([DocumentLock::pdf($this->_documentHash), EInvoiceService::path($this->_documentHash)] as $file) {
+                        if ($filesystem->fileExists($file)) {
+                            $filesystem->delete($file);
+                        }
+                    }
+                }
+                $this->_documentID = null;
+                $this->_documentRowID = null;
+                $this->_documentHash = null;
+
+                throw $exception;
+            } finally {
+                $this->writesFile = false;
+            }
+
+            $this->deleteReplacedFile($lock);
+            if (!$this->_documentHash) {
+                $this->outputPdf($pdf);
+            }
+        });
+    }
+
+    private function deleteReplacedFile(DocumentLock $lock): void
+    {
+        try {
+            $lock->deleteFile($this->replacedHash);
+        } catch (Throwable $exception) {
+            // The new document is saved; a file left over must not look like a failure
+            Shopware()->Container()->get('corelogger')->warning('The file of the replaced document could not be deleted: ' . $exception->getMessage(), ['exception' => $exception]);
+        }
+    }
+
+    private function outputPdf(string $pdf): never
+    {
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: inline; filename="document.pdf"');
+        echo $pdf;
+        exit;
+    }
+
+    private function refersToInvoice(): bool
+    {
+        return \in_array($this->_document['key'] ?? '', ['credit', 'cancellation'], true);
+    }
+
+    /**
+     * Number of the newest invoice of the order, null without one.
+     */
+    private function newestInvoice(int $orderId): ?string
+    {
+        $number = Shopware()->Container()->get(Connection::class)->fetchOne(
+            "SELECT doc.docID FROM s_order_documents doc INNER JOIN s_core_documents t ON t.id = doc.type AND t.`key` = 'invoice'
+             WHERE doc.orderID = ? AND doc.docID NOT IN ('', '0') ORDER BY doc.date DESC, doc.id DESC LIMIT 1",
+            [$orderId]
+        );
+
+        return $number === false ? null : (string) $number;
     }
 
     private function isSample(): bool

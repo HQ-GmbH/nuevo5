@@ -96,6 +96,26 @@ export interface OrderDocument {
   amount: number;
   /** Accounting document (all but delivery notes): kept as created, never deleted (C3b6). */
   accounting: boolean;
+  /** Invoice that a credit note or cancellation refers to; empty for older documents. */
+  referenceNumber: string;
+}
+
+/** Answer of GET /v1/orders/{id}/documents/history. */
+export interface OrderDocumentHistory {
+  items: Array<{
+    id: number;
+    documentId: number;
+    number: string;
+    typeId: number;
+    typeName: string;
+    action: 'created' | 'recreated' | 'sent' | 'downloaded' | 'exported' | 'deleted';
+    origin: 'user' | 'token' | 'plugin' | 'shop' | 'console';
+    userName: string;
+    /** Export that contains the document, or "xml" for the file of the e-invoice. */
+    reference: string;
+    createdAt: string;
+  }>;
+  files: Array<{ documentId: number; state: 'ok' | 'changed' | 'missing' | 'unknown' }>;
 }
 
 /** Answer of GET /v1/orders/document-options (C3b6). */

@@ -18675,13 +18675,13 @@ parameters:
 		-
 			rawMessage: Access to an undefined property Shopware_Models_Document_Order::$amount.
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: engine/Shopware/Components/Document.php
 
 		-
 			rawMessage: Access to an undefined property Shopware_Models_Document_Order::$amountNetto.
 			identifier: property.notFound
-			count: 2
+			count: 1
 			path: engine/Shopware/Components/Document.php
 
 		-
@@ -18711,7 +18711,7 @@ parameters:
 		-
 			rawMessage: Access to an undefined property Shopware_Models_Document_Order::$order.
 			identifier: property.notFound
-			count: 12
+			count: 10
 			path: engine/Shopware/Components/Document.php
 
 		-
@@ -18735,7 +18735,7 @@ parameters:
 		-
 			rawMessage: Access to an undefined property Shopware_Models_Document_Order::$userID.
 			identifier: property.notFound
-			count: 6
+			count: 3
 			path: engine/Shopware/Components/Document.php
 
 		-
@@ -18867,12 +18867,6 @@ parameters:
 		-
 			rawMessage: 'Property Shopware_Components_Document::$_document with generic class ArrayObject does not specify its types: TKey, TValue'
 			identifier: missingType.generics
-			count: 1
-			path: engine/Shopware/Components/Document.php
-
-		-
-			rawMessage: 'Property Shopware_Components_Document::$_documentRowID (int) does not accept int|string.'
-			identifier: assign.propertyType
 			count: 1
 			path: engine/Shopware/Components/Document.php
 

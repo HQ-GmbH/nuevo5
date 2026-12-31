@@ -1391,6 +1391,26 @@
             <argument type="service" id="Nuevo5\Components\EInvoice\PaymentMeansResolver"/>
         </service>
 
+        <!-- nuevo5: protection and log of the documents of orders -->
+        <service id="Nuevo5\Components\Document\DocumentLock" class="Nuevo5\Components\Document\DocumentLock" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="shopware.filesystem.private"/>
+        </service>
+        <service id="Nuevo5\Components\Document\DocumentLog" class="Nuevo5\Components\Document\DocumentLog" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="shopware.filesystem.private"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Internal\OriginStack"/>
+            <argument type="service" id="corelogger"/>
+        </service>
+        <service id="Nuevo5\Components\Document\DocumentGuard" class="Nuevo5\Components\Document\DocumentGuard">
+            <argument type="service_closure" id="Nuevo5\Components\Document\DocumentLog"/>
+            <tag name="doctrine.event_subscriber"/>
+        </service>
+        <service id="Nuevo5\Components\Document\DocumentLogSubscriber" class="Nuevo5\Components\Document\DocumentLogSubscriber">
+            <argument type="service_closure" id="Nuevo5\Components\Document\DocumentLog"/>
+            <tag name="shopware.event_subscriber"/>
+        </service>
+
         <!-- nuevo5: DATEV export (docs/ROADMAP.md, "DATEV-Export") -->
         <service id="Nuevo5\Components\Datev\DatevSettingsStore" class="Nuevo5\Components\Datev\DatevSettingsStore" public="true">
             <argument type="service" id="dbal_connection"/>
@@ -1423,6 +1443,7 @@
             <argument type="service" id="shopware.filesystem.private"/>
             <argument>%kernel.project_dir%/var/datev/runs</argument>
             <argument type="service" id="corelogger"/>
+            <argument type="service" id="Nuevo5\Components\Document\DocumentLog"/>
         </service>
         <service id="Nuevo5\Components\Datev\DatevBackgroundRunHandler" class="Nuevo5\Components\Datev\DatevBackgroundRunHandler">
             <argument type="service" id="dbal_connection"/>

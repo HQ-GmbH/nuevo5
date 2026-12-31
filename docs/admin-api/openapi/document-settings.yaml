@@ -383,7 +383,7 @@ components:
         documentCount: {type: integer}
         deletable: {type: boolean}
         keyEditable: {type: boolean}
-        sharesInvoiceNumber: {type: boolean, description: 'Cancellation: has the number of the invoice, unless the e-invoice is enabled'}
+        sharesInvoiceNumber: {type: boolean, description: 'Cancellation: new ones have a number of their own, older ones may have the number of the invoice'}
         changed: {type: string, description: Opaque; send it back when saving}
     DocumentPreviewInput:
       type: object

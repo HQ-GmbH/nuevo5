@@ -15,9 +15,11 @@ Eine Verfahrensdokumentation beschreibt, wie in einem Betrieb Belege entstehen, 
 4. Trage keine Passwörter oder Zugangsschlüssel ein. Nenne nur, wo sie verwahrt werden.
 5. Lege die geprüfte Fassung mit Datum ab. Bei jeder Änderung entsteht eine neue Fassung, die alten bewahrst du auf.
 
-**Darauf solltest du vorher achten** (Stand 27.12.2026, Vorabversion):
+**Darauf solltest du vorher achten** (Stand 31.12.2026, Vorabversion):
 
-- **Bekanntes Backend:** Rechnungen, Gutschriften und Stornorechnungen lassen sich dort bis zum endgültigen DATEV-Export noch löschen und überschreiben. Bis das geändert ist, regelst du es über Rechte und eine Arbeitsanweisung (Abschnitt 4.4). Das neue Backend lässt beides nicht zu.
+- **Ältere Versionen:** Bis zum 30.12.2026 ließen sich Belege im bekannten Backend bis zum endgültigen DATEV-Export löschen und überschreiben. Stornorechnungen trugen ohne E-Rechnung die Nummer der Rechnung. Belege aus dieser Zeit haben keine Prüfsumme und stehen nicht mit ihrer Erstellung im Protokoll. Halte fest, seit wann du die neue Version einsetzt (Abschnitt 4.3).
+- **Grenzen des Schutzes:** Der Shop verhindert Änderungen über beide Backends, die Schnittstellen und das Datenmodell. Plugins, die direkt in die Datenbank schreiben, und Personen mit Zugriff auf Server oder Datenbank kann er nicht aufhalten. Eine geänderte Datei fällt durch die Prüfsumme auf.
+- **Protokoll der Belege:** Es wird ab Werk 10 Jahre nach dem Ende des Kalenderjahres gelöscht, wenn das Plugin „CronRefresh“ aktiv ist (Einstellung unter „Grundeinstellungen“ > „Log“). Stimme die Frist mit deiner Steuerberatung ab. Das Protokoll enthält Benutzernamen und gehört ins Verzeichnis der Verarbeitungstätigkeiten.
 - **Backend-Protokoll:** Es wird ab Werk nach 30 Tagen gelöscht, wenn das Plugin „CronRefresh“ aktiv ist. Lege die Frist unter „Grundeinstellungen“ > „Log“ fest. Das Protokoll enthält personenbezogene Daten; die Frist gehört auch ins Verzeichnis der Verarbeitungstätigkeiten.
 - **Archiv:** Der Shop ist kein revisionssicheres Archiv. Wer Zugriff auf den Server oder die Datenbank hat, kann Dateien ändern.
 
@@ -103,13 +105,15 @@ Der Kunde erhält die Rechnung: ☐ per E-Mail ☐ im Kundenkonto ☐ in Papierf
 
 ### 3.2 Nummernkreise
 
-Rechnungen und Gutschriften haben je einen eigenen Nummernkreis, Stornorechnungen nur bei eingeschalteter E-Rechnung. Der Shop vergibt beim Erstellen die nächste Nummer. Eine Vorschau verbraucht keine Nummer.
+Rechnungen, Gutschriften und Stornorechnungen haben je einen eigenen Nummernkreis. Der Shop vergibt beim Erstellen die nächste Nummer. Eine Vorschau verbraucht keine Nummer; scheitert das Erstellen, bleibt die Nummer frei. Auf der Stornorechnung steht die Nummer der stornierten Rechnung.
+
+Stornorechnungen haben eine eigene Nummer seit: `[Datum des Updates]`. Vorher trugen sie `[die Nummer der stornierten Rechnung / eine eigene Nummer, weil die E-Rechnung eingeschaltet war]`.
 
 | Beleg | Nummernkreis | Beginn |
 |---|---|---|
 | Rechnung | `[…]` | `[…]` |
 | Gutschrift | `[…]` | `[…]` |
-| Stornorechnung | `[eigener Nummernkreis / Nummer der stornierten Rechnung]` | `[…]` |
+| Stornorechnung | `[…]` | `[…]` |
 
 Das neue Backend lässt nicht zu, dass ein Nummernkreis für Rechnungen, Gutschriften oder Stornorechnungen unter eine vergebene Nummer gesenkt wird. Änderungen verlangen dort das Passwort und werden protokolliert.
 
@@ -147,16 +151,17 @@ Der Grund der Korrektur steht: `[z. B. im internen Kommentar der Bestellung]`. D
 
 ### 4.3 Schutz im Shop
 
-- **Neues Backend:** Rechnungen, Gutschriften, Stornorechnungen und eigene Belegarten lassen sich weder löschen noch ein zweites Mal erzeugen. Bestellungen mit solchen Belegen lassen sich nicht löschen.
-- **Bekanntes Backend:** Derselbe Schutz gilt erst, wenn der Beleg endgültig an DATEV exportiert ist. `[Satz anpassen, sobald die eingesetzte Version Belege auch hier von Anfang an schützt.]`
-- **Aufheben:** Die Festschreibung eines DATEV-Exports lässt sich nur mit einem eigenen Recht oder an der Konsole des Servers aufheben, jeweils mit Angabe eines Grundes. Der Shop protokolliert das. Bei uns darf das nur `[Name]`, nach Absprache mit der Steuerberatung.
+- **Beide Backends:** Rechnungen, Gutschriften, Stornorechnungen und eigene Belegarten lassen sich ab dem Erstellen weder löschen noch ein zweites Mal erzeugen. Bestellungen mit solchen Belegen lassen sich nicht löschen. Das gilt bei uns seit `[Datum des Updates]`. Lieferscheine sind ausgenommen.
+- **Fehlende Datei:** Fehlt die PDF-Datei eines Belegs, erstellt der Shop sie nicht neu, weil der Inhalt abweichen könnte. Sie wird aus einer Sicherung wiederhergestellt.
+- **Prüfsumme:** Beim Erstellen speichert der Shop eine Prüfsumme (SHA-256) der PDF- und XML-Datei. Weicht eine Datei später davon ab, zeigt das neue Backend es an der Bestellung. Alle Belege auf einmal prüft `bin/console nuevo5:documents:verify`; das macht `[Name]` `[monatlich]`.
+- **DATEV-Export:** Die Festschreibung eines DATEV-Exports lässt sich nur mit einem eigenen Recht oder an der Konsole des Servers aufheben, jeweils mit Angabe eines Grundes. Die Belege werden dann noch einmal exportiert, bleiben aber unverändert. Der Shop protokolliert das. Bei uns darf das nur `[Name]`, nach Absprache mit der Steuerberatung.
 
 ### 4.4 Arbeitsanweisung
 
 Diese Regeln gelten für alle, die im Shop arbeiten:
 
-1. Rechnungen, Gutschriften und Stornorechnungen werden nur im neuen Backend erstellt. `[anpassen, wenn anders]`
-2. Im bekannten Backend werden keine Belege gelöscht oder neu erzeugt und keine Bestellungen mit Belegen gelöscht.
+1. Vor dem Erstellen wird die Vorschau geprüft. Ein falscher Beleg wird mit Stornorechnung oder Gutschrift berichtigt.
+2. Positionen, Beträge und Anschriften einer Bestellung werden nach der Rechnung nicht mehr geändert. Der Shop verhindert das nicht; der Beleg bleibt dabei, wie er ist.
 3. Das Recht zum Löschen von Dokumenten (`deleteDocument`) und von Bestellungen haben nur: `[…]`.
 4. Dateien und Datenbank werden nicht direkt auf dem Server geändert. Ausnahmen dokumentiert `[Name]` in `[…]`.
 
@@ -180,6 +185,7 @@ Protokolle im Shop:
 | Protokoll | Inhalt | Aufbewahrung |
 |---|---|---|
 | Backend-Protokoll | wer was geändert hat, ohne die Werte | `[Tage]` |
+| Protokoll der Belege | wer einen Beleg wann erstellt, versendet, geöffnet oder heruntergeladen und an DATEV exportiert hat; bei Lieferscheinen auch das Löschen | `[10]` Jahre ab Ende des Kalenderjahres |
 | Statusverlauf der Bestellung | Änderungen des Bestell- und Zahlungsstatus | mit der Bestellung |
 | DATEV-Protokoll | endgültige Exporte mit Zeitpunkt, Benutzer, Zeitraum, Anzahl und Prüfsumme der Datei, Aufhebungen mit Grund | dauerhaft im Shop |
 
@@ -233,9 +239,12 @@ Die Frist beginnt mit dem Ende des Kalenderjahres, in dem der Beleg entstanden i
 
 Belege und Exporte liegen zunächst im Shop. Die dauerhafte Aufbewahrung erfolgt in: `[DATEV Unternehmen online / Archivsystem]`. Schutz gegen Änderungen dort: `[…]`.
 
+Das Protokoll der Belege liegt nur in der Datenbank des Shops. Gesichert wird es mit der Datenbank (Abschnitt 8). Beim Wechsel oder Abschalten des Shops wird es vorher exportiert nach: `[…]`.
+
 | Was | Wer | Wann | Wohin |
 |---|---|---|---|
 | Rechnungen, Gutschriften, Stornorechnungen (PDF) | `[…]` | `[monatlich]` | `[…]` |
+| Protokoll der Belege (Tabelle `s_nuevo5_document_log`) und Prüfsummen (`s_nuevo5_documents`) | `[…]` | `[mit der Datenbanksicherung]` | `[…]` |
 | Eigene XML-Dateien von E-Rechnungen | `[…]` | `[…]` | `[…]` |
 | Buchungsstapel, Debitoren, Belegpaket | `[…]` | `[nach dem endgültigen Export]` | `[…]` |
 | Berichte der Zahlungsanbieter | `[…]` | `[…]` | `[…]` |
@@ -287,6 +296,7 @@ Fällt der Shop oder der Export aus, gilt: `[Vorgehen, Ansprechperson]`. Störun
 |---|---|---|---|
 | Zu jeder ausgelieferten Bestellung gibt es eine Rechnung | `[…]` | `[monatlich]` | `[…]` |
 | Belegnummern sind lückenlos oder Lücken geklärt | `[…]` | `[monatlich]` | `[…]` |
+| Dateien der Belege stimmen mit den Prüfsummen überein | `[…]` | `[monatlich]` | `[…]` |
 | Umsätze im Shop, Zahlungen und Buchhaltung stimmen überein | `[…]` | `[monatlich]` | `[…]` |
 | Rechte im Shop passen noch | `[…]` | `[jährlich]` | `[…]` |
 | Wiederherstellung einer Sicherung | `[…]` | `[jährlich]` | `[…]` |

@@ -30,8 +30,8 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * Lists the final DATEV exports or lifts the lock of one (with a reason, logged). The documents can then be changed
- * and are exported again; the tax adviser has to be told.
+ * Lists the final DATEV exports or lifts the lock of one (with a reason, logged). The documents are then exported
+ * again, but still cannot be changed; the tax adviser has to be told.
  */
 class DatevUnlockCommand extends ShopwareCommand
 {
@@ -70,7 +70,7 @@ class DatevUnlockCommand extends ShopwareCommand
 
             return self::FAILURE;
         }
-        $output->writeln(\sprintf('Lock lifted: %d documents can be changed and are exported again.', $count));
+        $output->writeln(\sprintf('Lock lifted: %d documents are exported again.', $count));
 
         return self::SUCCESS;
     }

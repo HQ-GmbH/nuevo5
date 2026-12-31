@@ -37,7 +37,7 @@ class_alias((new class() {
 })::class, 'Shopware_Components_Document');
 
 $request = new Enlight_Controller_Request_RequestHttp();
-$request->setParams(['renderer' => $_GET['renderer'] ?? '']);
+$request->setParams(['renderer' => $_GET['renderer'] ?? '', 'preview' => $_GET['preview'] ?? '']);
 $controller = (new ReflectionClass(Shopware_Controllers_Backend_Order::class))->newInstanceWithoutConstructor();
 $controller->setRequest($request);
 (new ReflectionMethod($controller, 'createDocument'))->invoke($controller, 1, 1);
