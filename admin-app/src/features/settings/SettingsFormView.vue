@@ -9,7 +9,7 @@ import { mdiArrowLeft } from '@mdi/js';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
-import { ApiError } from '../../api/client';
+import { ApiError, type FieldError } from '../../api/client';
 import type { FieldValue } from '../../api/types/common';
 import type { SettingsField, SettingsForm } from '../../api/types/settings';
 import ConfigForm from '../../components/ConfigForm.vue';
@@ -83,13 +83,13 @@ const { saving, conflict, errors, message, save: send, clear } = useSave<{ value
   changed: () => form.value?.changed ?? null,
   done: apply,
 });
-const fieldErrors = computed(() => Object.fromEntries(Object.entries(errorsByField(errors.value)).map(([field, code]) => [field, sqlErrorText(code)])));
+const fieldErrors = computed(() => errorsByField(errors.value?.map((error) => ({ ...error, code: sqlErrorText(error) }))));
 
 /** The form shows a finished text as it is; the codes of the SQL trial have their texts here */
-function sqlErrorText(code: string): string {
+function sqlErrorText({ code, term }: FieldError): string {
   const key = `settings.sqlError.${code.replace(/^sql_/, '')}`;
 
-  return !code.startsWith('sql_') ? code : t(te(key) ? key : 'settings.sqlError.other');
+  return !code.startsWith('sql_') ? code : t(te(key) ? key : 'settings.sqlError.other', { term: term ?? '?' });
 }
 
 async function load(): Promise<void> {

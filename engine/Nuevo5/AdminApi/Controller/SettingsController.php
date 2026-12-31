@@ -196,11 +196,12 @@ final class SettingsController
         if (\array_key_exists(BasketColumns::SETTING, $write) && \is_string($merged[BasketColumns::SETTING]) && $merged[BasketColumns::SETTING] !== '') {
             $problem = $this->basketColumns->problem($merged[BasketColumns::SETTING]);
             if ($problem !== null) {
-                $errors[] = ['field' => BasketColumns::SETTING, 'code' => 'sql_' . $problem['code']];
+                $errors[] = ['field' => BasketColumns::SETTING, 'code' => 'sql_' . $problem['code']] + ($problem['term'] !== null ? ['term' => $problem['term']] : []);
             }
         }
         if ($errors !== []) {
-            throw ProblemException::invalidFields($errors);
+            // Like ProblemException::invalidFields(), which has no "term"
+            throw new ProblemException(422, 'Unprocessable Content', 'Some values are not valid.', extensions: ['errors' => $errors]);
         }
 
         return $write;

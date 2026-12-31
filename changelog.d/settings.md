@@ -1,8 +1,8 @@
 # Grundeinstellungen
 
 ## CHANGELOG: Geändert
-- **Grundeinstellungen im neuen Backend ohne Vorschau** (2026-12-31; `admin-app/src/features/settings/`, `admin-app/src/navigation.ts`, `engine/Nuevo5/AdminApi/Settings/`, `engine/Nuevo5/AdminApi/Controller/SettingsController.php`, `engine/Nuevo5/AdminApi/Shipping/SqlProbe.php`, neu `engine/Nuevo5/AdminApi/Shipping/BasketColumns.php`): Der Menüeintrag „Grundeinstellungen“ öffnet die neue Seite, die klassische erreichst du über den Link in der Kopfzeile. Die SQL-Erweiterung für eigene Versandregeln lässt sich jetzt auch hier ändern, mit dem Recht für eigenes SQL bei den Versandkosten. Der Shop probiert sie vor dem Speichern aus.
-  *Basic settings in the new backend are no preview any more: the menu entry opens the new page. The SQL extension for own shipping rules can be changed here as well, with the right for own SQL in the shipping costs; the shop tries it before saving.*
+- **Grundeinstellungen im neuen Backend ohne Vorschau** (2026-12-31; `admin-app/src/features/settings/`, `admin-app/src/navigation.ts`, `engine/Nuevo5/AdminApi/Settings/`, `engine/Nuevo5/AdminApi/Controller/SettingsController.php`, `engine/Nuevo5/AdminApi/Shipping/SqlProbe.php`, neu `engine/Nuevo5/AdminApi/Shipping/BasketColumns.php`): Im Menü führt „Alle Einstellungen“ zur neuen Seite, der eigene Eintrag des klassischen Moduls entfällt. Die klassische Seite erreichst du über den Link in der Kopfzeile. Die SQL-Erweiterung für eigene Versandregeln lässt sich jetzt auch hier ändern, mit dem Recht für eigenes SQL bei den Versandkosten. Der Shop probiert sie vor dem Speichern aus und nennt bei einem Fehler die Stelle.
+  *Basic settings in the new backend are no preview any more: “All settings” in the menu opens the new page, the separate entry of the classic module is gone. The SQL extension for own shipping rules can be changed here as well, with the right for own SQL in the shipping costs; the shop tries it before saving.*
 
 ## FEATURELISTE: Backend
 <!-- ersetzt: Grundeinstellungen im neuen Backend (Vorschau) -->

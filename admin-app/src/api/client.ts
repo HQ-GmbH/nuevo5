@@ -54,6 +54,8 @@ export interface TemplateError {
 export interface FieldError {
   field: string;
   code: string;
+  /** What in the value the code is about, e.g. an unknown column of own SQL */
+  term?: string;
 }
 
 export class ApiError extends Error {

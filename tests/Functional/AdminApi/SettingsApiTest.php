@@ -361,6 +361,9 @@ class SettingsApiTest extends TestCase
 
         static::assertContains('premiumshippiungasketselect', array_column($form['locked'], 'name'));
         static::assertSame([['field' => 'premiumshippiungasketselect', 'code' => 'unsupported']], $this->save('Frontend93', 1, ['premiumshippiungasketselect' => '1'], 422)['errors']);
+
+        $this->signInWithPrivileges(['config' => ['read', 'update'], 'shipping' => ['sql_rule']]);
+        static::assertFalse($this->field('Frontend93', 'premiumshippiungasketselect', 1)['readOnly']);
     }
 
     /**
@@ -376,8 +379,15 @@ class SettingsApiTest extends TestCase
         $this->signIn();
         static::assertSame(['textarea', false], [$this->field('Frontend93', $element, 1)['type'], $this->field('Frontend93', $element, 1)['readOnly']]);
 
-        foreach (['MAX(a.n5_unknown) as n5' => 'unknown_column', 'MAX(a.topseller' => 'parentheses', 'MAX(a.topseller) as' => 'syntax', '1; SELECT 1' => 'not_allowed', 'SLEEP(5) as n5' => 'not_allowed'] as $sql => $expected) {
-            static::assertSame([['field' => $element, 'code' => 'sql_' . $expected]], $code($save($sql, 422)), $sql);
+        $mistakes = [
+            'MAX(a.n5_unknown) as n5' => ['code' => 'sql_unknown_column', 'term' => 'a.n5_unknown'],
+            'MAX(a.topseller' => ['code' => 'sql_parentheses', 'term' => '('],
+            'MAX(a.topseller) as' => ['code' => 'sql_syntax'],
+            '1; SELECT 1' => ['code' => 'sql_not_allowed', 'term' => ';'],
+            'SLEEP(5) as n5' => ['code' => 'sql_not_allowed', 'term' => 'SLEEP'],
+        ];
+        foreach ($mistakes as $sql => $expected) {
+            static::assertSame([['field' => $element] + $expected], $code($save($sql, 422)), $sql);
         }
         $save('  ', 422);
         static::assertNull($this->stored($element, 1));
@@ -387,12 +397,13 @@ class SettingsApiTest extends TestCase
 
         // A condition of a shipping method that needs the column keeps it from being removed
         $this->connection()->executeStatement("UPDATE s_premium_dispatch SET bind_sql = 'b.n5_count > 0' WHERE active = 1 AND type = 0 LIMIT 1");
+        $method = $this->connection()->fetchOne("SELECT name FROM s_premium_dispatch WHERE bind_sql = 'b.n5_count > 0'");
         $config = $this->getContainer()->get('config');
         $before = $config->get('sPREMIUMSHIPPIUNGASKETSELECT');
         // The shop reads its settings only once per request
         $config->offsetSet('sPREMIUMSHIPPIUNGASKETSELECT', $default . ', SUM(b.quantity) as n5_count');
         try {
-            static::assertSame([['field' => $element, 'code' => 'sql_condition_fails']], $code($save(null, 422)));
+            static::assertSame([['field' => $element, 'code' => 'sql_condition_fails', 'term' => $method]], $code($save(null, 422)));
             $save($default . ', SUM(b.quantity) as n5_count, 1 as n5_more');
         } finally {
             $config->offsetSet('sPREMIUMSHIPPIUNGASKETSELECT', $before);

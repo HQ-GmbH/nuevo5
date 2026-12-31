@@ -55,6 +55,9 @@ describe('questions before saving', () => {
 describe('errors of the own SQL', () => {
   it('have the same texts in both languages', () => {
     expect(Object.keys(texts.en.settings.sqlError)).toEqual(Object.keys(texts.de.settings.sqlError));
+    const named = (sqlError: Record<string, string>): string[] => Object.keys(sqlError).filter((code) => sqlError[code]?.includes('{term}'));
+    expect(named(texts.en.settings.sqlError)).toEqual(named(texts.de.settings.sqlError));
+    expect(named(texts.de.settings.sqlError)).toEqual(expect.arrayContaining(['unknown_column', 'condition_fails']));
     expect(Object.keys(texts.de.settings.sqlError)).toEqual(expect.arrayContaining(['not_allowed', 'syntax', 'unknown_column', 'condition_fails', 'timeout', 'other']));
   });
 });

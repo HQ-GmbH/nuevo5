@@ -83,7 +83,7 @@ Ein Feld mit einem unbekannten Store oder Ext-JS-Baustein erscheint nicht im For
 - SMTP-Passwort und Ordnername der ESD-Dateien sind geheim: Die API meldet nur, ob ein Wert gesetzt ist. Das SMTP-Passwort steht [verschlüsselt](../handbuch/gespeicherte-kennwoerter.md) in der Datenbank.
 - `premiumshippiungasketselect` (SQL) lässt sich nur mit `shipping` / `sql_rule` ändern, wie im klassischen Backend; ohne das Recht steht es unter `locked`. Vor dem Speichern probiert `Shipping\BasketColumns` die Spalten mit einem Beispiel-Warenkorb aus, auch mit den eigenen Bedingungen der aktiven Versandarten: Ein Fehler darin würde jede Bestellung verhindern. Das klassische Backend prüft das nicht. Im Schlüssel `rights` einer `FormDescription` lässt sich für jedes Feld ein zusätzliches Recht verlangen.
 - Formulare ohne Inhalt aus Shopware 5 (`CoreLicense`, `SwagUpdate`, `Sitemap`) und Formulare nicht installierter Plugins fehlen im Baum.
-- Der Menüeintrag „Grundeinstellungen“ öffnet die neue Seite. Das klassische Modul erreichst Du über den Link in der Kopfzeile, z. B. für Elemente von Plugins mit eigenem Ext-JS-Code.
+- Der Menüeintrag „Grundeinstellungen“ heißt im neuen Backend „Alle Einstellungen“ und öffnet die neue Seite. Das klassische Modul erreichst Du über den Link in der Kopfzeile, z. B. für Elemente von Plugins mit eigenem Ext-JS-Code.
 
 ## Vergleich mit dem Ext-JS-Modul
 
