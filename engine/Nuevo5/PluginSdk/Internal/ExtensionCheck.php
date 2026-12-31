@@ -98,6 +98,7 @@ final class ExtensionCheck
                 $check->add('error', $files->problem->reason('en'));
             }
             $check->checkFiles($files);
+            $check->checkReplacedSettings($manifest, $files);
             // Plugins without a manifest are older than these rules
             $check->checkStorefront();
             $check->checkViews();
@@ -203,6 +204,42 @@ final class ExtensionCheck
         if ($manifest->credentialSettings === []) {
             return;
         }
+        foreach (array_diff($manifest->credentialSettings, $this->settingNames()) as $name) {
+            $this->add('warning', \sprintf('%s: "credentialSettings" names "%s", but %s has no such setting. Upper and lower case count.', ExtensionManifest::FILE, $name, self::SETTINGS));
+        }
+    }
+
+    /**
+     * With a mistake in a name the backend would go on sending users to the classic one, without a message.
+     */
+    private function checkReplacedSettings(ExtensionManifest $manifest, ExtensionFiles $files): void
+    {
+        if ($manifest->replacedSettings === []) {
+            return;
+        }
+        $settings = array_map('\strval', array_keys($manifest->replacedSettings));
+        foreach (array_diff($settings, $this->settingNames()) as $name) {
+            $this->add('warning', \sprintf('%s: "replacedSettings" names "%s", but %s has no such setting. Upper and lower case count.', ExtensionManifest::FILE, $name, self::SETTINGS));
+        }
+        $code = '';
+        foreach (array_keys($files->files) as $path) {
+            if (str_ends_with((string) $path, '.js')) {
+                $code .= self::withoutComments((string) file_get_contents($files->directory . '/' . $path)) . "\n";
+            }
+        }
+        foreach (array_unique($manifest->replacedSettings) as $page) {
+            // Pages are only known to the browser; their names stay in the code, also after a build
+            if (preg_match('/(["\'`])' . preg_quote($page, '/') . '\1/', $code) !== 1) {
+                $this->add('warning', \sprintf('%s: "replacedSettings" names the page "%s", but no script has this name. It is the "name" in sdk.pages.add().', ExtensionManifest::FILE, $page));
+            }
+        }
+    }
+
+    /**
+     * @return list<string> names of the elements in config.xml
+     */
+    private function settingNames(): array
+    {
         $names = [];
         $file = $this->directory . '/' . self::SETTINGS;
         $content = is_file($file) ? (string) file_get_contents($file) : '';
@@ -212,9 +249,8 @@ final class ExtensionCheck
                 $names[] = (string) $name->nodeValue;
             }
         }
-        foreach (array_diff($manifest->credentialSettings, $names) as $name) {
-            $this->add('warning', \sprintf('%s: "credentialSettings" names "%s", but %s has no such setting. Upper and lower case count.', ExtensionManifest::FILE, $name, self::SETTINGS));
-        }
+
+        return $names;
     }
 
     private function checkFiles(ExtensionFiles $files): void

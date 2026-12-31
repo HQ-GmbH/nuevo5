@@ -18,12 +18,15 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\AdminApi;
 
+use Closure;
 use Doctrine\DBAL\Connection;
 use Enlight_Event_EventArgs;
 use Enlight_Event_Handler_Default;
 use Nuevo5\AdminApi\Http\AdminApiHandler;
 use Nuevo5\AdminApi\Security\BackendSessionManager;
 use Nuevo5\Components\Config\SecretSetting;
+use Nuevo5\PluginSdk\Extension\ExtensionManifest;
+use Nuevo5\PluginSdk\Extension\ExtensionRegistry;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\Plugin\Configuration\ReaderInterface;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -111,6 +114,29 @@ class PluginConfigApiTest extends TestCase
         static::assertSame(404, $this->request('GET', '/v1/plugins/..%2Fx/config', $cookies)->getStatusCode());
         static::assertSame(400, $this->request('GET', '/v1/plugins/' . self::PLUGIN . '/config?shopId=999999', $cookies)->getStatusCode());
         static::assertSame(401, $this->request('GET', '/v1/plugins/' . self::PLUGIN . '/config')->getStatusCode());
+    }
+
+    public function testAPageOfThePluginCanReplaceAButton(): void
+    {
+        $this->login();
+        $formId = (int) $this->connection->fetchOne('SELECT id FROM s_core_config_forms WHERE name = ?', [self::PLUGIN]);
+        $this->insertElement($formId, 'btnTest', 'button', 'Test', null, false, 1, ['handler' => 'function () {}']);
+        $this->insertElement($formId, 'btnOther', 'button', 'Other', null, false, 1, ['handler' => 'function () {}']);
+        $read = fn (): array => array_column($this->decode($this->request('GET', '/v1/plugins/' . self::PLUGIN . '/config', $this->sessionCookie()))['unsupported'], 'page', 'name');
+
+        static::assertSame(['btnTest' => null, 'btnOther' => null], $read(), 'plugin without extension.json');
+
+        $name = self::PLUGIN;
+        $registry = $this->getContainer()->get(ExtensionRegistry::class);
+        $set = Closure::bind(static function (?ExtensionManifest $manifest) use ($registry, $name): void {
+            $registry->manifests[$name] = $manifest;
+        }, null, ExtensionRegistry::class);
+        $set(ExtensionManifest::parse('{"sdk": "1.0", "prefix": "acme-fixture", "replacedSettings": {"btnTest": "setup"}}'));
+        try {
+            static::assertSame(['btnTest' => 'setup', 'btnOther' => null], $read());
+        } finally {
+            $set(null);
+        }
     }
 
     public function testButtonsWithALineAreHeadings(): void

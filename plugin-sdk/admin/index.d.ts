@@ -130,7 +130,10 @@ export interface SdkProblem extends Error {
 }
 
 export interface PageDefinition {
-  /** [a-z0-9-]+, used by pageLink() and by links of the server: "ext.<prefix>.<name>" */
+  /**
+   * [a-z0-9-]+, used by pageLink(), by links of the server: "ext.<prefix>.<name>", and by "replacedSettings" in
+   * extension.json, which names the page that does the same as a button of config.xml
+   */
   name: string;
   /**
    * Address below /ext/<prefix>/, '' for the first page. Parts: [a-z0-9-]+ or a number as ":id(\\d+)"; not "engine",

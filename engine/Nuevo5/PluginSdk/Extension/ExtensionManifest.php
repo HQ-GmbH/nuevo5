@@ -37,7 +37,12 @@ final class ExtensionManifest
     public const MAX_PREFIX = 32;
     public const MAX_STYLES = 5;
 
-    private const FIELDS = ['sdk', 'prefix', 'entry', 'styles', 'rights', 'encryptSettings', 'credentialRights', 'credentialSettings', 'storesSecrets'];
+    private const FIELDS = ['sdk', 'prefix', 'entry', 'styles', 'rights', 'encryptSettings', 'credentialRights', 'credentialSettings', 'storesSecrets', 'replacedSettings'];
+
+    /**
+     * Name of a page as in sdk.pages.add()
+     */
+    private const PAGE = '/^[a-z0-9-]+$/D';
 
     private const MAX_BYTES = 65536;
 
@@ -50,6 +55,7 @@ final class ExtensionManifest
      * @param list<array{0: string, 1: string}>|null $credentialRights   one of them is needed to change a secret setting; null: not stated, an empty list: the statement cannot be read, only roles with full access
      * @param list<string>                           $credentialSettings further settings that need the same right, e.g. a public key
      * @param bool                                   $storesSecrets      the plugin keeps encrypted values in tables of its own (Nuevo5\PluginSdk\Secret\SecretStore)
+     * @param array<string, string>                  $replacedSettings   elements of config.xml the form of the new backend cannot show, e.g. buttons, and the page of the plugin that does the same
      */
     private function __construct(
         public readonly ?string $prefix,
@@ -63,6 +69,7 @@ final class ExtensionManifest
         public readonly ?array $credentialRights = null,
         public readonly array $credentialSettings = [],
         public readonly bool $storesSecrets = false,
+        public readonly array $replacedSettings = [],
     ) {
     }
 
@@ -150,6 +157,19 @@ final class ExtensionManifest
             // Rather ask once too often before old keys are removed
             $storesSecrets = true;
         }
+        $replacedSettings = [];
+        $pages = $data['replacedSettings'] ?? [];
+        if (!\is_array($pages) || ($pages !== [] && array_is_list($pages))) {
+            $problems[] = 'replacedSettings';
+            $pages = [];
+        }
+        foreach ($pages as $setting => $page) {
+            if (!\is_string($page) || preg_match(self::PAGE, $page) !== 1) {
+                $problems[] = 'replacedSettings';
+                break;
+            }
+            $replacedSettings[(string) $setting] = $page;
+        }
 
         return new self(
             $prefix,
@@ -162,7 +182,8 @@ final class ExtensionManifest
             $encryptSettings,
             $credentialRights,
             $credentialSettings,
-            $storesSecrets
+            $storesSecrets,
+            $replacedSettings
         );
     }
 
@@ -199,7 +220,7 @@ final class ExtensionManifest
     }
 
     /**
-     * @param 'credentialRights'|'credentialSettings'|'encryptSettings'|'entry'|'not_json'|'prefix'|'rights'|'sdk'|'storesSecrets'|'styles' $reason
+     * @param 'credentialRights'|'credentialSettings'|'encryptSettings'|'entry'|'not_json'|'prefix'|'replacedSettings'|'rights'|'sdk'|'storesSecrets'|'styles' $reason
      */
     private static function invalid(string $reason): ExtensionProblem
     {

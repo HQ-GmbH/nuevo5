@@ -59,6 +59,11 @@ class ExtensionCheckTest extends TestCase
                 . '<instanceof id="AcmeX\Handler"><tag name="acme.handler"/></instanceof>'),
             'Resources/frontend/js/acme.js' => "// like $.plugin() of jQuery\n" . 'const $ = (a) => a; const text = `${$(1)}`; document.addEventListener("nuevo5:after-replace", () => a.$.each());',
         ]));
+        static::assertSame([], $this->check([
+            'Resources/admin/extension.json' => '{"sdk": "1.0", "prefix": "acme-x", "entry": "index.js", "replacedSettings": {"btnTest": "setup"}}',
+            'Resources/admin/index.js' => 'export default(a)=>{a.pages.add({name:"setup"})}',
+            'Resources/config.xml' => '<config><elements><element type="button"><name>btnTest</name></element></elements></config>',
+        ]), 'button replaced by a page');
         static::assertSame([], $this->check(['Resources/frontend/js/acme.js' => "$.plugin('acmeX', {});"]), 'plugins from before the SDK keep their scripts');
         static::assertSame([], $this->check(['Resources/views/frontend/index/index.tpl' => '']), 'plugins from before the SDK may register their templates in other ways');
         static::assertSame([], $this->check([]), 'plugin that does not use the SDK');
@@ -124,6 +129,10 @@ class ExtensionCheckTest extends TestCase
         yield 'secrets without a service' => [$file('extension.json', '{"sdk": "1.0", "prefix": "acme-x", "entry": "index.js", "storesSecrets": true}'), 'warning', 'No service has the tag nuevo5.plugin_sdk.secret_store'];
         yield 'credentials with a mistake in the name' => [$file('extension.json', '{"sdk": "1.0", "prefix": "acme-x", "entry": "index.js", "credentialRights": [["acme_x", "credentials"]], "credentialSettings": ["publicKey", "publickey"]}')
             + ['Resources/config.xml' => '<config><elements><element type="text"><name>publicKey</name></element></elements></config>'], 'warning', 'names "publickey"'];
+        $replaced = static fn (string $setting, string $page): array => $file('extension.json', '{"sdk": "1.0", "prefix": "acme-x", "entry": "index.js", "replacedSettings": {"' . $setting . '": "' . $page . '"}}')
+            + ['Resources/config.xml' => '<config><elements><element type="button"><name>btnTest</name></element></elements></config>'];
+        yield 'replaced button with a mistake in the name' => [$replaced('btntest', 'setup') + $file('index.js', "sdk.pages.add({ name: 'setup' });"), 'warning', '"replacedSettings" names "btntest"'];
+        yield 'replaced button without its page' => [$replaced('btnTest', 'setup') + $file('index.js', "sdk.pages.add({ name: 'set-up' });\n// 'setup'"), 'warning', 'names the page "setup"'];
         yield 'import of another file' => [[
             'Resources/services.xml' => '<container xmlns="http://symfony.com/schema/dic/services"><imports><import resource="services/*.xml"/></imports></container>',
             'Resources/services/admin.xml' => self::services('<prototype namespace="AcmeX\" resource="../">' . $tag . '</prototype>'),

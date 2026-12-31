@@ -11,7 +11,16 @@ export interface PluginConfig {
   fields: ConfigField[];
   /** Headings of the form */
   groups: FieldGroup[];
-  unsupported: Array<{ name: string; label: string; reason: 'type' | 'extjs' }>;
+  unsupported: UnsupportedSetting[];
+}
+
+/** Element of config.xml the form cannot show, e.g. a button. */
+export interface UnsupportedSetting {
+  name: string;
+  label: string;
+  reason: 'type' | 'extjs';
+  /** Page of the plugin that does the same, by its name in sdk.pages.add(); null: the plugin names none */
+  page: string | null;
 }
 
 /** Entry of GET /v1/plugins/configurable. */

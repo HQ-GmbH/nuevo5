@@ -126,6 +126,7 @@ Nennt die SDK-Version, für die das Plugin gebaut ist, und das Präfix. Nötig f
 | `credentialRights` | Eines dieser Rechte braucht, wer geheime Einstellungen des Plugins ändert; ohne Angabe genügt `config` / `update` ([Beschreibung](../plugins/sicherheit.md#eigenes-recht-für-zugangsdaten)) |
 | `credentialSettings` | Weitere Einstellungen, die dasselbe Recht brauchen; nur mit `credentialRights` |
 | `storesSecrets` | `true`: Das Plugin hat verschlüsselte Werte in eigenen Tabellen und meldet sie mit einem Dienst an; Vorgabe `false` ([Anleitung](../plugins/geheimnisse.md)) |
+| `replacedSettings` | Welche Seite ein Element der `config.xml` ersetzt, das nur das klassische Backend zeigt, z. B. `{"btnTest": "setup"}` ([Beschreibung](../plugins/oberflaeche.md#knöpfe-der-configxml-ersetzen)) |
 
 Unbekannte Felder schreibt der Shop ins Core-Log, der Prüfbefehl meldet sie als Fehler. Dateinamen im Ordner: Kleinbuchstaben, Ziffern, `.`, `_` und `-`; Endungen `js`, `css`, `json`, `svg`, `png`, `webp`, `jpg` und `woff2`; keine Ordner `engine`, `files`, `templates`, `themes`, `web` oder `media`, denn die sperrt der Webserver. Höchstens 300 Dateien und 5 MB. **Der Ordner ist öffentlich abrufbar:** keine Schlüssel und keine Daten hineinlegen.
 

@@ -11,9 +11,10 @@ import { ApiError } from '../../api/client';
 import type { FieldValue } from '../../api/types/common';
 import type { ConfigurablePlugin, PluginConfig } from '../../api/types/plugins';
 import ConfigForm from '../../components/ConfigForm.vue';
+import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { changedValues, errorsByField, initialValues } from '../../forms';
-import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
+import PluginMore from './PluginMore.vue';
 
 const props = defineProps<{ name?: string }>();
 const { t } = useI18n();
@@ -38,9 +39,9 @@ const shopItems = computed(() => (config.value?.shops ?? []).map((shop) => ({
   title: shop.mainId !== null ? `– ${shop.name}` : shop.name,
   value: shop.id,
 })));
-const pluginManagerEntry = computed(() => findMenuItemByController(session.menu, 'PluginManager'));
 const changes = computed(() => (config.value ? changedValues(config.value.fields, values.value, reset.value) : {}));
 const dirty = computed(() => Object.keys(changes.value).length > 0);
+useUnsavedChanges(() => dirty.value);
 
 function problemText(error: unknown): string {
   if (error instanceof ApiError && error.problem.status === 403) {
@@ -167,18 +168,7 @@ onMounted(async () => {
   <template v-if="config">
     <p v-if="config.plugin.description" class="mb-4 text-body-2 description">{{ config.plugin.description }}</p>
 
-    <v-alert v-if="config.unsupported.length > 0" type="info" variant="tonal" class="mb-4">
-      <p>{{ t('pluginConfig.unsupported') }} {{ config.unsupported.map((element) => element.label).join(', ') }}</p>
-      <v-btn
-        v-if="pluginManagerEntry"
-        variant="tonal"
-        size="small"
-        class="mt-2"
-        :to="{ name: 'legacy', params: { id: String(pluginManagerEntry.id) } }"
-      >
-        {{ t('pluginConfig.openClassic') }}
-      </v-btn>
-    </v-alert>
+    <PluginMore :plugin="config.plugin.name" :unsupported="config.unsupported" />
 
     <v-form v-if="config.fields.length > 0" @submit.prevent="save">
       <ConfigForm v-model="values" :fields="config.fields" :groups="config.groups" :errors="errors" :reset="reset" @toggle-reset="toggleReset" />

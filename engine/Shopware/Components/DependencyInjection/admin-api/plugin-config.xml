@@ -29,6 +29,7 @@
             <argument type="service" id="Nuevo5\Components\Config\CredentialRights"/>
             <argument type="service" id="Nuevo5\AdminApi\Settings\SettingsFieldFactory"/>
             <argument type="service" id="snippets"/>
+            <argument type="service" id="Nuevo5\PluginSdk\Extension\ExtensionRegistry"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
     </services>

@@ -20,6 +20,7 @@ import { useSessionStore } from '../../stores/session';
 import { useMissingRecord } from '../../missingRecord';
 import { actionPath, oneAtATime, type PluginAction, reinstallSteps, usePluginActions, usePluginTrial } from './management';
 import PluginMessageAlert from './PluginMessageAlert.vue';
+import PluginMore from './PluginMore.vue';
 
 const props = defineProps<{ name: string }>();
 const { t, locale } = useI18n();
@@ -252,6 +253,8 @@ async function rescue(name: string): Promise<void> {
         <p v-if="!canInstall && !canUpdate" class="mt-3">{{ t('pluginManage.readOnly') }}</p>
       </v-card-text>
     </v-card>
+
+    <PluginMore v-if="plugin.active" :plugin="name" />
 
     <v-card tag="section" class="mb-4">
       <v-card-title tag="h2" class="text-wrap">{{ t('pluginManage.section.about') }}</v-card-title>

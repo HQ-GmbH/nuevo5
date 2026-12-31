@@ -56,6 +56,17 @@ class ExtensionManifestTest extends TestCase
         static::assertSame([], $manifest->unknown);
     }
 
+    public function testReplacedSettings(): void
+    {
+        static::assertSame([], ExtensionManifest::parse('{"sdk": "1.0", "prefix": "acme-x"}')->replacedSettings);
+
+        $manifest = ExtensionManifest::parse('{"sdk": "1.0", "prefix": "acme-x", "replacedSettings": {"btnTest": "setup", "btn_help": "help-page"}}');
+        static::assertNull($manifest->problem);
+        static::assertSame([], $manifest->unknown);
+        static::assertSame(['btnTest' => 'setup', 'btn_help' => 'help-page'], $manifest->replacedSettings);
+        static::assertNull(ExtensionManifest::parse('{"sdk": "1.0", "prefix": "acme-x", "replacedSettings": {}}')->problem);
+    }
+
     /**
      * Other versions of the SDK do not open the credentials to everybody, and a typing error does not either.
      */
@@ -116,6 +127,8 @@ class ExtensionManifestTest extends TestCase
         yield 'rights for credentials' => ['{"sdk": "1.0", "prefix": "acme-x", "credentialRights": ["acme:read"]}', 'invalid_manifest', 'credentialRights'];
         yield 'further credentials' => ['{"sdk": "1.0", "prefix": "acme-x", "credentialRights": [["acme", "read"]], "credentialSettings": [1]}', 'invalid_manifest', 'credentialSettings'];
         yield 'secrets in tables' => ['{"sdk": "1.0", "prefix": "acme-x", "storesSecrets": 1}', 'invalid_manifest', 'storesSecrets'];
+        yield 'replaced settings as a list' => ['{"sdk": "1.0", "prefix": "acme-x", "replacedSettings": ["btnTest"]}', 'invalid_manifest', 'replacedSettings'];
+        yield 'replaced setting without the name of a page' => ['{"sdk": "1.0", "prefix": "acme-x", "replacedSettings": {"btnTest": "/ext/acme-x/setup"}}', 'invalid_manifest', 'replacedSettings'];
         yield 'shop too old' => ['{"sdk": "1.99", "prefix": "acme-x"}', 'sdk_too_old', 'sdk_too_old'];
         yield 'plugin too old' => ['{"sdk": "0.9", "prefix": "acme-x"}', 'sdk_too_new', 'sdk_too_new'];
     }

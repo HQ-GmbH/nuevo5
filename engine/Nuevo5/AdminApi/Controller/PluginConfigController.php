@@ -30,6 +30,7 @@ use Nuevo5\AdminApi\Settings\SettingsFieldFactory;
 use Nuevo5\AdminApi\Settings\SettingsStore;
 use Nuevo5\Components\Config\CredentialRights;
 use Nuevo5\Components\Config\SecretSetting;
+use Nuevo5\PluginSdk\Extension\ExtensionRegistry;
 use Shopware\Models\Shop\Locale;
 use Shopware_Components_Snippet_Manager;
 use Symfony\Component\HttpFoundation\Request;
@@ -56,7 +57,7 @@ final class PluginConfigController
      */
     private const OPEN_GROUPS = 4;
 
-    public function __construct(private readonly PluginConfigService $service, private readonly RecordFieldChecker $recordChecker, private readonly SettingsStore $store, private readonly CredentialRights $credentials, private readonly SettingsFieldFactory $fields, private readonly Shopware_Components_Snippet_Manager $snippets)
+    public function __construct(private readonly PluginConfigService $service, private readonly RecordFieldChecker $recordChecker, private readonly SettingsStore $store, private readonly CredentialRights $credentials, private readonly SettingsFieldFactory $fields, private readonly Shopware_Components_Snippet_Manager $snippets, private readonly ExtensionRegistry $extensions)
     {
     }
 
@@ -239,6 +240,7 @@ final class PluginConfigController
 
         $fields = [];
         $unsupported = [];
+        $pages = $this->extensions->manifest($plugin['name'])->replacedSettings ?? [];
         $headings = [];
         $group = null;
         foreach ($this->service->elements($plugin['formId'], $language) as $element) {
@@ -255,7 +257,7 @@ final class PluginConfigController
             }
             $mapped = $this->fields->map($element, $language);
             if (!isset($mapped['field'])) {
-                $unsupported[] = $mapped['unsupported'];
+                $unsupported[] = $mapped['unsupported'] + ['page' => $pages[$element['name']] ?? null];
                 continue;
             }
             $field = $mapped['field'];

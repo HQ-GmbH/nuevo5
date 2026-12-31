@@ -13,12 +13,14 @@ import { askToClearCaches } from '../../clearCaches';
 import PageHeader from '../../components/PageHeader.vue';
 import ResourceList from '../../components/ResourceList.vue';
 import { useConfirm } from '../../composables/confirm';
+import { pagesOf } from '../../extensions/registry';
 import { extensions } from '../../extensions/state';
 import { formatDateTime } from '../../format';
 import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
 import { oneAtATime, usePluginActions, usePluginTrial } from './management';
 import PluginMessageAlert from './PluginMessageAlert.vue';
+import PluginPageLinks from './PluginPageLinks.vue';
 import PluginSdkNote from './PluginSdkNote.vue';
 
 type View = 'all' | 'active' | 'inactive' | 'notInstalled' | 'updates' | 'system';
@@ -174,7 +176,8 @@ async function rescue(name: string): Promise<void> {
     <template #item.installedAt="{ item }">{{ formatDateTime(plugin(item).installedAt, locale) }}</template>
     <template #item.hasConfig="{ item }">
       <router-link v-if="plugin(item).hasConfig && plugin(item).installed" :to="{ name: 'plugin-config', params: { name: plugin(item).name } }">{{ t('plugins.configure') }}</router-link>
-      <template v-else>–</template>
+      <template v-else-if="pagesOf(plugin(item).name, session.canAny).length === 0">–</template>
+      <PluginPageLinks :plugin="plugin(item).name" />
     </template>
   </ResourceList>
 

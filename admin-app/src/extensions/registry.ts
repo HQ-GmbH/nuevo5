@@ -34,6 +34,11 @@ export function extensionPages(): readonly ExtensionPage[] {
   return registry.pages;
 }
 
+/** Pages of one plugin a link can open: the role may see them, and their address has no number. */
+export function pagesOf(plugin: string, canAny: CanAny): ExtensionPage[] {
+  return registry.pages.filter((page) => page.owner.plugin === plugin && !page.path.includes(':') && mayUse(page.rights, canAny));
+}
+
 /** Tabs for a page of a record, without those the role or the plugin itself hides. */
 export function tabsFor(kind: RecordKind, id: number, canAny: CanAny): ExtensionTab[] {
   return sorted(registry.tabs.filter((tab) => tab.kind === kind && mayUse(tab.rights, canAny) && tab.visible({ id })));

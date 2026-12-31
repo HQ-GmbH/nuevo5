@@ -29234,14 +29234,15 @@ components:
           items: {$ref: '#/components/schemas/FieldGroup'}
         unsupported:
           type: array
-          description: Elements that only the Ext JS backend can show (compatibility mode)
+          description: Elements the form cannot show; the Ext JS backend can (compatibility mode), sometimes also a page of the plugin
           items:
             type: object
-            required: [name, label, reason]
+            required: [name, label, reason, page]
             properties:
               name: {type: string}
               label: {type: string}
               reason: {type: string, enum: [type, extjs]}
+              page: {type: [string, 'null'], description: 'page of the plugin in the new backend that replaces the element (replacedSettings in extension.json): the name in sdk.pages.add()'}
     ConfigField:
       type: object
       description: Field description of the new backend (docs/BACKEND-ARCHITEKTUR.md, C2)

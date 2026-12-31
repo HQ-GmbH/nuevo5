@@ -1660,7 +1660,8 @@
         "encryptSettings",
         "credentialRights",
         "credentialSettings",
-        "storesSecrets"
+        "storesSecrets",
+        "replacedSettings"
     ],
     "schemas": {
         "engine/Shopware/Bundle/ContentTypeBundle/Resources/contenttypes.xsd": "f866f643fb3fca1d",

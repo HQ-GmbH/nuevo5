@@ -23,6 +23,30 @@ sdk.pages.add({ name: 'assign', path: 'assign', title: 'assign', rights: UPDATE,
 - Die Seite selbst beginnt mit `sdk.ui.PageHeader`. `sdk.guardUnsaved(dirty)` fragt vor dem Verlassen nach.
 - Gibt es einen Datensatz nicht mehr, weil Dein Plugin ihn gelöscht hat oder der Server mit `404` antwortet, nimmt `sdk.closeRecord(sdk.pageLink('table', { id: '5' }))` ihn aus „Offene Vorgänge“ ([`TablePage.vue`](../../plugin-sdk/examples/AcmeSizeAdvisor/admin-src/TablePage.vue)).
 
+### Knöpfe der `config.xml` ersetzen
+
+Knöpfe und eigene Ext-JS-Felder aus der `config.xml` zeigt das Formular im neuen Backend nicht. Hat Dein Plugin eigene Seiten, verlinkt die Konfiguration sie unter „Mehr zu diesem Plugin“, ebenso die Plugin-Liste und die Seite des Plugins. Seiten mit einer Zahl in der Adresse fehlen dort, ebenso Seiten, für die dem Benutzer das Recht fehlt.
+
+Ob eine Seite einen Knopf ersetzt, weiß der Shop nur von Dir. Nenne in der [`extension.json`](../admin-api/plugins.md#6-manifest-resourcesadminextensionjson) je Element den `name` der Seite aus `sdk.pages.add()`:
+
+*MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
+
+```json
+{
+  "sdk": "1.0",
+  "prefix": "acme-payment",
+  "entry": "index.js",
+  "replacedSettings": { "btnTestConnection": "setup" }
+}
+```
+
+- Der Knopf erscheint dann als Link auf die Seite statt als Verweis auf das klassische Backend. Im klassischen Backend ändert sich nichts.
+- Nenne nur Knöpfe, deren Aufgabe die Seite ganz übernimmt.
+- Ein Shop ohne diese Funktion übergeht das Feld und schreibt einen Hinweis ins Core-Log.
+- `nuevo5:extension:check` warnt, wenn es das Element in der `config.xml` oder den Namen der Seite in Deinen Skripten nicht gibt.
+
+*In English: buttons of `config.xml` are not part of the form in the new backend. `replacedSettings` in `extension.json` names, for each element, the page (`name` in `sdk.pages.add()`) that does the same; the configuration then links to it.*
+
 ## 2. Reiter und Karten
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
