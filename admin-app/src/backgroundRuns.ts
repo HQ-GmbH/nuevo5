@@ -8,7 +8,7 @@
 export interface BackgroundRunFields {
   /** The background worker continues the run */
   background: boolean;
-  /** Why the worker stopped the run (e.g. "operations_invalid", "error", "stalled") */
+  /** Why the worker stopped the run (e.g. "operations_invalid", "error", "stalled", "aborted") */
   backgroundError: string | null;
 }
 

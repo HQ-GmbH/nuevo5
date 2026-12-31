@@ -275,6 +275,12 @@ class Enlight_Components_Cron_Adapter_DBAL implements Enlight_Components_Cron_Ad
      */
     private function getOverdueJobs()
     {
+        try {
+            CronjobRuns::releaseEnded($this->connection);
+        } catch (Throwable) {
+            // The other jobs run without it as well
+        }
+
         $qb = $this->connection->createQueryBuilder();
 
         $qb->select('*')

@@ -206,7 +206,7 @@ components:
         shopId: {type: [integer, 'null'], description: 'null: all active shops'}
         status: {type: string, enum: [open, done, cancelled]}
         background: {type: boolean, description: the background worker continues the run}
-        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: shop_address, shop_unreachable, shop_certificate, shop_password, shop_maintenance, shop_redirect, shop_error, sitemap_locked, error or stalled'}
+        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: shop_address, shop_unreachable, shop_certificate, shop_password, shop_maintenance, shop_redirect, shop_error, sitemap_locked, error, stalled or aborted'}
         done: {type: integer, description: records worked on}
         total: {type: [integer, 'null'], description: 'null until the first step has counted the records'}
         stage:

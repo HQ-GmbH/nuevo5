@@ -703,7 +703,7 @@ components:
         canRun: {type: boolean}
         canRestore: {type: boolean}
         background: {type: boolean, description: the background worker continues the run}
-        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: a 409 code (e.g. operations_invalid), error or stalled'}
+        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: a 409 code (e.g. operations_invalid), error, stalled or aborted'}
         processed: {type: integer, description: only in answers of a step}
     ArticleExportRun:
       type: object
@@ -720,5 +720,5 @@ components:
         done: {type: integer}
         fileReady: {type: boolean}
         background: {type: boolean, description: the background worker continues the run}
-        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: a 409 code (e.g. operations_invalid), error or stalled'}
+        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: a 409 code (e.g. operations_invalid), error, stalled or aborted'}
         processed: {type: integer, description: only in answers of a step}

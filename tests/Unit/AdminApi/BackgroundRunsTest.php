@@ -59,6 +59,11 @@ class BackgroundRunsTest extends TestCase
 
     private ?string $lastStarted = null;
 
+    /**
+     * @var array<string, int> started steps that have not returned, "type:id" => number
+     */
+    private array $starts = [];
+
     public function testEndsAtOnceWhileAnotherWorkerWorks(): void
     {
         $this->lockFree = false;
@@ -141,6 +146,31 @@ class BackgroundRunsTest extends TestCase
         static::assertSame([0, 'operations_invalid'], [$this->runs[2]['background'], $this->runs[2]['error']]);
         static::assertSame([0, 'error'], [$this->runs[3]['background'], $this->runs[3]['error']]);
         static::assertSame([0, 'stalled'], [$this->runs[4]['background'], $this->runs[4]['error']], 'no row and no change of status');
+    }
+
+    /**
+     * PHP ended in the step (memory, time limit): nothing returned, so the note about the start stayed.
+     */
+    public function testARunThatEndsTheWorkerAgainAndAgainIsStopped(): void
+    {
+        $this->runs = [
+            1 => ['type' => 'test', 'status' => 'open', 'background' => 1, 'error' => null],
+            2 => ['type' => 'test', 'status' => 'open', 'background' => 1, 'error' => null],
+        ];
+        $this->starts = ['test:1' => BackgroundRuns::MAX_ENDED, 'test:2' => BackgroundRuns::MAX_ENDED - 1];
+        $handler = new FakeHandler(function (int $runId): int {
+            static::assertSame(2, $runId);
+            static::assertSame(['test:2' => BackgroundRuns::MAX_ENDED], $this->starts, 'noted before the work');
+            $this->runs[$runId]['status'] = 'done';
+
+            return 1;
+        });
+
+        $this->worker([$handler])->work(30, BackgroundRuns::VIA_CRON);
+
+        static::assertSame([0, 'aborted'], [$this->runs[1]['background'], $this->runs[1]['error']]);
+        static::assertSame('done', $this->runs[2]['status'], 'the others go on');
+        static::assertSame([], $this->starts, 'a step that returns starts the count again, as does the stop');
     }
 
     public function testStopsWhenAskedBeforeTheNextStep(): void
@@ -252,6 +282,9 @@ class BackgroundRunsTest extends TestCase
             if (str_contains($sql, 'RELEASE_LOCK')) {
                 return 1;
             }
+            if (str_starts_with($sql, 'SELECT starts FROM')) {
+                return $this->starts[$parameters[0] . ':' . $parameters[1]] ?? false;
+            }
             if (str_starts_with($sql, 'SELECT status FROM')) {
                 return $this->runs[$parameters[0]]['status'] ?? false;
             }
@@ -287,7 +320,18 @@ class BackgroundRunsTest extends TestCase
             return 1;
         });
         $connection->method('executeStatement')->willReturnCallback(function (string $sql, array $parameters = []): int {
+            if (str_contains($sql, BackgroundRuns::STARTS_TABLE)) {
+                $key = $parameters[0] . ':' . $parameters[1];
+                $this->starts[$key] = ($this->starts[$key] ?? 0) + 1;
+
+                return 1;
+            }
             $this->beats[] = str_starts_with($sql, 'INSERT') ? 'start ' . $parameters[0] : \sprintf('finish %s %d %d', $parameters[3], $parameters[1], $parameters[2]);
+
+            return 1;
+        });
+        $connection->method('delete')->willReturnCallback(function (string $table, array $criteria): int {
+            unset($this->starts[$criteria['type'] . ':' . $criteria['run_id']]);
 
             return 1;
         });

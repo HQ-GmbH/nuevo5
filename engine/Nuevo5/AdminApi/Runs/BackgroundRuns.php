@@ -40,6 +40,10 @@ use Throwable;
  * - Round robin: one step per run and pass, so that a large run does not hold up the others.
  * - A run that cannot be continued (e.g. its changes are no longer valid) or makes no progress is taken out of the
  *   background ("background" = 0) with the reason in "background_error"; the backend shows it.
+ * - A step can end PHP itself (memory, time limit, killed process), and the whole worker with it. Its start is therefore
+ *   noted in {@see self::STARTS_TABLE} until it returns; a run that ended the worker {@see self::MAX_ENDED} times in a
+ *   row is stopped ("aborted"), so that the others go on. The cron job itself is released by
+ *   {@see \Nuevo5\Components\Cron\CronjobRuns::releaseEnded()}.
  * - The entity manager is cleared after each step (as the resources do after saving), so that no stale entities
  *   are saved in a long running process. After a database error it is closed: the worker ends, the next one goes on.
  * - When a worker last worked is kept in {@see self::WORKER_TABLE}; {@see self::status()} reports whether runs
@@ -55,6 +59,8 @@ final class BackgroundRuns
 
     public const WORKER_TABLE = 's_nuevo5_background_worker';
 
+    public const STARTS_TABLE = 's_nuevo5_background_run_starts';
+
     public const RUNS = 's_nuevo5_article_mass_edit_runs';
 
     public const SETTING = 'nuevo5BackgroundRunsCronSeconds';
@@ -68,6 +74,11 @@ final class BackgroundRuns
      * Runs wait without a worker if none has worked for this long.
      */
     public const STALE_SECONDS = 180;
+
+    /**
+     * One more than the kinds that count themselves allow (e.g. product exports, 3): they name the reason better.
+     */
+    public const MAX_ENDED = 4;
 
     public const VIA_CRON = 'cron';
 
@@ -310,6 +321,13 @@ final class BackgroundRuns
      */
     private function step(int $runId, string $type, string $status): ?int
     {
+        if ($this->noteStart($runId, $type) > self::MAX_ENDED) {
+            $this->logger->error('Background processing: a run ended PHP several times and is stopped.', ['run' => $runId, 'type' => $type]);
+            $this->stop($runId, 'aborted', $type);
+            $this->forgetStart($runId, $type);
+
+            return null;
+        }
         try {
             $rows = $this->handlers[$type]->workStep($runId, $status);
         } catch (ProblemException $exception) {
@@ -330,6 +348,7 @@ final class BackgroundRuns
             if ($this->models->isOpen()) {
                 $this->models->clear();
             }
+            $this->forgetStart($runId, $type);
         }
         $handler = $this->handlers[$type];
         $after = $handler instanceof OwnTableRunHandler ? $this->ask($handler, static fn (): ?string => $handler->runStatus($runId), $status) : $this->connection->fetchOne('SELECT status FROM ' . self::RUNS . ' WHERE id = ?', [$runId]);
@@ -341,6 +360,24 @@ final class BackgroundRuns
         }
 
         return $rows;
+    }
+
+    /**
+     * @return int how often the step was started without returning, this start included
+     */
+    private function noteStart(int $runId, string $type): int
+    {
+        $this->connection->executeStatement(
+            'INSERT INTO ' . self::STARTS_TABLE . ' (type, run_id, starts) VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE starts = LEAST(starts + 1, 100)',
+            [$type, $runId]
+        );
+
+        return (int) $this->connection->fetchOne('SELECT starts FROM ' . self::STARTS_TABLE . ' WHERE type = ? AND run_id = ?', [$type, $runId]);
+    }
+
+    private function forgetStart(int $runId, string $type): void
+    {
+        $this->connection->delete(self::STARTS_TABLE, ['type' => $type, 'run_id' => $runId]);
     }
 
     private function stop(int $runId, string $reason, string $type): void

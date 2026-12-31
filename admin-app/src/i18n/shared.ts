@@ -401,6 +401,7 @@ export default {
       stop: 'Anhalten',
       stopping: 'Wird angehalten …',
       loadFailed: 'Der Stand konnte nicht geladen werden. Der Lauf selbst ist davon nicht betroffen.',
+      gone: 'Diesen Lauf gibt es nicht mehr. Er wurde abgebrochen oder entfernt.',
       retry: 'Erneut versuchen',
     },
     code: {
@@ -827,6 +828,7 @@ export default {
       stop: 'Pause',
       stopping: 'Pausing …',
       loadFailed: 'The state could not be loaded. The run itself is not affected.',
+      gone: 'This run no longer exists. It was cancelled or removed.',
       retry: 'Try again',
     },
     code: {

@@ -24257,7 +24257,7 @@ components:
         canRun: {type: boolean}
         canRestore: {type: boolean}
         background: {type: boolean, description: the background worker continues the run}
-        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: a 409 code (e.g. operations_invalid), error or stalled'}
+        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: a 409 code (e.g. operations_invalid), error, stalled or aborted'}
         processed: {type: integer, description: only in answers of a step}
     ArticleExportRun:
       type: object
@@ -24274,7 +24274,7 @@ components:
         done: {type: integer}
         fileReady: {type: boolean}
         background: {type: boolean, description: the background worker continues the run}
-        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: a 409 code (e.g. operations_invalid), error or stalled'}
+        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: a 409 code (e.g. operations_invalid), error, stalled or aborted'}
         processed: {type: integer, description: only in answers of a step}
     ArticleConditionGroup:
       type: object
@@ -24350,7 +24350,7 @@ components:
         canContinue: {type: boolean}
         canRestore: {type: boolean}
         background: {type: boolean, description: the background worker continues the run}
-        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: a 409 code (e.g. operations_invalid), error or stalled'}
+        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: a 409 code (e.g. operations_invalid), error, stalled or aborted'}
         processed: {type: integer, description: only in answers of step and restore}
         failedItems:
           type: array
@@ -27080,7 +27080,7 @@ components:
         message: {type: [string, 'null']}
         exportId: {type: [integer, 'null']}
         background: {type: boolean, description: the common background worker continues the run}
-        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run (e.g. stalled, error, fiscal_year)'}
+        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run (e.g. stalled, aborted, error, fiscal_year)'}
     DocumentLogoText:
       type: object
       required: [shopId, text, shopName, changed]
@@ -28371,7 +28371,7 @@ components:
         shopId: {type: [integer, 'null'], description: 'null: all active shops'}
         status: {type: string, enum: [open, done, cancelled]}
         background: {type: boolean, description: the background worker continues the run}
-        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: shop_address, shop_unreachable, shop_certificate, shop_password, shop_maintenance, shop_redirect, shop_error, sitemap_locked, error or stalled'}
+        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run: shop_address, shop_unreachable, shop_certificate, shop_password, shop_maintenance, shop_redirect, shop_error, sitemap_locked, error, stalled or aborted'}
         done: {type: integer, description: records worked on}
         total: {type: [integer, 'null'], description: 'null until the first step has counted the records'}
         stage:
@@ -29393,7 +29393,7 @@ components:
             sendMail: {type: boolean}
         mergeParts: {type: integer, description: 'Parts of the merged PDF, 0 without documents'}
         background: {type: boolean, description: 'The worker works on the run; false and status open: paused or stopped; true and status cancelled: the worker completes its last order'}
-        backgroundError: {type: ['string', 'null'], description: 'Why the worker stopped: user_locked, privilege_missing, order_batch_invalid, mail_server, stalled, error'}
+        backgroundError: {type: ['string', 'null'], description: 'Why the worker stopped: user_locked, privilege_missing, order_batch_invalid, mail_server, stalled, aborted, error'}
     OrderBatchRunItem:
       type: object
       required: [orderId, number, state, document, documentSkipped, mailState, mailTemplate, attachments, error, errorDetail]

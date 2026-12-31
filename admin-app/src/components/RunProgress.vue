@@ -7,6 +7,7 @@
 // goes on on the server in any case. Start and end are announced, not every step. Texts: i18n/shared.ts.
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { ApiError } from '../api/client';
 import type { Run } from '../api/types/common';
 import { sleep, watchRun } from '../backgroundRuns';
 import { formatNumber } from '../format';
@@ -25,12 +26,13 @@ const props = defineProps<{
   stoppedHint?: string;
 }>();
 defineSlots<{ default?: (props: { run: Run }) => unknown }>();
-const emit = defineEmits<{ finished: [run: Run]; stop: [] }>();
+const emit = defineEmits<{ finished: [run: Run]; stop: []; /** The run no longer exists, e.g. cancelled in another tab */ gone: [] }>();
 const { t, locale } = useI18n();
 const session = useSessionStore();
 
 const run = ref<Run | null>(null);
 const failed = ref(false);
+const gone = ref(false);
 const stopping = ref(false);
 /** Counts the watched runs: an older one stops asking */
 let turn = 0;
@@ -54,6 +56,7 @@ async function waitVisible(ms: number): Promise<void> {
 async function start(): Promise<void> {
   const current = ++turn;
   failed.value = false;
+  gone.value = false;
   stopping.value = false;
   if (props.runId === null) {
     run.value = null;
@@ -76,8 +79,17 @@ async function start(): Promise<void> {
     if (!stopped() && last.finished) {
       emit('finished', last);
     }
-  } catch {
-    failed.value = !stopped();
+  } catch (error) {
+    if (stopped()) {
+      return;
+    }
+    if (error instanceof ApiError && error.problem.status === 404) {
+      run.value = null;
+      gone.value = true;
+      emit('gone');
+    } else {
+      failed.value = true;
+    }
   }
 }
 watch(() => [props.runType, props.runId], () => void start(), { immediate: true });
@@ -92,7 +104,7 @@ const percent = computed(() => {
   if (current === null || current.total === null) {
     return null;
   }
-  return current.total === 0 ? 100 : Math.min(100, Math.floor((current.done / current.total) * 100));
+  return current.total === 0 ? 100 : Math.min(100, Math.floor((current.done * 100) / current.total));
 });
 const state = computed<'running' | 'paused' | 'finished'>(() => (run.value?.finished ? 'finished' : run.value?.background ? 'running' : 'paused'));
 const countText = computed(() => {
@@ -133,7 +145,8 @@ function stop(): void {
     </template>
     <!-- only the state, so screen readers are not told every step -->
     <p v-if="run" class="text-body-2" role="status">{{ t(`run.state.${state}`) }}</p>
-    <v-progress-linear v-else-if="!failed" indeterminate :aria-label="t('run.loading')" />
+    <v-progress-linear v-else-if="!failed && !gone" indeterminate :aria-label="t('run.loading')" />
+    <p v-if="gone" class="text-body-2" role="status">{{ t('run.gone') }}</p>
     <v-alert v-if="failed" type="warning" variant="tonal" density="compact" role="alert" class="mt-2">
       {{ t('run.loadFailed') }}
       <v-btn size="small" variant="text" @click="start">{{ t('run.retry') }}</v-btn>

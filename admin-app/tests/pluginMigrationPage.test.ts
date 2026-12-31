@@ -14,7 +14,7 @@ import { useSessionStore } from '../src/stores/session';
 import { createApp, TreeNode } from './support/nodeTree';
 
 vi.mock('../src/components/RunProgress.vue', () => ({
-  default: { props: ['runType', 'runId', 'title'], emits: ['finished'], render(this: { $props: { title: string }; $emit: (name: string) => void }) { return h('run-progress', { ...this.$props, onFinished: () => this.$emit('finished') }, this.$props.title); } } as object,
+  default: { props: ['runType', 'runId', 'title'], emits: ['finished', 'gone'], render(this: { $props: { title: string }; $emit: (name: string) => void }) { return h('run-progress', { ...this.$props, onFinished: () => this.$emit('finished'), onGone: () => this.$emit('gone') }, this.$props.title); } } as object,
 }));
 
 interface PageState { file: File | null; upload: () => Promise<void>; applyChanges: () => Promise<void> }
@@ -90,6 +90,16 @@ describe('large plugins', () => {
     expect(remove).toHaveBeenCalledWith('/plugin-migration/runs/4');
     expect(root.all('run-progress')).toEqual([]);
     expect(button('Angepasste Kopie erstellen')?.props.disabled).toBe(false);
+  });
+
+  it('are shown as cancelled if another tab has cancelled them', async () => {
+    runs = [RUN];
+    const { root } = await open('/plugin-migration');
+    runs = [];
+    (root.all('run-progress')[0]?.props.onGone as () => void)();
+    await settle();
+    expect(root.all('run-progress')).toEqual([]);
+    expect(root.text).toContain('Prüfung von Gross.zip: Abgebrochen.');
   });
 
   it('show the finished copy, or why it failed', async () => {

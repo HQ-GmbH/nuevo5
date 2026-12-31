@@ -184,6 +184,15 @@ async function runEnded(ended: MigrationRun): Promise<void> {
   }
 }
 
+/** Cancelled or removed elsewhere, e.g. in another tab. */
+async function runGone(entry: MigrationRun): Promise<void> {
+  if (busy.value === 'cancel') {
+    return;
+  }
+  await loadJobs();
+  message.value = { type: 'info', text: t('migration.runGone', { name: t(`migration.run.${entry.kind}`, { name: entry.name }) }) };
+}
+
 function cancelRun(entry: MigrationRun): Promise<void> {
   return run('cancel', async () => {
     await session.api().delete(`/plugin-migration/runs/${entry.id}`);
@@ -321,6 +330,7 @@ onMounted(async () => {
             :run-id="entry.id"
             :title="t(`migration.run.${entry.kind}`, { name: entry.name })"
             @finished="runEnded(entry)"
+            @gone="runGone(entry)"
           />
           <!-- Not "stop" of the progress: nothing can be continued afterwards -->
           <v-btn variant="text" size="small" class="px-0" :disabled="busy !== null" @click="cancelRun(entry)">{{ t('migration.cancelRun') }}</v-btn>

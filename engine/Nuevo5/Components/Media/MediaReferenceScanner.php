@@ -54,7 +54,7 @@ class MediaReferenceScanner
     /**
      * Tables without a use of media, some of them large. Everything else is searched.
      */
-    private const EXCLUDED = '/^(?:s_media|s_media_album|s_media_album_settings|s_media_used|s_core_sessions|s_core_sessions_backend|s_core_log|s_schema_version|s_statistics_\w+|s_nuevo5_media_\w+|s_nuevo5_background_worker)$/D';
+    private const EXCLUDED = '/^(?:s_media|s_media_album|s_media_album_settings|s_media_used|s_core_sessions|s_core_sessions_backend|s_core_log|s_schema_version|s_statistics_\w+|s_nuevo5_media_\w+|s_nuevo5_background_worker|s_nuevo5_background_run_starts)$/D';
 
     private const TEXT_TYPES = ['char', 'varchar', 'tinytext', 'text', 'mediumtext', 'longtext', 'json', 'tinyblob', 'blob', 'mediumblob', 'longblob', 'varbinary'];
 

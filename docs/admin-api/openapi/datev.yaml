@@ -643,4 +643,4 @@ components:
         message: {type: [string, 'null']}
         exportId: {type: [integer, 'null']}
         background: {type: boolean, description: the common background worker continues the run}
-        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run (e.g. stalled, error, fiscal_year)'}
+        backgroundError: {type: [string, 'null'], description: 'why the worker stopped the run (e.g. stalled, aborted, error, fiscal_year)'}

@@ -54,6 +54,7 @@ Angemeldet, Recht `performance` / `read`. `status`: `open`, `done` oder `cancell
 | `shop_error` | die Startseite antwortet mit einem Fehler |
 | `sitemap_locked` | die Sitemap wird an anderer Stelle erzeugt |
 | `error`, `stalled` | allgemeiner Fehler, Einzelheiten im Log; Hintergrund steht |
+| `aborted` | PHP endete mehrmals hintereinander in der Arbeit, meist fehlt Speicher oder Laufzeit |
 
 ## `POST /v1/maintenance-runs/{id}/pause` – Lauf anhalten
 

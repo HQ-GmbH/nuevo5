@@ -17,6 +17,10 @@
   *"Adapt plugin": anonymous classes that extend changed core classes are reported and adapted like named ones.*
 
 ## CHANGELOG: Behoben
+- **Hintergrundverarbeitung geht nach einem harten Abbruch weiter** (2026-12-31; neu `_sql/migrations/3372-background-run-starts.php`, geändert `engine/Nuevo5/AdminApi/Runs/BackgroundRuns.php`, `engine/Nuevo5/Components/Cron/CronjobRuns.php`, `engine/Library/Enlight/Components/Cron/Adapter/DBAL.php`): Fehlte PHP Speicher oder Laufzeit, blieb der Cronjob bis zum Freigeben von Hand stehen, und mit ihm Importe, Exporte, Massenänderungen und Webhooks. Jetzt macht der nächste Aufruf weiter; ein Lauf, der PHP immer wieder beendet, wird angehalten und nennt den Grund.
+  *Background processing goes on by itself after PHP ran out of memory or time; a run that ends PHP again and again is stopped with its reason.*
+- **Fortschritt eines abgebrochenen Laufs** (2026-12-31; `admin-app/src/components/RunProgress.vue`, `admin-app/src/features/plugins/PluginMigrationView.vue`): Ein zweiter offener Tab zeigt „Abgebrochen“ statt eines Ladefehlers.
+  *A second open tab shows a cancelled run as cancelled instead of a loading error.*
 - **Bannerflächen ohne Link** (2026-12-31; `themes/Frontend/Bare/widgets/emotion/components/component_banner.tpl`): sind nicht mehr anklickbar; vorher lud ein Klick die Seite neu.
   *Banner areas without a link are no longer clickable; a click used to reload the page.*
 
@@ -32,6 +36,9 @@
 ### Einkaufswelten im neuen Backend
 - Hat jemand die Einkaufswelt inzwischen geändert, nennt die Meldung Zeit und Namen. Den Namen siehst du nur, wenn du Benutzer oder das Protokoll sehen darfst, sonst nur die Zeit.
 - „Meine Fassung als Kopie“ übernimmt alte Links nicht, die heute nicht mehr erlaubt sind. Die Meldung nennt die Elemente und die Links; trage dort gültige ein.
+
+### Hintergrundverarbeitung (Massenbearbeitung, Import, Export)
+- Bricht PHP mitten in der Arbeit ab (zu wenig Speicher oder Laufzeit), macht der nächste Aufruf des Cronjobs von selbst weiter. Passiert das beim selben Lauf mehrmals hintereinander, hält er an und nennt den Grund; die anderen Läufe gehen weiter.
 
 ## HANDBUCH: Plugin-Anbieter
 ### Plugin-Migrationstool

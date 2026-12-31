@@ -1862,7 +1862,7 @@ components:
             sendMail: {type: boolean}
         mergeParts: {type: integer, description: 'Parts of the merged PDF, 0 without documents'}
         background: {type: boolean, description: 'The worker works on the run; false and status open: paused or stopped; true and status cancelled: the worker completes its last order'}
-        backgroundError: {type: ['string', 'null'], description: 'Why the worker stopped: user_locked, privilege_missing, order_batch_invalid, mail_server, stalled, error'}
+        backgroundError: {type: ['string', 'null'], description: 'Why the worker stopped: user_locked, privilege_missing, order_batch_invalid, mail_server, stalled, aborted, error'}
     OrderBatchRunItem:
       type: object
       required: [orderId, number, state, document, documentSkipped, mailState, mailTemplate, attachments, error, errorDetail]

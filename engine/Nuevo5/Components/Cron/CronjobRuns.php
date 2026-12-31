@@ -34,6 +34,13 @@ final class CronjobRuns
     public const TABLE = 's_nuevo5_cronjob_runs';
 
     /**
+     * Jobs that may start again by themselves after their process has ended: the background processing goes on with each
+     * run where it stopped, and takes out a run that ends it again and again. Other jobs could repeat work, e.g. mails;
+     * they wait for the release in the backend. The cron manager stores the long form of the action.
+     */
+    public const REPEATABLE = ['Nuevo5BackgroundRuns', 'Shopware_CronJob_Nuevo5BackgroundRuns'];
+
+    /**
      * Seconds a starting job waits for a change in the backend that holds the lock for a moment.
      */
     private const WAIT = 3;
@@ -70,6 +77,25 @@ final class CronjobRuns
         );
 
         return true;
+    }
+
+    /**
+     * Releases the repeatable jobs whose process has provably ended without an end time (memory, time limit, killed).
+     */
+    public static function releaseEnded(Connection $connection): void
+    {
+        $ended = $connection->fetchAllAssociative(
+            'SELECT c.id, c.`start` AS started_at FROM s_crontab c INNER JOIN ' . self::TABLE . ' r ON r.cronjob_id = c.id AND r.started_at = c.`start`
+             WHERE c.action IN (?, ?) AND c.active = 1 AND c.`end` IS NULL AND NOT (' . self::workingSql('c.id') . ')',
+            self::REPEATABLE
+        );
+        foreach ($ended as $job) {
+            // The start again: another cron process may have released and started the job meanwhile
+            $connection->executeStatement(
+                'UPDATE s_crontab SET `end` = ? WHERE id = ? AND `start` = ? AND `end` IS NULL',
+                [date('Y-m-d H:i:s'), $job['id'], $job['started_at']]
+            );
+        }
     }
 
     public static function finish(Connection $connection, int $id): void
