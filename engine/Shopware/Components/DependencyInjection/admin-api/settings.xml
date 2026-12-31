@@ -62,6 +62,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Form\RecordFieldChecker"/>
             <argument type="service" id="snippets"/>
             <argument type="service" id="Nuevo5\Components\Config\CredentialRights"/>
+            <argument type="service" id="Nuevo5\AdminApi\Shipping\BasketColumns"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
     </services>

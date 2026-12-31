@@ -28,6 +28,7 @@ namespace Nuevo5\AdminApi\Settings;
  * - label, help, group, min, max, maxLength, visibleWhen, requiredWhen: as in the field description
  * - pattern: regular expression for text values; format: "email"
  * - locked: shown, but never changed here
+ * - rights: pairs of resource and privilege of which one is needed in addition to "config"; without it the field is locked
  * - confirm: question before saving, only for the value "confirmValue" if that key is set
  * - followUp: "seo" if the SEO URLs have to be generated again; preview: "html", "rgb" or "product-box"
  *

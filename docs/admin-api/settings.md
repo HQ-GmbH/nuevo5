@@ -22,7 +22,7 @@ Angemeldet, Recht `config` / `read`. `{name}` ist der technische Name aus der Li
 - `name`, `label`, `group`, `kind`, `intro` (Erklärung), `shopId`, `changed` (Stand der eigenen Werte dieses Shops, für das Speichern).
 - `groups` und `fields`: Feldbeschreibungen wie bei der [Plugin-Konfiguration](./plugin-config.md), dazu `fallback` (Wert, der ohne eigenen Wert des Shops gilt), `confirm` (Rückfrage vor dem Speichern, mit `confirmValue` nur bei diesem Wert), `followUp` (`seo`: SEO-URLs neu erzeugen) und `preview` (`html`, `rgb`, `product-box`).
 - Geheime Werte (Typ `password`) stehen nie in der Antwort: `isSet` sagt, ob es einen gibt, `value` ist dann `"********"`. Zurückgeschickt ändert das nichts.
-- `locked`: Werte, die hier nur angezeigt werden, z. B. die SQL-Erweiterung der Versandkosten.
+- `locked`: Werte, die hier nur angezeigt werden, z. B. wann die SEO-URLs zuletzt erzeugt wurden. Ohne das Recht `shipping` / `sql_rule` steht hier auch die SQL-Erweiterung der Versandkosten (`premiumshippiungasketselect`); mit ihm ist sie ein Feld.
 - `unsupported`: Elemente, die nur das klassische Backend darstellen kann (Ext-JS-Bausteine von Plugins), ohne Werte.
 
 Formulare von Plugins antworten mit `409` und `"code": "plugin_form"`; der Name des Plugins steht in `plugin`. Unbekannter Name: `404`.
@@ -38,7 +38,7 @@ Angemeldet, Recht `config` / `update`, mit `X-CSRF-Token` (bei Sitzung). Optiona
 | `force` | `true` überschreibt trotzdem |
 | `refreshPages` | `false` leert den Seiten-Cache nicht; Besucher sehen die Änderung dann später. Standard `true`. |
 
-Werte anderer Shops bleiben erhalten. Pflichtfelder werden nur für Shop 1 geprüft; ein leeres Pflichtfeld bei einem anderen Shop entfernt dessen eigenen Wert. Ist ein Wert ungültig, wird nichts gespeichert (`422`). Fehlercodes: `unknown` (Feld gibt es nicht), `unsupported` (hier nicht änderbar), `scope` (nur bei Shop 1 änderbar), `required`, `type`, `option`, `invalid`, `length`, `min`, `max`, `not_found`, `forbidden`, `duplicate`, `too_many`. Antwort wie bei `GET`.
+Werte anderer Shops bleiben erhalten. Pflichtfelder werden nur für Shop 1 geprüft; ein leeres Pflichtfeld bei einem anderen Shop entfernt dessen eigenen Wert. Ist ein Wert ungültig, wird nichts gespeichert (`422`). Fehlercodes: `unknown` (Feld gibt es nicht), `unsupported` (hier nicht änderbar), `scope` (nur bei Shop 1 änderbar), `required`, `type`, `option`, `invalid`, `length`, `min`, `max`, `not_found`, `forbidden`, `duplicate`, `too_many`. Die SQL-Erweiterung der Versandkosten probiert der Server vor dem Speichern aus: `sql_` und der Code aus [`test-sql`](./shipping-methods.md), dazu `sql_condition_fails`, wenn die eigene Bedingung einer aktiven Versandart mit den neuen Spalten nicht mehr läuft. Antwort wie bei `GET`.
 
 *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*
 

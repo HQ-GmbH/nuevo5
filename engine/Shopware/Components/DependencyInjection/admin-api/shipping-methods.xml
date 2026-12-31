@@ -45,6 +45,11 @@
             <argument type="service" id="config"/>
         </service>
 
+        <service id="Nuevo5\AdminApi\Shipping\BasketColumns" class="Nuevo5\AdminApi\Shipping\BasketColumns">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Shipping\SqlProbe"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Shipping\ShippingMethodWriter" class="Nuevo5\AdminApi\Shipping\ShippingMethodWriter">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="models"/>

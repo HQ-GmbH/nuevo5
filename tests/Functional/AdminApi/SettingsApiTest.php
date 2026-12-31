@@ -354,13 +354,49 @@ class SettingsApiTest extends TestCase
         }
     }
 
-    public function testShippingSqlIsReadOnly(): void
+    public function testShippingSqlNeedsItsOwnRight(): void
     {
-        $this->signIn();
+        $this->signInWithPrivileges(['config' => ['read', 'update']]);
         $form = $this->requestJson(200, 'GET', self::FORMS . '/Frontend93');
 
         static::assertContains('premiumshippiungasketselect', array_column($form['locked'], 'name'));
         static::assertSame([['field' => 'premiumshippiungasketselect', 'code' => 'unsupported']], $this->save('Frontend93', 1, ['premiumshippiungasketselect' => '1'], 422)['errors']);
+    }
+
+    /**
+     * A mistake in the additional columns of the basket would stop every order.
+     */
+    public function testShippingSqlIsTriedBeforeItIsSaved(): void
+    {
+        $element = 'premiumshippiungasketselect';
+        $default = 'MAX(a.topseller) as has_topseller, MAX(at.attr3) as has_comment, MAX(b.esdarticle) as has_esd';
+        $save = fn (?string $sql, int $status = 200): array => $this->save('Frontend93', 1, [$element => $sql], $status);
+        $code = static fn (array $answer): array => $answer['errors'];
+        $this->connection()->executeStatement('UPDATE s_premium_dispatch SET bind_sql = NULL');
+        $this->signIn();
+        static::assertSame(['textarea', false], [$this->field('Frontend93', $element, 1)['type'], $this->field('Frontend93', $element, 1)['readOnly']]);
+
+        foreach (['MAX(a.n5_unknown) as n5' => 'unknown_column', 'MAX(a.topseller' => 'parentheses', 'MAX(a.topseller) as' => 'syntax', '1; SELECT 1' => 'not_allowed', 'SLEEP(5) as n5' => 'not_allowed'] as $sql => $expected) {
+            static::assertSame([['field' => $element, 'code' => 'sql_' . $expected]], $code($save($sql, 422)), $sql);
+        }
+        $save('  ', 422);
+        static::assertNull($this->stored($element, 1));
+
+        $save($default . ', SUM(b.quantity) as n5_count');
+        static::assertSame($default . ', SUM(b.quantity) as n5_count', $this->stored($element, 1));
+
+        // A condition of a shipping method that needs the column keeps it from being removed
+        $this->connection()->executeStatement("UPDATE s_premium_dispatch SET bind_sql = 'b.n5_count > 0' WHERE active = 1 AND type = 0 LIMIT 1");
+        $config = $this->getContainer()->get('config');
+        $before = $config->get('sPREMIUMSHIPPIUNGASKETSELECT');
+        // The shop reads its settings only once per request
+        $config->offsetSet('sPREMIUMSHIPPIUNGASKETSELECT', $default . ', SUM(b.quantity) as n5_count');
+        try {
+            static::assertSame([['field' => $element, 'code' => 'sql_condition_fails']], $code($save(null, 422)));
+            $save($default . ', SUM(b.quantity) as n5_count, 1 as n5_more');
+        } finally {
+            $config->offsetSet('sPREMIUMSHIPPIUNGASKETSELECT', $before);
+        }
     }
 
     /**

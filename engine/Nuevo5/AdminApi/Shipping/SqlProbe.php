@@ -110,6 +110,41 @@ class SqlProbe
     }
 
     /**
+     * Additional columns of the basket (setting "premiumshippiungasketselect"), which the conditions of all shipping
+     * methods may use, see BasketColumns.
+     *
+     * @param list<array{id: int, name: string, sql: string}> $conditions of the shipping methods in use
+     *
+     * @return Problem|null code "condition_fails" (term: name of the shipping method) if one of the conditions works now,
+     *                      but not with these columns
+     */
+    public function additionalColumns(string $sql, array $conditions): ?array
+    {
+        return $this->guarded($sql, function (Connection $connection) use ($sql, $conditions): array {
+            $result = ['problem' => null, 'samples' => [], 'exportProblem' => null];
+            $calculations = $connection->fetchFirstColumn('SELECT id FROM s_premium_dispatch WHERE calculation = 3 AND active = 1');
+            $added = array_fill_keys(array_map(static fn (mixed $method): string => 'calculation_value_' . (int) $method, $calculations), '0') + self::CONTEXT;
+            foreach ($this->customers($connection) as $customer) {
+                $table = '(' . $this->basketRow($connection, $customer, false) . ')';
+                $parameters = self::parameters($customer) + ['sessionId' => self::SESSION];
+                SqlTrial::inTime(self::TIME_LIMIT, static fn (): array|false => self::basketQuery($connection->createQueryBuilder(), $table)
+                    ->setParameters($parameters)->addSelect($sql)->executeQuery()->fetchAssociative());
+
+                $before = $this->basket($connection, $customer, null) + $added;
+                $after = $this->basket($connection, $customer, null, additional: $sql) + $added;
+                foreach ($conditions as $condition) {
+                    $fails = fn (array $basket): bool => self::attempt(fn () => $this->applies($connection, $condition['sql'], $condition['id'], $basket, $customer)) !== null;
+                    if ($fails($after) && !$fails($before)) {
+                        return ['problem' => ['code' => 'condition_fails', 'term' => $condition['name']]] + $result;
+                    }
+                }
+            }
+
+            return $result;
+        })['problem'];
+    }
+
+    /**
      * The query of the shop for the values of the basket, {@see \sAdmin::getBasketQueryBuilder()}.
      */
     public static function basketQuery(QueryBuilder $builder, string $basket = 's_order_basket'): QueryBuilder
@@ -201,13 +236,14 @@ class SqlProbe
      * Values of the made-up basket as the shop calculates them.
      *
      * @param array{id: int, billingAddressId: int, shippingAddressId: int}|null $customer
+     * @param string|null                                                        $additional additional columns instead of those of the settings
      *
      * @return array<string, string|null>
      */
-    private function basket(Connection $connection, ?array $customer, ?string $calculation, bool $export = false): array
+    private function basket(Connection $connection, ?array $customer, ?string $calculation, bool $export = false, ?string $additional = null): array
     {
         $table = '(' . $this->basketRow($connection, $customer, $export) . ')';
-        $additional = (string) $this->config->get('sPREMIUMSHIPPIUNGASKETSELECT');
+        $additional ??= (string) $this->config->get('sPREMIUMSHIPPIUNGASKETSELECT');
         $builder = self::basketQuery($connection->createQueryBuilder(), $table)->setParameters(self::parameters($customer) + ['sessionId' => self::SESSION]);
         if ($additional !== '') {
             $builder->addSelect($additional);

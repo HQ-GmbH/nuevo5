@@ -32,6 +32,7 @@ use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Settings\SettingsFieldFactory;
 use Nuevo5\AdminApi\Settings\SettingsForms;
 use Nuevo5\AdminApi\Settings\SettingsStore;
+use Nuevo5\AdminApi\Shipping\BasketColumns;
 use Nuevo5\Components\Config\CredentialRights;
 use Nuevo5\Components\Config\SecretSetting;
 use Shopware\Models\Shop\Locale;
@@ -57,6 +58,7 @@ final class SettingsController
         private readonly RecordFieldChecker $recordChecker,
         private readonly Shopware_Components_Snippet_Manager $snippets,
         private readonly CredentialRights $credentials,
+        private readonly BasketColumns $basketColumns,
     ) {
     }
 
@@ -191,6 +193,12 @@ final class SettingsController
                 $errors[] = ['field' => $name, 'code' => 'required'];
             }
         }
+        if (\array_key_exists(BasketColumns::SETTING, $write) && \is_string($merged[BasketColumns::SETTING]) && $merged[BasketColumns::SETTING] !== '') {
+            $problem = $this->basketColumns->problem($merged[BasketColumns::SETTING]);
+            if ($problem !== null) {
+                $errors[] = ['field' => BasketColumns::SETTING, 'code' => 'sql_' . $problem['code']];
+            }
+        }
         if ($errors !== []) {
             throw ProblemException::invalidFields($errors);
         }
@@ -219,7 +227,7 @@ final class SettingsController
      */
     private function present(array $form, array $shop, string $language, AdminApiContext $context): array
     {
-        $description = $this->forms->fields($form, $language);
+        $description = $this->forms->fields($form, $language, $context);
         $stored = $this->store->values($form['id'], $shop['id'], $shop['mainId']);
         // Only forms of a plugin can have such settings
         $denied = $form['plugin'] === null ? [] : $this->credentials->denied($context, $form['plugin'], $this->pluginConfig->elements($form['id'], $language));

@@ -175,11 +175,12 @@ final class SettingsForms
     /**
      * Fields of a form without values; "locked" are shown only, "unsupported" stay with the classic backend.
      *
-     * @param Form $form
+     * @param Form                 $form
+     * @param AdminApiContext|null $context whose rights decide about fields with "rights"; null: these are locked
      *
      * @return FormFields
      */
-    public function fields(array $form, string $language): array
+    public function fields(array $form, string $language, ?AdminApiContext $context = null): array
     {
         $description = $this->describe($form['name'], $language);
         $fields = [];
@@ -195,7 +196,7 @@ final class SettingsForms
             $elementTypes[$element['name']] = $element['type'];
             if (!isset($created['field'])) {
                 $unsupported[] = $created['unsupported'];
-            } elseif (($texts['locked'] ?? false) === true) {
+            } elseif (($texts['locked'] ?? false) === true || (isset($texts['rights']) && ($context === null || !RegisteredRights::isAllowed($context, $texts['rights'])))) {
                 $locked[] = $created['field'];
             } else {
                 $fields[] = $created['field'];

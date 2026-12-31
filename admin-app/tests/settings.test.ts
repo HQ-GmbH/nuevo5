@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
 import type { SettingsField } from '../src/api/types/settings';
+import texts from '../src/features/settings/i18n';
 import { confirmations, entryTarget, fallbackText, groupsWithOpenField, hiddenField, needsSeoRefresh, previewHtml, rgbColor, settingsRoute } from '../src/features/settings/settings';
 import type { AdminModule } from '../src/modules';
 
@@ -48,6 +49,13 @@ describe('questions before saving', () => {
     const seo = [field('template', { followUp: 'seo' }), field('other')];
     expect(needsSeoRefresh(seo, { template: 'x' })).toBe(true);
     expect(needsSeoRefresh(seo, { other: 'x' })).toBe(false);
+  });
+});
+
+describe('errors of the own SQL', () => {
+  it('have the same texts in both languages', () => {
+    expect(Object.keys(texts.en.settings.sqlError)).toEqual(Object.keys(texts.de.settings.sqlError));
+    expect(Object.keys(texts.de.settings.sqlError)).toEqual(expect.arrayContaining(['not_allowed', 'syntax', 'unknown_column', 'condition_fails', 'timeout', 'other']));
   });
 });
 

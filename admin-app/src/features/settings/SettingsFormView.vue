@@ -31,7 +31,7 @@ import { confirmations, entryTarget, fallbackText, groupsWithOpenField, hiddenFi
 const DEFAULT_SHOP = 1;
 
 const props = defineProps<{ name: string; embedded?: boolean }>();
-const { t } = useI18n();
+const { t, te } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
@@ -83,7 +83,14 @@ const { saving, conflict, errors, message, save: send, clear } = useSave<{ value
   changed: () => form.value?.changed ?? null,
   done: apply,
 });
-const fieldErrors = computed(() => errorsByField(errors.value));
+const fieldErrors = computed(() => Object.fromEntries(Object.entries(errorsByField(errors.value)).map(([field, code]) => [field, sqlErrorText(code)])));
+
+/** The form shows a finished text as it is; the codes of the SQL trial have their texts here */
+function sqlErrorText(code: string): string {
+  const key = `settings.sqlError.${code.replace(/^sql_/, '')}`;
+
+  return !code.startsWith('sql_') ? code : t(te(key) ? key : 'settings.sqlError.other');
+}
 
 async function load(): Promise<void> {
   const current = ++latest;
@@ -186,7 +193,7 @@ onMounted(open);
   <router-link v-if="!embedded" :to="{ name: 'settings' }" class="back text-body-2">
     <v-icon :icon="mdiArrowLeft" size="16" aria-hidden="true" />{{ t('settings.back') }}
   </router-link>
-  <PageHeader v-if="!embedded" :title="form?.label ?? t('settings.title')" :subtitle="form?.intro ?? undefined" :classic-to="classicTo" preview />
+  <PageHeader v-if="!embedded" :title="form?.label ?? t('settings.title')" :subtitle="form?.intro ?? undefined" :classic-to="classicTo" />
 
   <v-progress-linear v-if="loading" indeterminate class="mb-2" />
   <v-alert v-if="loadError" type="warning" variant="tonal" role="alert">

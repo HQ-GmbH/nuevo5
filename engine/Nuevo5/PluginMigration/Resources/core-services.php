@@ -502,6 +502,7 @@ return [
         'Nuevo5\AdminApi\Setup\SetupChecklist',
         'Nuevo5\AdminApi\Setup\SetupItems',
         'Nuevo5\AdminApi\Setup\SetupSkips',
+        'Nuevo5\AdminApi\Shipping\BasketColumns',
         'Nuevo5\AdminApi\Shipping\Coverage',
         'Nuevo5\AdminApi\Shipping\Holidays',
         'Nuevo5\AdminApi\Shipping\ShippingMethodDetails',
