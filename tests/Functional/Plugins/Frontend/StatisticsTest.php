@@ -33,6 +33,7 @@ namespace Shopware\Tests\Functional\Plugins\Frontend;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Plugin_TestCase;
 use Enlight_Controller_Response_Response;
+use Enlight_Controller_Response_ResponseTestCase;
 use Nuevo5\Components\Newsletter\NewsletterTracking;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Tests\TestReflectionHelper;
@@ -144,6 +145,20 @@ class StatisticsTest extends Enlight_Components_Test_Plugin_TestCase
         static::assertSame('test123', Shopware()->Session()->get('sPartner'));
 
         static::assertSame('test123', $this->getCookie($response));
+    }
+
+    public function testUnknownAndInactivePartnersDoNotCount(): void
+    {
+        Shopware()->Db()->query("UPDATE s_emarketing_partner SET active = 0 WHERE idcode = 'test123'");
+
+        foreach (['test123', 'unknown', '', ['test123']] as $code) {
+            Shopware()->Session()->set('sPartner', 'before');
+            $response = new Enlight_Controller_Response_ResponseTestCase();
+            $this->Plugin()->refreshPartner($this->Request()->setParam('sPartner', $code), $response);
+
+            static::assertNull(Shopware()->Session()->get('sPartner'));
+            static::assertNull($this->getCookie($response));
+        }
     }
 
     /**

@@ -128,8 +128,7 @@ class VariantCheapestPriceGateway implements VariantCheapestPriceGatewayInterfac
 
         $mainQuery->setParameter('customerGroup', $context->getCurrentCustomerGroup()->getKey())
             ->setParameter('fallbackCustomerGroup', $context->getFallbackCustomerGroup()->getKey())
-            ->setParameter('variants', $variantIds, ArrayParameterType::INTEGER)
-            ->setParameter('priceGroupCustomerGroup', $customerGroup->getId());
+            ->setParameter('variants', $variantIds, ArrayParameterType::INTEGER);
 
         $data = $mainQuery->executeQuery()->fetchAllAssociative();
 
@@ -255,23 +254,6 @@ class VariantCheapestPriceGateway implements VariantCheapestPriceGatewayInterfac
             'product.id = variant.articleID'
         );
 
-        /*
-         * The discounts of a price group replace the graduated prices and are based on the first one,
-         * also if they start at a higher quantity
-         */
-        $cheapestPriceQuery->leftJoin(
-            'product',
-            's_core_pricegroups_discounts',
-            'priceGroup',
-            'priceGroup.groupID = product.pricegroupID
-             AND priceGroup.discountstart = (
-                SELECT MIN(firstDiscount.discountstart) FROM s_core_pricegroups_discounts firstDiscount
-                 WHERE firstDiscount.groupID = product.pricegroupID AND firstDiscount.customergroupID = :priceGroupCustomerGroup
-             )
-             AND priceGroup.customergroupID = :priceGroupCustomerGroup
-             AND product.pricegroupActive = 1'
-        );
-
         $cheapestPriceQuery->where('variant.active = 1');
 
         /*
@@ -311,11 +293,7 @@ class VariantCheapestPriceGateway implements VariantCheapestPriceGatewayInterfac
         $countSubQuery = clone $cheapestPriceQuery;
         $graduation = 'IF(prices.id IS NOT NULL, prices.from = 1, defaultPrices.from = 1)';
         if ($this->config->get('useLastGraduationForCheapestPrice')) {
-            $graduation = "CASE WHEN prices.id IS NOT NULL THEN
-                                (IF(priceGroup.id IS NOT NULL, prices.from = 1, prices.to = 'beliebig'))
-                           ELSE
-                                (IF(priceGroup.id IS NOT NULL, defaultPrices.from = 1, defaultPrices.to = 'beliebig'))
-                           END";
+            $graduation = "IF(prices.id IS NOT NULL, prices.to = 'beliebig', defaultPrices.to = 'beliebig')";
         }
         $cheapestPriceQuery->andWhere($graduation);
 

@@ -27,6 +27,7 @@
 
 use Doctrine\DBAL\Connection;
 use Nuevo5\Components\Form\FormErrorText;
+use Nuevo5\Components\Partner\PartnerAttribution;
 use Shopware\Bundle\AccountBundle\Form\Account\AddressFormType;
 use Shopware\Bundle\AccountBundle\Form\Account\PersonalFormType;
 use Shopware\Bundle\AccountBundle\Service\RegisterServiceInterface;
@@ -187,7 +188,9 @@ class Shopware_Controllers_Frontend_Register extends Enlight_Controller_Action
 
         $customer->setReferer((string) $session->offsetGet('sReferer'));
         $customer->setValidation((string) ($data['register']['personal']['sValidation'] ?? ''));
-        $customer->setAffiliate((int) $session->offsetGet('sPartner'));
+        $partnerCode = $this->get(PartnerAttribution::class)->getRegistrationCode((string) $session->offsetGet('sPartner'));
+        $shop->addAttribute(PartnerAttribution::SHOP_ATTRIBUTE, new Attribute(['code' => $partnerCode]));
+        $customer->setAffiliate(ctype_digit($partnerCode) ? (int) $partnerCode : 0);
         $customer->setPaymentId((int) $session->offsetGet('sPaymentID'));
         $customer->setDoubleOptinRegister($doubleOptinRegister);
         $customer->setDoubleOptinConfirmDate(null);

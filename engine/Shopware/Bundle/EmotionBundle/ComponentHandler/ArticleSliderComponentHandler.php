@@ -20,10 +20,14 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-31; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\EmotionBundle\ComponentHandler;
 
+use Nuevo5\Components\Price\GraduatedListPrice;
 use Shopware\Bundle\EmotionBundle\Struct\Collection\PrepareDataCollection;
 use Shopware\Bundle\EmotionBundle\Struct\Collection\ResolvedDataCollection;
 use Shopware\Bundle\EmotionBundle\Struct\Element;
@@ -187,7 +191,7 @@ class ArticleSliderComponentHandler implements ComponentHandlerInterface
                     if (!$product instanceof ListProduct) {
                         continue;
                     }
-                    $this->switchPrice($product);
+                    $this->switchPrice($product, $context);
                     $products[$productNumber] = $product;
                 }
 
@@ -196,14 +200,15 @@ class ArticleSliderComponentHandler implements ComponentHandlerInterface
         }
     }
 
-    private function switchPrice(ListProduct $product): void
+    private function switchPrice(ListProduct $product, ShopContextInterface $context): void
     {
         $prices = array_values($product->getPrices());
         $product->setListingPrice($prices[0]);
 
-        $product->setDisplayFromPrice(\count($product->getPrices()) > 1);
+        $lastGraduation = (bool) $this->shopwareConfig->get('useLastGraduationForCheapestPrice');
+        $product->setDisplayFromPrice(GraduatedListPrice::isFromPrice($product, $context, $lastGraduation));
 
-        if ($this->shopwareConfig->get('useLastGraduationForCheapestPrice')) {
+        if ($lastGraduation) {
             $product->setListingPrice(
                 $prices[\count($prices) - 1]
             );

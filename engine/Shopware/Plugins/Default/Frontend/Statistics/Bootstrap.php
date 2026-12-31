@@ -27,6 +27,7 @@
 
 use Doctrine\DBAL\Connection;
 use Nuevo5\Components\Newsletter\NewsletterTracking;
+use Nuevo5\Components\Partner\PartnerAttribution;
 use Shopware\Components\Privacy\IpAnonymizerInterface;
 use Shopware\Models\Config\Element;
 use Shopware\Models\Tracking\ArticleImpression;
@@ -358,7 +359,8 @@ ShopWiki;Bot;WebAlta;abachobot;architext;ask jeeves;frooglebot;googlebot;lycos;s
     {
         $partner = $request->getParam('partner', $request->getParam('sPartner'));
         if ($partner !== null) {
-            if (strpos($partner, 'sCampaign') === 0) {
+            $partner = \is_scalar($partner) ? (string) $partner : '';
+            if (strpos($partner, PartnerAttribution::CAMPAIGN_PREFIX) === 0) {
                 $campaignID = (int) str_replace('sCampaign', '', $partner);
                 if (!empty($campaignID) && Shopware()->Container()->get(NewsletterTracking::class)->isEnabled()) {
                     Shopware()->Session()->set('sPartner', 'sCampaign' . $campaignID);
@@ -370,23 +372,26 @@ ShopWiki;Bot;WebAlta;abachobot;architext;ask jeeves;frooglebot;googlebot;lycos;s
                     Shopware()->Db()->query($sql, [$campaignID]);
                 }
             } else {
-                $sql = 'SELECT * FROM s_emarketing_partner WHERE active=1 AND idcode=?';
-                $row = Shopware()->Db()->fetchRow($sql, [$partner]);
-                if (!empty($row)) {
-                    if ($row['cookielifetime']) {
-                        $valid = time() + $row['cookielifetime'];
-                    } else {
-                        $valid = 0;
-                    }
-                    $basePath = $request->getBasePath();
-                    if ($basePath === null || $basePath === '') {
-                        $basePath = '/';
-                    }
-                    $response->headers->setCookie(
-                        new Cookie('partner', $row['idcode'], $valid, $basePath, null, $request->isSecure())
-                    );
+                $row = Shopware()->Container()->get(PartnerAttribution::class)->findActive($partner);
+                if ($row === null) {
+                    // nuevo5: unknown codes and those of inactive partners do not count
+                    Shopware()->Session()->offsetUnset('sPartner');
+
+                    return;
                 }
-                Shopware()->Session()->set('sPartner', $partner);
+                if ($row['cookielifetime']) {
+                    $valid = time() + (int) $row['cookielifetime'];
+                } else {
+                    $valid = 0;
+                }
+                $basePath = $request->getBasePath();
+                if ($basePath === null || $basePath === '') {
+                    $basePath = '/';
+                }
+                $response->headers->setCookie(
+                    new Cookie('partner', $row['idcode'], $valid, $basePath, null, $request->isSecure())
+                );
+                Shopware()->Session()->set('sPartner', $row['idcode']);
             }
         } elseif ($request->getCookie('partner') !== null) {
             $sql = 'SELECT idcode FROM s_emarketing_partner WHERE active=1 AND idcode=?';

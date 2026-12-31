@@ -27,6 +27,7 @@
 
 namespace Shopware\Bundle\StoreFrontBundle\Service\Core;
 
+use Nuevo5\Components\Price\GraduatedListPrice;
 use Shopware\Bundle\StoreFrontBundle\Gateway\ListProductGatewayInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\CategoryServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\CheapestPriceServiceInterface;
@@ -164,7 +165,7 @@ class ListProductService implements ListProductServiceInterface
             }
 
             $product->setListingPrice($product->getCheapestUnitPrice());
-            $product->setDisplayFromPrice(\count($product->getPrices()) > 1 || $product->hasDifferentPrices());
+            $product->setDisplayFromPrice(GraduatedListPrice::isFromPrice($product, $context, (bool) $this->config->get('useLastGraduationForCheapestPrice')) || $product->hasDifferentPrices());
             $product->setAllowBuyInListing($this->allowBuyInListing($product));
             if ($this->config->get('calculateCheapestPriceWithMinPurchase') && $product->getCheapestPrice() instanceof Price) {
                 $product->setListingPrice($product->getCheapestPrice());

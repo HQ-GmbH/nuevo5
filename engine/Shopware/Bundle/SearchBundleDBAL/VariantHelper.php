@@ -378,7 +378,7 @@ class VariantHelper implements VariantHelperInterface
         $this->joinExpandedOptions($query, $criteria);
 
         if ($this->config->get('useLastGraduationForCheapestPrice')) {
-            $query->andWhere("IF(priceGroup.id IS NOT NULL, prices.from = 1, prices.to = 'beliebig')");
+            $query->andWhere("prices.to = 'beliebig'");
         } else {
             $query->andWhere('prices.from = 1');
         }

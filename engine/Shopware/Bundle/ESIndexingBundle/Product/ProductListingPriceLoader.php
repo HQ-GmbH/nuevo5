@@ -253,7 +253,7 @@ class ProductListingPriceLoader
         }
         $cheapest ? $this->listingPriceHelper->joinPriceGroup($query) : $this->listingPriceHelper->joinSinglePiecePriceGroup($query);
         $query->addSelect($this->config->get('useLastGraduationForCheapestPrice')
-            ? "IF(priceGroup.id IS NOT NULL, prices.`from` = 1, prices.`to` = 'beliebig') AS cheapest"
+            ? "prices.`to` = 'beliebig' AS cheapest"
             : 'prices.`from` = 1 AS cheapest');
         $keys = [];
         foreach ($contexts as $index => $currencyContext) {

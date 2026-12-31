@@ -108,7 +108,7 @@ class PriceHelper implements PriceHelperInterface
 
         $graduation = 'customerPrice.from = 1';
         if ($this->config->get('useLastGraduationForCheapestPrice')) {
-            $graduation = "IF(priceGroup.id IS NOT NULL, customerPrice.from = 1, customerPrice.to = 'beliebig')";
+            $graduation = "customerPrice.to = 'beliebig'";
         }
 
         $query->leftJoin(
@@ -138,7 +138,7 @@ class PriceHelper implements PriceHelperInterface
         $graduation = 'defaultPrice.from = 1';
         $discountStart = '1';
         if ($this->config->get('useLastGraduationForCheapestPrice')) {
-            $graduation = "IF(priceGroup.id IS NOT NULL, defaultPrice.from = 1, defaultPrice.to = 'beliebig')";
+            $graduation = "defaultPrice.to = 'beliebig'";
             $discountStart = '(SELECT MAX(discountstart) FROM s_core_pricegroups_discounts subPriceGroup WHERE subPriceGroup.id = priceGroup.id AND subPriceGroup.customergroupID = :priceGroupCustomerGroup)';
         }
 

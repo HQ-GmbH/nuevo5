@@ -20,7 +20,8 @@ Seiten: `/banners`, `/banners/new` (mit `?copy=<id>` als Kopie, mit `?category=<
 
 ## Partner im Shop
 
-- `?sPartner=CODE` (oder `partner`) an einer beliebigen Seite merkt sich den Partner in der Sitzung und, solange er aktiv ist, im Cookie `partner`. Bei einem inaktiven Partner zählen deshalb noch Bestellungen aus derselben Sitzung. Bestellungen speichern den Code in `s_order.partnerID`, nicht die ID des Partners. Ein neuer Code trennt den Partner deshalb von seinen Bestellungen; die Seite warnt und fragt nach.
+- `?sPartner=CODE` (oder `partner`) an einer beliebigen Seite merkt sich den Partner in der Sitzung und im Cookie `partner`. Unbekannte Codes und solche inaktiver Partner zählen nicht (`Nuevo5\Components\Partner\PartnerAttribution`), auch wenn der Partner erst nach dem Klick abgeschaltet wurde. Das gilt auch für die Partner-Kennung in Produktexporten. Bestellungen speichern den Code in `s_order.partnerID`, nicht die ID des Partners. Ein neuer Code trennt den Partner deshalb von seinen Bestellungen; die Seite warnt und fragt nach.
+- Dauerhafte Zuordnung (`nuevo5PartnerPermanent`, Grundeinstellungen > Anmeldung / Registrierung, aus): Wer sich nach dem Klick auf einen Partnerlink registriert, gehört dauerhaft zum Partner (`s_user.affiliate`). Bestellungen ohne eigenen Partnerlink zählen dann für ihn, solange er aktiv ist. Die Einstellung wirkt nur bei der Registrierung; Zuordnungen bleiben beim Ausschalten bestehen. Codes nur aus Ziffern ordnet der Shop wie bisher auch ohne sie zu.
 - Codes, die mit `sCampaign` beginnen, zählt der Shop als Klick auf einen Newsletter. Sie lassen sich für Partner nicht mehr vergeben.
 - Die Tabelle erzwingt keine eindeutigen Codes. Beim Speichern prüft das der Server unter einer Sperre (`ShopLock`, `nuevo5_partner_save`), ebenso, dass ein Kundenkonto nur zu einem Partner gehört: Der Shop zeigt im Konto nur einen.
 

@@ -11,6 +11,11 @@
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
     <services>
+        <service id="Nuevo5\Components\Partner\PartnerAttribution" class="Nuevo5\Components\Partner\PartnerAttribution" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="config"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Banner\BannerDetails" class="Nuevo5\AdminApi\Banner\BannerDetails">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>

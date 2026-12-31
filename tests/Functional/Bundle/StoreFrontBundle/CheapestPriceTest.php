@@ -372,10 +372,9 @@ class CheapestPriceTest extends TestCase
     /**
      * Simple product with graduated prices. (see \Shopware\Tests\Functional\Bundle\StoreFrontBundle\Helper::getGraduatedPrices)
      * 'useLastGraduationForCheapestPrice' => false means that only the first discount of the price group has to be applied to the cheapest price
-     * If a price group is configured, graduated prices are based on the first product price and build over the percentage
-     * discounts of the price group.
+     * true means the last graduated price with the highest discount of the price group, as in the basket.
      *
-     * 100,- * 0.8 = 80,-
+     * 50,- * 0.8 = 40,-
      */
     public function testCheapestPriceWithPriceGroupAndLastGraduation(): void
     {
@@ -393,7 +392,7 @@ class CheapestPriceTest extends TestCase
         ]);
         static::assertInstanceOf(Price::class, $listProduct->getCheapestPrice());
 
-        static::assertEquals(80, $listProduct->getCheapestPrice()->getCalculatedPrice());
+        static::assertEquals(40, $listProduct->getCheapestPrice()->getCalculatedPrice());
     }
 
     /**

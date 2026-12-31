@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-31; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Service\Core;
@@ -104,8 +107,8 @@ class GraduatedPricesService implements GraduatedPricesServiceInterface
          * If one of the products has a configured price group,
          * the graduated prices has to be build over the defined price group graduations.
          *
-         * The price group discounts are defined with a percentage discount, which calculated
-         * on the first graduated price of the product.
+         * The price group discounts are defined with a percentage discount. With graduated prices of its own, a product
+         * gets both, as in the basket: the discount is taken off the graduated price for the quantity.
          */
         foreach ($products as $product) {
             if (!$product->isPriceGroupActive() || !$product->getPriceGroup()) {
@@ -117,6 +120,18 @@ class GraduatedPricesService implements GraduatedPricesServiceInterface
             }
 
             $priceGroupId = $product->getPriceGroup()->getId();
+
+            $rules = array_values($prices[$product->getNumber()]);
+            // Also a single price from a higher quantity: the minimum purchase can hide the prices before it
+            if (\count($rules) > 1 || ($rules !== [] && $rules[0]->getFrom() > 1)) {
+                $prices[$product->getNumber()] = $this->buildDiscountedGraduations(
+                    $rules,
+                    $context->getCurrentCustomerGroup(),
+                    isset($priceGroups[$priceGroupId]) ? $priceGroups[$priceGroupId]->getDiscounts() : []
+                );
+                continue;
+            }
+
             if (!isset($priceGroups[$priceGroupId])) {
                 continue;
             }
@@ -133,6 +148,78 @@ class GraduatedPricesService implements GraduatedPricesServiceInterface
                 $context->getCurrentCustomerGroup(),
                 $priceGroup->getDiscounts()
             );
+        }
+
+        return $prices;
+    }
+
+    /**
+     * nuevo5: Merges the graduated prices of a product with the discounts of its price group. Every quantity gets the
+     * price sBasket::getPricesForItemUpdates() and sArticles::sGetPricegroupDiscount() calculate for it:
+     * - The first row counts for every quantity. A row stored later replaces it within its range.
+     * - Of several discounts with the same percentage only the first one counts.
+     *
+     * @param non-empty-list<PriceRule> $rules
+     * @param PriceDiscount[]           $discounts
+     *
+     * @return list<PriceRule>
+     */
+    private function buildDiscountedGraduations(array $rules, Group $customerGroup, array $discounts): array
+    {
+        $first = $rules[0];
+        $quantities = [];
+        foreach ($rules as $rule) {
+            $quantities[] = (int) $rule->getFrom();
+            if ($rule->getTo()) {
+                $quantities[] = (int) $rule->getTo() + 1;
+            }
+        }
+
+        $percents = [];
+        foreach ($discounts as $discount) {
+            if (!\in_array($discount->getPercent(), $percents, true)) {
+                $percents[$discount->getQuantity()] = $discount->getPercent();
+                $quantities[] = $discount->getQuantity();
+            }
+        }
+        ksort($percents);
+
+        $quantities = array_filter(array_unique($quantities), static fn (int $quantity): bool => $quantity >= $first->getFrom());
+        sort($quantities);
+        usort($rules, static fn (PriceRule $a, PriceRule $b): int => $a->getId() <=> $b->getId());
+
+        $prices = [];
+        $previous = null;
+        foreach ($quantities as $quantity) {
+            $valid = $first;
+            foreach ($rules as $rule) {
+                if ($rule === $first || ($rule->getFrom() <= $quantity && (!$rule->getTo() || $rule->getTo() >= $quantity))) {
+                    $valid = $rule;
+                }
+            }
+            $percent = 0.0;
+            foreach ($percents as $start => $value) {
+                if ($start <= $quantity) {
+                    $percent = (float) $value;
+                }
+            }
+
+            if ($previous === [$valid, $percent]) {
+                continue;
+            }
+            $previous = [$valid, $percent];
+
+            if ($prices !== []) {
+                $prices[array_key_last($prices)]->setTo($quantity - 1);
+            }
+            $price = clone $valid;
+            $price->setFrom($quantity);
+            $price->setTo(null);
+            if ($percent > 0) {
+                $price->applyPriceGroupDiscount($percent);
+                $price->setCustomerGroup($customerGroup);
+            }
+            $prices[] = $price;
         }
 
         return $prices;

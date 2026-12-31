@@ -337,6 +337,21 @@ class SystemCheckApiTest extends TestCase
 
             return $article['variant'];
         }, static fn (self $test, int $id) => $test->connection->update('s_articles_prices', ['`to`' => 'beliebig'], ['articledetailsID' => $id])];
+        foreach (['EK', 'H'] as $discountGroup) {
+            yield 'price steps and price group, discount for ' . $discountGroup => ['article-price-group-steps', 'both', 'both', static function (self $test) use ($discountGroup): int {
+                $article = $test->article();
+                $test->connection->update('s_articles_prices', ['`to`' => '9'], ['articledetailsID' => $article['variant']]);
+                $test->price($article, 'EK', 10, 'beliebig', 4.0);
+                $priceGroup = $test->insert('s_core_pricegroups', ['description' => 'n5']);
+                $test->insert('s_core_pricegroups_discounts', ['groupID' => $priceGroup, 'customergroupID' => (int) $test->connection->fetchOne('SELECT id FROM s_core_customergroups WHERE groupkey = ?', [$discountGroup]), 'discount' => 10, 'discountstart' => 10]);
+                $test->connection->update('s_articles', ['pricegroupID' => $priceGroup, 'pricegroupActive' => 1], ['id' => $article['id']]);
+
+                return $article['id'];
+                // A price of its own without steps, or the price group switched off
+            }, static fn (self $test, int $id) => $discountGroup === 'H'
+                ? $test->price(['id' => $id, 'variant' => (int) $test->connection->fetchOne('SELECT main_detail_id FROM s_articles WHERE id = ?', [$id])], 'H', 1, 'beliebig', 4.0)
+                : $test->connection->update('s_articles', ['pricegroupActive' => 0], ['id' => $id])];
+        }
         yield 'in no shop' => ['article-not-in-shop', 'no_shop', 'no_shop', static fn (self $test): int => $test->article()['id'], static fn (self $test, int $id) => $test->connection->executeStatement('INSERT INTO s_articles_categories_ro (articleID, categoryID, parentCategoryID) SELECT ?, category_id, category_id FROM s_core_shops WHERE id = 1', [$id])];
         yield 'image missing' => ['article-image-missing', 'missing', 'missing', static fn (self $test): int => $test->article()['id'], static fn (self $test, int $id) => $test->insert('s_articles_img', ['articleID' => $id, 'main' => 1, 'media_id' => $test->mediaId()])];
         yield 'image without file' => ['article-image-broken', 'media', 'media', static function (self $test): int {

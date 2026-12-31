@@ -23,7 +23,10 @@ Im klassischen Backend sind das drei Formulare der Grundeinstellungen ohne eigen
 
 ## Preisgruppen
 
-- Rabatte je Kundengruppe ab einer Stückzahl. Sie beziehen sich auf den ersten Preis des Artikels und ersetzen dessen Staffelpreise. Kundengruppen ohne Rabatt behalten die Preise des Artikels.
+- Rabatte je Kundengruppe ab einer Stückzahl. Hat der Artikel eigene Staffelpreise, gilt beides: Der Rabatt geht vom Staffelpreis für die bestellte Menge ab, z. B. 10 € ab 1 und 8 € ab 10 mit 10 % ab 10 ergeben 7,20 € ab 10 Stück. Kundengruppen ohne Rabatt behalten die Preise des Artikels.
+- Diesen Preis rechnet der Warenkorb seit jeher (`sBasket`). Die Artikelseite führt die Mengengrenzen beider Staffeln zusammen (`GraduatedPricesService`) und rundet wie der Warenkorb: erst den Preis, dann den Preis mit Rabatt. Mengen unter der Mindestabnahme zeigt sie nicht. Listen, Filter und Sortierung zeigen weiter den Preis ab 1 Stück, mit „Staffelpreise in der Günstigsten Preis Berechnung berücksichtigen“ die letzte Staffel mit dem höchsten Rabatt.
+- Listen runden nur einmal, in der Datenbank. In seltenen Fällen weicht der Preis dort um einen Cent ab.
+- Artikel mit beidem nennt die Systemprüfung (`article-price-group-steps`).
 - Zeilen mit gleicher Kundengruppe und Stückzahl behalten ihre ID. Erst werden entfallene Zeilen geschrieben, dann neue, weil die Datenbank jede Stückzahl nur einmal erlaubt.
 - Löschen ist gesperrt, solange die Preisgruppe bei Artikeln eingeschaltet ist.
 

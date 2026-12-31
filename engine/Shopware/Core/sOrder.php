@@ -26,6 +26,7 @@
  */
 
 use Nuevo5\Components\Document\DocumentLock;
+use Nuevo5\Components\Partner\PartnerAttribution;
 use Nuevo5\Components\Payment\PaymentTable;
 use Nuevo5\Math\Rounding;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
@@ -469,7 +470,7 @@ class sOrder implements Enlight_Hook
             'customercomment' => $this->sComment,
             'net' => $net,
             'taxfree' => $taxfree,
-            'partnerID' => (string) $this->getSession()->offsetGet('sPartner'),
+            'partnerID' => (string) $this->getSessionPartnerCode(),
             'temporaryID' => $this->getSession()->offsetGet('sessionId'),
             'referer' => (string) $this->getSession()->offsetGet('sReferer'),
             'language' => $shop->getId(),
@@ -1891,9 +1892,9 @@ EOT;
      */
     private function getPartnerCode($userAffiliate)
     {
-        $isPartner = $this->getSession()->offsetGet('sPartner');
-        if (!empty($isPartner)) {
-            return $this->getSession()->offsetGet('sPartner');
+        $code = $this->getSessionPartnerCode();
+        if ($code !== null) {
+            return $code;
         }
 
         if (empty($userAffiliate)) {
@@ -1902,9 +1903,19 @@ EOT;
 
         // Get Partner code
         return $this->db->fetchOne(
-            'SELECT idcode FROM s_emarketing_partner WHERE id = ?',
+            'SELECT idcode FROM s_emarketing_partner WHERE id = ? AND active = 1',
             [$userAffiliate]
-        );
+        ) ?: null;
+    }
+
+    /**
+     * nuevo5: The code of the link the customer came with. The partner can have been switched off since then.
+     */
+    private function getSessionPartnerCode(): ?string
+    {
+        $code = $this->getSession()->offsetGet('sPartner');
+
+        return Shopware()->Container()->get(PartnerAttribution::class)->getOrderCode(\is_scalar($code) ? (string) $code : '');
     }
 
     /**

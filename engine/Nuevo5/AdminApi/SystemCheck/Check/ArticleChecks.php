@@ -69,7 +69,7 @@ final class ArticleChecks implements SystemCheckProvider
         WHERE p.pricegroup <> 'EK' AND p.`from` = 1 AND p.price <= 0";
 
     /**
-     * CAST('beliebig') is 0, as (int) in the basket. With a price group of the article only the price from 1 counts.
+     * CAST('beliebig') is 0, as (int) in the basket.
      * STRAIGHT_JOIN as above.
      */
     private const PRICE_STEPS = "SELECT DISTINCT s.articledetailsID AS entity_id, s.pricegroup AS reason
@@ -78,13 +78,28 @@ final class ArticleChecks implements SystemCheckProvider
                 LAG(p.`from`) OVER w AS previous_start, LEAD(p.`from`) OVER w AS next_start
             FROM s_articles_prices p
             JOIN s_articles_details d ON d.id = p.articledetailsID AND d.active = 1
-            JOIN s_articles a ON a.id = d.articleID AND a.active = 1 AND a.pricegroupActive = 0
+            JOIN s_articles a ON a.id = d.articleID AND a.active = 1
             WHERE p.`from` > 1 OR p.`to` <> 'beliebig'
             WINDOW w AS (PARTITION BY p.articledetailsID, p.pricegroup ORDER BY p.`from`, p.id)
         ) s
         WHERE (s.previous_start IS NULL AND s.start_quantity <> 1)
             OR (s.next_start IS NOT NULL AND s.next_start <> s.end_quantity + 1)
             OR (s.next_start IS NULL AND s.end_quantity <> 0)";
+
+    /**
+     * Graduated prices of its own and a quantity discount of its price group: the shop takes off both. Customer groups
+     * without prices of their own use those of the group EK. STRAIGHT_JOIN: half the time if all articles have both.
+     */
+    private const PRICE_GROUP_STEPS = "SELECT a.id AS entity_id, 'both' AS reason
+        FROM s_articles a
+        WHERE a.active = 1 AND a.pricegroupActive = 1 AND EXISTS (
+            SELECT STRAIGHT_JOIN 1 FROM s_articles_details d
+            JOIN s_articles_prices p ON p.articledetailsID = d.id AND p.`from` > 1
+            JOIN s_core_pricegroups_discounts g ON g.groupID = a.pricegroupID AND g.discount > 0
+            JOIN s_core_customergroups c ON c.id = g.customergroupID
+            WHERE d.articleID = a.id AND d.active = 1
+                AND (c.groupkey = p.pricegroup OR (p.pricegroup = 'EK' AND NOT EXISTS (
+                    SELECT 1 FROM s_articles_prices o WHERE o.articledetailsID = d.id AND o.pricegroup = c.groupkey))))";
 
     private const NOT_IN_SHOP = "SELECT a.id AS entity_id, 'no_shop' AS reason
         FROM s_articles a
@@ -148,6 +163,7 @@ final class ArticleChecks implements SystemCheckProvider
             SqlCheck::OTHER => [Severity::Warning, RecordLabels::VARIANT, 'group_without_price'],
         ]);
         yield $this->sql('article-price-steps', self::PRICE_STEPS, [SqlCheck::OTHER => [Severity::Error, RecordLabels::VARIANT, 'gap']], onDemand: true);
+        yield $this->sql('article-price-group-steps', self::PRICE_GROUP_STEPS, ['both' => [Severity::Hint, RecordLabels::ARTICLE]]);
         yield $this->sql('article-not-in-shop', self::NOT_IN_SHOP, ['no_shop' => [Severity::Warning, RecordLabels::ARTICLE]]);
         yield $this->sql('article-image-missing', self::IMAGE_MISSING, ['missing' => [Severity::Hint, RecordLabels::ARTICLE]]);
         yield $this->sql('article-image-broken', self::IMAGE_BROKEN, [

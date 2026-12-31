@@ -222,7 +222,9 @@ class ExpandedVariantPricesTest extends TestCase
         }
         static::assertGreaterThan(20, \count($shown));
         static::assertSame($showSoldOut, $soldOut > 5);
-        static::assertSame($expected, $shown);
+        // The page rounds like the basket, the list once like the filter: one cent at most
+        static::assertSame(array_keys($expected), array_keys($shown));
+        static::assertEqualsWithDelta($expected, $shown, 0.011);
 
         $sorted = array_values($shown);
         sort($sorted);

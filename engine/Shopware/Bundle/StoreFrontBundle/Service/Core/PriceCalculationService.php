@@ -64,7 +64,7 @@ class PriceCalculationService implements PriceCalculationServiceInterface
 
         $prices = [];
         foreach ($rules as $rule) {
-            $prices[] = $this->calculatePriceStruct($rule, $tax, $context);
+            $prices[] = $this->calculatePriceStruct($rule, $tax, $context, true);
         }
 
         $product->setPrices($prices);
@@ -133,17 +133,24 @@ class PriceCalculationService implements PriceCalculationServiceInterface
      * The product can contains multiple price struct elements like the graduated prices
      * and the cheapest price struct.
      * All price structs will be calculated through this function.
+     *
+     * With $asInBasket the discount of a price group is taken off the rounded price, see sBasket::getTaxesForUpdateProduct().
+     * Prices of lists are rounded once, as in the database queries for filters and sorting.
      */
     private function calculatePriceStruct(
         PriceRule $rule,
         Tax $tax,
-        ShopContextInterface $context
+        ShopContextInterface $context,
+        bool $asInBasket = false
     ): Price {
         $price = new Price($rule);
 
         // Calculates the normal price of the struct.
         $price->setCalculatedPrice(
-            $this->priceCalculatorService->calculatePrice($rule->getPrice(), $tax, $context)
+            $asInBasket && $rule->getUndiscountedPrice() !== null
+                // Six decimals at most, as in sArticles::sRound()
+                ? Rounding::round(round($this->priceCalculatorService->calculatePrice($rule->getUndiscountedPrice(), $tax, $context) / 100 * (100 - $rule->getPriceGroupDiscount()), 6), 2)
+                : $this->priceCalculatorService->calculatePrice($rule->getPrice(), $tax, $context)
         );
 
         // Check if a pseudo price is defined and calculates it too.

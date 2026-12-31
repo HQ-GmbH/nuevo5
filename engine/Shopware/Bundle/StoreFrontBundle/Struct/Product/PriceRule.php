@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2026-12-31; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\StoreFrontBundle\Struct\Product;
@@ -60,6 +63,16 @@ class PriceRule extends Extendable
     protected $pseudoPrice;
 
     protected ?float $regulationPrice = null;
+
+    /**
+     * nuevo5: price before the discount of a price group, see applyPriceGroupDiscount()
+     */
+    protected ?float $undiscountedPrice = null;
+
+    /**
+     * nuevo5: percentage discount of a price group the price already contains
+     */
+    protected float $priceGroupDiscount = 0.0;
 
     /**
      * Contains the associated customer group of this price.
@@ -128,6 +141,8 @@ class PriceRule extends Extendable
     public function setPrice($price)
     {
         $this->price = $price;
+        $this->undiscountedPrice = null;
+        $this->priceGroupDiscount = 0.0;
     }
 
     /**
@@ -194,5 +209,27 @@ class PriceRule extends Extendable
     public function setRegulationPrice(?float $regulationPrice): void
     {
         $this->regulationPrice = $regulationPrice;
+    }
+
+    /**
+     * nuevo5: Takes the discount of a price group off the price. The basket rounds the price first and then takes off
+     * the discount; to show the same amount, the rule remembers both values until setPrice() is called.
+     */
+    public function applyPriceGroupDiscount(float $percent): void
+    {
+        $price = (float) $this->price;
+        $this->setPrice($price / 100 * (100 - $percent));
+        $this->undiscountedPrice = $price;
+        $this->priceGroupDiscount = $percent;
+    }
+
+    public function getUndiscountedPrice(): ?float
+    {
+        return $this->undiscountedPrice;
+    }
+
+    public function getPriceGroupDiscount(): float
+    {
+        return $this->priceGroupDiscount;
     }
 }

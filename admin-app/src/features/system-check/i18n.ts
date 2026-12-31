@@ -617,6 +617,14 @@ export default {
             gap: 'Zwischen den Staffeln ist eine Lücke, oder sie überschneiden sich. | {count} Staffeln haben Lücken oder überschneiden sich.',
           },
         },
+        'article-price-group-steps': {
+          title: 'Staffelpreise und Preisgruppe zugleich',
+          meaning: 'Diese Artikel haben eigene Staffelpreise und dazu eine Preisgruppe mit Mengenrabatt. Der Shop zieht den Rabatt zusätzlich vom Staffelpreis ab. Beispiel: 8 € ab 10 Stück und 10 % ab 10 Stück ergeben 7,20 €. Artikelseite und Warenkorb zeigen denselben Preis.',
+          advice: 'Ist der doppelte Nachlass nicht gewollt, entferne am Artikel die Staffelpreise oder schalte die Preisgruppe aus. Sonst kennzeichne den Fund als gewollt.',
+          finding: {
+            both: 'Der Mengenrabatt der Preisgruppe gilt zusätzlich zu den Staffelpreisen. | Bei {count} Artikeln gilt der Mengenrabatt der Preisgruppe zusätzlich zu den Staffelpreisen.',
+          },
+        },
         'article-not-in-shop': {
           title: 'Artikel ohne Kategorie',
           meaning: 'Aktive Artikel sind nur zu sehen, wenn sie in einer Kategorie eines aktiven Shops liegen.',
@@ -1458,6 +1466,14 @@ export default {
           advice: 'Open the article and save the price steps again.',
           finding: {
             gap: 'There is a gap between the steps, or they overlap. | {count} price lists have gaps or overlap.',
+          },
+        },
+        'article-price-group-steps': {
+          title: 'Graduated prices together with a price group',
+          meaning: 'These articles have graduated prices of their own and a price group with a quantity discount. The shop takes the discount off the graduated price as well. Example: €8 from 10 pieces and 10 % from 10 pieces make €7.20. The product page and the basket show the same price.',
+          advice: 'If you do not want both reductions, remove the graduated prices of the article or switch off its price group. Otherwise mark the finding as intended.',
+          finding: {
+            both: 'The quantity discount of the price group applies on top of the graduated prices. | For {count} articles the quantity discount of the price group applies on top of the graduated prices.',
           },
         },
         'article-not-in-shop': {

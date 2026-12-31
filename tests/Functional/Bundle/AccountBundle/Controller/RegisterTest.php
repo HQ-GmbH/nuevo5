@@ -34,6 +34,8 @@ use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
 use Enlight_Controller_Response_Response;
 use Exception;
 use InvalidArgumentException;
+use Nuevo5\Components\Partner\PartnerAttribution;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Customer\Customer;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -249,6 +251,42 @@ class RegisterTest extends ControllerTestCase
                 'country_id' => 2,
             ]
         );
+    }
+
+    /**
+     * @return array<string, array{bool, string, bool}>
+     */
+    public static function partnerRegistrations(): array
+    {
+        return [
+            'switched on' => [true, 'N5partner', true],
+            'switched on, inactive partner' => [true, 'N5off', false],
+            'switched on, newsletter' => [true, 'sCampaign1', false],
+            'switched off' => [false, 'N5partner', false],
+            'switched off, number' => [false, '987654', true],
+        ];
+    }
+
+    #[DataProvider('partnerRegistrations')]
+    public function testCustomerOfAPartner(bool $permanent, string $code, bool $assigned): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $partner = 0;
+        foreach (['N5partner' => 1, 'N5off' => 0, '987654' => 1] as $idCode => $active) {
+            $connection->executeStatement("INSERT INTO s_emarketing_partner (idcode, datum, company, contact, street, zipcode, city, phone, fax, country, email, web, profil, fix, percent, cookielifetime, active)
+                VALUES (?, '2026-01-01', 'N5', '', '', '', '', '', '', '', '', '', '', 0, 10, 3600, ?)", [(string) $idCode, $active]);
+            $partner = (string) $idCode === $code ? (int) $connection->lastInsertId() : $partner;
+        }
+        $this->getContainer()->get('session')->offsetSet('sPartner', $code);
+        $this->setConfig(PartnerAttribution::SETTING, $permanent);
+        $this->Request()->setMethod('POST');
+        $this->Request()->setPost(['register' => ['personal' => $this->getPersonalData(), 'billing' => $this->getBillingData()]]);
+
+        try {
+            $this->sendRequestAndAssertCustomer(['affiliate' => $assigned ? $partner : 0]);
+        } finally {
+            $this->getContainer()->get('session')->offsetUnset('sPartner');
+        }
     }
 
     /**

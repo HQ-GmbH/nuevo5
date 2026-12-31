@@ -31,6 +31,7 @@ use DateTime;
 use Doctrine\DBAL\Connection;
 use Enlight_Controller_Request_Request as Request;
 use Exception;
+use Nuevo5\Components\Partner\PartnerAttribution;
 use Shopware\Bundle\AccountBundle\Service\Validator\CustomerValidatorInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\Core\ContextService;
 use Shopware\Bundle\StoreFrontBundle\Struct\Shop as ShopStruct;
@@ -213,11 +214,10 @@ class RegisterService implements RegisterServiceInterface
             $customer->setGroup($customerGroup);
         }
 
-        if ($customer->getAffiliate()) {
-            $customer->setAffiliate((int) $this->getPartnerId($customer));
-        } else {
-            $customer->setAffiliate(0);
-        }
+        // nuevo5: a partner code can contain letters, the customer only takes numbers
+        $partner = $shop->getAttribute(PartnerAttribution::SHOP_ATTRIBUTE);
+        $partnerCode = (string) ($partner !== null ? $partner->get('code') : $customer->getAffiliate());
+        $customer->setAffiliate($partnerCode !== '' && $partnerCode !== '0' ? $this->getPartnerId($partnerCode) : 0);
 
         if (!$customer->getNumber() && $this->config->get('shopwareManagedCustomerNumbers')) {
             $customer->setNumber((string) $this->numberIncrementer->increment('user'));
@@ -229,9 +229,9 @@ class RegisterService implements RegisterServiceInterface
         $this->modelManager->refresh($customer);
     }
 
-    private function getPartnerId(Customer $customer): int
+    private function getPartnerId(string $code): int
     {
-        return (int) $this->connection->fetchOne('SELECT id FROM s_emarketing_partner WHERE idcode = ?', [$customer->getAffiliate()]);
+        return (int) $this->connection->fetchOne('SELECT id FROM s_emarketing_partner WHERE idcode = ? AND active = 1 ORDER BY id LIMIT 1', [$code]);
     }
 
     private function doubleOptInVerificationMail(ShopStruct $shop, Customer $customer, string $hash): void

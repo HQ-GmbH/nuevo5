@@ -90,7 +90,8 @@ Geprüft werden nur aktive Artikel und Varianten.
 | `article-main-variant` | Hauptvariante fehlt, gehört einem anderen Artikel, hat keine Attribute (alles Fehler: Der Shop liest beides mit `INNER JOIN`) oder ist inaktiv |
 | `article-tax` | Steuersatz gibt es nicht |
 | `article-price` | kein Preis über 0 ab Menge 1 für `EK`; andere Gruppen nur, wenn dort 0 steht, weil sie ohne eigenen Preis den von `EK` bekommen |
-| `article-price-steps` | Lücke, Überschneidung oder kein offenes Ende. Artikel mit aktiver Preisgruppe zählen nicht |
+| `article-price-steps` | Lücke, Überschneidung oder kein offenes Ende |
+| `article-price-group-steps` | Artikel mit eigenen Staffelpreisen und eingeschalteter Preisgruppe mit Mengenrabatt: Der Shop zieht den Rabatt zusätzlich vom Staffelpreis ab (Hinweis), siehe [`taxes-customer-groups.md`](./taxes-customer-groups.md#preisgruppen) |
 | `article-not-in-shop` | in keiner Kategorie eines aktiven Shops |
 | `article-image-missing`, `article-image-broken` | kein Bild; Bild ohne Medium; kein Vorschaubild |
 | `article-variant-image` | Variante ohne eigenes Bild, obwohl andere des Artikels eines haben (Hinweis), siehe [`missing-images.md`](./missing-images.md) |
@@ -116,6 +117,7 @@ Gemessen auf MariaDB 10.11 mit 100.000 Artikeln, 300.000 Varianten, 900.000 Prei
 |---|---|
 | `article-price-steps` (nur nachts und einzeln) | 5,8 |
 | `category-index` (nur nachts und einzeln) | 5,7 |
+| `article-price-group-steps`, wenn alle 100.000 Artikel beides haben (bei 1.000 davon 0,1) | 3,7 |
 | `article-price` | 2,8 |
 | `customer-records` | 1,5 |
 | `article-image-broken` | 1,4 |

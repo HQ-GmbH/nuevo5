@@ -124,6 +124,7 @@ class SearchServerComparisonTest extends TestCase
             'colour and size expanded, last graduation, merchants' => [[self::COLOR, self::SIZE], ['useLastGraduationForCheapestPrice' => true] + $hide, 1, 1, 'H'],
             'colour expanded, last graduation, sold out shown, merchants' => [[self::COLOR], ['useLastGraduationForCheapestPrice' => true] + $show, 1, 1, 'H'],
             'size expanded, minimum purchase, US dollar' => [[self::SIZE], ['calculateCheapestPriceWithMinPurchase' => true] + $show, 1, 2, 'EK'],
+            'nothing expanded, last graduation' => [[], ['useLastGraduationForCheapestPrice' => true] + $hide, 1, 1, 'EK'],
             'nothing expanded, sold out hidden, language shop' => [[], $hide, 2, 1, 'EK'],
             'nothing expanded, sold out shown, merchants' => [[], $show, 1, 1, 'H'],
         ];

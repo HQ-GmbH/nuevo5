@@ -39,11 +39,6 @@ use Shopware_Components_Config;
 
 class CheapestPriceGateway implements CheapestPriceGatewayInterface
 {
-    /**
-     * nuevo5: the customer group whose price group discounts apply, also to prices of the fallback customer group
-     */
-    protected ?int $discountCustomerGroupId = null;
-
     private PriceHydrator $priceHydrator;
 
     /**
@@ -103,8 +98,6 @@ class CheapestPriceGateway implements CheapestPriceGatewayInterface
         ShopContextInterface $context,
         Group $customerGroup
     ) {
-        $this->discountCustomerGroupId = $context->getCurrentCustomerGroup()->getId();
-
         /**
          * Contains the cheapest price logic which product price should be selected.
          */
@@ -181,26 +174,9 @@ class CheapestPriceGateway implements CheapestPriceGatewayInterface
             'product.id = variant.articleID'
         );
 
-        /*
-         * The discounts of a price group replace the graduated prices and are based on the first one, also if they
-         * start at a higher quantity. They are always those of the current customer group, as on the product page.
-         */
-        $subQuery->leftJoin(
-            'product',
-            's_core_pricegroups_discounts',
-            'priceGroup',
-            'priceGroup.groupID = product.pricegroupID
-             AND priceGroup.discountstart = (
-                SELECT MIN(firstDiscount.discountstart) FROM s_core_pricegroups_discounts firstDiscount
-                 WHERE firstDiscount.groupID = product.pricegroupID AND firstDiscount.customergroupID = :priceGroupCustomerGroup
-             )
-             AND priceGroup.customergroupID = :priceGroupCustomerGroup
-             AND product.pricegroupActive = 1'
-        );
-
         $graduation = 'prices.from = 1';
         if ($this->config->get('useLastGraduationForCheapestPrice')) {
-            $graduation = "IF(priceGroup.id IS NOT NULL, prices.from = 1, prices.to = 'beliebig')";
+            $graduation = "prices.to = 'beliebig'";
         }
 
         $subQuery->where('prices.pricegroup = :customerGroup')
@@ -250,7 +226,6 @@ class CheapestPriceGateway implements CheapestPriceGatewayInterface
             ->from('s_articles_prices', 'outerPrices')
             ->where('outerPrices.articleID IN (:products)')
             ->setParameter('products', $ids, ArrayParameterType::INTEGER)
-            ->setParameter('priceGroupCustomerGroup', $this->discountCustomerGroupId ?? $customerGroup->getId())
             ->groupBy('outerPrices.articleID')
             ->having('priceId IS NOT NULL');
 
