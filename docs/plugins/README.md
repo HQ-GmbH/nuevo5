@@ -1,6 +1,8 @@
 # Plugins für nuevo5 entwickeln
 
-Der Einstieg für Hersteller. Du brauchst einen Testshop mit nuevo5 und einen Texteditor. Stand: 24.12.2026, SDK-Version 1.0.
+*English version: [README.en.md](./README.en.md)*
+
+Der Einstieg für Hersteller. Du brauchst einen Testshop mit nuevo5 und einen Texteditor. Stand: 31.12.2026, SDK-Version 1.0 (in Arbeit, bis zum ersten Release kann sich noch etwas ändern).
 
 **Bitte nutze in neuen Plugins kein jQuery mehr**, sondern reines JavaScript oder Vue. Bestehende Plugins mit jQuery laufen weiter, dafür gibt es kein Enddatum.
 

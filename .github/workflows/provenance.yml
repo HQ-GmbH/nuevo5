@@ -1,4 +1,4 @@
-# Provenance check of pull requests (CONTRIBUTING.md, section 8): no code assistant or AI tool named in
+# Provenance check of pull requests (CONTRIBUTING.md, section 3): no code assistant or AI tool named in
 # pull requests, commits, comments or files, nothing created through the GitHub App of such a tool.
 # Runs again when the pull request is edited and when comments or reviews are added.
 # Copyright (c) 2026 HQ GmbH and contributors

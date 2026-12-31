@@ -1,5 +1,7 @@
 # Mitarbeit – Grundregeln
 
+*English version: [CONTRIBUTING.en.md](./CONTRIBUTING.en.md)*
+
 > **Außendarstellung:** Das Projekt tritt immer als **„von der HQ GmbH initiierte und unabhängig betreute Open-Source-Fortentwicklung auf Basis von Shopware 5“** auf, offen für Beiträge aus der Community (englisch: *„open-source further development based on Shopware 5, initiated and independently maintained by HQ GmbH“*). Untertitel: **„Unabhängige Open-Source-Fortentwicklung auf Basis von Shopware 5“**.
 > - Die HQ GmbH wird als Initiator und derzeitiger Maintainer klar benannt; ihre tatsächliche Leistung darf konkret beschrieben werden.
 > - Das Projekt ist unentgeltlich; die Nutzung hängt nicht von entgeltlichen Dienstleistungen ab. Dienstleistungen der HQ GmbH sind davon getrennt und optional (Abschnitt 9).
@@ -29,7 +31,7 @@ Diese Regeln gelten **für alle, die an diesem Repository arbeiten**, intern wie
 - **Maßgeblich ist der Quelltext von [shopware5/shopware](https://github.com/shopware5/shopware) im Tag `v5.7.20`** und die Entwicklerdokumentation [shopware5/devdocs](https://github.com/shopware5/devdocs). Für Bibliotheken gilt deren offizielle Dokumentation bzw. `UPGRADE`-Datei in der jeweiligen Version.
 - **Nichts aus dem Gedächtnis umsetzen.** Fundstellen (Datei:Zeile, Link auf Tag oder Commit) gehören in den Code-Kommentar oder den PR.
 - **Keine erfundenen Fakten:** CVE-Nummern, API-Verhalten, Versionsstände und Supportdaten nur mit Quelle. Was nicht belegt ist, wird als „zu verifizieren“ markiert.
-- **Keine neuen Verbindungen nach außen** (CDN, APIs, Telemetrie, Update-Server) ohne Freigabe der Maintainer. Freigegeben ist nur der News-Feed von nuevo5.de für das Dashboard (Bedingungen: `.github/PROGRAMMIERANWEISUNGEN.md` Abschnitt 8).
+- **Keine neuen Verbindungen nach außen** (CDN, APIs, Telemetrie, Update-Server) ohne Freigabe der Maintainer. Freigegeben ist nur der News-Feed von nuevo5.de für das Dashboard (Bedingungen: `.github/PROGRAMMIERANWEISUNGEN.md` Abschnitt 8), dazu die Ausnahme in Abschnitt 9.
 
 ## 3. Commits, Branches, Pull Requests
 
@@ -41,7 +43,7 @@ Diese Regeln gelten **für alle, die an diesem Repository arbeiten**, intern wie
     git config user.email "<ID>+<login>@users.noreply.github.com"
     ```
   - Keine fremden Identitäten und keine automatisch erzeugten Autorenangaben oder Trailer von Werkzeugen (z. B. zusätzliche `Co-Authored-By`-Zeilen oder „Generated with …“).
-  - **Pull Requests, Kommentare, Reviews und Issues nur mit dem eigenen GitHub-Konto** (Weboberfläche oder `gh` mit eigenem Token), nie über die GitHub-App eines Code-Assistenten oder KI-Werkzeugs. GitHub zeigt sonst dauerhaft „with <App>“ neben dem Namen, das lässt sich nachträglich nicht entfernen.
+  - **Pull Requests, Kommentare, Reviews und Issues nur mit dem eigenen GitHub-Konto** (Weboberfläche oder `gh` mit eigenem Token), nie über die GitHub-App eines Code-Assistenten oder KI-Werkzeugs. GitHub zeigt sonst dauerhaft „with \<App>“ neben dem Namen, das lässt sich nachträglich nicht entfernen.
   - Nirgends im Repository und auf GitHub Werbung oder Hinweise auf solche Werkzeuge: nicht in Commits, Commit-Texten, Branch-Namen, PR-Titeln und -Beschreibungen, Kommentaren, Dateien und Dateinamen. Geprüft vom Workflow „Herkunft“ (`.github/workflows/provenance.yml`, `.github/scripts/check-provenance.sh`).
 - **Nie direkt auf `main` arbeiten.** Jede Arbeit läuft auf einem Branch (`feature/…`, `fix/…`, `docs/…`, `ci/…`) mit **sofort geöffnetem Draft-PR**.
 - **Zwischenstände pushen**, damit jederzeit jemand anderes übernehmen kann.
@@ -55,6 +57,12 @@ Diese Regeln gelten **für alle, die an diesem Repository arbeiten**, intern wie
 - Jede Änderung bekommt im selben PR einen Changelog-Eintrag, aber nicht direkt in `CHANGELOG.md`, sondern als Fragment `changelog.d/<modul>.md` (Aufbau: [`changelog.d/README.md`](./changelog.d/README.md)). So stören sich gleichzeitige PRs nicht. Die Projektleitung überträgt die Fragmente nach dem Zusammenführen mit `php tools/changelog/transfer.php` unter `[Unreleased]` in [CHANGELOG.md](./CHANGELOG.md); Format [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Der Eintrag trägt das Datum und nennt die betroffenen Dateien bzw. Bereiche so, dass die Änderung auffindbar ist; das ist Teil der Kennzeichnungspflicht (Abschnitt 5.2).
 - Jede Änderung mit Wirkung auf Nutzerinnen und Nutzer enthält im selben Fragment zusätzlich die Zeilen für [`FEATURELISTE.md`](./FEATURELISTE.md) und die Handbuch-Stichpunkte für [`docs/handbuch/STICHPUNKTE.md`](./docs/handbuch/STICHPUNKTE.md). Einzelheiten: `.github/PROGRAMMIERANWEISUNGEN.md`, Abschnitt 11.
 - Direkt geändert werden `CHANGELOG.md`, `FEATURELISTE.md` und `STICHPUNKTE.md` nur noch beim Übertragen und für Korrekturen vorhandener Texte, die ein Fragment nicht ausdrücken kann (z. B. Verweise).
+- **Texte auf Deutsch und Englisch:** Diese fünf Texte gibt es in beiden Sprachen. Wer eine Fassung inhaltlich ändert, ändert die andere im selben PR. Maßgeblich ist die deutsche Fassung.
+  - Beitragsregeln: [Deutsch](./CONTRIBUTING.md), [Englisch](./CONTRIBUTING.en.md)
+  - Systemanforderungen: [Deutsch](./docs/SYSTEMANFORDERUNGEN.md), [Englisch](./docs/SYSTEMANFORDERUNGEN.en.md)
+  - Umstieg von Shopware 5: [Deutsch](./docs/handbuch/umstieg-von-shopware-5.md), [Englisch](./docs/handbuch/umstieg-von-shopware-5.en.md)
+  - Testversion: [Deutsch](./docs/BETA.md), [Englisch](./docs/BETA.en.md)
+  - Plugins entwickeln: [Deutsch](./docs/plugins/README.md), [Englisch](./docs/plugins/README.en.md)
 - Ändert ein PR die Schnittstelle für Plugins (Klassen mit `#[PluginApi]`, Dienst-Tags, `plugin-sdk/admin/index.d.ts`, Webhooks, Storefront-Ereignisse), meldet das die CI. Dann das Abbild mit `php tools/plugin-api/php.php --write` und `npm run plugin-api -- --write` (in `admin-app/`) neu schreiben und im Fragment mit dem Wort „Plugin-SDK“ sagen, was Hersteller tun müssen. Einzelheiten: [`plugin-sdk/api/README.md`](./plugin-sdk/api/README.md).
 - Migrationen (`_sql/migrations`) bekommen im Branch die nächste freie Nummer. Endgültig vergibt sie die Projektleitung beim Zusammenführen, fortlaufend. Nummernbereiche werden nie reserviert: Der Updater überspringt jede Migration mit einer Nummer unter der höchsten bereits eingespielten.
 - Vor einem Release sind alle Fragmente übertragen (`php tools/changelog/transfer.php --none`, [Release-Checkliste](./docs/RELEASE-CHECKLISTE.md)).
@@ -143,7 +151,7 @@ Umsetzung ohne Einzelbewertung jedes Beispiels, durch Kennzeichnung:
 
 Interaktive Oberflächen müssen die rechtlichen Hinweise (Copyright, Gewährleistungsausschluss, Lizenz, Weg zum Lizenztext) anzeigen, wenn das Werk sie bisher anzeigt. Deshalb gilt:
 
-- Der Dialog **„Über Shopware“** im Backend (`themes/Backend/ExtJs/backend/index/controller/main.js`) und der **Lizenzschritt des Installers** (`recovery/install`) werden nicht entfernt und nicht so verändert, dass Lizenz-, Copyright- oder Gewährleistungshinweise fehlen.
+- Der Dialog **„Über nuevo5“** im Backend (`themes/Backend/ExtJs/backend/index/controller/main.js`) und der **Lizenzschritt des Installers** (`recovery/install`) werden nicht entfernt und nicht so verändert, dass Lizenz-, Copyright- oder Gewährleistungshinweise fehlen.
 - Bevor ein Release erscheint, müssen diese Oberflächen die veränderte Fassung erkennbar machen (Projektname, Version, Link auf dieses Repository), damit sie nicht als offizielles Shopware-Release erscheinen.
 
 ### 5.6 Quellcode bereitstellen (AGPLv3 §§ 6, 13)

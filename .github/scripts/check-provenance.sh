@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Provenance check of a pull request (CONTRIBUTING.md, section 8; .github/PROGRAMMIERANWEISUNGEN.md):
+# Provenance check of a pull request (CONTRIBUTING.md, section 3; .github/PROGRAMMIERANWEISUNGEN.md):
 # nothing in it may name or advertise a code assistant or AI tool, and it may not be created or commented
 # through the GitHub App of such a tool (GitHub then shows "with <App>" next to the author for good).
 # Checked: the pull request and its comments and reviews (created via an app other than the allowed ones),
@@ -96,7 +96,7 @@ Provenance check failed / Herkunftsprüfung fehlgeschlagen.
 Pull requests, commits, comments and files must not name or advertise code assistants or AI tools, and
 pull requests and comments are written with your own GitHub account, not through the app of such a tool.
 Pull Requests, Commits, Kommentare und Dateien nennen keine Code-Assistenten oder KI-Werkzeuge; geschrieben
-wird mit dem eigenen GitHub-Konto, nicht über die App eines solchen Werkzeugs. Details: CONTRIBUTING.md, Abschnitt 8.
+wird mit dem eigenen GitHub-Konto, nicht über die App eines solchen Werkzeugs. Details: CONTRIBUTING.md, Abschnitt 3.
 TXT
     exit 1
 fi
