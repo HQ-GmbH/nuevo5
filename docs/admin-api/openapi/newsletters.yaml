@@ -540,7 +540,7 @@ paths:
       operationId: newsletters.release
       summary: Release a newsletter for sending
       description: >-
-        Needs the privilege newslettermanager/write. Sending starts at once or at its term, by the background worker and by the cron address. Every address gets it at most once. 422 with no_recipients, required or inactive (shop) if it cannot be sent, 409 with code sent or template_error. For a released newsletter: goes on after an error.
+        Needs the privilege newslettermanager/write. Sending starts at once or at its term, by the background worker and by the cron address. Every address gets it at most once. 422 with no_recipients, required or inactive (shop) if it cannot be sent, 409 with code sent, template_error or deliveries_summed (the deliveries were replaced by sums; duplicate the newsletter instead). For a released newsletter: goes on after an error.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {$ref: '#/components/parameters/CsrfToken'}
@@ -651,7 +651,7 @@ components:
             - {$ref: '#/components/schemas/BackgroundRun'}
         statistics:
           type: object
-          required: [recipients, deliveries, read, clicked, tracking, orders, revenue]
+          required: [recipients, deliveries, summedAt, read, clicked, tracking, orders, revenue]
           properties:
             recipients: {type: integer, description: number at the last release}
             deliveries:
@@ -665,6 +665,7 @@ components:
                     failed: {type: integer, description: refused by the mail server}
                     skipped: {type: integer, description: invalid address or unsubscribed in the meantime}
                     unclear: {type: integer, description: sending was interrupted at these addresses; not repeated}
+            summedAt: {type: [string, 'null'], description: 'time at which the deliveries of the single recipients were replaced by sums (basic setting nuevo5NewsletterDeliveryDays); the newsletter cannot be released again then'}
             read: {type: integer}
             clicked: {type: integer}
             tracking: {type: boolean, description: whether opened newsletters and clicks are counted}

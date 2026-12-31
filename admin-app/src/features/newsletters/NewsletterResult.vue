@@ -8,7 +8,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { Newsletter } from '../../api/types/newsletters';
 import InfoHint from '../../components/InfoHint.vue';
-import { formatMoney, formatNumber, formatPercent } from '../../format';
+import { formatDate, formatMoney, formatNumber, formatPercent } from '../../format';
 import { share } from './newsletters';
 
 const props = defineProps<{ newsletter: Newsletter; currency: string | null }>();
@@ -54,6 +54,7 @@ const rows = computed(() => {
           <dd class="font-weight-medium">{{ row.value }}</dd>
         </div>
       </dl>
+      <p v-if="newsletter.statistics.summedAt" class="text-body-2 mt-4">{{ t('newsletters.result.summed', { date: formatDate(newsletter.statistics.summedAt, locale) }) }}</p>
       <p v-if="!newsletter.statistics.tracking" class="text-body-2 mt-4">{{ t('newsletters.result.trackingOff') }}</p>
     </v-card-text>
   </v-card>

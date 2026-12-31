@@ -28,6 +28,7 @@ use Nuevo5\AdminApi\MailTemplate\MailTestSender;
 use Nuevo5\AdminApi\Newsletter\NewsletterRuns;
 use Nuevo5\Components\Dbal\ShopLock;
 use Nuevo5\Components\Newsletter\NewsletterDeliveries;
+use Nuevo5\Components\Newsletter\NewsletterDeliveryRetention;
 use Nuevo5\Components\Newsletter\NewsletterRecipients;
 use Nuevo5\Components\Newsletter\NewsletterSender;
 use Nuevo5\Components\Newsletter\NewsletterTracking;
@@ -237,6 +238,75 @@ class NewsletterApiTest extends TestCase
         static::assertTrue($this->requestJson(200, 'PUT', '/v1/newsletters/' . $id, ['changed' => $newsletter['changed'], 'published' => true])['published']);
         $this->requestJson(204, 'DELETE', '/v1/newsletters/' . $id);
         static::assertFalse($this->connection->fetchOne('SELECT 1 FROM ' . NewsletterDeliveries::TABLE . ' WHERE newsletter_id = ?', [$id]));
+    }
+
+    public function testDeliveriesOfSentNewslettersBecomeSums(): void
+    {
+        $this->signIn();
+        $this->connection->executeStatement('UPDATE s_campaigns_mailings SET status = 0 WHERE status = 1');
+        $old = date('Y-m-d H:i:s', time() - 40 * 86400);
+        $newsletters = [];
+        foreach (['sent', 'recent', 'sending', 'interrupted', 'withdrawn', 'cron'] as $name) {
+            [$id] = $this->createForGroup(['n5-' . $name . '@example.org']);
+            $newsletters[$name] = $id;
+            $this->connection->update('s_campaigns_mailings', ['status' => ['sending' => 1, 'interrupted' => 1, 'withdrawn' => 0][$name] ?? 2, 'recipients' => 4], ['id' => $id]);
+            foreach (['sent', 'sent', 'failed', 'sending'] as $number => $status) {
+                static::assertTrue($this->deliveries()->claim($id, $number . '@example.org'));
+                if ($status !== 'sending') {
+                    $this->deliveries()->finish($id, $number . '@example.org', $status);
+                }
+            }
+            $this->connection->update(NewsletterDeliveries::TABLE, ['claimed_at' => $old], ['newsletter_id' => $id]);
+            if ($name !== 'cron') {
+                $open = \in_array($name, ['sending', 'interrupted'], true);
+                $this->connection->insert(NewsletterRuns::TABLE, [
+                    'newsletter_id' => $id, 'status' => $open ? NewsletterRuns::SENDING : ($name === 'withdrawn' ? NewsletterRuns::CANCELLED : NewsletterRuns::DONE), 'background' => (int) ($name === 'sending'),
+                    'background_error' => $name === 'interrupted' ? 'send_failed' : null, 'total' => 4, 'created_at' => $old, 'finished_at' => $open ? null : ($name === 'recent' ? date('Y-m-d H:i:s') : $old),
+                ]);
+            }
+        }
+        $state = fn (string $name): array => $this->requestJson(200, 'GET', '/v1/newsletters/' . $newsletters[$name]);
+        $before = array_map($state, array_combine(array_keys($newsletters), array_keys($newsletters)));
+        $retention = $this->getContainer()->get(NewsletterDeliveryRetention::class);
+
+        $this->setting(NewsletterDeliveryRetention::SETTING, 0);
+        static::assertSame(0, $retention->cleanup());
+        $this->setting(NewsletterDeliveryRetention::SETTING, 41);
+        static::assertSame(0, $retention->cleanup());
+        $this->setting(NewsletterDeliveryRetention::SETTING, 39);
+        // As the daily cron job does it
+        $this->getContainer()->get('events')->notify(NewsletterDeliveryRetention::EVENT);
+        static::assertSame(0, $retention->cleanup());
+
+        foreach ($newsletters as $name => $id) {
+            $summed = \in_array($name, ['sent', 'cron'], true);
+            static::assertSame($summed ? 0 : 4, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . NewsletterDeliveries::TABLE . ' WHERE newsletter_id = ?', [$id]), $name);
+            $after = $state($name);
+            static::assertSame($summed, $after['statistics']['summedAt'] !== null, $name);
+            unset($before[$name]['statistics']['summedAt'], $after['statistics']['summedAt']);
+            static::assertSame($before[$name], $after, $name);
+        }
+        static::assertSame(['sent' => 2, 'failed' => 1, 'skipped' => 0, 'unclear' => 1], $before['sent']['statistics']['deliveries']);
+
+        // Not even if it became a draft again; a copy can be sent
+        $id = $newsletters['sent'];
+        $this->connection->update('s_campaigns_mailings', ['status' => 0], ['id' => $id]);
+        static::assertSame('deliveries_summed', $this->requestJson(409, 'POST', '/v1/newsletters/' . $id . '/release', ['changed' => $before['sent']['changed']])['code']);
+        $copy = $this->requestJson(201, 'POST', '/v1/newsletters/' . $id . '/duplicate');
+        static::assertNull($copy['statistics']['summedAt']);
+        $copy = $this->requestJson(200, 'PUT', '/v1/newsletters/' . $copy['id'], ['changed' => $copy['changed'], 'confirmedOnly' => false]);
+        static::assertSame('sending', $this->requestJson(200, 'POST', '/v1/newsletters/' . $copy['id'] . '/release', ['changed' => $copy['changed']])['status']);
+        $this->requestJson(200, 'POST', '/v1/newsletters/' . $copy['id'] . '/withdraw');
+
+        // Released by a plugin: ends without a mail
+        $this->connection->update('s_campaigns_mailings', ['status' => 0], ['status' => 1]);
+        $this->connection->update('s_campaigns_mailings', ['status' => 1], ['id' => $id]);
+        static::assertStringContainsString('Mailing completed', $this->cron());
+        static::assertSame([], $this->recipients());
+        static::assertSame('sent', $state('sent')['status']);
+
+        $this->requestJson(204, 'DELETE', '/v1/newsletters/' . $id);
+        static::assertFalse($this->connection->fetchOne('SELECT 1 FROM ' . NewsletterDeliveries::SUMS . ' WHERE newsletter_id = ?', [$id]));
     }
 
     public function testCronAddressAndRunShareTheWork(): void

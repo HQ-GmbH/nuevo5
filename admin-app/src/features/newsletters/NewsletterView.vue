@@ -80,7 +80,7 @@ function apply(answer: Newsletter): void {
 /** Own texts for the answers of saving, releasing and withdrawing */
 function ownProblem(problem: Problem): string | null {
   textError.value = problem.code === 'template_error' ? (problem.templateErrors?.[0] ?? null) : null;
-  return ['released', 'sent', 'template_error'].includes(problem.code ?? '') ? `newsletters.problem.${problem.code}` : null;
+  return ['released', 'sent', 'deliveries_summed', 'template_error'].includes(problem.code ?? '') ? `newsletters.problem.${problem.code}` : null;
 }
 
 const { saving, conflict, errors, message, save, fieldErrors, clear } = useSave<NewsletterBody, Newsletter>({

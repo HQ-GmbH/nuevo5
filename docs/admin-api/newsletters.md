@@ -73,7 +73,7 @@ Angemeldet, Recht `newslettermanager` / `write`; mit Sitzung zusätzlich `X-CSRF
 
 ## `POST /v1/newsletters/{id}/release` – Newsletter freigeben
 
-Angemeldet, Recht `newslettermanager` / `write`; mit Sitzung zusätzlich `X-CSRF-Token`. Body `{"changed": "…"}`. Der Versand beginnt sofort oder zum Termin, über die Hintergrundverarbeitung und die Cron-Adresse. Jede Adresse erhält den Newsletter höchstens einmal. `422`: `content` / `required`, `shopId` / `inactive`, `recipients` / `no_recipients`. `409`: `changed`, `sent`, `template_error`. Bei einem freigegebenen Newsletter, dessen Versand nach einem Fehler steht, geht es damit weiter. Fortschritt: `/v1/background-runs/newsletters/{id}` mit der ID aus `run`.
+Angemeldet, Recht `newslettermanager` / `write`; mit Sitzung zusätzlich `X-CSRF-Token`. Body `{"changed": "…"}`. Der Versand beginnt sofort oder zum Termin, über die Hintergrundverarbeitung und die Cron-Adresse. Jede Adresse erhält den Newsletter höchstens einmal. `422`: `content` / `required`, `shopId` / `inactive`, `recipients` / `no_recipients`. `409`: `changed`, `sent`, `template_error`. Bei einem freigegebenen Newsletter, dessen Versand nach einem Fehler steht, geht es damit weiter. Fortschritt: `/v1/background-runs/newsletters/{id}` mit der ID aus `run`. `409` mit `deliveries_summed`, wenn die Zustelldaten nach der eingestellten Frist durch Summen ersetzt sind (`statistics.summedAt`); dann bleibt nur `duplicate`.
 
 ## `POST /v1/newsletters/{id}/withdraw` – Freigabe zurücknehmen
 

@@ -696,6 +696,7 @@ return [
         'Nuevo5\Components\Model\ModelMappingDriver',
         'Nuevo5\Components\News\NewsProvider',
         'Nuevo5\Components\Newsletter\NewsletterDeliveries',
+        'Nuevo5\Components\Newsletter\NewsletterDeliveryRetention',
         'Nuevo5\Components\Newsletter\NewsletterRecipients',
         'Nuevo5\Components\Newsletter\NewsletterSender',
         'Nuevo5\Components\Newsletter\NewsletterTracking',

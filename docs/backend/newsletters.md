@@ -31,8 +31,18 @@ Seiten: `/newsletters` (Liste), `/newsletters/new`, `/newsletters/{id}`, `/newsl
 - Der Hintergrundlauf verschickt bis zu 100 E-Mails oder arbeitet 20 Sekunden je Schritt. `MailCampaignsPerCall` („E-Mails je Durchlauf“) begrenzt die Cron-Adresse je Aufruf und den Hintergrundlauf je Minute; gezählt werden alle Newsletter beider Wege zusammen.
 - Wird ein Newsletter während des Versands zurückgenommen und neu freigegeben, endet die laufende Portion. Die Übrigen erhalten den neuen Text.
 - Der Termin gilt in der Zeit von PHP, nicht in der der Datenbank.
-- Gespeichert wird nur ein Hash der Adresse. Er wird mit dem Newsletter gelöscht. Beim Update werden die Empfänger angefangener Newsletter übernommen; für fertige ist die Zahl der Zustellungen nicht bekannt.
+- Gespeichert wird nur ein Hash der Adresse, bis die Frist unter „Zustelldaten“ abläuft, höchstens so lange wie der Newsletter. Beim Update werden die Empfänger angefangener Newsletter übernommen; für fertige ist die Zahl der Zustellungen nicht bekannt.
 - Plugins: Die E-Mails entstehen weiter mit den öffentlichen Methoden von `Shopware_Controllers_Backend_Newsletter` (`getMailingEmails`, `getMailingUserByEmail`, `initTemplate`, `trackFilter` …), Hooks darauf laufen in beiden Wegen. Neu ist `fillMail()`. `s_campaigns_mailaddresses.lastmailing` wird weiter gesetzt.
+
+## Zustelldaten
+
+- Grundeinstellung „Zustelldaten je Empfänger aufbewahren (Tage)“ (`nuevo5NewsletterDeliveryDays`, Formular „Newsletter“, Migration 3361): 90 bei neuen Shops, 0 (nie) nach einem Update, bis der Betreiber eine Frist wählt.
+- Nach Ablauf ersetzt `NewsletterDeliveryRetention` die Einträge eines Newsletters durch eine Zeile in `s_nuevo5_newsletter_delivery_sums` (zugestellt, nicht zugestellt, übersprungen, unklar). Das läuft nach dem täglichen Cronjob „Alte Läufe aufräumen“ (`Nuevo5MassEditCleanup`), je Newsletter in einer Transaktion und mit derselben Sperre wie der Versand.
+- Die Frist beginnt mit dem Ende des Versands: dem Ende des letzten Laufs und dem jüngsten Eintrag.
+- Nur verschickte Newsletter (`status` 2) ohne offenen Lauf. Freigegebene, laufende, angehaltene und zurückgenommene behalten ihre Einträge, egal wie alt sie sind, denn nur damit bekommt niemand den Newsletter doppelt.
+- `NewsletterDeliveries::counts()` zählt Einträge und Summen zusammen, die Auswertung in beiden Backends bleibt also gleich.
+- Danach ist nicht mehr bekannt, wer den Newsletter hat. Das neue Backend lehnt die Freigabe mit `deliveries_summed` ab, das klassische mit einer Meldung, auch beim Speichern mit „Freigegeben“. Setzt ein Plugin den Status selbst, verschickt `NewsletterSender` nichts und beendet den Newsletter mit einem Eintrag im Log. Duplizieren geht weiter.
+- Das Löschen eines Newsletters löscht auch seine Summen. `s_campaigns_mailaddresses.lastmailing` (letzter Newsletter der Adresse) bleibt unverändert.
 
 ## Abmelden
 

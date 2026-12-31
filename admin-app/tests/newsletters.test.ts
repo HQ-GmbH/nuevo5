@@ -12,7 +12,7 @@ import { i18n } from '../src/i18n';
 const newsletter: Newsletter = {
   id: 5, subject: 'Sommer', headline: '', content: '<p>{$sUser.firstname}</p>', senderMail: 'shop@example.org', senderName: 'Shop', plainText: false, published: false, templateId: 1, shopId: 1,
   customerGroup: 'EK', scheduledAt: '2030-05-01 08:30:00', confirmedOnly: false, customerGroups: ['EK'], recipientGroups: [2], customerStreams: [], status: 'draft', createdOn: '2026-12-22', otherContents: [], run: null,
-  statistics: { recipients: 0, deliveries: null, read: 0, clicked: 0, tracking: false, orders: 0, revenue: 0 }, changed: 'h:1',
+  statistics: { recipients: 0, deliveries: null, summedAt: null, read: 0, clicked: 0, tracking: false, orders: 0, revenue: 0 }, changed: 'h:1',
 };
 
 describe('newsletters', () => {

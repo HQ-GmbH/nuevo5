@@ -81,6 +81,12 @@ class NewsletterSender
     public function send(Shopware_Controllers_Backend_Newsletter $controller, array $mailing, array $emails, ?float $seconds = null, ?int $limit = null): array
     {
         $id = (int) $mailing['id'];
+        if ($this->deliveries->summedAt($id) !== null) {
+            // Released past both backends: nobody knows any more who has it. The caller ends the newsletter.
+            $this->logger->warning('A newsletter was released again after its deliveries were replaced by sums, nothing was sent.', ['newsletter' => $id]);
+
+            return ['claimed' => 0, 'sent' => 0, 'refused' => false, 'complete' => true, 'messages' => []];
+        }
         $release = $this->release($id);
         $template = $controller->initTemplate($mailing);
         $mail = clone $this->container->get('mail');

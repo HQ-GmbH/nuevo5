@@ -131,6 +131,7 @@ const de = {
       changed: 'Der Newsletter wurde inzwischen geändert. Lade die Seite neu, prüfe ihn und versuche es noch einmal.',
       released: 'Der Newsletter ist freigegeben. Nimm zuerst die Freigabe zurück.',
       sent: 'Der Newsletter ist schon verschickt.',
+      deliveries_summed: 'Die Zustelldaten dieses Newsletters wurden durch Summen ersetzt. Er lässt sich nicht erneut verschicken, weil nicht mehr bekannt ist, wer ihn schon hat. Dupliziere ihn unter „Weitere Aktionen“.',
       template_error: 'Ein Text enthält einen Fehler.',
     },
     textError: {
@@ -184,6 +185,7 @@ const de = {
       ordersHint: 'Bestellungen nach einem Klick im Newsletter, ohne stornierte.',
       revenue: 'Umsatz',
       revenueHint: 'Netto und ohne Versandkosten.',
+      summed: 'Seit {date} sind nur noch diese Summen gespeichert, nicht mehr, wer den Newsletter erhalten hat. Zum erneuten Verschicken duplizierst du ihn.',
       trackingOff: 'Öffnungen und Klicks werden nicht gezählt. Einschalten kannst du das in den Grundeinstellungen unter „Newsletter“. Kläre vorher, ob du dafür eine Einwilligung brauchst.',
     },
     recipients: {
@@ -371,6 +373,7 @@ const en: typeof de = {
       changed: 'The newsletter was changed in the meantime. Reload the page, check it and try again.',
       released: 'The newsletter is released. Withdraw the release first.',
       sent: 'The newsletter has already been sent.',
+      deliveries_summed: 'The delivery data of this newsletter has been replaced by sums. It cannot be sent again, because it is no longer known who has it. Duplicate it under "More actions".',
       template_error: 'A text contains a mistake.',
     },
     textError: {
@@ -424,6 +427,7 @@ const en: typeof de = {
       ordersHint: 'Orders after a click in the newsletter, without cancelled ones.',
       revenue: 'Revenue',
       revenueHint: 'Net and without shipping costs.',
+      summed: 'Since {date} only these sums are stored, no longer who received the newsletter. To send it again, duplicate it.',
       trackingOff: 'Opened newsletters and clicks are not counted. You can switch this on in the basic settings under "Newsletter". Find out first whether you need consent for it.',
     },
     recipients: {

@@ -161,6 +161,9 @@ class NewsletterWriter
             if ($status === self::FINISHED) {
                 throw self::conflict('sent', 'The newsletter was sent already.');
             }
+            if ($this->deliveries->summedAt($id) !== null) {
+                throw self::conflict('deliveries_summed', 'The deliveries were replaced by sums, so the newsletter cannot be sent again. Duplicate it.');
+            }
             $body = ChangeGuard::check($this->details->fingerprint($row), $body, 'The newsletter was changed in the meantime.');
             if ($body !== []) {
                 throw ProblemException::invalidFields(array_map(static fn (string $field): array => ['field' => $field, 'code' => 'unknown'], array_keys($body)));

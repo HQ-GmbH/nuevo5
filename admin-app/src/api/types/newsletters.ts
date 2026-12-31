@@ -66,6 +66,8 @@ export interface Newsletter extends NewsletterFields {
     recipients: number;
     /** null: sent before the deliveries were recorded */
     deliveries: NewsletterDeliveryCounts | null;
+    /** Since then only sums: the newsletter cannot be sent again */
+    summedAt: string | null;
     read: number;
     clicked: number;
     tracking: boolean;

@@ -186,6 +186,23 @@ class NewsletterManagerTest extends Enlight_Components_Test_Plugin_TestCase
     /**
      * From before the setting: goes to unconfirmed addresses, too, and keeps the number of the client.
      */
+    /**
+     * Nobody knows any more who has it. Everything else can still be done with it.
+     */
+    public function testNewsletterWithoutDeliveriesIsNotSentAgain(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $connection->executeStatement('UPDATE s_campaigns_mailings SET status = 2, nuevo5_confirmed_only = 0 WHERE id = 1');
+        $connection->insert('s_nuevo5_newsletter_delivery_sums', ['newsletter_id' => 1, 'sent' => 3, 'failed' => 0, 'skipped' => 0, 'unclear' => 0, 'created_at' => '2026-12-31 08:00:00']);
+        $status = static fn (): int => (int) $connection->fetchOne('SELECT status FROM s_campaigns_mailings WHERE id = 1');
+
+        $answer = $this->callBackend('NewsletterManager/releaseNewsletter', ['id' => 1, 'status' => 1]);
+        static::assertSame([false, 2], [$answer['success'], $status()]);
+        static::assertStringContainsString('Dupliziere', $answer['message']);
+        static::assertSame([true, 0], [$this->callBackend('NewsletterManager/releaseNewsletter', ['id' => 1, 'status' => 0])['success'], $status()]);
+        static::assertSame([false, 0], [$this->callBackend('NewsletterManager/releaseNewsletter', ['id' => 1, 'status' => 1])['success'], $status()]);
+    }
+
     public function testExistingNewslettersAreReleasedAsBefore(): void
     {
         $connection = $this->getContainer()->get(Connection::class);

@@ -97,6 +97,7 @@ class NewsletterDetails
                 'recipients' => (int) $row['recipients'],
                 // Newsletters finished before the deliveries were recorded have no numbers
                 'deliveries' => $isKnown ? $counts : null,
+                'summedAt' => $this->deliveries->summedAt($id),
                 'read' => (int) $row['read'],
                 'clicked' => (int) $row['clicked'],
                 'tracking' => $this->tracking->isEnabled(),

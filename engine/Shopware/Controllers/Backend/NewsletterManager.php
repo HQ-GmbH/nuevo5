@@ -808,7 +808,8 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
     }
 
     /**
-     * Saves nothing if the newsletter is released and nobody would get it: sending would end at once.
+     * Saves nothing if the newsletter is released and nobody would get it, because sending would end at once, or if
+     * nobody knows any more who has it already.
      *
      * @return string|null message, null if the newsletter was saved
      */
@@ -845,6 +846,9 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
         $row = $connection->fetchAssociative('SELECT `groups`, languageID, status FROM s_campaigns_mailings WHERE id = ? AND status IN (0, 1)', [$id]);
         if ($row === false) {
             return null;
+        }
+        if ((int) $row['status'] === 1 && $this->get(NewsletterDeliveries::class)->summedAt($id) !== null) {
+            return $this->translateMessage('error_msg/deliveries_summed', 'The delivery data of this newsletter has been replaced by sums. It cannot be sent again. Duplicate it instead.');
         }
         $confirmedOnly = $this->isConfirmedOnly($id);
         $count = $this->get(NewsletterRecipients::class)->count(NewsletterRecipients::decode($row['groups']), (int) $row['languageID'], $confirmedOnly);

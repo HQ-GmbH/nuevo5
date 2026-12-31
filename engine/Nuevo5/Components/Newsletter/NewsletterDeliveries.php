@@ -27,11 +27,14 @@ use Doctrine\DBAL\Connection;
  * turn nobody gets a newsletter twice. A claim without a result means that sending was interrupted at this address; it
  * is not repeated, as the mail may have been sent.
  *
- * Only a hash of the address is stored.
+ * Only a hash of the address is stored. NewsletterDeliveryRetention replaces the entries of a sent newsletter by their
+ * sums (migration 3361); it can no longer be sent then, since nobody knows who has it.
  */
 class NewsletterDeliveries
 {
     public const TABLE = 's_nuevo5_newsletter_deliveries';
+
+    public const SUMS = 's_nuevo5_newsletter_delivery_sums';
 
     /**
      * SQL of the hash; %s is the expression of the address
@@ -99,13 +102,35 @@ class NewsletterDeliveries
     public function counts(int $newsletterId): array
     {
         $rows = $this->connection->fetchAllKeyValue('SELECT status, COUNT(*) FROM ' . self::TABLE . ' WHERE newsletter_id = ? GROUP BY status', [$newsletterId]);
+        $sums = $this->connection->fetchAssociative('SELECT sent, failed, skipped, unclear FROM ' . self::SUMS . ' WHERE newsletter_id = ?', [$newsletterId]) ?: [];
 
         return [
-            'sent' => (int) ($rows[self::SENT] ?? 0),
-            'failed' => (int) ($rows[self::FAILED] ?? 0),
-            'skipped' => (int) ($rows[self::SKIPPED] ?? 0),
-            'unclear' => (int) ($rows[self::SENDING] ?? 0),
+            'sent' => (int) ($rows[self::SENT] ?? 0) + (int) ($sums['sent'] ?? 0),
+            'failed' => (int) ($rows[self::FAILED] ?? 0) + (int) ($sums['failed'] ?? 0),
+            'skipped' => (int) ($rows[self::SKIPPED] ?? 0) + (int) ($sums['skipped'] ?? 0),
+            'unclear' => (int) ($rows[self::SENDING] ?? 0) + (int) ($sums['unclear'] ?? 0),
         ];
+    }
+
+    /**
+     * Time at which the entries were replaced by their sums, null as long as they exist.
+     */
+    public function summedAt(int $newsletterId): ?string
+    {
+        $time = $this->connection->fetchOne('SELECT created_at FROM ' . self::SUMS . ' WHERE newsletter_id = ?', [$newsletterId]);
+
+        return \is_string($time) ? $time : null;
+    }
+
+    /**
+     * Replaces the entries by their sums, in the transaction of the caller.
+     */
+    public function sumUp(int $newsletterId): void
+    {
+        $counts = $this->counts($newsletterId);
+        $this->connection->delete(self::SUMS, ['newsletter_id' => $newsletterId]);
+        $this->connection->insert(self::SUMS, ['newsletter_id' => $newsletterId, 'created_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s')] + $counts);
+        $this->connection->delete(self::TABLE, ['newsletter_id' => $newsletterId]);
     }
 
     /**
@@ -124,5 +149,6 @@ class NewsletterDeliveries
     public function forget(int $newsletterId): void
     {
         $this->connection->delete(self::TABLE, ['newsletter_id' => $newsletterId]);
+        $this->connection->delete(self::SUMS, ['newsletter_id' => $newsletterId]);
     }
 }
