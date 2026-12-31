@@ -29,6 +29,7 @@ use Nuevo5\UmstiegsCheck\Report;
 use Nuevo5\UmstiegsCheck\Result;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use ReflectionClassConstant;
 use ReflectionMethod;
 use Symfony\Component\Filesystem\Filesystem;
 
@@ -278,7 +279,7 @@ class UmstiegsRueckmeldungTest extends TestCase
         $data = json_decode($text, true, 512, \JSON_THROW_ON_ERROR);
         static::assertIsArray($data);
         $fixed = array_merge(
-            [Feedback::FORMAT, '', $data['hinweis'], 'MySQL', 'MariaDB', 'geht', 'geht nach Anpassung', 'blockiert', Feedback::CODE_PLUGIN, Feedback::CODE_PHP, Feedback::CODE_OTHER],
+            [Feedback::FORMAT, '', (new ReflectionClassConstant(Feedback::class, 'NOTE'))->getValue(), 'MySQL', 'MariaDB', 'geht', 'geht nach Anpassung', 'blockiert', Feedback::CODE_PLUGIN, Feedback::CODE_PHP, Feedback::CODE_OTHER],
             array_values(Feedback::CODES),
             Feedback::ASSISTANT_CODES,
             Feedback::REASONS,

@@ -2659,7 +2659,7 @@ final class Pages
         }
         $fields .= '<p id="private" class="warn">Schreibe keine Zugangsdaten, Kundendaten, Namen oder Adressen in die Felder, auch nicht in kopierten Fehlermeldungen.</p>'
             . '<h2>Das steht in der Datei</h2><p>Deine Texte kommen beim Herunterladen dazu. Plugins, die nicht allgemein bekannt sind, stehen nur mit einer Nummer darin. Name und Adresse des Shops, Pfade, Zugangsdaten, Kunden und Bestellungen fügt der Assistent nicht ein.</p>'
-            . '<pre tabindex="0">' . self::e($feedback) . '</pre>'
+            . '<pre>' . self::e($feedback) . '</pre>'
             . '<p>' . self::e(\Nuevo5\UmstiegsCheck\Feedback::SUBMIT) . '</p>'
             . '<button name="load" value="1">Datei herunterladen</button> ';
         $this->page('Rückmeldung', '<p>Freiwillig: So hilfst du uns, den Umstieg zu verbessern.</p>' . $this->form('feedback', 'Vorschau erneuern', $fields, 'quiet')
@@ -2769,7 +2769,7 @@ final class Pages
             . ':root{color-scheme:light dark}body{font:1rem/1.5 system-ui,sans-serif;max-width:52rem;margin:0 auto;padding:1.5rem}h1{font-size:1.6rem}h2{font-size:1.25rem;margin-top:2rem}h3{font-size:1rem;margin-bottom:0}'
             . '.good,.warn,.bad{border-left:.3rem solid;padding:.5rem 1rem}.good{border-color:#187a3c}.warn{border-color:#a15c00}.bad{border-color:#c0262d}'
             . 'button,.button{display:inline-block;font:inherit;font-weight:600;padding:.6rem 1.2rem;border:2px solid #1b5fc1;border-radius:.3rem;background:#1b5fc1;color:#fff;text-decoration:none;cursor:pointer;margin:1rem 0}.quiet{background:transparent;color:inherit}'
-            . 'button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,pre:focus-visible,summary:focus-visible{outline:3px solid;outline-offset:2px}textarea{display:block;font:inherit;width:100%;box-sizing:border-box}pre{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #8886;padding:.5rem 1rem}input:not([type=checkbox]):not([type=radio]):not([type=hidden]){display:block;font:inherit;padding:.5rem;width:100%;max-width:30rem;box-sizing:border-box}'
+            . 'button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid;outline-offset:2px}textarea{display:block;font:inherit;width:100%;box-sizing:border-box}pre{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #8886;padding:.5rem 1rem}input:not([type=checkbox]):not([type=radio]):not([type=hidden]){display:block;font:inherit;padding:.5rem;width:100%;max-width:30rem;box-sizing:border-box}'
             . 'table{border-collapse:collapse;width:100%}caption{text-align:left}th,td{text-align:left;vertical-align:top;padding:.4rem .6rem;border-bottom:1px solid #8886}summary{cursor:pointer;font-weight:600;padding:.4rem 0}code{overflow-wrap:anywhere}li,td,p{overflow-wrap:anywhere}[aria-current]{font-weight:600}'
             . '</style></head><body><main><p>Umstieg auf nuevo5 · Assistent ' . VERSION . '</p><h1>' . self::e($title) . '</h1>' . $content . '</main></body></html>';
     }
