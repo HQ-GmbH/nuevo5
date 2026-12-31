@@ -1,7 +1,7 @@
 <!-- nuevo5 – Copyright (c) 2026 HQ GmbH and contributors – SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception -->
 # Testversion 1.0.0-beta
 
-Stand: 30.12.2026 · Geplant für die Woche ab 18.01.2027, noch nicht erschienen. *English summary at the end.*
+Stand: 31.12.2026 · Geplant für die Woche ab 18.01.2027, noch nicht erschienen. *English summary at the end.*
 
 > [!WARNING]
 > **Nur zum Testen, nicht für echte Shops.** Die Beta kann Fehler haben, die Bestellungen, Preise oder Daten betreffen. Nimm sie nur in einer Testumgebung ohne echte Kunden und ohne echte Zahlungen.
@@ -89,6 +89,10 @@ Stand der [Roadmap](./ROADMAP.md) und der [Featureliste](../FEATURELISTE.md) vom
 
 Fragen gehören in die [Discussions](https://github.com/HQ-GmbH/nuevo5/discussions).
 
+## Sagen, wie der Umstieg lief
+
+Assistent und Umstiegs-Check erstellen auf Wunsch eine kurze Datei mit Versionen, Ergebnissen der Plugins, Warnungen und Hindernissen, ohne Name und Adresse des Shops, Pfade, Zugangsdaten, Kunden- und Bestelldaten. Sie senden nichts. Du siehst vorher, was darin steht, kannst es ändern und gibst die Datei von Hand über das Formular auf nuevo5.de ab, sobald es dort angeboten wird. So geht es: [Rückmeldung geben](./handbuch/umstieg-von-shopware-5.md#rückmeldung-geben). Auch Erfolge helfen uns.
+
 ## English summary
 
 **nuevo5 1.0.0-beta is for testing only, never for a live shop.** It is planned for the week of 18 January 2027 and will be published as a pre-release in the [GitHub releases](https://github.com/HQ-GmbH/nuevo5/releases) of the project.
@@ -99,4 +103,5 @@ Fragen gehören in die [Discussions](https://github.com/HQ-GmbH/nuevo5/discussio
 - **Next test version:** make a backup, unpack the package without `-installation` over the shop, open `/recovery/update/` (the access code is in `update-assets/access-code.php`), then delete `update-assets`.
 - **Version:** shown in the new backend under “Updates” and in the system information, in the classic backend under “?”. The number 5.7.20 next to it is the version nuevo5 is based on; plugins check it.
 - **Known gaps:** no nuevo5 Store yet; in the new backend settings, plugins, properties, free text fields and content types are still a preview; many Shopware 5 plugins have to be adapted; the migration has not yet been tried with a large real shop or on ordinary shared hosting; extended product export templates come later; the DATEV export, accessibility and search engine checks are still in progress; known issues of bundled libraries are listed in [`SECURITY.md`](../SECURITY.md), section 7.1.
+- **Tell us how the migration went** (voluntary): on request, assistant and check create a short file without shop name, address, paths, access data, customer or order data. They send nothing; you can read and edit it and submit it by hand through the form on nuevo5.de once it is offered there ([format](./umstieg-rueckmeldung.md)).
 - **Report bugs** as a [GitHub issue](https://github.com/HQ-GmbH/nuevo5/issues), without any credentials or customer data. Report security vulnerabilities only in private, see [`SECURITY.md`](../SECURITY.md).

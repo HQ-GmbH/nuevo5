@@ -435,6 +435,9 @@ XML;
         static::assertSame('/srv/shop', $options['shop']);
         static::assertFalse($options['size']);
         static::assertSame(['--x'], $options['unknown']);
+        static::assertNull($options['feedback']);
+        static::assertSame('../r.json', parseArguments(['check.php', '--rueckmeldung=../r.json'])['feedback']);
+        static::assertSame(['--rueckmeldung', '--rueckmeldung='], parseArguments(['check.php', '--rueckmeldung', '--rueckmeldung='])['unknown']);
     }
 
     /**

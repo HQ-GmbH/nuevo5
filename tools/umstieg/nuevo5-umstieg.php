@@ -372,6 +372,7 @@ final class State
             'figures' => [],
             'package' => null,
             'check' => null,
+            'versions' => null,
             'notes' => [],
         ]);
         $state->save();
@@ -986,6 +987,7 @@ final class Assistant
         $state->data['check'] = $check['results'];
         $state->data['plugins'] = $check['plugins'];
         $state->data['core'] = $check['core'];
+        $state->data['versions'] = $check['versions'];
         $state->data['disable'] = array_values(array_map(static function (array $plugin): string {
             return $plugin['name'];
         }, array_filter($check['plugins'], static function (array $plugin): bool {
@@ -1011,11 +1013,40 @@ final class Assistant
             }
         }
         $space = $this->state()->data['space'];
-        if ($space['free'] !== null && $space['free'] < $space['needed']) {
+        if ($this->isSpaceMissing()) {
             $obstacles[] = sprintf('Zu wenig Speicherplatz: Für Sicherung und Paket werden bis zu %s gebraucht, frei sind %s. Lösche nicht mehr benötigte Dateien oder buche Speicher dazu.', Files::size($space['needed']), Files::size($space['free']));
         }
 
         return array_merge($obstacles, $this->unwritable());
+    }
+
+    /**
+     * Voluntary feedback for the project as text of a file. The check builds it from lists of allowed values, so that nothing
+     * of the shop gets in; the assistant sends nothing.
+     */
+    public function feedback(string $outcome = '', string $problem = '', string $success = ''): string
+    {
+        $data = $this->state()->data;
+        $this->loadCheck();
+        $obstacles = [];
+        if ($data['phase'] === 'checked') {
+            $obstacles = array_merge($this->isSpaceMissing() ? ['speicherplatz-sicherung'] : [], $this->unwritable() !== [] ? ['nicht-beschreibbar'] : []);
+        }
+        $isUpdated = $this->isUpdated();
+        $stages = ['checked' => 'geprueft', 'forward' => 'vorbereitung', 'ready' => 'vorbereitung', 'updating' => $isUpdated ? 'umgestellt' : 'updater', 'back' => 'rueckweg', 'restored' => 'rueckweg', 'returned' => 'zurueck', 'cancelled' => 'abgebrochen'];
+
+        return \Nuevo5\UmstiegsCheck\Feedback::render($data['check'] ?? null, $data['plugins'] ?? null, $data['core'] ?? null, $data['versions'] ?? null, [
+            'tool' => 'umstiegs-assistent',
+            'toolVersion' => VERSION,
+            'stage' => $stages[$data['phase']] ?? null,
+            'target' => $data['package']['version'] ?? null,
+            // The console may still run with the old version
+            'phpNew' => $isUpdated && version_compare(\PHP_VERSION, TARGET_PHP, '>=') ? \PHP_VERSION : null,
+            'obstacles' => $obstacles,
+            'outcome' => $outcome,
+            'problem' => $problem,
+            'success' => $success,
+        ]);
     }
 
     /**
@@ -1298,6 +1329,13 @@ final class Assistant
         return $names;
     }
 
+    private function isSpaceMissing(): bool
+    {
+        $space = $this->state()->data['space'] ?? null;
+
+        return $space !== null && $space['free'] !== null && $space['free'] < $space['needed'];
+    }
+
     /**
      * @param list<string> $disable
      */
@@ -1385,12 +1423,15 @@ final class Assistant
     private function loadCheck(): void
     {
         if (!class_exists(\Nuevo5\UmstiegsCheck\Checker::class, false)) {
+            if (!is_file($this->state()->directory . '/check.php')) {
+                throw new Problem('Im Arbeitsverzeichnis des Assistenten fehlt „check.php“. Prüfe den Shop noch einmal.');
+            }
             require $this->state()->directory . '/check.php';
         }
     }
 
     /**
-     * @return array{results: list<array<string, mixed>>, plugins: list<array<string, mixed>>, core: array<string, list<string>>|null}
+     * @return array{results: list<array<string, mixed>>, plugins: list<array<string, mixed>>, core: array<string, list<string>>|null, versions: array<string, string|null>}
      */
     private function runCheck(string $file): array
     {
@@ -1412,7 +1453,7 @@ final class Assistant
             ];
         }
 
-        return ['results' => $results, 'plugins' => $report->plugins, 'core' => $report->core];
+        return ['results' => $results, 'plugins' => $report->plugins, 'core' => $report->core, 'versions' => $report->versions];
     }
 
     /**
@@ -2405,6 +2446,10 @@ final class Pages
                 $this->page('Plugins abgeschaltet', '<p class="good">Abgeschaltet: ' . self::e($names !== [] ? implode(', ', $names) : 'keine') . '.</p><p>Rufe jetzt den Shop auf. Schalte die Plugins danach im neuen Backend einzeln wieder ein.</p><p><a class="button" href="./">Zum Shop</a></p><p><a href="' . self::e(basename(__FILE__)) . '">Zurück zur Übersicht</a></p>');
 
                 return;
+            case 'feedback':
+                $this->feedbackPage();
+
+                return;
             case 'cleanup':
                 $assistant->cleanUp(isset($_POST['backup']));
                 $this->page('Aufgeräumt', '<p>Der Assistent und das Paket sind gelöscht' . (isset($_POST['backup']) ? ', die Sicherung auch' : '; die Sicherung liegt noch in files/backup') . '.</p><p><a href="./">Zum Shop</a></p>');
@@ -2475,7 +2520,7 @@ final class Pages
         }
         $again = $this->form('check', 'Noch einmal prüfen', '', 'quiet');
         if ($obstacles !== []) {
-            $this->page('Prüfung', $html . $again);
+            $this->page('Prüfung', $html . $again . $this->feedbackHint());
 
             return;
         }
@@ -2557,7 +2602,7 @@ final class Pages
             $html .= '<h2>Jetzt umstellen</h2><p>Der Updater ist bereit. Folge seinen Schritten bis zum Ende.</p>'
                 . '<form method="post" action="recovery/update/"><input type="hidden" name="accessCode" value="' . self::e($this->code) . '"><button>Updater öffnen</button></form>';
         }
-        $this->page('Bereit für nuevo5', $html . '<h2>Wenn etwas schiefgeht</h2><p>Öffne wieder diese Adresse (nuevo5-umstieg.php). Du kannst von hier aus weitermachen oder zurück zum alten Stand.</p>' . $this->ways());
+        $this->page('Bereit für nuevo5', $html . '<h2>Wenn etwas schiefgeht</h2><p>Öffne wieder diese Adresse (nuevo5-umstieg.php). Du kannst von hier aus weitermachen oder zurück zum alten Stand.</p>' . $this->ways() . $this->feedbackHint());
     }
 
     private function donePage(): void
@@ -2567,6 +2612,7 @@ final class Pages
             . '<p><a class="button" href="' . self::e($data['shop'] . '/' . REPORT_PATH) . '">Bericht im neuen Backend öffnen</a></p>'
             . '<h2>Vorher und nachher</h2>' . $this->comparison() . $this->notes()
             . $this->firstAid()
+            . $this->feedbackHint()
             . '<h2>Danach aufräumen</h2><p>Wenn alles läuft, lösche Assistent und Paket. Die Sicherung enthält Kundendaten: Lade sie herunter oder lösche sie, sobald du sicher nicht mehr zurück willst. Ohne sie geht der Rückweg nicht mehr.</p>'
             . $this->form('cleanup', 'Assistent und Paket löschen', '<p><input type="checkbox" name="backup" id="backup"> <label for="backup">auch die Sicherung endgültig löschen</label></p>', 'quiet')
             . $this->ways());
@@ -2578,6 +2624,46 @@ final class Pages
 
         return $plugins === [] ? '' : '<h2>Der Shop oder das Backend zeigt einen Fehler?</h2><p>Meist ist ein Plugin schuld, das noch eingeschaltet ist: ' . self::e(implode(', ', $plugins)) . '. Schalte alle auf einmal ab; danach kannst du sie im Backend einzeln wieder einschalten und siehst, welches den Fehler macht.</p>'
             . $this->form('plugins', 'Alle Plugins abschalten', '', 'quiet');
+    }
+
+    private function feedbackHint(): string
+    {
+        return '<h2>Wie lief es?</h2><p>Sag uns, was geklappt hat und was nicht. Das ist freiwillig. Der Assistent erstellt dafür eine kurze Datei und sendet nichts.</p>'
+            . $this->form('feedback', 'Rückmeldung ansehen', '', 'quiet');
+    }
+
+    /**
+     * Shows the feedback before the operator downloads it; nothing is stored on the server.
+     */
+    private function feedbackPage(): void
+    {
+        $values = [];
+        foreach (['outcome', 'problem', 'success'] as $name) {
+            $values[$name] = \is_string($_POST[$name] ?? null) ? $_POST[$name] : '';
+        }
+        $feedback = $this->assistant->feedback($values['outcome'], $values['problem'], $values['success']);
+        if (isset($_POST['load'])) {
+            header('Content-Type: application/json; charset=utf-8');
+            header('Content-Disposition: attachment; filename="nuevo5-rueckmeldung.json"');
+            echo $feedback;
+
+            return;
+        }
+        $fields = '<fieldset><legend>Ergebnis</legend>';
+        foreach (['geklappt' => 'hat geklappt', 'problem' => 'Problem', 'blockiert' => 'kommt nicht weiter'] as $outcome => $label) {
+            $fields .= '<p><input type="radio" name="outcome" id="o-' . $outcome . '" value="' . $outcome . '"' . ($values['outcome'] === $outcome ? ' checked' : '') . '> <label for="o-' . $outcome . '">' . $label . '</label></p>';
+        }
+        $fields .= '</fieldset>';
+        foreach (['problem' => 'Was ging nicht?', 'success' => 'Was hat gut geklappt?'] as $name => $label) {
+            $fields .= '<p><label for="' . $name . '">' . $label . ' (freiwillig)</label><textarea name="' . $name . '" id="' . $name . '" rows="5" maxlength="' . \Nuevo5\UmstiegsCheck\Feedback::MAX_TEXT . '" aria-describedby="private">' . self::e($values[$name]) . '</textarea></p>';
+        }
+        $fields .= '<p id="private" class="warn">Schreibe keine Zugangsdaten, Kundendaten, Namen oder Adressen in die Felder, auch nicht in kopierten Fehlermeldungen.</p>'
+            . '<h2>Das steht in der Datei</h2><p>Deine Texte kommen beim Herunterladen dazu. Plugins, die nicht allgemein bekannt sind, stehen nur mit einer Nummer darin. Name und Adresse des Shops, Pfade, Zugangsdaten, Kunden und Bestellungen fügt der Assistent nicht ein.</p>'
+            . '<pre tabindex="0">' . self::e($feedback) . '</pre>'
+            . '<p>' . self::e(\Nuevo5\UmstiegsCheck\Feedback::SUBMIT) . '</p>'
+            . '<button name="load" value="1">Datei herunterladen</button> ';
+        $this->page('Rückmeldung', '<p>Freiwillig: So hilfst du uns, den Umstieg zu verbessern.</p>' . $this->form('feedback', 'Vorschau erneuern', $fields, 'quiet')
+            . '<p><a href="' . self::e(basename(__FILE__)) . '">Zurück zur Übersicht</a></p>');
     }
 
     private function restoredPage(): void
@@ -2595,6 +2681,7 @@ final class Pages
     {
         $this->page('Shopware 5.7 läuft wieder', '<p class="good">Der Shop ist wieder offen. <a href="./">Zum Shop</a></p>' . $this->notes()
             . '<p>Du kannst den Umstieg jederzeit neu beginnen. Die Sicherung bleibt liegen, bis du sie löschst.</p><p><a class="button" href="?neu">Neu beginnen</a></p>'
+            . $this->feedbackHint()
             . $this->form('cleanup', 'Assistent und Paket löschen', '<p><input type="checkbox" name="backup" id="backup"> <label for="backup">auch die Sicherung endgültig löschen</label></p>', 'quiet'));
     }
 
@@ -2682,7 +2769,7 @@ final class Pages
             . ':root{color-scheme:light dark}body{font:1rem/1.5 system-ui,sans-serif;max-width:52rem;margin:0 auto;padding:1.5rem}h1{font-size:1.6rem}h2{font-size:1.25rem;margin-top:2rem}h3{font-size:1rem;margin-bottom:0}'
             . '.good,.warn,.bad{border-left:.3rem solid;padding:.5rem 1rem}.good{border-color:#187a3c}.warn{border-color:#a15c00}.bad{border-color:#c0262d}'
             . 'button,.button{display:inline-block;font:inherit;font-weight:600;padding:.6rem 1.2rem;border:2px solid #1b5fc1;border-radius:.3rem;background:#1b5fc1;color:#fff;text-decoration:none;cursor:pointer;margin:1rem 0}.quiet{background:transparent;color:inherit}'
-            . 'button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid;outline-offset:2px}input:not([type=checkbox]):not([type=hidden]){display:block;font:inherit;padding:.5rem;width:100%;max-width:30rem;box-sizing:border-box}'
+            . 'button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,pre:focus-visible,summary:focus-visible{outline:3px solid;outline-offset:2px}textarea{display:block;font:inherit;width:100%;box-sizing:border-box}pre{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #8886;padding:.5rem 1rem}input:not([type=checkbox]):not([type=radio]):not([type=hidden]){display:block;font:inherit;padding:.5rem;width:100%;max-width:30rem;box-sizing:border-box}'
             . 'table{border-collapse:collapse;width:100%}caption{text-align:left}th,td{text-align:left;vertical-align:top;padding:.4rem .6rem;border-bottom:1px solid #8886}summary{cursor:pointer;font-weight:600;padding:.4rem 0}code{overflow-wrap:anywhere}li,td,p{overflow-wrap:anywhere}[aria-current]{font-weight:600}'
             . '</style></head><body><main><p>Umstieg auf nuevo5 · Assistent ' . VERSION . '</p><h1>' . self::e($title) . '</h1>' . $content . '</main></body></html>';
     }
@@ -2711,7 +2798,7 @@ final class Console
         $command = array_shift($arguments) ?? 'hilfe';
         $options = [];
         foreach ($arguments as $argument) {
-            if (!preg_match('/^--(paket|abschalten|behalten|php|mit-medien|mit-sicherung|ja)(?:=(.*))?$/D', $argument, $match)) {
+            if (!preg_match('/^--(paket|abschalten|behalten|php|mit-medien|mit-sicherung|datei|ja)(?:=(.*))?$/D', $argument, $match)) {
                 fwrite(\STDERR, 'Unbekannte Angabe: ' . $argument . "\n");
 
                 return 2;
@@ -2739,6 +2826,8 @@ final class Console
                     return 0;
                 case 'vergleich':
                     return $this->compare();
+                case 'rueckmeldung':
+                    return $this->feedback($options['datei'] ?? '');
                 case 'aufraeumen':
                     if (!$this->confirm('Assistent und Paket löschen' . (isset($options['mit-sicherung']) ? ', dazu ENDGÜLTIG die Sicherung' : '') . '?', $options)) {
                         return 1;
@@ -2778,6 +2867,7 @@ final class Console
             . "  php nuevo5-umstieg.php abbrechen    Shop wieder öffnen, solange die Sicherung nicht fertig ist\n"
             . "  php nuevo5-umstieg.php plugins-aus  nach dem Umstieg alle Plugins abschalten, wenn der Shop Fehler zeigt\n"
             . "  php nuevo5-umstieg.php vergleich    Zahlen vorher und nachher\n"
+            . "  php nuevo5-umstieg.php rueckmeldung freiwillige Rückmeldung an das Projekt anzeigen, mit --datei=PFAD auch speichern; gesendet wird nichts\n"
             . "  php nuevo5-umstieg.php aufraeumen   Assistent und Paket löschen (--mit-sicherung: auch die Sicherung)\n\n"
             . "Angaben für „umstieg“:\n"
             . "  --abschalten=A,B   weitere Plugins abschalten; was nicht passt, schaltet der Assistent immer ab …\n"
@@ -2827,7 +2917,40 @@ final class Console
         }
         $this->line($obstacles === [] ? "\nEs gibt kein Hindernis für den Umstieg." : "\nDer Umstieg geht noch nicht.");
 
+        if ($obstacles !== []) {
+            $this->feedbackHint();
+        }
+
         return $obstacles === [] ? 0 : 2;
+    }
+
+    private function feedbackHint(): void
+    {
+        $this->line("\nWie lief es? Freiwillig, gesendet wird nichts: php nuevo5-umstieg.php rueckmeldung");
+    }
+
+    private function feedback(string $file): int
+    {
+        $feedback = $this->assistant->feedback();
+        $this->line($feedback);
+        if ($file === '') {
+            $this->line('Speichern, am besten außerhalb des Shop-Verzeichnisses: php nuevo5-umstieg.php rueckmeldung --datei=../nuevo5-rueckmeldung.json');
+
+            return 0;
+        }
+        $handle = @fopen($file, 'xb');
+        if ($handle === false) {
+            throw new Problem(sprintf('„%s“ gibt es schon oder lässt sich nicht anlegen. Nimm einen anderen Namen.', $file));
+        }
+        $written = fwrite($handle, $feedback);
+        fclose($handle);
+        if ($written !== \strlen($feedback)) {
+            @unlink($file);
+            throw new Problem(sprintf('„%s“ kann nicht geschrieben werden. Ist der Speicherplatz voll?', $file));
+        }
+        $this->line('Gespeichert: ' . $file . "\n" . \Nuevo5\UmstiegsCheck\Feedback::SUBMIT);
+
+        return 0;
     }
 
     /**
@@ -2870,6 +2993,7 @@ final class Console
         $this->assistant->finish();
         $this->compare();
         $this->line("\nJetzt noch zwei Dinge:\n1. Stelle für die Domain PHP 8.3, 8.4 oder 8.5 ein, falls noch nicht geschehen. Vorher zeigt der Shop nur eine Fehlermeldung.\n2. Öffne im neuen Backend den Bericht zum Umstieg: https://<dein Shop>/" . $this->assistant->state()->data['shop'] . '/' . REPORT_PATH);
+        $this->feedbackHint();
 
         return 0;
     }
@@ -2900,6 +3024,7 @@ final class Console
             $this->line('Hinweis: ' . $note);
         }
         $this->line("\nDer alte Stand ist zurück und der Shop offen. Stelle für die Domain wieder die alte PHP-Version ein" . ($this->assistant->state()->data['php'] !== null ? ' (' . $this->assistant->state()->data['php'] . ')' : '') . ', falls du sie geändert hast.');
+        $this->feedbackHint();
 
         return 0;
     }
