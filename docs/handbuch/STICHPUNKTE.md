@@ -3714,3 +3714,12 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Zwei Versionen: die von nuevo5 (`Nuevo5Version`, Anzeige und Updates) und die der Plugins (`shopware.release.version`, immer 5.7.20). Im Repository stehen Platzhalter, `build/update/package.sh` ersetzt sie.
 - Vorabversionen (`-alpha.N`, `-beta.N`, `-rc.N`) bietet die Suche nur Shops an, die selbst eine haben. Eine Einstellung dafür gibt es nicht.
 - Anleitung: [`build/update/README.md`](../../build/update/README.md), Hinweise für Tester: [`docs/BETA.md`](../BETA.md).
+
+### Testabdeckung
+
+- Was: Der Workflow „Testabdeckung“ (`.github/workflows/coverage.yml`) misst sonntags und von Hand mit Xdebug, welche Anweisungen des PHP-Kerns (`engine/Nuevo5`, `engine/Shopware`, `engine/Library/Enlight`) die Unit- und Funktionstests ausführen. Er läuft getrennt von den Pull Requests.
+- Ergebnis: Tabelle nach Bereichen in der Zusammenfassung des Laufs. Es gibt keinen Mindestwert. Der Lauf schlägt fehl, wenn ein Bericht fehlt; ob die Tests bestehen, prüft die CI.
+- Grenzen: Gezählt sind Anweisungen, nicht jede Verzweigung. JavaScript, Vue, Installer, Updater und die Werkzeuge unter `tools/` sind nicht enthalten.
+- Erste Messung am 31.12.2026: 77 % gesamt, `engine/Nuevo5` 93 %, `engine/Shopware` 64 %, `engine/Library/Enlight` 73 %.
+- Von Hand: `bash .github/scripts/coverage.sh <neuer Ordner>` in einem installierten Shop (`make init`), PHP mit Xdebug.
+- Fundstellen: `.github/scripts/coverage.sh`, `.github/scripts/coverage-report.php`.
