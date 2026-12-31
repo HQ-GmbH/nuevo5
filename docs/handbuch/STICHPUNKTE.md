@@ -3723,3 +3723,4 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Erste Messung am 31.12.2026: 77 % gesamt, `engine/Nuevo5` 93 %, `engine/Shopware` 64 %, `engine/Library/Enlight` 73 %.
 - Von Hand: `bash .github/scripts/coverage.sh <neuer Ordner>` in einem installierten Shop (`make init`), PHP mit Xdebug.
 - Fundstellen: `.github/scripts/coverage.sh`, `.github/scripts/coverage-report.php`.
+- Verlauf und Ziel: `docs/TESTABDECKUNG.md`. Zu jedem Release und bei deutlichen Änderungen eine Zeile ergänzen, auch wenn der Wert sinkt.

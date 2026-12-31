@@ -9,6 +9,10 @@ Das Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 ## [Unreleased]
 
 ### Hinzugefügt
+- **Testabdeckung nachvollziehbar dokumentiert** (2026-12-31; neu `docs/TESTABDECKUNG.md`, geändert `README.md`, `docs/ROADMAP.md`): Messumfang, Verlauf, Grenzen und Ziel von 80 % nach der Beta.
+  *Test coverage documented: scope, history, limits and the goal of 80 % after the beta.*
+- **Projektorganisation beschrieben** (2026-12-31; neu `docs/PROJEKTORGANISATION.md`, geändert `README.md`, `docs/ROADMAP.md`): wer entscheidet, Rollen, Vertretung; dazu das OpenSSF-Abzeichen in der Roadmap.
+  *Project governance described: decisions, roles, deputy; OpenSSF badge added to the roadmap.*
 - **Testabdeckung wöchentlich messen** (2026-12-31; neu `.github/workflows/coverage.yml`, `.github/scripts/coverage.sh`, `.github/scripts/coverage-report.php`; `tests/phpunit.xml.dist`, `tests/phpunit_unit.xml.dist`, `README.md`): Ein eigener Lauf der CI misst sonntags, welche Anweisungen des PHP-Kerns die Tests ausführen. Erste Messung: 77 %, bei den neuen Teilen von nuevo5 93 %.
   *The CI measures weekly which statements of the PHP core the tests execute. First result: 77 %, 93 % for the new parts of nuevo5.*
 - **Wichtige Texte auf Englisch** (2026-12-31; neu `CONTRIBUTING.en.md`, `docs/SYSTEMANFORDERUNGEN.en.md`, `docs/BETA.en.md`, `docs/handbuch/umstieg-von-shopware-5.en.md`, `docs/plugins/README.en.md`): Beitragsregeln, Systemanforderungen, Hinweise zur Beta, Umstiegsanleitung und Einstieg für Plugin-Entwickler. Neue Regel in `CONTRIBUTING.md`, Abschnitt 4: Wer eine Fassung ändert, ändert die andere im selben PR; maßgeblich ist die deutsche. Kleine Berichtigungen in den deutschen Fassungen.
