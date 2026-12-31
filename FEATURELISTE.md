@@ -26,6 +26,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | Verhaltensregeln für die Mitarbeit (`CODE_OF_CONDUCT.md`) | umgesetzt | Entwicklung | 2026-12-12 | [Projektdokumentation](docs/handbuch/STICHPUNKTE.md#projektdokumentation) |
 | Programmieranweisungen für Mitwirkende und Code-Werkzeuge (nicht in Release-Archiven) | umgesetzt | Entwicklung | 2026-12-11 | [Programmieranweisungen](docs/handbuch/STICHPUNKTE.md#programmieranweisungen) |
 | Widerrufsfunktion nach § 356a BGB (Roadmap R1): Schaltfläche „Vertrag widerrufen“ auf jeder Seite und im Kundenkonto, Formular ohne Anmeldung (auch für Gastbestellungen, ohne JavaScript nutzbar), Bestätigungsschritt „Widerruf bestätigen“, Eingangsbestätigung per E-Mail mit Datum und Uhrzeit, Speicherung an der Bestellung, Mitteilung an den Shop, Anzeige im internen Kommentar (Ext-JS-Backend) und auf der Bestellseite des neuen Backends; je Shop abschaltbar nur für reine B2B-Shops (Migration 3031) | umgesetzt | Betreiber | 2026-12-18 | [Widerrufsfunktion](docs/handbuch/STICHPUNKTE.md#widerrufsfunktion) |
+| Beitragsregeln, Systemanforderungen, Hinweise zur Beta, Umstiegsanleitung und Einstieg für Plugin-Entwickler auch auf Englisch | umgesetzt | Betreiber, Plugin-Anbieter, Entwicklung | 2026-12-31 | [Projektdokumentation](docs/handbuch/STICHPUNKTE.md#projektdokumentation) |
 
 ## Installer
 
