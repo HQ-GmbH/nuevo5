@@ -111,6 +111,11 @@ The footer element sizes are defined with the unitize mixin.
     .newsletter--form {
         .clearfix();
         .unitize-padding(0, 0, 16, 0, 16);
+
+        // Consent in the footer: labels have a dark color of their own, themes may have a dark footer
+        .privacy-information label {
+            color: inherit;
+        }
     }
 
     .newsletter--field {

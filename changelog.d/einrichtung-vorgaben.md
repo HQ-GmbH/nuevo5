@@ -27,7 +27,7 @@
 <a id="vorgaben-neue-shops"></a>
 - Installer: schlägt weder Namen noch E-Mail-Adressen, Benutzername oder Passwort vor. Alle Felder sind Pflicht. Konsole mit `--no-interaction`: `--shop-name`, `--shop-email`, `--shop-locale`, `--admin-username`, `--admin-password`, `--admin-email`, `--admin-name`, `--admin-locale` angeben (die `--admin-…` nicht mit `--skip-admin-creation`).
 - Spamschutz: neue Shops verwenden für alle Formulare „Honeypot“, ein unsichtbares Feld, das nur Programme ausfüllen. Kunden geben nichts ein. Es hält einfache Programme ab, gezielte nicht. Ändern: „Einstellungen“, dort nach „Captcha“ oder „Schutz“ suchen.
-- Newsletter: Ist ein Schutz eingestellt, führt die Anmeldung in der Fußzeile auf die Newsletter-Seite und wird dort abgeschlossen. Wer die Anmeldung direkt in der Fußzeile möchte, schaltet den Schutz der Newsletter-Anmeldung aus.
+- Newsletter: Mit „Honeypot“ genügt die Anmeldung in der Fußzeile, siehe [Newsletter-Anmeldung in der Fußzeile](#newsletter-fusszeile). Bei anderen Schutzarten führt sie auf die Newsletter-Seite und wird dort abgeschlossen.
 - Gutschein-E-Mail zu abgebrochenen Bestellungen: nennt Wert und Enddatum des gewählten Gutscheins. Hat er kein Enddatum, steht keine Frist in der E-Mail.
 - Bestehende Shops und Umstiege: Spamschutz und E-Mail-Vorlagen bleiben, wie sie sind. In der alten Gutschein-Vorlage steht fest „2 Monate“; ersetzen durch `{$sVouchervalidto|date_format:"%d.%m.%Y"}`.
 - Hinweis vor dem Senden: Der Dialog nennt Beträge, Fristen und Daten, die fest in der Vorlage stehen, auch bei der Rückfrage (die mitgelieferte verspricht fest 5,00 €).

@@ -29,6 +29,7 @@ use Doctrine\DBAL\Connection;
 use Nuevo5\Components\Form\EvenDuration;
 use Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks;
 use Nuevo5\Components\Newsletter\NewsletterViewSignature;
+use Shopware\Components\Captcha\HoneypotCaptcha;
 
 class Shopware_Controllers_Frontend_Newsletter extends Enlight_Controller_Action
 {
@@ -91,6 +92,9 @@ class Shopware_Controllers_Frontend_Newsletter extends Enlight_Controller_Action
         // redirect user if captcha is active and request is sent from the footer
         if (strtolower($config->get('newsletterCaptcha')) !== 'nocaptcha'
             && $this->Request()->getPost('redirect') !== null
+            // The confirmed form keeps this field
+            && !$this->View()->getAssign('voteConfirmed')
+            && !$this->isCompleteFooterForm()
             && !($noCaptchaAfterLogin && Shopware()->Modules()->Admin()->sCheckUser())) {
             return;
         }
@@ -325,6 +329,20 @@ class Shopware_Controllers_Frontend_Newsletter extends Enlight_Controller_Action
         $customergroups = array_unique($customergroups);
 
         return $customergroups;
+    }
+
+    /**
+     * The form in the footer has the invisible field and, if the shop asks for it, the accepted privacy statement. A
+     * theme with its own form may lack them; the visitor then completes the newsletter page as before.
+     */
+    private function isCompleteFooterForm(): bool
+    {
+        $config = $this->container->get(Shopware_Components_Config::class);
+        $request = $this->Request();
+
+        return strtolower((string) $config->get('newsletterCaptcha')) === HoneypotCaptcha::CAPTCHA_METHOD
+            && $request->getPost('first_name_confirmation') !== null
+            && (!$config->get('ACTDPRCHECK') || $request->getPost('privacy-checkbox') !== null);
     }
 
     /**

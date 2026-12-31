@@ -125,6 +125,10 @@
                                     {if {config name="newsletterCaptcha"} !== "nocaptcha"}
                                         <input type="hidden" name="redirect">
                                     {/if}
+                                    {* The invisible field is all this protection needs: no second step on the newsletter page *}
+                                    {if {config name="newsletterCaptcha"} === "honeypot"}
+                                        <div hidden>{include file="widgets/captcha/honeypot.tpl"}</div>
+                                    {/if}
                                 {/block}
 
                                 {block name="frontend_index_footer_column_newsletter_form_submit"}
@@ -140,12 +144,12 @@
                             {if {config name="ACTDPRTEXT"} || {config name="ACTDPRCHECK"}}
                                 {$hideCheckbox=false}
 
-                                {* If a captcha is active, the user has to accept the privacy statement on the newsletter page *}
-                                {if {config name="newsletterCaptcha"} !== "nocaptcha"}
+                                {* If a visible captcha is active, the user has to accept the privacy statement on the newsletter page *}
+                                {if {config name="newsletterCaptcha"} !== "nocaptcha" && {config name="newsletterCaptcha"} !== "honeypot"}
                                     {$hideCheckbox=true}
                                 {/if}
 
-                                {include file="frontend/_includes/privacy.tpl" hideCheckbox=$hideCheckbox}
+                                {include file="frontend/_includes/privacy.tpl" hideCheckbox=$hideCheckbox checkboxId="newsletter--footer-privacy"}
                             {/if}
                         {/block}
                     </form>

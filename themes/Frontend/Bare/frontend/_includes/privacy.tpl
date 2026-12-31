@@ -5,8 +5,8 @@
         {if {config name="ACTDPRCHECK"} && !$hideCheckbox}
             {block name="frontend_data_protection_information_checkbox"}
                 {s name="PrivacyText" namespace="frontend/index/privacy" assign="snippetPrivacyText"}{/s}
-                <input name="privacy-checkbox" type="checkbox" id="privacy-checkbox" required="required" aria-label="{$snippetPrivacyText|strip_tags|escape:'html':'UTF-8':false}" aria-required="true" value="1" class="is--required"{if $smarty.post['privacy-checkbox']} checked{/if} />
-                <label for="privacy-checkbox">
+                <input name="privacy-checkbox" type="checkbox" id="{$checkboxId|default:'privacy-checkbox'}" required="required" aria-label="{$snippetPrivacyText|strip_tags|escape:'html':'UTF-8':false}" aria-required="true" value="1" class="is--required"{if $smarty.post['privacy-checkbox']} checked{/if} />
+                <label for="{$checkboxId|default:'privacy-checkbox'}">
                     {s name="PrivacyText" namespace="frontend/index/privacy"}{/s}
                 </label>
             {/block}
