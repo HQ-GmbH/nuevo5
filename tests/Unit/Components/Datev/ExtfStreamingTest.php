@@ -25,6 +25,7 @@ use Nuevo5\Components\Datev\DatevSettings;
 use Nuevo5\Components\Datev\DocumentBookingBuilder;
 use Nuevo5\Components\Datev\Extf\ExtfHeader;
 use Nuevo5\Components\Datev\Extf\ExtfWriter;
+use Nuevo5\Components\Datev\PositionFile;
 use Nuevo5\Components\EInvoice\EInvoiceSettings;
 use PHPUnit\Framework\TestCase;
 
@@ -44,6 +45,8 @@ class ExtfStreamingTest extends TestCase
         $builder = new DocumentBookingBuilder();
         $stream = tmpfile();
         static::assertIsResource($stream);
+        $positions = tmpfile();
+        static::assertIsResource($positions);
         ExtfWriter::start($stream, new ExtfHeader(
             consultantNumber: '1234567',
             clientNumber: '10001',
@@ -61,6 +64,8 @@ class ExtfStreamingTest extends TestCase
                 $id = $block * self::BLOCK + $i;
                 $result = $builder->build(self::document($id), $settings, $taxSettings, ['FR']);
                 static::assertSame([], $result->errors);
+                static::assertCount(8, $result->bookings);
+                fwrite($positions, PositionFile::rows(self::document($id), $result));
                 ExtfWriter::append($stream, $result->bookings);
             }
             if ($block === 0) {
@@ -73,8 +78,9 @@ class ExtfStreamingTest extends TestCase
 
         static::assertLessThan(512 * 1024, $growth, sprintf('memory grew by %d bytes', $growth));
         $size = fstat($stream)['size'] ?? 0;
-        static::assertGreaterThan(self::DOCUMENTS * 200, $size);
+        static::assertGreaterThan(self::DOCUMENTS * 8 * 180, $size);
         fclose($stream);
+        fclose($positions);
     }
 
     private static function document(int $id): DatevDocument
@@ -82,7 +88,11 @@ class ExtfStreamingTest extends TestCase
         $oss = $id % 7 === 0;
         $net = 1000 + $id % 9000;
         $rate = $oss ? 20.0 : ($id % 3 === 0 ? 7.0 : 19.0);
-        $gross = (int) round($net * (1 + $rate / 100)) + (int) round(495 * ($oss ? 1.20 : 1.19));
+        // Seven times the article and the shipping costs; the tax per rate
+        $shippingRate = $oss ? 20.0 : 19.0;
+        $gross = $rate === $shippingRate
+            ? 7 * $net + 495 + (int) round((7 * $net + 495) * $rate / 100)
+            : 7 * $net + (int) round(7 * $net * $rate / 100) + 495 + (int) round(495 * $shippingRate / 100);
 
         return new DatevDocument(
             id: $id,
@@ -104,8 +114,8 @@ class ExtfStreamingTest extends TestCase
             currency: 'EUR',
             currencyFactor: 1.0,
             positions: [
-                ['quantity' => 1, 'amount_netto' => $net / 100, 'tax' => $rate, 'modus' => 0, 'articleordernumber' => 'SW1', 'name' => 'Artikel', 'shipping' => false],
-                ['quantity' => 1, 'amount_netto' => 4.95, 'tax' => $oss ? 20.0 : 19.0, 'modus' => 1, 'articleordernumber' => 'SHIPPING', 'name' => 'Versand', 'shipping' => true],
+                ...array_fill(0, 7, ['quantity' => 1, 'amount_netto' => $net / 100, 'tax' => $rate, 'modus' => 0, 'articleordernumber' => 'SW1', 'name' => 'Artikel', 'shipping' => false]),
+                ['quantity' => 1, 'amount_netto' => 4.95, 'tax' => $shippingRate, 'modus' => 1, 'articleordernumber' => 'SHIPPING', 'name' => 'Versand', 'shipping' => true],
             ],
         );
     }

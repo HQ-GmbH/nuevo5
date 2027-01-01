@@ -44,16 +44,17 @@ use ZipArchive;
  * A run fixes its documents when it is created (with number, date and amount of each). Steps then process a block
  * of documents each (step(); called by the browser in a loop, as the mass editing of articles, C3c12, or by the
  * console command without time limit): bookings and messages per document go into the table of the run, the bookings
- * of export runs are appended to the EXTF file, the PDFs to the ZIP files of the document package (DocumentPackage),
- * the customer accounts into a table of the run (one row per account). At the end the document.xml of each package
+ * of export runs are appended to the EXTF file (one per position, {@see DocumentBookingBuilder}; a new file after
+ * MAX_BOOKINGS), all positions to a readable file ({@see PositionFile}), the PDFs to the ZIP files of the document
+ * package (DocumentPackage), the customer accounts into a table of the run (one row per account). At the end the document.xml of each package
  * and the file "Debitoren/Kreditoren" are written from the tables, a block at a time. Memory stays constant: nothing
  * of the whole period is kept in PHP. With the document package, e-invoices that are an XML file of their own go into
  * a separate ZIP file: the schema of DATEV allows any file name in document.xml, but describes the files as document
  * images and leaves the formats to the program help, so an XRechnung in the package is not proven to be accepted.
  * Missing originals are a warning at the document, already in the preview.
  * A run is worked on by one request at a time (MySQL lock) and can be cancelled. The results of a step are stored in
- * one transaction after its files are written: a step that was killed is done again from the start (the booking file is
- * cut back to its stored size, files in the ZIP files are overwritten). If a file cannot be written, the run fails. The
+ * one transaction after its files are written: a step that was killed is done again from the start (the booking file and
+ * the file with the positions are cut back to their stored size, files in the ZIP files are overwritten). If a file cannot be written, the run fails. The
  * files of a failed or cancelled run are deleted at once.
  *
  * The final export locks its documents only after the last step, in one transaction, and only if no document has an
@@ -105,6 +106,11 @@ class DatevRuns
 
     public const FILE_EXTF = 'extf';
 
+    /**
+     * Every position of every document in readable form ({@see PositionFile})
+     */
+    public const FILE_POSITIONS = 'positions';
+
     public const FILE_PDFS = 'pdfs';
 
     /**
@@ -123,6 +129,17 @@ class DatevRuns
     public const GUIDS = 's_nuevo5_datev_document_guids';
 
     /**
+     * Bookings per EXTF file; then the next file starts, never within a document. A limit of nuevo5, not of the format
+     * description (docs/handbuch/datev-export.md, "Große Exporte").
+     */
+    public const MAX_BOOKINGS = 90000;
+
+    /**
+     * Positions of 0.00 listed at most in the run (the file with the positions has all of them).
+     */
+    public const ZERO_LIMIT = 50;
+
+    /**
      * Rows read at a time when the files are written at the end.
      */
     private const BLOCK = 1000;
@@ -131,6 +148,8 @@ class DatevRuns
      * Bytes copied at a time.
      */
     private const COPY_BYTES = 1024 * 1024;
+
+    private const POSITIONS = 'positionen.csv';
 
     private const PDF_UNREADABLE = 'PDF des Belegs nicht lesbar; der Beleg steht ohne Bild im Export.';
 
@@ -237,7 +256,7 @@ class DatevRuns
             $this->connection->update(self::RUNS, ['total' => $total, 'processed' => $exported, 'summary' => self::json(self::emptySummary())], ['id' => $runId]);
             if ($kind !== self::KIND_PREVIEW) {
                 try {
-                    $options['extfSize'] = $this->startFiles($runId, $kind, $from, $to, $settings);
+                    $options += $this->startFiles($runId, $kind, $from, $to, $settings);
                     $this->connection->update(self::RUNS, ['options' => self::json($options)], ['id' => $runId]);
                 } catch (DatevFileException $exception) {
                     $this->failWriting($runId, $exception);
@@ -298,10 +317,17 @@ class DatevRuns
             /** @var list<array{string, list<mixed>}> $statements results of the step, stored after its files */
             $statements = [];
             $extf = null;
+            $extfNumber = (int) ($options['extfNumber'] ?? 1);
+            $extfBookings = (int) ($options['extfBookings'] ?? 0);
+            $positionFile = null;
             $failure = null;
 
             try {
-                $extf = $export ? $this->openExtf($runId, $options) : null;
+                if ($export) {
+                    $extf = $this->openPart($runId, self::extfFile($extfNumber), $options['extfSize'] ?? null);
+                    // Not in runs started before there was this file: it would not have all positions
+                    $positionFile = isset($options['positionsSize']) ? $this->openPart($runId, self::POSITIONS, $options['positionsSize']) : null;
+                }
                 foreach ($ids as $id) {
                     $document = $loaded['documents'][$id] ?? null;
                     if ($document === null) {
@@ -355,23 +381,38 @@ class DatevRuns
                                 $warnings[] = 'Debitor: ' . $warning;
                             }
                         }
-                        $result = new DocumentResult($bookings, $result->details, $result->errors, $warnings);
+                        $result = new DocumentResult($bookings, $result->details, $result->errors, $warnings, $result->positions);
                     }
                     $state = $result->hasErrors() ? self::STATE_ERROR : ($result->warnings !== [] ? self::STATE_WARNING : self::STATE_OK);
+                    $zero = self::zeroPositions($result);
                     $statements[] = ['UPDATE ' . self::ITEMS . ' SET state = ?, bookings = ?, messages = ? WHERE run_id = ? AND position = ?', [
                         $state,
-                        self::json(['bookings' => array_map(static fn (Booking $booking): array => $booking->toArray(), $result->bookings), 'details' => $result->details]),
+                        self::json(['bookings' => array_map(static fn (Booking $booking): array => $booking->toArray(), $result->bookings), 'details' => $result->details, 'zeroPositions' => $zero]),
                         $result->errors !== [] || $result->warnings !== [] ? self::json(['errors' => $result->errors, 'warnings' => $result->warnings]) : null,
                         $runId,
                         $id,
                     ]];
                     $summary = self::addToSummary($summary, $state, $result);
+                    if ($document !== null) {
+                        $summary = self::addZeroPositions($summary, $document, $zero);
+                        if ($positionFile !== null) {
+                            self::put($positionFile, PositionFile::rows($document, $result));
+                        }
+                    }
 
                     if (!$export || $state === self::STATE_ERROR || $document === null) {
                         continue;
                     }
                     if ($extf !== null) {
+                        $count = \count($result->bookings);
+                        if ($extfBookings > 0 && $extfBookings + $count > self::MAX_BOOKINGS) {
+                            fclose($extf);
+                            $extf = null;
+                            $extf = $this->startExtf($runId, ++$extfNumber, $run['kind'], new DateTimeImmutable((string) $run['period_from']), new DateTimeImmutable((string) $run['period_to']), $settings);
+                            $extfBookings = 0;
+                        }
                         ExtfWriter::append($extf, $result->bookings, $settings->serviceDate);
+                        $extfBookings += $count;
                     }
                     if ($debtor !== null) {
                         $row = DebtorFormat::dataRow($debtor);
@@ -384,13 +425,20 @@ class DatevRuns
                     }
                 }
                 if ($extf !== null) {
-                    $options['extfSize'] = (int) (fstat($extf)['size'] ?? 0);
+                    $options['extfNumber'] = $extfNumber;
+                    $options['extfBookings'] = $extfBookings;
+                    $options['extfSize'] = self::size($extf);
+                }
+                if ($positionFile !== null) {
+                    $options['positionsSize'] = self::size($positionFile);
                 }
             } catch (DatevFileException $exception) {
                 $failure = $exception;
             } finally {
-                if ($extf !== null) {
-                    fclose($extf);
+                foreach ([$extf, $positionFile] as $stream) {
+                    if ($stream !== null) {
+                        fclose($stream);
+                    }
                 }
                 foreach ($zips as $name => $zip) {
                     // The files are written only now; an incomplete ZIP file must not pass as an export
@@ -608,6 +656,7 @@ class DatevRuns
                 'state' => self::STATE_NAMES[(int) $row['state']] ?? 'open',
                 'bookings' => \is_array($bookings['bookings'] ?? null) ? $bookings['bookings'] : [],
                 'details' => \is_array($bookings['details'] ?? null) ? $bookings['details'] : [],
+                'zeroPositions' => \is_array($bookings['zeroPositions'] ?? null) ? $bookings['zeroPositions'] : [],
                 'errors' => \is_array($messages['errors'] ?? null) ? $messages['errors'] : [],
                 'warnings' => \is_array($messages['warnings'] ?? null) ? $messages['warnings'] : [],
             ];
@@ -723,7 +772,11 @@ class DatevRuns
                 [$exportId, self::now(), $runId]
             );
             $this->connection->update(self::RUNS, ['status' => 'done', 'finished_at' => self::now(), 'files' => self::json($files), 'export_id' => $exportId], ['id' => $runId]);
-            $this->store->log('finalize', $userName, $exportId, sprintf('Zeitraum %s bis %s, Datei %s, SHA-256 %s', $run['period_from'], $run['period_to'], $extf['name'], $extf['sha256']));
+            $batches = array_map(
+                static fn (array $file): string => sprintf('Datei %s, SHA-256 %s', $file['name'], $file['sha256']),
+                array_filter($files, static fn (string $key): bool => str_starts_with($key, self::FILE_EXTF), \ARRAY_FILTER_USE_KEY)
+            );
+            $this->store->log('finalize', $userName, $exportId, sprintf('Zeitraum %s bis %s, %s', $run['period_from'], $run['period_to'], implode(', ', $batches)));
             $this->connection->commit();
         } catch (Throwable $exception) {
             $this->connection->rollBack();
@@ -789,15 +842,40 @@ class DatevRuns
     }
 
     /**
-     * Starts the booking file and returns its size.
+     * Starts the first booking file and the file with the positions.
+     *
+     * @return array{extfNumber: int, extfBookings: int, extfSize: int, positionsSize: int}
      */
-    private function startFiles(int $runId, string $kind, DateTimeImmutable $from, DateTimeImmutable $to, DatevSettings $settings): int
+    private function startFiles(int $runId, string $kind, DateTimeImmutable $from, DateTimeImmutable $to, DatevSettings $settings): array
     {
         $directory = $this->directory . '/' . $runId;
         if (!is_dir($directory) && !@mkdir($directory, 0o770, true) && !is_dir($directory)) {
             throw new DatevFileException('Directory of the DATEV export could not be created.');
         }
+        $extf = $this->startExtf($runId, 1, $kind, $from, $to, $settings);
+        $extfSize = self::size($extf);
+        fclose($extf);
+        $positions = $this->open($runId, self::POSITIONS, 'wb');
+        try {
+            self::put($positions, PositionFile::header());
+
+            return ['extfNumber' => 1, 'extfBookings' => 0, 'extfSize' => $extfSize, 'positionsSize' => self::size($positions)];
+        } finally {
+            fclose($positions);
+        }
+    }
+
+    /**
+     * Starts a booking file with its header. Every file is a booking batch of its own; from the second on, the label
+     * ends with the number of the part.
+     *
+     * @return resource
+     */
+    private function startExtf(int $runId, int $number, string $kind, DateTimeImmutable $from, DateTimeImmutable $to, DatevSettings $settings)
+    {
         [$month, $day] = $settings->fiscalYearStartParts();
+        $label = ($kind === self::KIND_TRIAL ? 'Probe ' : '') . $settings->batchLabel;
+        $part = $number > 1 ? ' Teil ' . $number : '';
         $header = new ExtfHeader(
             consultantNumber: $settings->consultantNumber,
             clientNumber: $settings->clientNumber,
@@ -805,18 +883,20 @@ class DatevRuns
             accountLength: $settings->accountLength,
             from: $from,
             to: $to,
-            label: ($kind === self::KIND_TRIAL ? 'Probe ' : '') . $settings->batchLabel,
+            label: mb_substr($label, 0, ExtfFormat::LABEL_MAX - \strlen($part)) . $part,
             chart: $settings->chart,
             dictationCode: $settings->dictationCode,
         );
-        $stream = $this->open($runId, 'extf.csv', 'wb');
+        $stream = $this->open($runId, self::extfFile($number), 'wb');
         try {
             ExtfWriter::start($stream, $header);
-
-            return (int) (fstat($stream)['size'] ?? 0);
-        } finally {
+        } catch (DatevFileException $exception) {
             fclose($stream);
+
+            throw $exception;
         }
+
+        return $stream;
     }
 
     /**
@@ -831,8 +911,13 @@ class DatevRuns
         $options = self::decode($run['options']);
         $settings = DatevSettings::fromStored(self::decode($run['settings']));
         $files = [];
-        if (is_file($directory . '/extf.csv')) {
-            $files[self::FILE_EXTF] = self::describeFile($directory, 'extf.csv', 'EXTF_Buchungsstapel_' . $suffix . '.csv', 'text/csv');
+        $batches = (int) ($options['extfNumber'] ?? 1);
+        for ($number = 1; $number <= $batches; ++$number) {
+            $key = $number === 1 ? self::FILE_EXTF : self::FILE_EXTF . '_' . $number;
+            $files[$key] = self::describeFile($directory, self::extfFile($number), 'EXTF_Buchungsstapel_' . $suffix . ($batches > 1 ? '_Teil' . $number : '') . '.csv', 'text/csv');
+        }
+        if (is_file($directory . '/' . self::POSITIONS)) {
+            $files[self::FILE_POSITIONS] = self::describeFile($directory, self::POSITIONS, 'Positionen_' . $suffix . '.csv', 'text/csv');
         }
         if ((bool) ($options['pdfs'] ?? false)) {
             $packages = array_map('intval', $this->connection->fetchFirstColumn('SELECT DISTINCT package FROM ' . self::RUN_FILES . ' WHERE run_id = ? ORDER BY package', [$runId]));
@@ -1169,28 +1254,39 @@ class DatevRuns
         return 'e-rechnungen-' . $number . '.zip';
     }
 
+    private static function extfFile(int $number): string
+    {
+        return $number === 1 ? 'extf.csv' : 'extf-' . $number . '.csv';
+    }
+
     /**
-     * Booking file for appending, cut back to the size after the last finished step (rows of a killed step).
-     *
-     * @param array<mixed> $options
+     * File written by several steps, opened for appending and cut back to the size after the last finished step (rows
+     * of a killed step).
      *
      * @return resource
      */
-    private function openExtf(int $runId, array $options)
+    private function openPart(int $runId, string $file, mixed $stored)
     {
-        $stream = $this->open($runId, 'extf.csv');
+        $stream = $this->open($runId, $file);
         // Runs started before the size was stored: nothing to compare with
-        $stored = $options['extfSize'] ?? null;
         if (\is_int($stored)) {
-            $size = (int) (fstat($stream)['size'] ?? 0);
+            $size = self::size($stream);
             if ($size < $stored || ($size > $stored && !ftruncate($stream, max(0, $stored)))) {
                 fclose($stream);
 
-                throw new DatevFileException('The booking file of the DATEV export is incomplete.');
+                throw new DatevFileException('File ' . $file . ' of the DATEV export is incomplete.');
             }
         }
 
         return $stream;
+    }
+
+    /**
+     * @param resource $stream
+     */
+    private static function size($stream): int
+    {
+        return (int) (fstat($stream)['size'] ?? 0);
     }
 
     /**
@@ -1257,11 +1353,11 @@ class DatevRuns
     }
 
     /**
-     * @return array{states: array<string, int>, accounts: array<string, mixed>, bookings: int, debitCents: int, creditCents: int, gaps: list<array{type: string, from: int, to: int}>, debtors: array{written: int, unchanged: int}, eInvoices: array{files: int, missing: int}}
+     * @return array{states: array<string, int>, accounts: array<string, mixed>, bookings: int, debitCents: int, creditCents: int, zeroPositions: array{count: int, list: list<array<string, mixed>>}, gaps: list<array{type: string, from: int, to: int}>, debtors: array{written: int, unchanged: int}, eInvoices: array{files: int, missing: int}}
      */
     private static function emptySummary(): array
     {
-        return ['states' => ['ok' => 0, 'warning' => 0, 'error' => 0], 'accounts' => [], 'bookings' => 0, 'debitCents' => 0, 'creditCents' => 0, 'gaps' => [], 'debtors' => ['written' => 0, 'unchanged' => 0], 'eInvoices' => ['files' => 0, 'missing' => 0]];
+        return ['states' => ['ok' => 0, 'warning' => 0, 'error' => 0], 'accounts' => [], 'bookings' => 0, 'debitCents' => 0, 'creditCents' => 0, 'zeroPositions' => ['count' => 0, 'list' => []], 'gaps' => [], 'debtors' => ['written' => 0, 'unchanged' => 0], 'eInvoices' => ['files' => 0, 'missing' => 0]];
     }
 
     /**
@@ -1294,6 +1390,43 @@ class DatevRuns
             ++$entry['count'];
             $summary['accounts'][$key] = $entry;
             ++$summary['bookings'];
+        }
+
+        return $summary;
+    }
+
+    /**
+     * Positions of a document that are not booked because their amount is 0.00 (e.g. free articles).
+     *
+     * @return list<array{position: int|null, code: string, name: string, quantity: float}>
+     */
+    private static function zeroPositions(DocumentResult $result): array
+    {
+        $zero = [];
+        foreach ($result->positions as $position) {
+            if ($position['gross'] === 0) {
+                $zero[] = array_intersect_key($position, ['position' => 0, 'code' => 0, 'name' => 0, 'quantity' => 0]);
+            }
+        }
+
+        return $zero;
+    }
+
+    /**
+     * Counts the positions that are not booked and lists the first ones, so that the run shows them.
+     *
+     * @param array<string, mixed>                                                         $summary
+     * @param list<array{position: int|null, code: string, name: string, quantity: float}> $zero
+     *
+     * @return array<string, mixed>
+     */
+    private static function addZeroPositions(array $summary, DatevDocument $document, array $zero): array
+    {
+        foreach ($zero as $position) {
+            ++$summary['zeroPositions']['count'];
+            if (\count($summary['zeroPositions']['list']) < self::ZERO_LIMIT) {
+                $summary['zeroPositions']['list'][] = ['type' => $document->type, 'number' => $document->number] + $position;
+            }
         }
 
         return $summary;

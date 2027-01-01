@@ -24,6 +24,7 @@ use Nuevo5\Components\Datev\DatevException;
 use Nuevo5\Components\Datev\DatevRuns;
 use Nuevo5\Components\Datev\DatevSettingsStore;
 use Shopware\Commands\ShopwareCommand;
+use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -112,7 +113,7 @@ class DatevExportCommand extends ShopwareCommand
         $present = $runs->present($runs->run($runId));
         $summary = $present['summary'];
         $output->writeln(\sprintf(
-            'Status %s: %d ok, %d with warnings, %d with errors; %d bookings. %.1f s, peak memory %.1f MB.',
+            'Status %s: %d ok, %d with warnings, %d with errors; %d bookings (one per position). %.1f s, peak memory %.1f MB.',
             $present['status'],
             $summary['states']['ok'] ?? 0,
             $summary['states']['warning'] ?? 0,
@@ -121,6 +122,13 @@ class DatevExportCommand extends ShopwareCommand
             microtime(true) - $started,
             memory_get_peak_usage() / 1048576
         ));
+        $zero = $summary['zeroPositions'];
+        if ($zero['count'] > 0) {
+            $output->writeln(\sprintf('<comment>Positions of 0.00, not booked: %d%s</comment>', $zero['count'], $zero['count'] > \count($zero['list']) ? ' (the first ' . \count($zero['list']) . ':)' : ''));
+            foreach ($zero['list'] as $position) {
+                $output->writeln(OutputFormatter::escape(\sprintf('  %s %s, position %d: %s %s', $position['type'], $position['number'], $position['position'], $position['code'], $position['name'])));
+            }
+        }
         foreach ($summary['gaps'] as $gap) {
             $output->writeln(\sprintf('<comment>Gap in the numbers (%s): %d to %d</comment>', $gap['type'], $gap['from'], $gap['to']));
         }

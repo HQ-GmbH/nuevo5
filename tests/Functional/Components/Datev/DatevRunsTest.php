@@ -121,7 +121,7 @@ class DatevRunsTest extends TestCase
         // Trial export: EXTF file and list of customers, nothing locked
         $trial = $this->complete($runs->create(DatevRuns::KIND_TRIAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, true, null, 'Test'));
         static::assertSame('done', $trial['status']);
-        static::assertSame(['extf', 'debtors'], array_column($trial['files'], 'key'));
+        static::assertSame(['extf', 'positions', 'debtors'], array_column($trial['files'], 'key'));
         $extf = (string) file_get_contents($runs->file($trial['id'], 'extf')['path']);
         static::assertStringStartsWith('"EXTF";700;21;"Buchungsstapel";13;', $extf);
         static::assertStringContainsString('"Probe Ausgangsrechnungen Shop"', $extf);
@@ -223,7 +223,7 @@ class DatevRunsTest extends TestCase
             $runs = $this->runs();
 
             $trial = $this->complete($runs->create(DatevRuns::KIND_TRIAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), true, true, null, 'Test'));
-            static::assertSame(['extf', 'pdfs', 'debtors'], array_column($trial['files'], 'key'));
+            static::assertSame(['extf', 'positions', 'pdfs', 'debtors'], array_column($trial['files'], 'key'));
             static::assertSame(1, $trial['summary']['states']['warning'], 'The document without PDF has a warning');
             $guid = (string) $this->connection->fetchOne('SELECT guid FROM ' . DatevRuns::GUIDS . ' WHERE document_id = ?', [$document]);
             static::assertMatchesRegularExpression('/^[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$/', $guid);
@@ -250,7 +250,7 @@ class DatevRunsTest extends TestCase
             $this->insertInvoice('C', '2020-02-25', 5950);
             $next = $this->complete($runs->create(DatevRuns::KIND_TRIAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, true, null, 'Test'));
             static::assertSame(['written' => 0, 'unchanged' => 1], $next['summary']['debtors']);
-            static::assertSame(['extf'], array_column($next['files'], 'key'));
+            static::assertSame(['extf', 'positions'], array_column($next['files'], 'key'));
         } finally {
             $files->delete('documents/' . $hash . '.pdf');
         }
@@ -305,8 +305,8 @@ class DatevRunsTest extends TestCase
 
             $trial = $this->complete($runs->create(DatevRuns::KIND_TRIAL, $from, $to, true, false, null, 'Test'));
             static::assertSame('done', $trial['status'], (string) $trial['message']);
-            static::assertSame(['extf', 'pdfs', 'xmls'], array_column($trial['files'], 'key'));
-            static::assertSame('E-Rechnungen_20200201_20200229_Probe.zip', $trial['files'][2]['name']);
+            static::assertSame(['extf', 'positions', 'pdfs', 'xmls'], array_column($trial['files'], 'key'));
+            static::assertSame('E-Rechnungen_20200201_20200229_Probe.zip', $trial['files'][3]['name']);
             static::assertSame(['files' => 4, 'missing' => 3], $trial['summary']['eInvoices']);
             static::assertSame($this->expectedWarnings($documents), $this->warnings($runs, $trial['id']));
 
@@ -327,7 +327,7 @@ class DatevRunsTest extends TestCase
 
             // Without the documents there is neither a file nor a check
             $without = $this->complete($runs->create(DatevRuns::KIND_TRIAL, $from, $to, false, false, null, 'Test'));
-            static::assertSame(['extf'], array_column($without['files'], 'key'));
+            static::assertSame(['extf', 'positions'], array_column($without['files'], 'key'));
             static::assertSame(['files' => 0, 'missing' => 0], $without['summary']['eInvoices']);
             static::assertSame([], $this->warnings($runs, $without['id']));
         } finally {
@@ -373,10 +373,10 @@ class DatevRunsTest extends TestCase
 
             static::assertSame('done', $final['status'], (string) $final['message']);
             static::assertSame(['files' => 4, 'missing' => 0], $final['summary']['eInvoices']);
-            static::assertSame(['extf', 'pdfs', 'xmls', 'xmls_2', 'xmls_3'], array_column($final['files'], 'key'), 'The PDFs are not split with them');
+            static::assertSame(['extf', 'positions', 'pdfs', 'xmls', 'xmls_2', 'xmls_3'], array_column($final['files'], 'key'), 'The PDFs are not split with them');
             static::assertSame(
                 ['E-Rechnungen_20200201_20200229_Teil1.zip', 'E-Rechnungen_20200201_20200229_Teil2.zip', 'E-Rechnungen_20200201_20200229_Teil3.zip'],
-                array_column(\array_slice($final['files'], 2), 'name')
+                array_column(\array_slice($final['files'], 3), 'name')
             );
             foreach (['xmls' => ['A', 'B'], 'xmls_2' => ['C'], 'xmls_3' => ['D']] as $key => $suffixes) {
                 $zip = new ZipArchive();
@@ -544,6 +544,99 @@ class DatevRunsTest extends TestCase
     }
 
     /**
+     * Every position is a booking of its own; positions of 0.00 are shown in the run and in the file with all
+     * positions, whose texts are safe for spreadsheet programs.
+     */
+    public function testEveryPositionInTheExport(): void
+    {
+        $this->insertInvoice('A', '2020-02-10', 23800);
+        $positions = [
+            ['quantity' => 2, 'amount_netto' => 100.0, 'tax' => 19.0, 'modus' => 0, 'articleordernumber' => 'SW10001', 'name' => '=HYPERLINK("x";"y")', 'shipping' => false],
+            ['quantity' => 2, 'amount_netto' => 100.0, 'tax' => 19.0, 'modus' => 0, 'articleordernumber' => 'SW10001', 'name' => 'Artikel; zwei', 'shipping' => false],
+            ['quantity' => 1, 'amount_netto' => 0.0, 'tax' => 0, 'modus' => 1, 'articleordernumber' => 'GRATIS', 'name' => 'Zugabe', 'shipping' => false],
+        ];
+        $runs = $this->runs(positions: $positions);
+        $from = new DateTimeImmutable(self::FROM);
+        $to = new DateTimeImmutable(self::TO);
+        $zero = ['count' => 1, 'list' => [['type' => 'invoice', 'number' => (string) $this->number('A'), 'position' => 3, 'code' => 'GRATIS', 'name' => 'Zugabe', 'quantity' => 1.0]]];
+
+        $preview = $runs->create(DatevRuns::KIND_PREVIEW, $from, $to, false, false, null, 'Test');
+        $this->runIds[] = $preview;
+        $runs->step($preview);
+        $summary = $runs->present($runs->run($preview))['summary'];
+        static::assertSame(2, $summary['bookings']);
+        static::assertSame($zero, $summary['zeroPositions']);
+        static::assertSame([2, 23800], [$summary['accounts'][0]['count'], $summary['accounts'][0]['creditCents']]);
+        $item = $runs->items($preview, [], 1, 50)['items'][0];
+        static::assertSame('ok', $item['state'], 'A free article is no reason for a warning');
+        static::assertSame([1, 2], array_column($item['details'], 'position'));
+        static::assertSame('GRATIS', $item['zeroPositions'][0]['code']);
+
+        $final = $runs->create(DatevRuns::KIND_FINAL, $from, $to, false, false, null, 'Test');
+        $this->runIds[] = $final;
+        $runs->step($final);
+        $run = $runs->present($runs->run($final));
+        static::assertSame('done', $run['status'], (string) $run['message']);
+        static::assertSame($zero, $run['summary']['zeroPositions']);
+        static::assertSame(['extf', 'positions'], array_column($run['files'], 'key'));
+        static::assertSame('Positionen_20200201_20200229.csv', $run['files'][1]['name']);
+        static::assertSame(2, (int) $this->connection->fetchOne('SELECT bookings FROM ' . DatevLock::EXPORTS . ' WHERE id = ?', [$run['exportId']]));
+
+        $rows = \array_slice(explode("\r\n", (string) file_get_contents($runs->file($final, 'extf')['path'])), 2, -1);
+        static::assertCount(2, $rows);
+        foreach ($rows as $row) {
+            static::assertStringStartsWith('119,00;"S";"EUR";;;;10000;8400;;1002;"' . $this->number('A') . '";', $row);
+        }
+        static::assertStringContainsString('"RE ' . $this->number('A') . ' SW10001 Artikel; zwei"', $rows[1]);
+        static::assertSame(
+            "\u{FEFF}Belegart;Belegnummer;Datum;Bestellnummer;Position;Artikelnummer;Bezeichnung;Menge;Netto;Steuersatz;Steuer;Brutto;Währung;Konto;gebucht\r\n"
+            . 'Rechnung;' . $this->number('A') . ';10.02.2020;' . $this->marker . "A;1;SW10001;\"'=HYPERLINK(\"\"x\"\";\"\"y\"\")\";2,00;100,00;19,00;19,00;119,00;EUR;8400;ja\r\n"
+            . 'Rechnung;' . $this->number('A') . ';10.02.2020;' . $this->marker . "A;2;SW10001;\"Artikel; zwei\";2,00;100,00;19,00;19,00;119,00;EUR;8400;ja\r\n"
+            . 'Rechnung;' . $this->number('A') . ';10.02.2020;' . $this->marker . "A;3;GRATIS;Zugabe;1,00;0,00;0,00;0,00;0,00;EUR;;nein\r\n",
+            (string) file_get_contents($runs->file($final, 'positions')['path'])
+        );
+    }
+
+    /**
+     * A full booking file ends with a whole document; the next one is a booking batch with its own header. A killed
+     * step that had started the next file is repeated without leaving rows behind.
+     */
+    public function testBookingFileIsSplitBetweenDocuments(): void
+    {
+        foreach (['A', 'B', 'C'] as $suffix) {
+            $this->insertInvoice($suffix, '2020-02-10', 11900);
+        }
+        $position = ['quantity' => 1, 'amount_netto' => 50.0, 'tax' => 19.0, 'modus' => 0, 'articleordernumber' => 'SW10001', 'name' => 'Artikel', 'shipping' => false];
+        $runs = $this->runs(positions: [$position, $position]);
+        $runId = $runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, false, null, 'Test');
+        $this->runIds[] = $runId;
+        $runs->step($runId, 1);
+        // As if the file had room for one more booking only
+        $options = json_decode((string) $runs->run($runId)['options'], true, 512, \JSON_THROW_ON_ERROR);
+        static::assertSame(2, $options['extfBookings']);
+        $this->connection->update(DatevRuns::RUNS, ['options' => json_encode(['extfBookings' => DatevRuns::MAX_BOOKINGS - 1] + $options, \JSON_THROW_ON_ERROR)], ['id' => $runId]);
+        $this->connection->beginTransaction();
+        $runs->step($runId, 2);
+        $this->connection->rollBack();
+        $runs->step($runId, 2);
+
+        $run = $runs->present($runs->run($runId));
+        static::assertSame('done', $run['status'], (string) $run['message']);
+        static::assertSame(['extf', 'extf_2', 'positions'], array_column($run['files'], 'key'));
+        static::assertSame(['EXTF_Buchungsstapel_20200201_20200229_Teil1.csv', 'EXTF_Buchungsstapel_20200201_20200229_Teil2.csv'], array_column(\array_slice($run['files'], 0, 2), 'name'));
+        $first = explode("\r\n", (string) file_get_contents($runs->file($runId, 'extf')['path']));
+        $second = explode("\r\n", (string) file_get_contents($runs->file($runId, 'extf_2')['path']));
+        static::assertCount(5, $first, 'Header, column names, the two bookings of the first document');
+        static::assertCount(7, $second, 'Header, column names, the other two documents');
+        static::assertStringContainsString(' Teil 2"', $second[0]);
+        static::assertStringContainsString('"' . $this->number('B') . '"', $second[2]);
+        static::assertCount(7, (array) file($runs->file($runId, 'positions')['path']));
+        $details = (string) $this->connection->fetchOne('SELECT details FROM ' . DatevSettingsStore::LOG . " WHERE action = 'finalize' AND export_id = ?", [$run['exportId']]);
+        static::assertStringContainsString($run['files'][0]['sha256'], $details);
+        static::assertStringContainsString($run['files'][1]['sha256'], $details);
+    }
+
+    /**
      * @param list<string>                       $suffixes
      * @param callable(array<string, int>): void $test
      */
@@ -568,13 +661,14 @@ class DatevRunsTest extends TestCase
     }
 
     /**
-     * @param int $opening which opening of a ZIP file gets $zip instead (0: none)
+     * @param int                             $opening   which opening of a ZIP file gets $zip instead (0: none)
+     * @param list<array<string, mixed>>|null $positions positions of every order
      */
-    private function runs(int $opening = 0, ?ZipArchive $zip = null): DatevRuns
+    private function runs(int $opening = 0, ?ZipArchive $zip = null, ?array $positions = null): DatevRuns
     {
         // Given positions: one article at 19 % per order, with the net amount set by insertInvoice() (default 10.00)
         $nets = $this->nets;
-        $loader = new DatevDocumentLoader($this->connection, static fn (int $orderId): array => [
+        $loader = new DatevDocumentLoader($this->connection, static fn (int $orderId): array => $positions ?? [
             ['quantity' => 1, 'amount_netto' => $nets[$orderId] ?? 10.0, 'tax' => 19.0, 'taxID' => 1, 'modus' => 0, 'articleordernumber' => 'SW10001', 'name' => 'Artikel', 'shipping' => false],
         ]);
 

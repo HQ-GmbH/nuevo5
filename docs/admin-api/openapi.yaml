@@ -9371,7 +9371,10 @@ paths:
       tags: [datev]
       operationId: datev.runs.items
       summary: Documents of a run with bookings, errors and warnings
-      description: Needs the privilege datev/read. Sorted by document date.
+      description: >-
+        Needs the privilege datev/read. Sorted by document date. bookings has one entry per position of the document,
+        details the number of the position (null: rounding difference), zeroPositions the positions of 0.00 that are
+        not booked.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {name: state, in: query, description: 'comma-separated: open, ok, warning, error, exported', schema: {type: string}}
@@ -9400,13 +9403,14 @@ paths:
       operationId: datev.runs.file
       summary: Download a file of a finished export run
       description: >-
-        Needs the privilege datev/export. extf is the EXTF booking batch (Windows-1252, format 700, category 21),
-        pdfs the DATEV document package (ZIP with the document PDFs and the document.xml; further packages pdfs_2,
+        Needs the privilege datev/export. extf is the EXTF booking batch (Windows-1252, format 700, category 21;
+        one booking per position of a document; further ones extf_2, … after 90000 bookings, never split within a
+        document), positions a CSV file for reading (UTF-8) with every position of the documents, booked or not, pdfs the DATEV document package (ZIP with the document PDFs and the document.xml; further packages pdfs_2,
         pdfs_3, …), xmls a ZIP file with the e-invoices that are not embedded into the PDF (further ones xmls_2, …),
         debtors the EXTF file "Debitoren/Kreditoren". 404 while the run is not finished or after it was deleted.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {name: file, in: path, required: true, schema: {type: string, pattern: '^(extf|(pdfs|xmls)(_[1-9][0-9]{0,3})?|debtors)$'}}
+        - {name: file, in: path, required: true, schema: {type: string, pattern: '^((extf|pdfs|xmls)(_[1-9][0-9]{0,3})?|positions|debtors)$'}}
       responses:
         '200':
           description: The file as attachment
@@ -27162,9 +27166,25 @@ components:
                   debitCents: {type: integer}
                   creditCents: {type: integer}
                   count: {type: integer}
-            bookings: {type: integer}
+            bookings: {type: integer, description: 'one per position of the documents, plus rounding differences'}
             debitCents: {type: integer}
             creditCents: {type: integer}
+            zeroPositions:
+              type: object
+              description: positions of 0.00 (e.g. free articles), not booked because DATEV accepts no booking of 0.00; list has the first 50
+              properties:
+                count: {type: integer}
+                list:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      type: {type: string}
+                      number: {type: string}
+                      position: {type: integer}
+                      code: {type: string}
+                      name: {type: string}
+                      quantity: {type: number}
             gaps:
               type: array
               description: gaps in the numbers of the documents of the period, per document type (at most 50)
@@ -27191,7 +27211,7 @@ components:
           items:
             type: object
             properties:
-              key: {type: string, description: 'extf, pdfs (further packages pdfs_2, pdfs_3, …), xmls (further ones xmls_2, …), debtors'}
+              key: {type: string, description: 'extf (further ones extf_2, …), positions, pdfs (further packages pdfs_2, pdfs_3, …), xmls (further ones xmls_2, …), debtors'}
               name: {type: string}
               type: {type: string}
               size: {type: integer}

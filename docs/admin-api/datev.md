@@ -50,7 +50,7 @@ Mit `X-CSRF-Token`. `kind` ist `preview` (Recht `preview`), `trial` (Probeexport
 
 ## `GET /v1/datev/runs/{id}` – Lauf
 
-Angemeldet, Recht `datev` / `read`. Fortschritt (`total`, `processed`), Summen je Konto, BU-Schlüssel, Steuerfall und Satz (`summary.accounts`), Zähler je Zustand, eigenständige und fehlende E-Rechnungen (`summary.eInvoices` mit `files` und `missing`), Dateien und Meldung.
+Angemeldet, Recht `datev` / `read`. Fortschritt (`total`, `processed`), Summen je Konto, BU-Schlüssel, Steuerfall und Satz (`summary.accounts`), Positionen mit Betrag 0,00 (`summary.zeroPositions` mit `count` und den ersten 50 in `list`), Zähler je Zustand, eigenständige und fehlende E-Rechnungen (`summary.eInvoices` mit `files` und `missing`), Dateien und Meldung.
 
 ## `POST /v1/datev/runs/{id}/step` – nächsten Schritt ausführen
 
@@ -62,11 +62,11 @@ Mit `X-CSRF-Token`, Recht der Art des Laufs. Dateien werden gelöscht, nichts wi
 
 ## `GET /v1/datev/runs/{id}/items` – Belege eines Laufs
 
-Angemeldet, Recht `datev` / `read`. `state` (kommagetrennt aus `open`, `ok`, `warning`, `error`, `exported`), `page`, `limit`. Je Beleg Buchungen, Fehler und Warnungen.
+Angemeldet, Recht `datev` / `read`. `state` (kommagetrennt aus `open`, `ok`, `warning`, `error`, `exported`), `page`, `limit`. Je Beleg die Buchungen (eine je Position, `details[].position` nennt ihre Nummer), nicht gebuchte Positionen mit Betrag 0,00 (`zeroPositions`), Fehler und Warnungen.
 
 ## `GET /v1/datev/runs/{id}/download/{file}` – Datei herunterladen
 
-Angemeldet, Recht `datev` / `export`. `extf` (EXTF-Buchungsstapel), `pdfs` (Belegpaket: ZIP mit den Beleg-PDFs und der `document.xml`; weitere Pakete `pdfs_2`, `pdfs_3`, …), `xmls` (ZIP mit den E-Rechnungen, die nicht im PDF stecken; weitere `xmls_2`, …) oder `debtors` (EXTF „Debitoren/Kreditoren“). `404`, solange der Lauf nicht fertig ist.
+Angemeldet, Recht `datev` / `export`. `extf` (EXTF-Buchungsstapel, eine Buchung je Position; weitere Teile `extf_2`, `extf_3`, …), `positions` (CSV zum Lesen mit allen Positionen der Belege), `pdfs` (Belegpaket: ZIP mit den Beleg-PDFs und der `document.xml`; weitere Pakete `pdfs_2`, `pdfs_3`, …), `xmls` (ZIP mit den E-Rechnungen, die nicht im PDF stecken; weitere `xmls_2`, …) oder `debtors` (EXTF „Debitoren/Kreditoren“). `404`, solange der Lauf nicht fertig ist.
 
 ## `DELETE /v1/datev/runs/{id}` – Lauf löschen
 
