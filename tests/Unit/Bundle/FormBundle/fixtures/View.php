@@ -49,7 +49,7 @@ Ihr Formular wurde versendet!
 
 ',
                 'email' => 'info@example.com',
-                'email_template' => 'Kontaktformular Shopware Demoshop
+                'email_template' => 'Kontaktformular nuevo5 Demoshop
 
 Anrede: {sVars.anrede}
 Vorname: {sVars.vorname}
@@ -62,7 +62,7 @@ Kommentar:
 
 
 ',
-                'email_subject' => 'Kontaktformular Shopware',
+                'email_subject' => 'Kontaktformular nuevo5',
                 'metaTitle' => null,
                 'metaDescription' => null,
                 'metaKeywords' => null,

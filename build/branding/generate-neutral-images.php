@@ -607,7 +607,7 @@ for ($i = 0; $i < 3; ++$i) {
 save(downscale($preview, 133, 98), $root . '/themes/Frontend/Responsive/preview.png');
 
 // Test fixtures (formerly the logo of shopware AG and product photos with brands of third parties)
-save(signet(500), $root . '/tests/Functional/Components/Api/fixtures/shopware_logo.png');
+save(signet(500), $root . '/tests/Functional/Components/Api/fixtures/nuevo5_logo.png');
 save(signetOn(774, 768, 768), $root . '/tests/Functional/Components/Thumbnail/fixtures/sw_icon.png');
 save(signet(32), $root . '/tests/Unit/Bundle/MediaBundle/fixtures/sw-icon.png');
 foreach (['tests/Functional/Bundle/StoreFrontBundle/fixtures/bienen_teaser.jpg' => [242, 175, [233, 196, 106]], 'tests/Functional/Bundle/StoreFrontBundle/fixtures/sasse-korn.jpg' => [734, 550, [200, 214, 222]], 'tests/Functional/Bundle/StoreFrontBundle/fixtures/test-spachtelmasse.jpg' => [380, 276, [222, 218, 206]]] as $path => [$width, $height, $rgb]) {

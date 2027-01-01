@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2027-01-01; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Modules\Articles;
@@ -241,13 +244,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
                     'sUnit' => ['unit' => 'l', 'description' => 'Liter'],
                     'image' => [
                         'src' => [
-                            'original' => 'http://dr.test.shopware.in/next/media/image/LatteMacchiato502bc1efd65b6.jpg',
-                            0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/LatteMacchiato502bc1efd65b6_30x30.jpg',
-                            1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/LatteMacchiato502bc1efd65b6_57x57.jpg',
-                            2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/LatteMacchiato502bc1efd65b6_105x105.jpg',
-                            3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/LatteMacchiato502bc1efd65b6_140x140.jpg',
-                            4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/LatteMacchiato502bc1efd65b6_285x255.jpg',
-                            5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/LatteMacchiato502bc1efd65b6_720x600.jpg',
+                            'original' => 'http://shop.example.com/next/media/image/LatteMacchiato502bc1efd65b6.jpg',
+                            0 => 'http://shop.example.com/next/media/image/thumbnail/LatteMacchiato502bc1efd65b6_30x30.jpg',
+                            1 => 'http://shop.example.com/next/media/image/thumbnail/LatteMacchiato502bc1efd65b6_57x57.jpg',
+                            2 => 'http://shop.example.com/next/media/image/thumbnail/LatteMacchiato502bc1efd65b6_105x105.jpg',
+                            3 => 'http://shop.example.com/next/media/image/thumbnail/LatteMacchiato502bc1efd65b6_140x140.jpg',
+                            4 => 'http://shop.example.com/next/media/image/thumbnail/LatteMacchiato502bc1efd65b6_285x255.jpg',
+                            5 => 'http://shop.example.com/next/media/image/thumbnail/LatteMacchiato502bc1efd65b6_720x600.jpg',
                         ],
                         'res' => [
                             'original' => [
@@ -400,13 +403,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
                     'sUnit' => ['unit' => 'l', 'description' => 'Liter'],
                     'image' => [
                         'src' => [
-                            'original' => 'http://dr.test.shopware.in/next/media/image/Emmelkamper_Holunderlikoer_200ml-1.jpg',
-                            0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Emmelkamper_Holunderlikoer_200ml-1_30x30.jpg',
-                            1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Emmelkamper_Holunderlikoer_200ml-1_57x57.jpg',
-                            2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Emmelkamper_Holunderlikoer_200ml-1_105x105.jpg',
-                            3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Emmelkamper_Holunderlikoer_200ml-1_140x140.jpg',
-                            4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Emmelkamper_Holunderlikoer_200ml-1_285x255.jpg',
-                            5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Emmelkamper_Holunderlikoer_200ml-1_720x600.jpg',
+                            'original' => 'http://shop.example.com/next/media/image/Emmelkamper_Holunderlikoer_200ml-1.jpg',
+                            0 => 'http://shop.example.com/next/media/image/thumbnail/Emmelkamper_Holunderlikoer_200ml-1_30x30.jpg',
+                            1 => 'http://shop.example.com/next/media/image/thumbnail/Emmelkamper_Holunderlikoer_200ml-1_57x57.jpg',
+                            2 => 'http://shop.example.com/next/media/image/thumbnail/Emmelkamper_Holunderlikoer_200ml-1_105x105.jpg',
+                            3 => 'http://shop.example.com/next/media/image/thumbnail/Emmelkamper_Holunderlikoer_200ml-1_140x140.jpg',
+                            4 => 'http://shop.example.com/next/media/image/thumbnail/Emmelkamper_Holunderlikoer_200ml-1_285x255.jpg',
+                            5 => 'http://shop.example.com/next/media/image/thumbnail/Emmelkamper_Holunderlikoer_200ml-1_720x600.jpg',
                         ],
                         'res' => [
                             'original' => [
@@ -541,13 +544,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
                     'sUnit' => ['unit' => 'l', 'description' => 'Liter'],
                     'image' => [
                         'src' => [
-                            'original' => 'http://dr.test.shopware.in/next/media/image/Cigar_Special.jpg',
-                            0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Cigar_Special_30x30.jpg',
-                            1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Cigar_Special_57x57.jpg',
-                            2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Cigar_Special_105x105.jpg',
-                            3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Cigar_Special_140x140.jpg',
-                            4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Cigar_Special_285x255.jpg',
-                            5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Cigar_Special_720x600.jpg',
+                            'original' => 'http://shop.example.com/next/media/image/Cigar_Special.jpg',
+                            0 => 'http://shop.example.com/next/media/image/thumbnail/Cigar_Special_30x30.jpg',
+                            1 => 'http://shop.example.com/next/media/image/thumbnail/Cigar_Special_57x57.jpg',
+                            2 => 'http://shop.example.com/next/media/image/thumbnail/Cigar_Special_105x105.jpg',
+                            3 => 'http://shop.example.com/next/media/image/thumbnail/Cigar_Special_140x140.jpg',
+                            4 => 'http://shop.example.com/next/media/image/thumbnail/Cigar_Special_285x255.jpg',
+                            5 => 'http://shop.example.com/next/media/image/thumbnail/Cigar_Special_720x600.jpg',
                         ],
                         'res' => [
                             'original' => [
@@ -699,13 +702,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
                     'sUnit' => ['unit' => 'l', 'description' => 'Liter'],
                     'image' => [
                         'src' => [
-                            'original' => 'http://dr.test.shopware.in/next/media/image/WacholderFlasche_frei.jpg',
-                            0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/WacholderFlasche_frei_30x30.jpg',
-                            1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/WacholderFlasche_frei_57x57.jpg',
-                            2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/WacholderFlasche_frei_105x105.jpg',
-                            3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/WacholderFlasche_frei_140x140.jpg',
-                            4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/WacholderFlasche_frei_285x255.jpg',
-                            5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/WacholderFlasche_frei_720x600.jpg',
+                            'original' => 'http://shop.example.com/next/media/image/WacholderFlasche_frei.jpg',
+                            0 => 'http://shop.example.com/next/media/image/thumbnail/WacholderFlasche_frei_30x30.jpg',
+                            1 => 'http://shop.example.com/next/media/image/thumbnail/WacholderFlasche_frei_57x57.jpg',
+                            2 => 'http://shop.example.com/next/media/image/thumbnail/WacholderFlasche_frei_105x105.jpg',
+                            3 => 'http://shop.example.com/next/media/image/thumbnail/WacholderFlasche_frei_140x140.jpg',
+                            4 => 'http://shop.example.com/next/media/image/thumbnail/WacholderFlasche_frei_285x255.jpg',
+                            5 => 'http://shop.example.com/next/media/image/thumbnail/WacholderFlasche_frei_720x600.jpg',
                         ],
                         'res' => [
                             'original' => [
@@ -853,13 +856,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
                     'sUnit' => ['unit' => 'l', 'description' => 'Liter'],
                     'image' => [
                         'src' => [
-                            'original' => 'http://dr.test.shopware.in/next/media/image/Lagerkorn_TS.jpg',
-                            0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Lagerkorn_TS_30x30.jpg',
-                            1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Lagerkorn_TS_57x57.jpg',
-                            2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Lagerkorn_TS_105x105.jpg',
-                            3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Lagerkorn_TS_140x140.jpg',
-                            4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Lagerkorn_TS_285x255.jpg',
-                            5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Lagerkorn_TS_720x600.jpg',
+                            'original' => 'http://shop.example.com/next/media/image/Lagerkorn_TS.jpg',
+                            0 => 'http://shop.example.com/next/media/image/thumbnail/Lagerkorn_TS_30x30.jpg',
+                            1 => 'http://shop.example.com/next/media/image/thumbnail/Lagerkorn_TS_57x57.jpg',
+                            2 => 'http://shop.example.com/next/media/image/thumbnail/Lagerkorn_TS_105x105.jpg',
+                            3 => 'http://shop.example.com/next/media/image/thumbnail/Lagerkorn_TS_140x140.jpg',
+                            4 => 'http://shop.example.com/next/media/image/thumbnail/Lagerkorn_TS_285x255.jpg',
+                            5 => 'http://shop.example.com/next/media/image/thumbnail/Lagerkorn_TS_720x600.jpg',
                         ],
                         'res' => [
                             'original' => [
@@ -1007,13 +1010,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
                     'sUnit' => ['unit' => 'l', 'description' => 'Liter'],
                     'image' => [
                         'src' => [
-                            'original' => 'http://dr.test.shopware.in/next/media/image/Lagerkorn_XO.jpg',
-                            0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Lagerkorn_XO_30x30.jpg',
-                            1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Lagerkorn_XO_57x57.jpg',
-                            2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Lagerkorn_XO_105x105.jpg',
-                            3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Lagerkorn_XO_140x140.jpg',
-                            4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Lagerkorn_XO_285x255.jpg',
-                            5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Lagerkorn_XO_720x600.jpg',
+                            'original' => 'http://shop.example.com/next/media/image/Lagerkorn_XO.jpg',
+                            0 => 'http://shop.example.com/next/media/image/thumbnail/Lagerkorn_XO_30x30.jpg',
+                            1 => 'http://shop.example.com/next/media/image/thumbnail/Lagerkorn_XO_57x57.jpg',
+                            2 => 'http://shop.example.com/next/media/image/thumbnail/Lagerkorn_XO_105x105.jpg',
+                            3 => 'http://shop.example.com/next/media/image/thumbnail/Lagerkorn_XO_140x140.jpg',
+                            4 => 'http://shop.example.com/next/media/image/thumbnail/Lagerkorn_XO_285x255.jpg',
+                            5 => 'http://shop.example.com/next/media/image/thumbnail/Lagerkorn_XO_720x600.jpg',
                         ],
                         'res' => [
                             'original' => [
@@ -1098,13 +1101,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
             ],
             'image' => [
                 'src' => [
-                    'original' => 'http://dr.test.shopware.in/next/media/image/Muensterlaender_Lagerkorn.jpg',
-                    0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Muensterlaender_Lagerkorn_30x30.jpg',
-                    1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Muensterlaender_Lagerkorn_57x57.jpg',
-                    2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Muensterlaender_Lagerkorn_105x105.jpg',
-                    3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Muensterlaender_Lagerkorn_140x140.jpg',
-                    4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Muensterlaender_Lagerkorn_285x255.jpg',
-                    5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Muensterlaender_Lagerkorn_720x600.jpg',
+                    'original' => 'http://shop.example.com/next/media/image/Muensterlaender_Lagerkorn.jpg',
+                    0 => 'http://shop.example.com/next/media/image/thumbnail/Muensterlaender_Lagerkorn_30x30.jpg',
+                    1 => 'http://shop.example.com/next/media/image/thumbnail/Muensterlaender_Lagerkorn_57x57.jpg',
+                    2 => 'http://shop.example.com/next/media/image/thumbnail/Muensterlaender_Lagerkorn_105x105.jpg',
+                    3 => 'http://shop.example.com/next/media/image/thumbnail/Muensterlaender_Lagerkorn_140x140.jpg',
+                    4 => 'http://shop.example.com/next/media/image/thumbnail/Muensterlaender_Lagerkorn_285x255.jpg',
+                    5 => 'http://shop.example.com/next/media/image/thumbnail/Muensterlaender_Lagerkorn_720x600.jpg',
                 ],
                 'res' => [
                     'original' => ['width' => 0, 'height' => 0],
@@ -1120,13 +1123,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
             'images' => [
                 0 => [
                     'src' => [
-                        'original' => 'http://dr.test.shopware.in/next/media/image/Muensterlaender_Lagerkorn_Imagefoto.jpg',
-                        0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Muensterlaender_Lagerkorn_Imagefoto_30x30.jpg',
-                        1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Muensterlaender_Lagerkorn_Imagefoto_57x57.jpg',
-                        2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Muensterlaender_Lagerkorn_Imagefoto_105x105.jpg',
-                        3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Muensterlaender_Lagerkorn_Imagefoto_140x140.jpg',
-                        4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Muensterlaender_Lagerkorn_Imagefoto_285x255.jpg',
-                        5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Muensterlaender_Lagerkorn_Imagefoto_720x600.jpg',
+                        'original' => 'http://shop.example.com/next/media/image/Muensterlaender_Lagerkorn_Imagefoto.jpg',
+                        0 => 'http://shop.example.com/next/media/image/thumbnail/Muensterlaender_Lagerkorn_Imagefoto_30x30.jpg',
+                        1 => 'http://shop.example.com/next/media/image/thumbnail/Muensterlaender_Lagerkorn_Imagefoto_57x57.jpg',
+                        2 => 'http://shop.example.com/next/media/image/thumbnail/Muensterlaender_Lagerkorn_Imagefoto_105x105.jpg',
+                        3 => 'http://shop.example.com/next/media/image/thumbnail/Muensterlaender_Lagerkorn_Imagefoto_140x140.jpg',
+                        4 => 'http://shop.example.com/next/media/image/thumbnail/Muensterlaender_Lagerkorn_Imagefoto_285x255.jpg',
+                        5 => 'http://shop.example.com/next/media/image/thumbnail/Muensterlaender_Lagerkorn_Imagefoto_720x600.jpg',
                     ],
                     'res' => [
                         'original' => ['width' => 0, 'height' => 0],
@@ -1142,7 +1145,7 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
             ],
             'linkBasket' => 'shopware.php?sViewport=basket&sAdd=SW10002.3',
             'linkDetails' => 'shopware.php?sViewport=detail&sArticle=2',
-            'linkDetailsRewrited' => 'http://dr.test.shopware.in/next/genusswelten/2/muensterlaender-lagerkorn-32',
+            'linkDetailsRewrited' => 'http://shop.example.com/next/genusswelten/2/muensterlaender-lagerkorn-32',
             'linkNote' => 'shopware.php?sViewport=note&sAdd=SW10002.3',
             'linkTellAFriend' => 'shopware.php?sViewport=tellafriend&sDetails=2',
             'linkCheaper' => 'shopware.php?sViewport=cheaper&sDetails=2',
@@ -1354,13 +1357,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
                     'priceStartingFrom' => 0,
                     'image' => [
                         'src' => [
-                            'original' => 'http://dr.test.shopware.in/next/media/image/Sandale-Beach-blau.jpg',
-                            0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Sandale-Beach-blau_30x30.jpg',
-                            1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Sandale-Beach-blau_57x57.jpg',
-                            2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Sandale-Beach-blau_105x105.jpg',
-                            3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Sandale-Beach-blau_140x140.jpg',
-                            4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Sandale-Beach-blau_285x255.jpg',
-                            5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Sandale-Beach-blau_720x600.jpg',
+                            'original' => 'http://shop.example.com/next/media/image/Sandale-Beach-blau.jpg',
+                            0 => 'http://shop.example.com/next/media/image/thumbnail/Sandale-Beach-blau_30x30.jpg',
+                            1 => 'http://shop.example.com/next/media/image/thumbnail/Sandale-Beach-blau_57x57.jpg',
+                            2 => 'http://shop.example.com/next/media/image/thumbnail/Sandale-Beach-blau_105x105.jpg',
+                            3 => 'http://shop.example.com/next/media/image/thumbnail/Sandale-Beach-blau_140x140.jpg',
+                            4 => 'http://shop.example.com/next/media/image/thumbnail/Sandale-Beach-blau_285x255.jpg',
+                            5 => 'http://shop.example.com/next/media/image/thumbnail/Sandale-Beach-blau_720x600.jpg',
                         ],
                         'res' => [
                             'original' => [
@@ -1439,13 +1442,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
                     'priceStartingFrom' => 0,
                     'image' => [
                         'src' => [
-                            'original' => 'http://dr.test.shopware.in/next/media/image/Strandkleid-rot.jpg',
-                            0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Strandkleid-rot_30x30.jpg',
-                            1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Strandkleid-rot_57x57.jpg',
-                            2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Strandkleid-rot_105x105.jpg',
-                            3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Strandkleid-rot_140x140.jpg',
-                            4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Strandkleid-rot_285x255.jpg',
-                            5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Strandkleid-rot_720x600.jpg',
+                            'original' => 'http://shop.example.com/next/media/image/Strandkleid-rot.jpg',
+                            0 => 'http://shop.example.com/next/media/image/thumbnail/Strandkleid-rot_30x30.jpg',
+                            1 => 'http://shop.example.com/next/media/image/thumbnail/Strandkleid-rot_57x57.jpg',
+                            2 => 'http://shop.example.com/next/media/image/thumbnail/Strandkleid-rot_105x105.jpg',
+                            3 => 'http://shop.example.com/next/media/image/thumbnail/Strandkleid-rot_140x140.jpg',
+                            4 => 'http://shop.example.com/next/media/image/thumbnail/Strandkleid-rot_285x255.jpg',
+                            5 => 'http://shop.example.com/next/media/image/thumbnail/Strandkleid-rot_720x600.jpg',
                         ],
                         'res' => [
                             'original' => [
@@ -1568,13 +1571,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
             ],
             'image' => [
                 'src' => [
-                    'original' => 'http://dr.test.shopware.in/next/media/image/Sandale-Beach-braun.jpg',
-                    0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Sandale-Beach-braun_30x30.jpg',
-                    1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Sandale-Beach-braun_57x57.jpg',
-                    2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Sandale-Beach-braun_105x105.jpg',
-                    3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Sandale-Beach-braun_140x140.jpg',
-                    4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Sandale-Beach-braun_285x255.jpg',
-                    5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Sandale-Beach-braun_720x600.jpg',
+                    'original' => 'http://shop.example.com/next/media/image/Sandale-Beach-braun.jpg',
+                    0 => 'http://shop.example.com/next/media/image/thumbnail/Sandale-Beach-braun_30x30.jpg',
+                    1 => 'http://shop.example.com/next/media/image/thumbnail/Sandale-Beach-braun_57x57.jpg',
+                    2 => 'http://shop.example.com/next/media/image/thumbnail/Sandale-Beach-braun_105x105.jpg',
+                    3 => 'http://shop.example.com/next/media/image/thumbnail/Sandale-Beach-braun_140x140.jpg',
+                    4 => 'http://shop.example.com/next/media/image/thumbnail/Sandale-Beach-braun_285x255.jpg',
+                    5 => 'http://shop.example.com/next/media/image/thumbnail/Sandale-Beach-braun_720x600.jpg',
                 ],
                 'res' => [
                     'original' => ['width' => 0, 'height' => 0],
@@ -1590,7 +1593,7 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
             'images' => [],
             'linkBasket' => 'shopware.php?sViewport=basket&sAdd=SW10161.1',
             'linkDetails' => 'shopware.php?sViewport=detail&sArticle=161',
-            'linkDetailsRewrited' => 'http://dr.test.shopware.in/next/sommerwelten/161/sommer-sandale-leder-rot-braun',
+            'linkDetailsRewrited' => 'http://shop.example.com/next/sommerwelten/161/sommer-sandale-leder-rot-braun',
             'linkNote' => 'shopware.php?sViewport=note&sAdd=SW10161.1',
             'linkTellAFriend' => 'shopware.php?sViewport=tellafriend&sDetails=161',
             'linkCheaper' => 'shopware.php?sViewport=cheaper&sDetails=161',
@@ -1686,13 +1689,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
             'priceStartingFrom' => 0,
             'image' => [
                 'src' => [
-                    'original' => 'http://dr.test.shopware.in/next/media/image/Muensterlaender_Aperitif-Box.jpg',
-                    0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Muensterlaender_Aperitif-Box_30x30.jpg',
-                    1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Muensterlaender_Aperitif-Box_57x57.jpg',
-                    2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Muensterlaender_Aperitif-Box_105x105.jpg',
-                    3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Muensterlaender_Aperitif-Box_140x140.jpg',
-                    4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Muensterlaender_Aperitif-Box_285x255.jpg',
-                    5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Muensterlaender_Aperitif-Box_720x600.jpg',
+                    'original' => 'http://shop.example.com/next/media/image/Muensterlaender_Aperitif-Box.jpg',
+                    0 => 'http://shop.example.com/next/media/image/thumbnail/Muensterlaender_Aperitif-Box_30x30.jpg',
+                    1 => 'http://shop.example.com/next/media/image/thumbnail/Muensterlaender_Aperitif-Box_57x57.jpg',
+                    2 => 'http://shop.example.com/next/media/image/thumbnail/Muensterlaender_Aperitif-Box_105x105.jpg',
+                    3 => 'http://shop.example.com/next/media/image/thumbnail/Muensterlaender_Aperitif-Box_140x140.jpg',
+                    4 => 'http://shop.example.com/next/media/image/thumbnail/Muensterlaender_Aperitif-Box_285x255.jpg',
+                    5 => 'http://shop.example.com/next/media/image/thumbnail/Muensterlaender_Aperitif-Box_720x600.jpg',
                 ],
                 'res' => [
                     'original' => ['width' => 0, 'height' => 0],
@@ -1708,7 +1711,7 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
             'images' => [],
             'linkBasket' => 'shopware.php?sViewport=basket&sAdd=SW10011',
             'linkDetails' => 'shopware.php?sViewport=detail&sArticle=11',
-            'linkDetailsRewrited' => 'http://dr.test.shopware.in/next/genusswelten/edelbraende/11/muensterlaender-aperitif-praesent-box',
+            'linkDetailsRewrited' => 'http://shop.example.com/next/genusswelten/edelbraende/11/muensterlaender-aperitif-praesent-box',
             'linkNote' => 'shopware.php?sViewport=note&sAdd=SW10011',
             'linkTellAFriend' => 'shopware.php?sViewport=tellafriend&sDetails=11',
             'linkCheaper' => 'shopware.php?sViewport=cheaper&sDetails=11',
@@ -1930,13 +1933,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
                     'sUnit' => ['unit' => 'l', 'description' => 'Liter'],
                     'image' => [
                         'src' => [
-                            'original' => 'http://dr.test.shopware.in/next/media/image/WacholderFlasche_frei.jpg',
-                            0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/WacholderFlasche_frei_30x30.jpg',
-                            1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/WacholderFlasche_frei_57x57.jpg',
-                            2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/WacholderFlasche_frei_105x105.jpg',
-                            3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/WacholderFlasche_frei_140x140.jpg',
-                            4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/WacholderFlasche_frei_285x255.jpg',
-                            5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/WacholderFlasche_frei_720x600.jpg',
+                            'original' => 'http://shop.example.com/next/media/image/WacholderFlasche_frei.jpg',
+                            0 => 'http://shop.example.com/next/media/image/thumbnail/WacholderFlasche_frei_30x30.jpg',
+                            1 => 'http://shop.example.com/next/media/image/thumbnail/WacholderFlasche_frei_57x57.jpg',
+                            2 => 'http://shop.example.com/next/media/image/thumbnail/WacholderFlasche_frei_105x105.jpg',
+                            3 => 'http://shop.example.com/next/media/image/thumbnail/WacholderFlasche_frei_140x140.jpg',
+                            4 => 'http://shop.example.com/next/media/image/thumbnail/WacholderFlasche_frei_285x255.jpg',
+                            5 => 'http://shop.example.com/next/media/image/thumbnail/WacholderFlasche_frei_720x600.jpg',
                         ],
                         'res' => [
                             'original' => [
@@ -1965,13 +1968,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
             'priceStartingFrom' => 0,
             'image' => [
                 'src' => [
-                    'original' => 'http://dr.test.shopware.in/next/media/image/KobraVodka.jpg',
-                    0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/KobraVodka_30x30.jpg',
-                    1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/KobraVodka_57x57.jpg',
-                    2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/KobraVodka_105x105.jpg',
-                    3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/KobraVodka_140x140.jpg',
-                    4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/KobraVodka_285x255.jpg',
-                    5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/KobraVodka_720x600.jpg',
+                    'original' => 'http://shop.example.com/next/media/image/KobraVodka.jpg',
+                    0 => 'http://shop.example.com/next/media/image/thumbnail/KobraVodka_30x30.jpg',
+                    1 => 'http://shop.example.com/next/media/image/thumbnail/KobraVodka_57x57.jpg',
+                    2 => 'http://shop.example.com/next/media/image/thumbnail/KobraVodka_105x105.jpg',
+                    3 => 'http://shop.example.com/next/media/image/thumbnail/KobraVodka_140x140.jpg',
+                    4 => 'http://shop.example.com/next/media/image/thumbnail/KobraVodka_285x255.jpg',
+                    5 => 'http://shop.example.com/next/media/image/thumbnail/KobraVodka_720x600.jpg',
                 ],
                 'res' => [
                     'original' => ['width' => 0, 'height' => 0],
@@ -1987,7 +1990,7 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
             'images' => [],
             'linkBasket' => 'shopware.php?sViewport=basket&sAdd=SW10012',
             'linkDetails' => 'shopware.php?sViewport=detail&sArticle=12',
-            'linkDetailsRewrited' => 'http://dr.test.shopware.in/next/genusswelten/12/kobra-vodka-37-5',
+            'linkDetailsRewrited' => 'http://shop.example.com/next/genusswelten/12/kobra-vodka-37-5',
             'linkNote' => 'shopware.php?sViewport=note&sAdd=SW10012',
             'linkTellAFriend' => 'shopware.php?sViewport=tellafriend&sDetails=12',
             'linkCheaper' => 'shopware.php?sViewport=cheaper&sDetails=12',
@@ -2176,13 +2179,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
                     'priceStartingFrom' => 0,
                     'image' => [
                         'src' => [
-                            'original' => 'http://dr.test.shopware.in/next/media/image/Tee-Tasse-Glas.jpg',
-                            0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Tasse-Glas_30x30.jpg',
-                            1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Tasse-Glas_57x57.jpg',
-                            2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Tasse-Glas_105x105.jpg',
-                            3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Tasse-Glas_140x140.jpg',
-                            4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Tasse-Glas_285x255.jpg',
-                            5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Tasse-Glas_720x600.jpg',
+                            'original' => 'http://shop.example.com/next/media/image/Tee-Tasse-Glas.jpg',
+                            0 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Tasse-Glas_30x30.jpg',
+                            1 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Tasse-Glas_57x57.jpg',
+                            2 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Tasse-Glas_105x105.jpg',
+                            3 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Tasse-Glas_140x140.jpg',
+                            4 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Tasse-Glas_285x255.jpg',
+                            5 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Tasse-Glas_720x600.jpg',
                         ],
                         'res' => [
                             'original' => [
@@ -2261,13 +2264,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
                     'priceStartingFrom' => 0,
                     'image' => [
                         'src' => [
-                            'original' => 'http://dr.test.shopware.in/next/media/image/Glasbecher-Seite.jpg',
-                            0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Glasbecher-Seite_30x30.jpg',
-                            1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Glasbecher-Seite_57x57.jpg',
-                            2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Glasbecher-Seite_105x105.jpg',
-                            3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Glasbecher-Seite_140x140.jpg',
-                            4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Glasbecher-Seite_285x255.jpg',
-                            5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Glasbecher-Seite_720x600.jpg',
+                            'original' => 'http://shop.example.com/next/media/image/Glasbecher-Seite.jpg',
+                            0 => 'http://shop.example.com/next/media/image/thumbnail/Glasbecher-Seite_30x30.jpg',
+                            1 => 'http://shop.example.com/next/media/image/thumbnail/Glasbecher-Seite_57x57.jpg',
+                            2 => 'http://shop.example.com/next/media/image/thumbnail/Glasbecher-Seite_105x105.jpg',
+                            3 => 'http://shop.example.com/next/media/image/thumbnail/Glasbecher-Seite_140x140.jpg',
+                            4 => 'http://shop.example.com/next/media/image/thumbnail/Glasbecher-Seite_285x255.jpg',
+                            5 => 'http://shop.example.com/next/media/image/thumbnail/Glasbecher-Seite_720x600.jpg',
                         ],
                         'res' => [
                             'original' => [
@@ -2346,13 +2349,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
                     'priceStartingFrom' => 0,
                     'image' => [
                         'src' => [
-                            'original' => 'http://dr.test.shopware.in/next/media/image/Teekanne-Glas-Zubehoer.jpg',
-                            0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Teekanne-Glas-Zubehoer_30x30.jpg',
-                            1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Teekanne-Glas-Zubehoer_57x57.jpg',
-                            2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Teekanne-Glas-Zubehoer_105x105.jpg',
-                            3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Teekanne-Glas-Zubehoer_140x140.jpg',
-                            4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Teekanne-Glas-Zubehoer_285x255.jpg',
-                            5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Teekanne-Glas-Zubehoer_720x600.jpg',
+                            'original' => 'http://shop.example.com/next/media/image/Teekanne-Glas-Zubehoer.jpg',
+                            0 => 'http://shop.example.com/next/media/image/thumbnail/Teekanne-Glas-Zubehoer_30x30.jpg',
+                            1 => 'http://shop.example.com/next/media/image/thumbnail/Teekanne-Glas-Zubehoer_57x57.jpg',
+                            2 => 'http://shop.example.com/next/media/image/thumbnail/Teekanne-Glas-Zubehoer_105x105.jpg',
+                            3 => 'http://shop.example.com/next/media/image/thumbnail/Teekanne-Glas-Zubehoer_140x140.jpg',
+                            4 => 'http://shop.example.com/next/media/image/thumbnail/Teekanne-Glas-Zubehoer_285x255.jpg',
+                            5 => 'http://shop.example.com/next/media/image/thumbnail/Teekanne-Glas-Zubehoer_720x600.jpg',
                         ],
                         'res' => [
                             'original' => [
@@ -2431,13 +2434,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
                     'priceStartingFrom' => 0,
                     'image' => [
                         'src' => [
-                            'original' => 'http://dr.test.shopware.in/next/media/image/Glas-Teezubereiter-Seite.jpg',
-                            0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Glas-Teezubereiter-Seite_30x30.jpg',
-                            1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Glas-Teezubereiter-Seite_57x57.jpg',
-                            2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Glas-Teezubereiter-Seite_105x105.jpg',
-                            3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Glas-Teezubereiter-Seite_140x140.jpg',
-                            4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Glas-Teezubereiter-Seite_285x255.jpg',
-                            5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Glas-Teezubereiter-Seite_720x600.jpg',
+                            'original' => 'http://shop.example.com/next/media/image/Glas-Teezubereiter-Seite.jpg',
+                            0 => 'http://shop.example.com/next/media/image/thumbnail/Glas-Teezubereiter-Seite_30x30.jpg',
+                            1 => 'http://shop.example.com/next/media/image/thumbnail/Glas-Teezubereiter-Seite_57x57.jpg',
+                            2 => 'http://shop.example.com/next/media/image/thumbnail/Glas-Teezubereiter-Seite_105x105.jpg',
+                            3 => 'http://shop.example.com/next/media/image/thumbnail/Glas-Teezubereiter-Seite_140x140.jpg',
+                            4 => 'http://shop.example.com/next/media/image/thumbnail/Glas-Teezubereiter-Seite_285x255.jpg',
+                            5 => 'http://shop.example.com/next/media/image/thumbnail/Glas-Teezubereiter-Seite_720x600.jpg',
                         ],
                         'res' => [
                             'original' => [
@@ -2520,13 +2523,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
                     'sUnit' => ['unit' => 'g', 'description' => 'Gramm'],
                     'image' => [
                         'src' => [
-                            'original' => 'http://dr.test.shopware.in/next/media/image/Tee-gruen-Lung-Ching.jpg',
-                            0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-gruen-Lung-Ching_30x30.jpg',
-                            1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-gruen-Lung-Ching_57x57.jpg',
-                            2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-gruen-Lung-Ching_105x105.jpg',
-                            3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-gruen-Lung-Ching_140x140.jpg',
-                            4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-gruen-Lung-Ching_285x255.jpg',
-                            5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-gruen-Lung-Ching_720x600.jpg',
+                            'original' => 'http://shop.example.com/next/media/image/Tee-gruen-Lung-Ching.jpg',
+                            0 => 'http://shop.example.com/next/media/image/thumbnail/Tee-gruen-Lung-Ching_30x30.jpg',
+                            1 => 'http://shop.example.com/next/media/image/thumbnail/Tee-gruen-Lung-Ching_57x57.jpg',
+                            2 => 'http://shop.example.com/next/media/image/thumbnail/Tee-gruen-Lung-Ching_105x105.jpg',
+                            3 => 'http://shop.example.com/next/media/image/thumbnail/Tee-gruen-Lung-Ching_140x140.jpg',
+                            4 => 'http://shop.example.com/next/media/image/thumbnail/Tee-gruen-Lung-Ching_285x255.jpg',
+                            5 => 'http://shop.example.com/next/media/image/thumbnail/Tee-gruen-Lung-Ching_720x600.jpg',
                         ],
                         'res' => [
                             'original' => [
@@ -2607,13 +2610,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
                     'sUnit' => ['unit' => 'g', 'description' => 'Gramm'],
                     'image' => [
                         'src' => [
-                            'original' => 'http://dr.test.shopware.in/next/media/image/Tee-gruen-Mao-Feng.jpg',
-                            0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-gruen-Mao-Feng_30x30.jpg',
-                            1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-gruen-Mao-Feng_57x57.jpg',
-                            2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-gruen-Mao-Feng_105x105.jpg',
-                            3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-gruen-Mao-Feng_140x140.jpg',
-                            4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-gruen-Mao-Feng_285x255.jpg',
-                            5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-gruen-Mao-Feng_720x600.jpg',
+                            'original' => 'http://shop.example.com/next/media/image/Tee-gruen-Mao-Feng.jpg',
+                            0 => 'http://shop.example.com/next/media/image/thumbnail/Tee-gruen-Mao-Feng_30x30.jpg',
+                            1 => 'http://shop.example.com/next/media/image/thumbnail/Tee-gruen-Mao-Feng_57x57.jpg',
+                            2 => 'http://shop.example.com/next/media/image/thumbnail/Tee-gruen-Mao-Feng_105x105.jpg',
+                            3 => 'http://shop.example.com/next/media/image/thumbnail/Tee-gruen-Mao-Feng_140x140.jpg',
+                            4 => 'http://shop.example.com/next/media/image/thumbnail/Tee-gruen-Mao-Feng_285x255.jpg',
+                            5 => 'http://shop.example.com/next/media/image/thumbnail/Tee-gruen-Mao-Feng_720x600.jpg',
                         ],
                         'res' => [
                             'original' => [
@@ -2694,13 +2697,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
                     'sUnit' => ['unit' => 'g', 'description' => 'Gramm'],
                     'image' => [
                         'src' => [
-                            'original' => 'http://dr.test.shopware.in/next/media/image/Tee-Oriental-Jasmine.jpg',
-                            0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Oriental-Jasmine_30x30.jpg',
-                            1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Oriental-Jasmine_57x57.jpg',
-                            2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Oriental-Jasmine_105x105.jpg',
-                            3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Oriental-Jasmine_140x140.jpg',
-                            4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Oriental-Jasmine_285x255.jpg',
-                            5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Oriental-Jasmine_720x600.jpg',
+                            'original' => 'http://shop.example.com/next/media/image/Tee-Oriental-Jasmine.jpg',
+                            0 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Oriental-Jasmine_30x30.jpg',
+                            1 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Oriental-Jasmine_57x57.jpg',
+                            2 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Oriental-Jasmine_105x105.jpg',
+                            3 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Oriental-Jasmine_140x140.jpg',
+                            4 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Oriental-Jasmine_285x255.jpg',
+                            5 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Oriental-Jasmine_720x600.jpg',
                         ],
                         'res' => [
                             'original' => [
@@ -2781,13 +2784,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
                     'sUnit' => ['unit' => 'g', 'description' => 'Gramm'],
                     'image' => [
                         'src' => [
-                            'original' => 'http://dr.test.shopware.in/next/media/image/Tee-Jasmine-Phoenix-Pearls.jpg',
-                            0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Jasmine-Phoenix-Pearls_30x30.jpg',
-                            1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Jasmine-Phoenix-Pearls_57x57.jpg',
-                            2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Jasmine-Phoenix-Pearls_105x105.jpg',
-                            3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Jasmine-Phoenix-Pearls_140x140.jpg',
-                            4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Jasmine-Phoenix-Pearls_285x255.jpg',
-                            5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Jasmine-Phoenix-Pearls_720x600.jpg',
+                            'original' => 'http://shop.example.com/next/media/image/Tee-Jasmine-Phoenix-Pearls.jpg',
+                            0 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Jasmine-Phoenix-Pearls_30x30.jpg',
+                            1 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Jasmine-Phoenix-Pearls_57x57.jpg',
+                            2 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Jasmine-Phoenix-Pearls_105x105.jpg',
+                            3 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Jasmine-Phoenix-Pearls_140x140.jpg',
+                            4 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Jasmine-Phoenix-Pearls_285x255.jpg',
+                            5 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Jasmine-Phoenix-Pearls_720x600.jpg',
                         ],
                         'res' => [
                             'original' => [
@@ -2868,13 +2871,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
                     'sUnit' => ['unit' => 'g', 'description' => 'Gramm'],
                     'image' => [
                         'src' => [
-                            'original' => 'http://dr.test.shopware.in/next/media/image/Tee-Jasmine-Lotus.jpg',
-                            0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Jasmine-Lotus_30x30.jpg',
-                            1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Jasmine-Lotus_57x57.jpg',
-                            2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Jasmine-Lotus_105x105.jpg',
-                            3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Jasmine-Lotus_140x140.jpg',
-                            4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Jasmine-Lotus_285x255.jpg',
-                            5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-Jasmine-Lotus_720x600.jpg',
+                            'original' => 'http://shop.example.com/next/media/image/Tee-Jasmine-Lotus.jpg',
+                            0 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Jasmine-Lotus_30x30.jpg',
+                            1 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Jasmine-Lotus_57x57.jpg',
+                            2 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Jasmine-Lotus_105x105.jpg',
+                            3 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Jasmine-Lotus_140x140.jpg',
+                            4 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Jasmine-Lotus_285x255.jpg',
+                            5 => 'http://shop.example.com/next/media/image/thumbnail/Tee-Jasmine-Lotus_720x600.jpg',
                         ],
                         'res' => [
                             'original' => [
@@ -2903,13 +2906,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
             'priceStartingFrom' => 0,
             'image' => [
                 'src' => [
-                    'original' => 'http://dr.test.shopware.in/next/media/image/Tee-weiss-Pai-Mu-Tan.jpg',
-                    0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan_30x30.jpg',
-                    1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan_57x57.jpg',
-                    2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan_105x105.jpg',
-                    3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan_140x140.jpg',
-                    4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan_285x255.jpg',
-                    5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan_720x600.jpg',
+                    'original' => 'http://shop.example.com/next/media/image/Tee-weiss-Pai-Mu-Tan.jpg',
+                    0 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan_30x30.jpg',
+                    1 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan_57x57.jpg',
+                    2 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan_105x105.jpg',
+                    3 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan_140x140.jpg',
+                    4 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan_285x255.jpg',
+                    5 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan_720x600.jpg',
                 ],
                 'res' => [
                     'original' => ['width' => 0, 'height' => 0],
@@ -2925,13 +2928,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
             'images' => [
                 0 => [
                     'src' => [
-                        'original' => 'http://dr.test.shopware.in/next/media/image/Tee-weiss-Pai-Mu-Tan-Dose.jpg',
-                        0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Dose_30x30.jpg',
-                        1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Dose_57x57.jpg',
-                        2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Dose_105x105.jpg',
-                        3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Dose_140x140.jpg',
-                        4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Dose_285x255.jpg',
-                        5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Dose_720x600.jpg',
+                        'original' => 'http://shop.example.com/next/media/image/Tee-weiss-Pai-Mu-Tan-Dose.jpg',
+                        0 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Dose_30x30.jpg',
+                        1 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Dose_57x57.jpg',
+                        2 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Dose_105x105.jpg',
+                        3 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Dose_140x140.jpg',
+                        4 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Dose_285x255.jpg',
+                        5 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Dose_720x600.jpg',
                     ],
                     'res' => [
                         'original' => ['width' => 0, 'height' => 0],
@@ -2946,13 +2949,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
                 ],
                 1 => [
                     'src' => [
-                        'original' => 'http://dr.test.shopware.in/next/media/image/Tee-weiss-Pai-Mu-Tan-Schale.jpg',
-                        0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Schale_30x30.jpg',
-                        1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Schale_57x57.jpg',
-                        2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Schale_105x105.jpg',
-                        3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Schale_140x140.jpg',
-                        4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Schale_285x255.jpg',
-                        5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Schale_720x600.jpg',
+                        'original' => 'http://shop.example.com/next/media/image/Tee-weiss-Pai-Mu-Tan-Schale.jpg',
+                        0 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Schale_30x30.jpg',
+                        1 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Schale_57x57.jpg',
+                        2 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Schale_105x105.jpg',
+                        3 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Schale_140x140.jpg',
+                        4 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Schale_285x255.jpg',
+                        5 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Tan-Schale_720x600.jpg',
                     ],
                     'res' => [
                         'original' => ['width' => 0, 'height' => 0],
@@ -2967,13 +2970,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
                 ],
                 2 => [
                     'src' => [
-                        'original' => 'http://dr.test.shopware.in/next/media/image/Tee-weiss-Pai-Mu-Anbaugebiet.jpg',
-                        0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Anbaugebiet_30x30.jpg',
-                        1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Anbaugebiet_57x57.jpg',
-                        2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Anbaugebiet_105x105.jpg',
-                        3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Anbaugebiet_140x140.jpg',
-                        4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Anbaugebiet_285x255.jpg',
-                        5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Anbaugebiet_720x600.jpg',
+                        'original' => 'http://shop.example.com/next/media/image/Tee-weiss-Pai-Mu-Anbaugebiet.jpg',
+                        0 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Anbaugebiet_30x30.jpg',
+                        1 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Anbaugebiet_57x57.jpg',
+                        2 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Anbaugebiet_105x105.jpg',
+                        3 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Anbaugebiet_140x140.jpg',
+                        4 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Anbaugebiet_285x255.jpg',
+                        5 => 'http://shop.example.com/next/media/image/thumbnail/Tee-weiss-Pai-Mu-Anbaugebiet_720x600.jpg',
                     ],
                     'res' => [
                         'original' => ['width' => 0, 'height' => 0],
@@ -2989,7 +2992,7 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
             ],
             'linkBasket' => 'shopware.php?sViewport=basket&sAdd=SW10013',
             'linkDetails' => 'shopware.php?sViewport=detail&sArticle=13',
-            'linkDetailsRewrited' => 'http://dr.test.shopware.in/next/genusswelten/tees-und-zubeh/13/pai-mu-tan-tee-weiss',
+            'linkDetailsRewrited' => 'http://shop.example.com/next/genusswelten/tees-und-zubeh/13/pai-mu-tan-tee-weiss',
             'linkNote' => 'shopware.php?sViewport=note&sAdd=SW10013',
             'linkTellAFriend' => 'shopware.php?sViewport=tellafriend&sDetails=13',
             'linkCheaper' => 'shopware.php?sViewport=cheaper&sDetails=13',
@@ -3153,13 +3156,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
             ],
             'image' => [
                 'src' => [
-                    'original' => 'http://dr.test.shopware.in/next/media/image/Sasse-Korn-02-l.jpg',
-                    0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Sasse-Korn-02-l_30x30.jpg',
-                    1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Sasse-Korn-02-l_57x57.jpg',
-                    2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Sasse-Korn-02-l_105x105.jpg',
-                    3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Sasse-Korn-02-l_140x140.jpg',
-                    4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Sasse-Korn-02-l_285x255.jpg',
-                    5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/Sasse-Korn-02-l_720x600.jpg',
+                    'original' => 'http://shop.example.com/next/media/image/Sasse-Korn-02-l.jpg',
+                    0 => 'http://shop.example.com/next/media/image/thumbnail/Sasse-Korn-02-l_30x30.jpg',
+                    1 => 'http://shop.example.com/next/media/image/thumbnail/Sasse-Korn-02-l_57x57.jpg',
+                    2 => 'http://shop.example.com/next/media/image/thumbnail/Sasse-Korn-02-l_105x105.jpg',
+                    3 => 'http://shop.example.com/next/media/image/thumbnail/Sasse-Korn-02-l_140x140.jpg',
+                    4 => 'http://shop.example.com/next/media/image/thumbnail/Sasse-Korn-02-l_285x255.jpg',
+                    5 => 'http://shop.example.com/next/media/image/thumbnail/Sasse-Korn-02-l_720x600.jpg',
                 ],
                 'res' => [
                     'original' => ['width' => 0, 'height' => 0],
@@ -3175,7 +3178,7 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
             'images' => [],
             'linkBasket' => 'shopware.php?sViewport=basket&sAdd=SW10123.1',
             'linkDetails' => 'shopware.php?sViewport=detail&sArticle=122',
-            'linkDetailsRewrited' => 'http://dr.test.shopware.in/next/genusswelten/edelbraende/122/sasse-korn-32',
+            'linkDetailsRewrited' => 'http://shop.example.com/next/genusswelten/edelbraende/122/sasse-korn-32',
             'linkNote' => 'shopware.php?sViewport=note&sAdd=SW10123.1',
             'linkTellAFriend' => 'shopware.php?sViewport=tellafriend&sDetails=122',
             'linkCheaper' => 'shopware.php?sViewport=cheaper&sDetails=122',
@@ -3400,13 +3403,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
             ],
             'image' => [
                 'src' => [
-                    'original' => 'http://dr.test.shopware.in/next/media/image/All-Natural-Sesame-Sage-Body-Lotion.jpg',
-                    0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion_30x30.jpg',
-                    1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion_57x57.jpg',
-                    2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion_105x105.jpg',
-                    3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion_140x140.jpg',
-                    4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion_285x255.jpg',
-                    5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion_720x600.jpg',
+                    'original' => 'http://shop.example.com/next/media/image/All-Natural-Sesame-Sage-Body-Lotion.jpg',
+                    0 => 'http://shop.example.com/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion_30x30.jpg',
+                    1 => 'http://shop.example.com/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion_57x57.jpg',
+                    2 => 'http://shop.example.com/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion_105x105.jpg',
+                    3 => 'http://shop.example.com/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion_140x140.jpg',
+                    4 => 'http://shop.example.com/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion_285x255.jpg',
+                    5 => 'http://shop.example.com/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion_720x600.jpg',
                 ],
                 'res' => [
                     'original' => ['width' => 0, 'height' => 0],
@@ -3422,13 +3425,13 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
             'images' => [
                 0 => [
                     'src' => [
-                        'original' => 'http://dr.test.shopware.in/next/media/image/All-Natural-Sesame-Sage-Body-Lotion-Hintergrund.jpg',
-                        0 => 'http://dr.test.shopware.in/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion-Hintergrund_30x30.jpg',
-                        1 => 'http://dr.test.shopware.in/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion-Hintergrund_57x57.jpg',
-                        2 => 'http://dr.test.shopware.in/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion-Hintergrund_105x105.jpg',
-                        3 => 'http://dr.test.shopware.in/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion-Hintergrund_140x140.jpg',
-                        4 => 'http://dr.test.shopware.in/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion-Hintergrund_285x255.jpg',
-                        5 => 'http://dr.test.shopware.in/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion-Hintergrund_720x600.jpg',
+                        'original' => 'http://shop.example.com/next/media/image/All-Natural-Sesame-Sage-Body-Lotion-Hintergrund.jpg',
+                        0 => 'http://shop.example.com/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion-Hintergrund_30x30.jpg',
+                        1 => 'http://shop.example.com/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion-Hintergrund_57x57.jpg',
+                        2 => 'http://shop.example.com/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion-Hintergrund_105x105.jpg',
+                        3 => 'http://shop.example.com/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion-Hintergrund_140x140.jpg',
+                        4 => 'http://shop.example.com/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion-Hintergrund_285x255.jpg',
+                        5 => 'http://shop.example.com/next/media/image/thumbnail/All-Natural-Sesame-Sage-Body-Lotion-Hintergrund_720x600.jpg',
                     ],
                     'res' => [
                         'original' => ['width' => 0, 'height' => 0],
@@ -3444,7 +3447,7 @@ class sGetArticleByIdTest extends Enlight_Components_Test_Plugin_TestCase
             ],
             'linkBasket' => 'shopware.php?sViewport=basket&sAdd=SW10214.1',
             'linkDetails' => 'shopware.php?sViewport=detail&sArticle=216',
-            'linkDetailsRewrited' => 'http://dr.test.shopware.in/next/sommerwelten/beauty-und-care/216/all-natural-sesame-sage-bodylotion',
+            'linkDetailsRewrited' => 'http://shop.example.com/next/sommerwelten/beauty-und-care/216/all-natural-sesame-sage-bodylotion',
             'linkNote' => 'shopware.php?sViewport=note&sAdd=SW10214.1',
             'linkTellAFriend' => 'shopware.php?sViewport=tellafriend&sDetails=216',
             'linkCheaper' => 'shopware.php?sViewport=cheaper&sDetails=216',

@@ -147,7 +147,7 @@ class ORMBacklogSubscriberTest extends TestCase
     private function createDummyProduct(): Article
     {
         $product = new Article();
-        $product->setName('Shopware');
+        $product->setName('nuevo5');
 
         $this->modelManager->persist($product);
         $this->modelManager->flush();

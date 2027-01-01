@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2027-01-01; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\CustomerSearchBundleDBAL\ConditionHandler;
@@ -117,7 +120,7 @@ class SearchTermConditionHandlerTest extends TestCase
     {
         $criteria = new Criteria();
         $criteria->addCondition(
-            new SearchTermCondition('shopware')
+            new SearchTermCondition('nuevo5')
         );
 
         $this->search(
@@ -128,7 +131,7 @@ class SearchTermConditionHandlerTest extends TestCase
                     'email' => 'test1@example.com',
                     'number' => 'number1',
                     'addresses' => [
-                        ['company' => 'shopware', 'country_id' => 2],
+                        ['company' => 'nuevo5', 'country_id' => 2],
                     ],
                 ],
                 [

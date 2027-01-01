@@ -5,7 +5,7 @@ Feature: Checkout articles (scenario origin is checkout confirm page logged in a
         Given the cart contains the following products:
             | articleId | number  | name              | quantity | itemPrice | sum    |
             | 83        | SW10084 | Back-Set 3 teilig | 15       | 14,99     | 224,85 |
-        And   I proceed to order confirmation with email "test@example.com" and password "shopware"
+        And   I proceed to order confirmation with email "test@example.com" and password "nuevo5demo"
         And   I am on the page "CheckoutConfirm"
 
     @payment @delivery
@@ -23,7 +23,7 @@ Feature: Checkout articles (scenario origin is checkout confirm page logged in a
 
         When  I am on the page "CheckoutConfirm"
         And   I proceed to checkout
-        Then  I should see "Vielen Dank für Ihre Bestellung bei Shopware Demo!"
+        Then  I should see "Vielen Dank für Ihre Bestellung bei nuevo5 Demo!"
 
         Examples:
             | paymentMethod | shippingMethodId | shippingMethodName | shippingCosts | totalSum |
@@ -39,7 +39,7 @@ Feature: Checkout articles (scenario origin is checkout confirm page logged in a
             | field            | value          |
             | sDebitAccount    | 123456789      |
             | sDebitBankcode   | 1234567        |
-            | sDebitBankName   | Shopware Bank  |
+            | sDebitBankName   | nuevo5 Bank    |
             | sDebitBankHolder | Max Mustermann |
         And   Wait until ajax requests are done
         And   I change the shipping method to <shippingMethod>
@@ -54,7 +54,7 @@ Feature: Checkout articles (scenario origin is checkout confirm page logged in a
 
         When  I am on the page "CheckoutConfirm"
         And   I proceed to checkout
-        Then  I should see "Vielen Dank für Ihre Bestellung bei Shopware Demo!"
+        Then  I should see "Vielen Dank für Ihre Bestellung bei nuevo5 Demo!"
 
         Examples:
             | shippingMethod | shippingCosts | totalSum |

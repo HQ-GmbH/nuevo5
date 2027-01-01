@@ -3,7 +3,7 @@ Feature: Checkout articles
 
     Background:
         Given I am on the page "Account"
-        And   I log in successful as "Max Mustermann" with email "test@example.com" and password "shopware"
+        And   I log in successful as "Max Mustermann" with email "test@example.com" and password "nuevo5demo"
         And   the cart contains the following products:
             | articleId   | number  | name                    | quantity |
             | 167         | SW10167 | Sonnenbrille Speed Eyes | 3        |
@@ -14,7 +14,7 @@ Feature: Checkout articles
         And   I checkout using GET
         Then  I should be on "/checkout/finish"
         And   I should see "AGB und Widerrufsbelehrung"
-        And   I should not see "Vielen Dank für Ihre Bestellung bei Shopware Demo!"
+        And   I should not see "Vielen Dank für Ihre Bestellung bei nuevo5 Demo!"
 
     Scenario: I can put articles to the basket, check all prices and pay via C.O.D. service
         Given the cart should contain 1 articles with a value of "38,47 €"
@@ -54,7 +54,7 @@ Feature: Checkout articles
             | sumWithoutVat | 35,17 € |
 
         When  I proceed to checkout
-        Then  I should see "Vielen Dank für Ihre Bestellung bei Shopware Demo!"
+        Then  I should see "Vielen Dank für Ihre Bestellung bei nuevo5 Demo!"
 
     @paymentsurcharge
     Scenario:   I can switch to payment method with percentage surcharge and everything is calculated correctly
@@ -72,7 +72,7 @@ Feature: Checkout articles
         And   I should see "AGB und Widerrufsbelehrung"
 
         When  I proceed to checkout
-        Then  I should see "Vielen Dank für Ihre Bestellung bei Shopware Demo!"
+        Then  I should see "Vielen Dank für Ihre Bestellung bei nuevo5 Demo!"
 
     @proportionalTax @configChange
     Scenario:   I can checkout the cart with different tax items
@@ -102,7 +102,7 @@ Feature: Checkout articles
             | 7%      | 0,12 € |
             | 19%     | 0,50 € |
         When  I proceed to checkout
-        Then  I should see "Vielen Dank für Ihre Bestellung bei Shopware Demo!"
+        Then  I should see "Vielen Dank für Ihre Bestellung bei nuevo5 Demo!"
         And     the aggregations should look like this:
             | label         | value   |
             | sum           | 65,04 € |
@@ -146,4 +146,4 @@ Feature: Checkout articles
         And   I should see "AGB und Widerrufsbelehrung"
 
         When  I proceed to checkout
-        Then  I should see "Vielen Dank für Ihre Bestellung bei Shopware Demo!"
+        Then  I should see "Vielen Dank für Ihre Bestellung bei nuevo5 Demo!"

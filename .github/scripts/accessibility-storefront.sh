@@ -73,7 +73,7 @@ export A11Y_CATEGORY_ID A11Y_VARIANT_ID A11Y_CART_ID A11Y_FORM_ID A11Y_STATEMENT
 export A11Y_SEARCH="${A11Y_SEARCH:-Sommer}"
 # Demo customer of the demo data (test values, as in reference-smoke.sh).
 export A11Y_CUSTOMER_EMAIL='test@example.com'
-export A11Y_CUSTOMER_PASSWORD='shopware'
+export A11Y_CUSTOMER_PASSWORD='nuevo5demo'
 echo "Kategorie=$A11Y_CATEGORY_ID Variantenartikel=$A11Y_VARIANT_ID Warenkorbartikel=$A11Y_CART_ID Kontaktformular=$A11Y_FORM_ID Erklärung=$A11Y_STATEMENT_ID"
 for name in A11Y_CATEGORY_ID A11Y_VARIANT_ID A11Y_CART_ID A11Y_FORM_ID A11Y_STATEMENT_ID; do
     if [[ -z "${!name}" ]]; then

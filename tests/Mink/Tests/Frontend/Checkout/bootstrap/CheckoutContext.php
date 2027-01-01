@@ -749,7 +749,7 @@ EOD;
 INSERT INTO `s_user`
 (`password`, `encoder`, `email`, `active`, `accountmode`, `confirmationkey`, `paymentID`, `firstlogin`, `lastlogin`, `sessionID`, `newsletter`, `validation`, `affiliate`, `customergroup`, `paymentpreset`, `language`, `subshopID`, `referer`, `pricegroupID`, `internalcomment`, `failedlogins`, `lockeduntil`, `default_billing_address_id`, `default_shipping_address_id`, `title`, `salutation`, `firstname`, `lastname`, `birthday`, `customernumber`)
 VALUES
-('a256a310bc1e5db755fd392c524028a8','md5','checkout@adressmanagement.localhost','1','0','','5','2011-11-23','2012-01-04 14:12:05','','0','','0','EK','0','1','1','',NULL,'','0',NULL,'1','3',NULL,'mr','Max','Mustermann',NULL,'20001');
+('aa0e7cd46dc1a4747ef5d5337679fc56','md5','checkout@adressmanagement.localhost','1','0','','5','2011-11-23','2012-01-04 14:12:05','','0','','0','EK','0','1','1','',NULL,'','0',NULL,'1','3',NULL,'mr','Max','Mustermann',NULL,'20001');
 EOD;
         $dbal->executeQuery($sql);
 
@@ -771,7 +771,7 @@ EOD;
 INSERT INTO `s_user_addresses`
 (`user_id`, `company`, `department`, `salutation`, `title`, `firstname`, `lastname`, `street`, `zipcode`, `city`, `country_id`, `state_id`, `ustid`, `phone`, `additional_address_line1`, `additional_address_line2`)
 VALUES
-('$userId','shopware AG',NULL,'mr',NULL,'Max','Mustermann','Mustermannstraße 92','48624','Schöppingen','2',NULL,NULL,NULL,NULL,NULL);
+('$userId','Beispiel GmbH',NULL,'mr',NULL,'Max','Mustermann','Mustermannstraße 92','48624','Schöppingen','2',NULL,NULL,NULL,NULL,NULL);
 EOD;
         $dbal->executeQuery($sql);
 

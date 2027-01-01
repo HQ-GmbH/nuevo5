@@ -211,7 +211,7 @@ class CustomerTest extends TestCase
     {
         $country = new Country();
 
-        $country->setName('ShopwareLand' . uniqid((string) rand(1, 999), true));
+        $country->setName('nuevo5Land' . uniqid((string) rand(1, 999), true));
         $country->setActive(true);
         $country->setDisplayStateInRegistration(0);
         $country->setForceStateInRegistration(0);

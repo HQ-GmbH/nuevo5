@@ -12,7 +12,7 @@ Feature: Using the address management system
       | firstname     | Max                                |                   |
       | lastname      | Mustermann                         |                   |
       | email         | account@adressmanagement.localhost |                   |
-      | password      | shopware                           |                   |
+      | password      | nuevo5demo                         |                   |
       | company       |                                    | Muster GmbH       |
       | street        |                                    | Musterstr. 55     |
       | zipcode       |                                    | 55555             |
@@ -23,7 +23,7 @@ Feature: Using the address management system
     Then I should see "Willkommen, Max Mustermann"
 
   Scenario Outline: I can add a new address
-    Given I log in successful as "<user>" with email "account@adressmanagement.localhost" and password "shopware"
+    Given I log in successful as "<user>" with email "account@adressmanagement.localhost" and password "nuevo5demo"
     When I am on the page "Address"
     And  I follow "Neue Adresse hinzufügen"
     And I create a new address:
@@ -47,7 +47,7 @@ Feature: Using the address management system
       | business  | Max Mustermann | ms         | luluax GmbH | Frauke    | Friemel  | Segelweg 2  | 11111   | Schöppingen | Deutschland |
 
   Scenario Outline: I can set a new billing address
-    Given I log in successful as "<user>" with email "account@adressmanagement.localhost" and password "shopware"
+    Given I log in successful as "<user>" with email "account@adressmanagement.localhost" and password "nuevo5demo"
     When I follow "Adressen" on Account menu
     And I click "setDefaultShippingButton" on address "<company>, <firstname> <lastname>, <street>, <zipcode> <city>, <country>"
     Then I should see only "<company>, <firstname> <lastname>, <street>, <zipcode> <city>, <country>" with title "Standard-Lieferadresse"
@@ -58,7 +58,7 @@ Feature: Using the address management system
       | Max Mustermann |         | Julius    | Caesar   | Colloseum 1 | 00000   | Roma | Italien |
 
   Scenario Outline: I can set a new shipping address
-    Given I log in successful as "<user>" with email "account@adressmanagement.localhost" and password "shopware"
+    Given I log in successful as "<user>" with email "account@adressmanagement.localhost" and password "nuevo5demo"
     When  I follow "Adressen" on Account menu
     And I click "setDefaultBillingButton" on address "<company>, <firstname> <lastname>, <street>, <zipcode> <city>, <country>"
     Then I should see only "<company>, <firstname> <lastname>, <street>, <zipcode> <city>, <country>" with title "Standard-Rechnungsadresse"
@@ -69,7 +69,7 @@ Feature: Using the address management system
       | Max Mustermann | luluax GmbH | Frauke    | Friemel  | Segelweg 2 | 11111   | Schöppingen | Deutschland |
 
   Scenario Outline: I can change an address
-    Given I log in successful as "<user>" with email "account@adressmanagement.localhost" and password "shopware"
+    Given I log in successful as "<user>" with email "account@adressmanagement.localhost" and password "nuevo5demo"
     When  I follow "Adressen" on Account menu
     And I click "changeLink" on address "<old_company>, <old_firstname> <old_lastname>, <old_street>, <old_zipcode> <old_city>, <old_country>"
     And I change the current address to:
@@ -91,17 +91,17 @@ Feature: Using the address management system
       | Max Mustermann | ms         | luluax GmbH | luluax AG | Frauke        | Frauke               | Friemel      | Frommel  | Segelweg 2  | Siegerweg 42               | 11111       | 22301   | Schöppingen | Hamburg           | Deutschland | Deutschland | business      |
 
   Scenario Outline: I can delete adresses
-    Given I log in successful as "<user>" with email "account@adressmanagement.localhost" and password "shopware"
+    Given I log in successful as "<user>" with email "account@adressmanagement.localhost" and password "nuevo5demo"
     When  I follow "Adressen" on Account menu
     And I delete the address "<company>, <firstname> <lastname>, <street>, <zipcode> <city>, <country>"
     Then there must not be an address "<company>, <firstname> <lastname>, <street>, <zipcode> <city>, <country>"
     Examples:
-      | user           | company     | firstname | lastname   | street              | zipcode | city         | country     |
-      | Max Mustermann | Muster GmbH | Max       | Mustermann | Musterstr. 55       | 55555   | Musterhausen | Deutschland |
-      | Max Mustermann | shopware AG | Max       | Mustermann | Mustermannstraße 92 | 48624   | Schöppingen  | Deutschland |
+      | user           | company       | firstname | lastname   | street              | zipcode | city         | country     |
+      | Max Mustermann | Muster GmbH   | Max       | Mustermann | Musterstr. 55       | 55555   | Musterhausen | Deutschland |
+      | Max Mustermann | Beispiel GmbH | Max       | Mustermann | Mustermannstraße 92 | 48624   | Schöppingen  | Deutschland |
 
   Scenario Outline: I can add a new address and set it as billing address
-    Given I log in successful as "<user>" with email "account@adressmanagement.localhost" and password "shopware"
+    Given I log in successful as "<user>" with email "account@adressmanagement.localhost" and password "nuevo5demo"
     When  I follow "Adressen" on Account menu
     And  I follow "Neue Adresse hinzufügen"
     And I create a new address:
@@ -123,7 +123,7 @@ Feature: Using the address management system
       | Max Mustermann | business | mr         | Muster GmbH | Max       | Mustermann | Musterstr. 55 | 55555   | Musterhausen | Deutschland | 1                       |
 
   Scenario Outline: I can add a new address and set it as shipping address
-    Given I log in successful as "<user>" with email "account@adressmanagement.localhost" and password "shopware"
+    Given I log in successful as "<user>" with email "account@adressmanagement.localhost" and password "nuevo5demo"
     When  I follow "Adressen" on Account menu
     And  I follow "Neue Adresse hinzufügen"
     And I create a new address:
@@ -141,11 +141,11 @@ Feature: Using the address management system
     Then  I should see "Die Adresse wurde erfolgreich erstellt"
     And I should see only "<company>, <firstname> <lastname>, <street>, <zipcode> <city>, <country>" with title "Standard-Lieferadresse"
     Examples:
-      | user           | type     | salutation | company     | firstname | lastname   | street              | zipcode | city        | country     | isDefaultShippingAddress |
-      | Max Mustermann | business | mr         | shopware AG | Max       | Mustermann | Mustermannstraße 92 | 48624   | Schöppingen | Deutschland | 1                        |
+      | user           | type     | salutation | company       | firstname | lastname   | street              | zipcode | city        | country     | isDefaultShippingAddress |
+      | Max Mustermann | business | mr         | Beispiel GmbH | Max       | Mustermann | Mustermannstraße 92 | 48624   | Schöppingen | Deutschland | 1                        |
 
   Scenario Outline: There is no delete button or unexpected action on default shipping and billing address
-    Given I log in successful as "<user>" with email "account@adressmanagement.localhost" and password "shopware"
+    Given I log in successful as "<user>" with email "account@adressmanagement.localhost" and password "nuevo5demo"
     When  I follow "Adressen" on Account menu
     Then I must not see "<deleteLink>" in box with "<addressTitle>" title
     And I must not see "<switchLink>" in box with "<addressTitle>" title

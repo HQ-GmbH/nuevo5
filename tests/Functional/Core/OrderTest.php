@@ -1293,7 +1293,7 @@ class OrderTest extends TestCase
             'shippingaddress' => [
                 'id' => '2',
                 'userID' => '1',
-                'company' => 'shopware AG',
+                'company' => 'Beispiel GmbH',
                 'department' => '',
                 'salutation' => 'mr',
                 'firstname' => 'Max',

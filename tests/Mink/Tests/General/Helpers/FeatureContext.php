@@ -353,7 +353,7 @@ EOD;
 
     private function reset(): void
     {
-        $password = md5('shopware');
+        $password = md5('nuevo5demo');
 
         $sql = <<<"EOD"
             UPDATE s_user SET password = "$password", encoder = "md5", paymentID = 5, failedlogins = 0, lockeduntil = NULL;

@@ -724,7 +724,7 @@ class AnalyticsTest extends ControllerTestCase
                 [
                     'orderCount' => 1,
                     'turnover' => 1000,
-                    'name' => 'shopware AG',
+                    'name' => 'nuevo5 Demo',
                 ],
             ],
             $result->getData()

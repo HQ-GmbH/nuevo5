@@ -667,7 +667,7 @@ class AdminTest extends TestCase
                 [
                     4 => [
                         'description' => 'Invoice',
-                        'additionalDescription' => 'Payment by invoice. Shopware provides automatic invoicing for all customers on orders after the first, in order to avoid defaults on payment.',
+                        'additionalDescription' => 'Payment by invoice. nuevo5 provides automatic invoicing for all customers on orders after the first, in order to avoid defaults on payment.',
                     ],
                     2 => [
                         'description' => 'Debit',
@@ -2057,10 +2057,10 @@ class AdminTest extends TestCase
 
     public function testsNewsletterSubscription(): void
     {
-        $validAddress = uniqid((string) rand()) . '@shopware.com';
+        $validAddress = uniqid((string) rand()) . '@nuevo5.test';
 
         // Test unsubscribe with non existing email, fail
-        $result = $this->module->sNewsletterSubscription(uniqid((string) rand()) . '@shopware.com', true);
+        $result = $this->module->sNewsletterSubscription(uniqid((string) rand()) . '@nuevo5.test', true);
         static::assertSame(
             [
                 'code' => 4,

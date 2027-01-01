@@ -107,7 +107,7 @@ class MediaTest extends TestCase
     public function testSubmittedNameIsUsed(): void
     {
         $data = $this->getExtendedTestData();
-        $image = file_get_contents(__DIR__ . '/fixtures/shopware_logo.png');
+        $image = file_get_contents(__DIR__ . '/fixtures/nuevo5_logo.png');
         static::assertIsString($image);
         $base64Data = base64_encode($image);
         $data['file'] = 'data:image/png;base64,' . $base64Data;
@@ -132,7 +132,7 @@ class MediaTest extends TestCase
     public function testReplaceMedia(): void
     {
         $data = $this->getSimpleTestData();
-        $image = file_get_contents(__DIR__ . '/fixtures/shopware_logo.png');
+        $image = file_get_contents(__DIR__ . '/fixtures/nuevo5_logo.png');
         static::assertIsString($image);
         $base64Data = base64_encode($image);
         $updateData = [

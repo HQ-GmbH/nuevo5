@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2027-01-01; see CHANGELOG.md and the Git history for details.
  */
 
 return [
@@ -65,7 +68,7 @@ return [
             'shopId' => 2,
             'priceGroupId' => null,
             'encoderName' => 'md5',
-            'hashPassword' => 'a256a310bc1e5db755fd392c524028a8',
+            'hashPassword' => 'aa0e7cd46dc1a4747ef5d5337679fc56',
             'active' => true,
             'email' => 'test@example.com',
             'firstLogin' => '2011-11-23 00:00:00.000000',
@@ -102,7 +105,7 @@ return [
             'countryId' => 2,
             'stateId' => 3,
             'customerId' => 1,
-            'company' => 'shopware AG',
+            'company' => 'Beispiel GmbH',
             'department' => '',
             'salutation' => 'mr',
             'firstName' => 'Max',
@@ -169,7 +172,7 @@ return [
             'class' => 'invoice.php',
             'table' => '',
             'hide' => false,
-            'additionalDescription' => 'Sie zahlen einfach und bequem auf Rechnung. Shopware bietet z.B. auch die Möglichkeit, Rechnung automatisiert erst ab der 2. Bestellung für Kunden zur Verfügung zu stellen, um Zahlungsausfälle zu vermeiden.',
+            'additionalDescription' => 'Sie zahlen einfach und bequem auf Rechnung. nuevo5 bietet z.B. auch die Möglichkeit, Rechnung automatisiert erst ab der 2. Bestellung für Kunden zur Verfügung zu stellen, um Zahlungsausfälle zu vermeiden.',
             'debitPercent' => 0.0,
             'surcharge' => 5.0,
             'surchargeString' => '',
@@ -208,7 +211,7 @@ return [
             'customerId' => 1,
             'countryId' => 2,
             'stateId' => 3,
-            'company' => 'shopware AG',
+            'company' => 'Beispiel GmbH',
             'department' => '',
             'salutation' => 'mr',
             'number' => null,
@@ -636,7 +639,7 @@ return [
             'class' => 'invoice.php',
             'table' => '',
             'hide' => false,
-            'additionalDescription' => 'Sie zahlen einfach und bequem auf Rechnung. Shopware bietet z.B. auch die Möglichkeit, Rechnung automatisiert erst ab der 2. Bestellung für Kunden zur Verfügung zu stellen, um Zahlungsausfälle zu vermeiden.',
+            'additionalDescription' => 'Sie zahlen einfach und bequem auf Rechnung. nuevo5 bietet z.B. auch die Möglichkeit, Rechnung automatisiert erst ab der 2. Bestellung für Kunden zur Verfügung zu stellen, um Zahlungsausfälle zu vermeiden.',
             'debitPercent' => 0.0,
             'surcharge' => 5.0,
             'surchargeString' => '',

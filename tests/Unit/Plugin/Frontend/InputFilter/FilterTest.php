@@ -65,8 +65,8 @@ class FilterTest extends TestCase
             ['CREATE TABLE foobar (id int(11))'],
             ['DROP TABLE foobar'],
             ['TRUNCATE TABLE foobar'],
-            ['ALTER DATABASE `shopware` UPGRADE DATA DIRECTORY NAME;'],
-            ['RENAME DATABASE shopware TO shopware_foo'],
+            ['ALTER DATABASE `nuevo5` UPGRADE DATA DIRECTORY NAME;'],
+            ['RENAME DATABASE nuevo5 TO nuevo5_foo'],
             ['SELECT * FROM s_user UNION ALL SELECT * FROM s_user_addresses'],
             ["SELECT CONCAT(CHAR(60),CHAR(63),CHAR(112),CHAR(104),CHAR(112),CHAR(32),CHAR(115),CHAR(121),CHAR(115),CHAR(116),CHAR(101),CHAR(109),CHAR(40),CHAR(36),CHAR(95),CHAR(71),CHAR(69),CHAR(84),CHAR(91),CHAR(39),CHAR(99),CHAR(111),CHAR(109),CHAR(109),CHAR(97),CHAR(110),CHAR(100),CHAR(39),CHAR(93),CHAR(41),CHAR(59),CHAR(32),CHAR(63),CHAR(62)) INTO   OUTFILE '/var/www/backdoor.php'"],
             ["SELECT CONCAT(CHAR(60),CHAR(63),CHAR(112),CHAR(104),CHAR(112),CHAR(32),CHAR(115),CHAR(121),CHAR(115),CHAR(116),CHAR(101),CHAR(109),CHAR(40),CHAR(36),CHAR(95),CHAR(71),CHAR(69),CHAR(84),CHAR(91),CHAR(39),CHAR(99),CHAR(111),CHAR(109),CHAR(109),CHAR(97),CHAR(110),CHAR(100),CHAR(39),CHAR(93),CHAR(41),CHAR(59),CHAR(32),CHAR(63),CHAR(62)) INTO   OUTFILE '/var/www/backdoor.php'"],
@@ -442,7 +442,7 @@ class FilterTest extends TestCase
             ],
             [
                 'input' => [
-                    "\"><svg onload=\"prompt('Hey Shopware!')\">" => 'checkoutBillingAddressId,checkoutShippingAddressId',
+                    "\"><svg onload=\"prompt('Hey nuevo5!')\">" => 'checkoutBillingAddressId,checkoutShippingAddressId',
                     'setDefaultBillingAddress' => '',
                     'setDefaultShippingAddress' => 'fooo',
                 ],
@@ -455,7 +455,7 @@ class FilterTest extends TestCase
             ],
             [
                 'input' => [
-                    'sessionKey' => "\"><svg onload=\"prompt('Hey Shopware!')\">",
+                    'sessionKey' => "\"><svg onload=\"prompt('Hey nuevo5!')\">",
                     'setDefaultBillingAddress' => '',
                     'setDefaultShippingAddress' => 'fooo',
                 ],
@@ -468,7 +468,7 @@ class FilterTest extends TestCase
             ],
             [
                 'input' => [
-                    "\"><svg onload=\"prompt('Hey Shopware!')\">" => 'checkoutBillingAddressId,checkoutShippingAddressId',
+                    "\"><svg onload=\"prompt('Hey nuevo5!')\">" => 'checkoutBillingAddressId,checkoutShippingAddressId',
                     'setDefaultBillingAddress' => '',
                     'setDefaultShippingAddress' => 'fooo',
                 ],
@@ -480,7 +480,7 @@ class FilterTest extends TestCase
             ],
             [
                 'input' => [
-                    'sessionKey' => "\"><svg onload=\"prompt('Hey Shopware!')\">",
+                    'sessionKey' => "\"><svg onload=\"prompt('Hey nuevo5!')\">",
                     'setDefaultBillingAddress' => '',
                     'setDefaultShippingAddress' => 'fooo',
                 ],
@@ -494,7 +494,7 @@ class FilterTest extends TestCase
             [
                 'input' => [
                     'multiArray' => [
-                        'innerArray' => "><svg onload=\"prompt('Hey Shopware!')\">",
+                        'innerArray' => "><svg onload=\"prompt('Hey nuevo5!')\">",
                     ],
                 ],
                 'expected' => [

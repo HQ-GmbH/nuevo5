@@ -184,7 +184,7 @@ customer_email='test@example.com'
 orders_before="$("${sql[@]}" -e "SELECT COUNT(*) FROM s_order o JOIN s_user u ON u.id = o.userID WHERE u.email = '$customer_email' AND o.ordernumber <> '0'")"
 
 set_csrf_cookie
-code="$("${http[@]}" -X POST --data-urlencode "email=$customer_email" --data-urlencode 'password=shopware' --data-urlencode "__csrf_token=$token" "$base/account/login")"
+code="$("${http[@]}" -X POST --data-urlencode "email=$customer_email" --data-urlencode 'password=nuevo5demo' --data-urlencode "__csrf_token=$token" "$base/account/login")"
 echo "Anmeldung: HTTP $code"
 set_csrf_cookie
 code="$("${http[@]}" -X POST --data-urlencode 'sAdd=SW10239' --data-urlencode 'sQuantity=1' --data-urlencode "__csrf_token=$token" "$base/checkout/addArticle")"

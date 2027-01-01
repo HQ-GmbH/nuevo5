@@ -1,7 +1,7 @@
-# Shopware 5 mink testsuite
+# nuevo5 mink testsuite
 
 ## Usage
-Install shopware with dev requirements: `php composer.phar install --dev`.
+Install nuevo5 with dev requirements: `php composer.phar install --dev`.
 
 Copy configuration template and adjust `base_url`:
 

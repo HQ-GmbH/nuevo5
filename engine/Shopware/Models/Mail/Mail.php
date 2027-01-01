@@ -485,14 +485,14 @@ class Mail extends ModelEntity
      *       'sShop' => 'Shopware',
      *       'sConfig' => array(
      *           'lang'  => 'de',
-     *           'sMail' => 'demo@shopware.de',
+     *           'sMail' => 'demo@example.com',
      *       )
      *   );
      *
      *   $output = array(
      *       'sShop'         => 'Shopware',
      *       'sConfig.lang'  => 'de',
-     *       'sConfig.sMail' => 'demo@shopware.de'
+     *       'sConfig.sMail' => 'demo@example.com'
      *   );
      * </code>
      *

@@ -63,7 +63,7 @@ Passwort: {$sPassword}
 EOD;
 
         $context = [
-            'sShopURL' => 'http://demo.shopware.de',
+            'sShopURL' => 'http://demo.example.com',
             'sMail' => 'info@example.de',
             'sPassword' => '123muster',
         ];
@@ -85,7 +85,7 @@ Bestellnummer Artikelname Bestand/Mindestbestand
 EOD;
 
         $expectedResult = <<<'EOD'
-Email von Shopware 3.5 Demo (info@example.com) Hallo,
+Email von nuevo5 Demo (info@example.com) Hallo,
 folgende Artikel haben den Mindestbestand unterschritten:
 Bestellnummer Artikelname Bestand/Mindestbestand
 111 test111 234/255
@@ -109,7 +109,7 @@ EOD;
         ];
 
         $context = [
-            'sConfig' => ['sSHOPNAME' => 'Shopware 3.5 Demo', 'sMAIL' => 'info@example.com'],
+            'sConfig' => ['sSHOPNAME' => 'nuevo5 Demo', 'sMAIL' => 'info@example.com'],
             'sJob' => $sJob,
         ];
 
@@ -131,15 +131,15 @@ Passwort: {sPassword}
 EOD;
 
         $expectedResult = <<<'EOD'
-Email von Shopware 3.5 Demo (info@example.com)
+Email von nuevo5 Demo (info@example.com)
 Hallo,
-ihre Zugangsdaten zu http://demo.shopware.de lauten wie folgt:
+ihre Zugangsdaten zu http://demo.example.com lauten wie folgt:
 Benutzer: info@example.de
 Passwort: 123muster
 EOD;
         $context = [
-            'sConfig' => ['sSHOPNAME' => 'Shopware 3.5 Demo', 'sMAIL' => 'info@example.com'],
-            'sShopURL' => 'http://demo.shopware.de',
+            'sConfig' => ['sSHOPNAME' => 'nuevo5 Demo', 'sMAIL' => 'info@example.com'],
+            'sShopURL' => 'http://demo.example.com',
             'sMail' => 'info@example.de',
             'sPassword' => '123muster',
         ];

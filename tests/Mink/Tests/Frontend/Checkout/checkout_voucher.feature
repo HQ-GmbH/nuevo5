@@ -60,7 +60,7 @@ Feature: Checkout articles with voucher
         And   I should see "AGB und Widerrufsbelehrung"
 
         When  I proceed to checkout
-        Then  I should see "Vielen Dank für Ihre Bestellung bei Shopware Demo!"
+        Then  I should see "Vielen Dank für Ihre Bestellung bei nuevo5 Demo!"
 
     Scenario: I can use a free-shipping voucher and put articles with 7% tax in my basket
         Given the articles from "The Deli Garage" have tax id 4

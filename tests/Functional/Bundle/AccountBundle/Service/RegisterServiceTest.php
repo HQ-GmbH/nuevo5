@@ -264,7 +264,7 @@ class RegisterServiceTest extends TestCase
             'salutation' => 'mr',
             'firstname' => 'Albert',
             'lastname' => 'McTaggart',
-            'email' => $emailPrefix . 'albert.mctaggart@shopware.test',
+            'email' => $emailPrefix . 'albert.mctaggart@nuevo5.test',
             'password' => uniqid((string) rand()),
         ];
     }
@@ -308,7 +308,7 @@ class RegisterServiceTest extends TestCase
     {
         $country = new Country();
 
-        $country->setName('ShopwareLand ' . uniqid((string) rand()));
+        $country->setName('nuevo5Land ' . uniqid((string) rand()));
         $country->setActive(true);
         $country->setDisplayStateInRegistration(1);
         $country->setForceStateInRegistration(0);
@@ -328,7 +328,7 @@ class RegisterServiceTest extends TestCase
     {
         $state = new State();
 
-        $state->setName('Shopware State ' . uniqid((string) rand()));
+        $state->setName('nuevo5 State ' . uniqid((string) rand()));
         $state->setActive(1);
         $state->setCountry($country);
         $state->setShortCode(uniqid((string) rand()));

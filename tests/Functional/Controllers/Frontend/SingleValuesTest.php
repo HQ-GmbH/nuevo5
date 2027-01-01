@@ -99,9 +99,9 @@ class SingleValuesTest extends Enlight_Components_Test_Controller_TestCase
     public static function logins(): iterable
     {
         yield 'wrong password' => ['test@example.com', 'wrong'];
-        yield 'list of passwords' => ['test@example.com', ['shopware']];
-        yield 'list of addresses' => [['test@example.com'], 'shopware'];
-        yield 'unknown address' => ['nobody@example.com', ['shopware']];
+        yield 'list of passwords' => ['test@example.com', ['nuevo5demo']];
+        yield 'list of addresses' => [['test@example.com'], 'nuevo5demo'];
+        yield 'unknown address' => ['nobody@example.com', ['nuevo5demo']];
     }
 
     public function testKeepsListsThatAPageExpects(): void

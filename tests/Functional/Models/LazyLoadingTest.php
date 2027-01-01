@@ -50,8 +50,8 @@ class LazyLoadingTest extends TestCase
 
     public static function tearDownAfterClass(): void
     {
-        Shopware()->Db()->query("DELETE FROM s_user WHERE email LIKE 'lazyloadtest@shopware.com';");
-        Shopware()->Db()->query("DELETE FROM s_user WHERE email LIKE 'lazyloadtest2@shopware.com';");
+        Shopware()->Db()->query("DELETE FROM s_user WHERE email LIKE 'lazyloadtest@nuevo5.test';");
+        Shopware()->Db()->query("DELETE FROM s_user WHERE email LIKE 'lazyloadtest2@nuevo5.test';");
         Shopware()->Db()->query("DELETE FROM s_core_customergroups WHERE description LIKE 'testGroup'");
     }
 
@@ -79,7 +79,7 @@ class LazyLoadingTest extends TestCase
         $anotherGroup->setMode(true);
 
         $customer = new Customer();
-        $customer->setEmail('lazyloadtest@shopware.com');
+        $customer->setEmail('lazyloadtest@nuevo5.test');
         $customer->setGroup($group);
 
         $this->em->persist($customer);
@@ -244,7 +244,7 @@ class LazyLoadingTest extends TestCase
         $groupKey = $customer->getGroup()->getKey();
 
         $customer = new Customer();
-        $customer->setEmail('lazyloadtest2@shopware.com');
+        $customer->setEmail('lazyloadtest2@nuevo5.test');
 
         $this->em->persist($customer);
         $this->em->flush();

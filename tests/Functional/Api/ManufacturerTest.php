@@ -154,7 +154,7 @@ class ManufacturerTest extends AbstractApiTestCase
         $requestData = [
             'name' => 'Bar Foo',
             'image' => null,
-            'link' => 'http://www.shopware.com',
+            'link' => 'http://www.example.com',
             'description' => 'A valid description',
             'metaTitle' => 'This is my meta title',
             'metaKeywords' => 'some meta keywords',

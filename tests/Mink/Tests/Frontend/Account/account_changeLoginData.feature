@@ -19,22 +19,22 @@ Feature: Successful changes of login data
         Then  I should see "Ihre Zugangsdaten konnten keinem Benutzer zugeordnet werden"
 
         Examples:
-            | password  | new_password |
-            | shopware  | shopware4    |
-            | shopware4 | shopware     |
+            | password    | new_password |
+            | nuevo5demo  | nuevo5demo4  |
+            | nuevo5demo4 | nuevo5demo   |
 
     @email @login
     Scenario Outline: I can change my email
-        Given I log in successful as "Max Mustermann" with email "<email>" and password "shopware"
+        Given I log in successful as "Max Mustermann" with email "<email>" and password "nuevo5demo"
         And   I follow "Persönliche Daten ändern"
         And   I wait for "1" seconds
-        When  I change my email with password "shopware" to "<new_email>"
+        When  I change my email with password "nuevo5demo" to "<new_email>"
         Then  I should see "Die E-Mail Adresse wurde erfolgreich geändert."
 
         When  I log me out
         And   I follow "Mein Konto"
         Then  I follow "Anmelden"
-        And   I log in with email "<email>" and password "shopware"
+        And   I log in with email "<email>" and password "nuevo5demo"
         Then  I should see "Ihre Zugangsdaten konnten keinem Benutzer zugeordnet werden"
 
         Examples:
@@ -44,7 +44,7 @@ Feature: Successful changes of login data
 
     @billing
     Scenario Outline: I can change my billing address
-        Given I log in successful as "<user>" with email "test@example.com" and password "shopware"
+        Given I log in successful as "<user>" with email "test@example.com" and password "nuevo5demo"
         When  I follow "Rechnungsadresse ändern"
         And   I change my billing address:
             | field                    | address      |
@@ -62,9 +62,9 @@ Feature: Successful changes of login data
         And   the "billing" address should be "<company>, <firstname> <lastname>, <street>, <zipcode> <city>, <country>"
 
         Examples:
-            | user             | type     | salutation | company     | firstname | lastname   | street              | zipcode | city        | country     |
-            | Max Mustermann   | private  | ms         | <ignore>    | Erika     | Musterfrau | Heidestraße 17 c    | 12345   | Köln        | Schweiz     |
-            | Max Mustermann   | business | mr         | shopware AG | Max       | Mustermann | Mustermannstraße 92 | 48624   | Schöppingen | Deutschland |
+            | user           | type     | salutation | company       | firstname | lastname   | street              | zipcode | city        | country     |
+            | Max Mustermann | private  | ms         | <ignore>      | Erika     | Musterfrau | Heidestraße 17 c    | 12345   | Köln        | Schweiz     |
+            | Max Mustermann | business | mr         | Beispiel GmbH | Max       | Mustermann | Mustermannstraße 92 | 48624   | Schöppingen | Deutschland |
 
     @registration
     Scenario: I can create a new account
@@ -131,26 +131,26 @@ Feature: Successful changes of login data
 
         When  I follow "Mein Konto"
         Then  I follow "Anmelden"
-        And   I log in successful as "Max Mustermann" with email "test@example.com" and password "shopware"
+        And   I log in successful as "Max Mustermann" with email "test@example.com" and password "nuevo5demo"
         And   I log me out
         And   I click the link in my latest email
 
         Then  I should see "Wenn Sie das Passwort für Ihr Konto vergessen haben, können Sie hier ein neues definieren. Wenn Sie das neue Passwort speichern, wird Ihr altes Passwort ungültig."
 
-        When  I fill in "password[password]" with "shopware5"
-        And   I fill in "password[passwordConfirmation]" with "shopware5"
+        When  I fill in "password[password]" with "nuevo5demo5"
+        And   I fill in "password[passwordConfirmation]" with "nuevo5demo5"
         And   I press "Passwort ändern"
         Then  I should see "Ihr Passwort wurde erfolgreich geändert."
         And   I should be on the page "Account"
 
         When  I log me out
         And   I go to the page "Account"
-        And   I log in with email "test@example.com" and password "shopware"
+        And   I log in with email "test@example.com" and password "nuevo5demo"
         Then  I should see "Ihre Zugangsdaten konnten keinem Benutzer zugeordnet werden"
 
     @profile
     Scenario Outline: I can change my profile
-        Given I log in with email "test@example.com" and password "shopware"
+        Given I log in with email "test@example.com" and password "nuevo5demo"
         Then  I should be on the page "Account"
         And   I should see "Persönliche Daten ändern"
 

@@ -70,13 +70,13 @@ class AccountTest extends ControllerTestCase
         $config = $this->container->get('config');
         static::assertInstanceOf(Shopware_Components_Config::class, $config);
 
-        $filePath = $config->offsetGet('esdKey') . '/shopware_packshot_community_edition_72dpi_rgb.png';
+        $filePath = $config->offsetGet('esdKey') . '/nuevo5_packshot_community_edition_72dpi_rgb.png';
         $deleteFolderOnTearDown = !$filesystem->has($filePath) ? $filePath : false;
         $filesystem->write($filePath, $loremIpsum);
 
         $this->Request()->setMethod('POST');
         $this->Request()->setPost('email', 'test@example.com');
-        $this->Request()->setPost('password', 'shopware');
+        $this->Request()->setPost('password', 'nuevo5demo');
 
         $this->dispatch('/account/login');
         $this->reset();
@@ -86,7 +86,7 @@ class AccountTest extends ControllerTestCase
 
         $this->dispatch('/account/download');
 
-        static::assertEquals('attachment; filename="shopware_packshot_community_edition_72dpi_rgb.png"', $this->Response()->getHeader('Content-Disposition'));
+        static::assertEquals('attachment; filename="nuevo5_packshot_community_edition_72dpi_rgb.png"', $this->Response()->getHeader('Content-Disposition'));
         static::assertGreaterThan(630, (int) $this->Response()->getHeader('Content-Length'));
         $body = $this->Response()->getBody();
         static::assertIsString($body);
@@ -108,7 +108,7 @@ class AccountTest extends ControllerTestCase
 
         $this->Request()->setMethod('POST');
         $this->Request()->setPost('email', 'test@example.com');
-        $this->Request()->setPost('password', 'shopware');
+        $this->Request()->setPost('password', 'nuevo5demo');
 
         $this->dispatch('/account/login');
 

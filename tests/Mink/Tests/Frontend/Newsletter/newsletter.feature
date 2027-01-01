@@ -28,7 +28,7 @@ Feature: Newsletter
     @javascript @account
     Scenario: I can subscribe and unsubscribe from newsletter in my account
         Given I am on the page "Account"
-        And   I log in successful as "Max Mustermann" with email "test@example.com" and password "shopware"
+        And   I log in successful as "Max Mustermann" with email "test@example.com" and password "nuevo5demo"
         When  I check "newsletter"
         Then  I should see "Erfolgreich gespeichert"
         And   the checkbox "newsletter" should be checked

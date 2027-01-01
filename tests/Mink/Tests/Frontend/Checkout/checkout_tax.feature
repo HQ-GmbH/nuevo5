@@ -3,7 +3,7 @@ Feature: Check that cart value for tax is calculated correctly
 
   Background:
       Given   I am on the page "Account"
-      And     I log in successful as "Max Mustermann" with email "test@example.com" and password "shopware"
+      And     I log in successful as "Max Mustermann" with email "test@example.com" and password "nuevo5demo"
       And     the cart contains the following products:
           | articleId | number  | name                    | quantity |
           | 170       | SW10170 | Sonnenbrille "Red"      | 1        |
@@ -15,8 +15,8 @@ Feature: Check that cart value for tax is calculated correctly
         | country | Österreich |
       Then  the "shipping" address should be "<company>, <firstname> <lastname>, <street>, <zipcode> <city>, <country>"
       Examples:
-        | company     | firstname | lastname   | street              | zipcode | city        | country     |
-        | shopware AG | Max       | Mustermann | Mustermannstraße 92 | 48624   | Schöppingen | Österreich  |
+        | company       | firstname | lastname   | street              | zipcode | city        | country    |
+        | Beispiel GmbH | Max       | Mustermann | Mustermannstraße 92 | 48624   | Schöppingen | Österreich |
       Then I open the order confirmation page
       And  the aggregations should look like this:
         | label         | value   |
@@ -30,8 +30,8 @@ Feature: Check that cart value for tax is calculated correctly
         | country | Deutschland |
       Then  the "shipping" address should be "<company>, <firstname> <lastname>, <street>, <zipcode> <city>, <country>"
       Examples:
-        | company     | firstname | lastname   | street              | zipcode | city        | country     |
-        | shopware AG | Max       | Mustermann | Mustermannstraße 92 | 48624   | Schöppingen | Deutschland |
+        | company       | firstname | lastname   | street              | zipcode | city        | country     |
+        | Beispiel GmbH | Max       | Mustermann | Mustermannstraße 92 | 48624   | Schöppingen | Deutschland |
       Then I open the order confirmation page
       And  the aggregations should look like this:
         | label         | value   |

@@ -28,10 +28,11 @@ use Shopware\Tests\Functional\Traits\ContainerTrait;
  * installation data (_sql/install/latest.sql) still contains upstream values that migrations 3000 to 3013 replace
  * during the installation; this test checks the result.
  *
+ * The demo data of the test fixture (_sql/demo/latest.sql, loaded after the migrations by "make init") is part of the
+ * checked database and is checked like the installed data.
+ *
  * Not checked because not visible or kept on purpose: technical names (controllers, classes, config keys, the file
- * name shopware.php), author and copyright of the default plugins (notice of origin), the sample data of the mail
- * templates (context) and the demo data of the test fixture (_sql/demo/latest.sql, loaded after the migrations by
- * "make init"; the neutral demo data of the project is installed by nuevo5:demodata:install).
+ * name shopware.php) and author and copyright of the default plugins (notice of origin).
  */
 class InstallDataTest extends TestCase
 {
@@ -47,7 +48,7 @@ class InstallDataTest extends TestCase
         's_core_config_elements' => ['label', 'description'],
         's_core_config_element_translations' => ['label', 'description'],
         's_core_plugins' => ['label', 'description'],
-        's_core_config_mails' => ['fromname', 'subject', 'content', 'contentHTML'],
+        's_core_config_mails' => ['fromname', 'subject', 'content', 'contentHTML', 'context'],
         's_core_documents' => ['name'],
         's_core_documents_box' => ['value'],
         's_cms_static' => ['description', 'html'],
@@ -57,6 +58,17 @@ class InstallDataTest extends TestCase
         's_premium_dispatch' => ['name', 'description'],
         's_core_shops' => ['name', 'title'],
         's_core_templates' => ['name', 'description'],
+        's_articles' => ['name', 'description', 'description_long', 'keywords'],
+        's_articles_supplier' => ['name', 'description'],
+        's_articles_translations' => ['name', 'description', 'description_long'],
+        's_categories' => ['description', 'metakeywords', 'metadescription', 'cmsheadline', 'cmstext'],
+        's_blog' => ['title', 'short_description', 'description'],
+        's_emotion_element_value' => ['value'],
+        's_core_translations' => ['objectdata'],
+        's_media' => ['name', 'path'],
+        's_user_addresses' => ['company'],
+        's_order_billingaddress' => ['company'],
+        's_order_shippingaddress' => ['company'],
     ];
 
     /**
@@ -85,7 +97,7 @@ class InstallDataTest extends TestCase
                     $column
                 ));
                 foreach ($values as $value) {
-                    if ($this->isVisible((string) $value) && !$this->isDemoFixtureValue((string) $value)) {
+                    if ($this->isVisible((string) $value)) {
                         $found[] = sprintf('%s.%s: %s', $table, $column, mb_substr((string) $value, 0, 80));
                     }
                 }
@@ -103,22 +115,6 @@ class InstallDataTest extends TestCase
         }
 
         static::assertSame([], array_values(array_unique($found)), 'Visible "Shopware" in the installed data. Replace it by a migration or add it with a reason.');
-    }
-
-    /**
-     * Values loaded from the demo data of the test fixture: their first line occurs unchanged in the dump.
-     */
-    private function isDemoFixtureValue(string $value): bool
-    {
-        $file = __DIR__ . '/../../../_sql/demo/latest.sql';
-        if (!is_file($file)) {
-            return false;
-        }
-        $fixture = file_get_contents($file);
-        static::assertIsString($fixture);
-        $start = mb_substr(trim((string) strtok($value, "\r\n")), 0, 60);
-
-        return $start !== '' && strpos($fixture, $start) !== false;
     }
 
     private function isVisible(string $value): bool

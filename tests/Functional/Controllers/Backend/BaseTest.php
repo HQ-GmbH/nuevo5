@@ -240,19 +240,19 @@ class BaseTest extends Enlight_Components_Test_Controller_TestCase
     public static function provideEmails(): Generator
     {
         yield '1 mail shall be valid' => [
-            'emails' => 'email@shopware.com',
+            'emails' => 'email@nuevo5.test',
             'expectedIsValid' => true,
         ];
         yield '3 mails shall be valid' => [
-            'emails' => 'email@shopware.com,email2@shopware.com,email3@shopware.com',
+            'emails' => 'email@nuevo5.test,email2@nuevo5.test,email3@nuevo5.test',
             'expectedIsValid' => true,
         ];
         yield '3 mails with whitespaces shall be valid' => [
-            'emails' => 'email@shopware.com , email2@shopware.com , email3@shopware.com',
+            'emails' => 'email@nuevo5.test , email2@nuevo5.test , email3@nuevo5.test',
             'expectedIsValid' => true,
         ];
         yield '3 mail shall be invalid' => [
-            'emails' => 'email@shopware.com,email2@shopware.com,email3@shopware.com||test',
+            'emails' => 'email@nuevo5.test,email2@nuevo5.test,email3@nuevo5.test||test',
             'expectedIsValid' => false,
         ];
     }

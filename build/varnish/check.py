@@ -157,7 +157,7 @@ if trial.status != 200 or trial.headers.get('X-Varnish') is None:
     finish('ÜBERSPRUNGEN', 0 if args.skip_without_varnish else 3)
 stdin = [] if sys.stdin.isatty() else sys.stdin.read().splitlines()
 backend_password = stdin[0] if stdin else ''
-customer_password = stdin[1] if len(stdin) > 1 else 'shopware'
+customer_password = stdin[1] if len(stdin) > 1 else 'nuevo5demo'
 
 print('Speichern und ausliefern')
 search = Visitor().send('GET', '/search?sSearch=' + urllib.parse.quote(args.product_number), follow=False)

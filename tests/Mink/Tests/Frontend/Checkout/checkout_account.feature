@@ -6,7 +6,7 @@ Feature: Checkout articles (scenario origin is account without articles in baske
 
     @login
     Scenario Outline: I can login, add articles to basket and finish my order
-        Given I log in successful as "<user>" with email "<email>" and password "shopware"
+        Given I log in successful as "<user>" with email "<email>" and password "nuevo5demo"
 
         When  I am on the detail page for article 167
         Then  I should see "Sonnenbrille Speed Eyes"
@@ -22,7 +22,7 @@ Feature: Checkout articles (scenario origin is account without articles in baske
 
         When  I proceed to order confirmation
         And   I proceed to checkout
-        Then  I should see "Vielen Dank für Ihre Bestellung bei Shopware Demo!"
+        Then  I should see "Vielen Dank für Ihre Bestellung bei nuevo5 Demo!"
 
         Examples:
             | user                       | email             | sum     | shipping | total   | sumWithoutVat | tax    |
@@ -38,7 +38,7 @@ Feature: Checkout articles (scenario origin is account without articles in baske
             | firstname     | Max                |                   |
             | lastname      | Mustermann         |                   |
             | email         | <email>            |                   |
-            | password      | shopware           |                   |
+            | password      | nuevo5demo         |                   |
             | company       |                    | <company>         |
             | street        |                    | Musterstr. 55     |
             | zipcode       |                    | 55555             |
@@ -60,7 +60,7 @@ Feature: Checkout articles (scenario origin is account without articles in baske
 
         When  I proceed to order confirmation
         And   I proceed to checkout
-        Then  I should see "Vielen Dank für Ihre Bestellung bei Shopware Demo!"
+        Then  I should see "Vielen Dank für Ihre Bestellung bei nuevo5 Demo!"
 
         Examples:
             | customer_type | email             | company     |

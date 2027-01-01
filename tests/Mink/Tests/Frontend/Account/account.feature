@@ -3,7 +3,7 @@ Feature: My account (without changing login data)
 
     Background:
         Given I am on the page "Account"
-        And   I log in successful as "Max Mustermann" with email "test@example.com" and password "shopware"
+        And   I log in successful as "Max Mustermann" with email "test@example.com" and password "nuevo5demo"
 
     @password
     Scenario Outline: I can't change my password, when something is wrong
@@ -13,13 +13,13 @@ Feature: My account (without changing login data)
         And  I should see "<message>"
 
         Examples:
-            | password  | new_password | confirmation | message                                                                  |
-            |           |              |              | Das aktuelle Passwort stimmt nicht!                                      |
-            | shopware  |              |              | Bitte wählen Sie ein Passwort, welches aus mindestens 8 Zeichen besteht. |
-            | shopware  | shopware4    |              | Die Passwörter stimmen nicht überein.                                    |
-            | shopware  | sw4          | sw4          | Bitte wählen Sie ein Passwort, welches aus mindestens 8 Zeichen besteht. |
-            | shopware  | shopware4    | shopware5    | Die Passwörter stimmen nicht überein.                                    |
-            | shopware4 | shopware5    | shopware5    | Das aktuelle Passwort stimmt nicht!                                      |
+            | password    | new_password | confirmation | message                                                                  |
+            |             |              |              | Das aktuelle Passwort stimmt nicht!                                      |
+            | nuevo5demo  |              |              | Bitte wählen Sie ein Passwort, welches aus mindestens 8 Zeichen besteht. |
+            | nuevo5demo  | nuevo5demo4  |              | Die Passwörter stimmen nicht überein.                                    |
+            | nuevo5demo  | sw4          | sw4          | Bitte wählen Sie ein Passwort, welches aus mindestens 8 Zeichen besteht. |
+            | nuevo5demo  | nuevo5demo4  | nuevo5demo5  | Die Passwörter stimmen nicht überein.                                    |
+            | nuevo5demo4 | nuevo5demo5  | nuevo5demo5  | Das aktuelle Passwort stimmt nicht!                                      |
 
     @email
     Scenario Outline: I can't change my email, when something is wrong
@@ -29,13 +29,13 @@ Feature: My account (without changing login data)
         Then  I should see "<message>"
 
         Examples:
-            | password  | new_email         | confirmation      | message                                        |
-            |           |                   |                   | Das aktuelle Passwort stimmt nicht!            |
-            | shopware  |                   |                   | Bitte geben Sie eine gültige E-Mail-Adresse ein |
-            | shopware  | test2@example.com |                   | Die E-Mail-Adressen stimmen nicht überein.      |
-            | shopware  | abc               | abc               | Bitte geben Sie eine gültige E-Mail-Adresse ein |
-            | shopware  | test@example.com  | test2@example.com | Die E-Mail-Adressen stimmen nicht überein.      |
-            | shopware4 | test2@example.com | test2@example.com | Das aktuelle Passwort stimmt nicht!            |
+            | password    | new_email         | confirmation      | message                                         |
+            |             |                   |                   | Das aktuelle Passwort stimmt nicht!             |
+            | nuevo5demo  |                   |                   | Bitte geben Sie eine gültige E-Mail-Adresse ein |
+            | nuevo5demo  | test2@example.com |                   | Die E-Mail-Adressen stimmen nicht überein.      |
+            | nuevo5demo  | abc               | abc               | Bitte geben Sie eine gültige E-Mail-Adresse ein |
+            | nuevo5demo  | test@example.com  | test2@example.com | Die E-Mail-Adressen stimmen nicht überein.      |
+            | nuevo5demo4 | test2@example.com | test2@example.com | Das aktuelle Passwort stimmt nicht!             |
 
     @shipping
     Scenario Outline: I can change my shipping address
@@ -57,9 +57,9 @@ Feature: My account (without changing login data)
         And  the "shipping" address should be "<company>, <firstname> <lastname>, <street>, <zipcode> <city>, <country>"
 
         Examples:
-            | salutation | company     | firstname | lastname   | street              | zipcode | city        | country     | customer_type |
-            | ms         | <ignore>    | Erika     | Musterfrau | Heidestraße 17 c    | 12345   | Köln        | Schweiz     | private       |
-            | mr         | shopware AG | Max       | Mustermann | Mustermannstraße 92 | 48624   | Schöppingen | Deutschland | business      |
+            | salutation | company       | firstname | lastname   | street              | zipcode | city        | country     | customer_type |
+            | ms         | <ignore>      | Erika     | Musterfrau | Heidestraße 17 c    | 12345   | Köln        | Schweiz     | private       |
+            | mr         | Beispiel GmbH | Max       | Mustermann | Mustermannstraße 92 | 48624   | Schöppingen | Deutschland | business      |
 
     @payment
     Scenario Outline: I can change my payment method
@@ -81,7 +81,7 @@ Feature: My account (without changing login data)
             | field            | value          |
             | sDebitAccount    | 123456789      |
             | sDebitBankcode   | 1234567        |
-            | sDebitBankName   | Shopware Bank  |
+            | sDebitBankName   | nuevo5 Bank    |
             | sDebitBankHolder | Max Mustermann |
         Then  I should see "Ihre Zahlungsweise wurde erfolgreich gespeichert"
         And   the current payment method should be "Lastschrift"
@@ -89,8 +89,8 @@ Feature: My account (without changing login data)
         When  I change the payment method to 6:
             | field         | value                  |
             | sSepaIban     | DE68210501700012345678 |
-            | sSepaBic      | SHOPWAREXXX            |
-            | sSepaBankName | Shopware Bank          |
+            | sSepaBic      | NUEVDE55XXX            |
+            | sSepaBankName | nuevo5 Bank            |
 
         Then  I should see "Ihre Zahlungsweise wurde erfolgreich gespeichert"
         And   the current payment method should be "SEPA"

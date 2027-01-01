@@ -74,7 +74,7 @@ class CacheTest extends TestCase
             'cache_file_perm' => 0666 & ~umask(),
             'hashed_directory_level' => 1,
             'cache_dir' => $testDir,
-            'file_name_prefix' => 'shopware_test',
+            'file_name_prefix' => 'nuevo5_test',
         ];
 
         mkdir($testDir);
@@ -84,8 +84,8 @@ class CacheTest extends TestCase
         ], $options, $this->release);
         $cache->save('foo', 'bar');
 
-        $cacheDirectory = $testDir . '/shopware_test--0';
-        $cacheFile = $cacheDirectory . '/shopware_test---bar';
+        $cacheDirectory = $testDir . '/nuevo5_test--0';
+        $cacheFile = $cacheDirectory . '/nuevo5_test---bar';
 
         $dirPermissions = fileperms($cacheDirectory) & 0777;
         $filePermissions = fileperms($cacheFile) & 0777;
@@ -107,7 +107,7 @@ class CacheTest extends TestCase
             'cache_file_perm' => 0600 & ~umask(),
             'hashed_directory_level' => 1,
             'cache_dir' => $testDir,
-            'file_name_prefix' => 'shopware_test',
+            'file_name_prefix' => 'nuevo5_test',
         ];
 
         mkdir($testDir);
@@ -117,8 +117,8 @@ class CacheTest extends TestCase
         ], $options, $this->release);
         $cache->save('foo', 'bar');
 
-        $cacheDirectory = $testDir . '/shopware_test--0';
-        $cacheFile = $cacheDirectory . '/shopware_test---bar';
+        $cacheDirectory = $testDir . '/nuevo5_test--0';
+        $cacheFile = $cacheDirectory . '/nuevo5_test---bar';
 
         $dirPermissions = fileperms($cacheDirectory) & 0777;
         $filePermissions = fileperms($cacheFile) & 0777;
@@ -140,7 +140,7 @@ class CacheTest extends TestCase
             'cache_file_perm' => 0600 & ~umask(),
             'hashed_directory_level' => 1,
             'cache_dir' => $testDir,
-            'file_name_prefix' => 'shopware_test',
+            'file_name_prefix' => 'nuevo5_test',
         ];
 
         mkdir($testDir);
@@ -150,8 +150,8 @@ class CacheTest extends TestCase
         ], $options, $this->release);
         $cache->save('foo', 'bar');
 
-        $cacheDirectory = $testDir . '/shopware_test--0';
-        $cacheFile = $cacheDirectory . '/shopware_test---bar';
+        $cacheDirectory = $testDir . '/nuevo5_test--0';
+        $cacheFile = $cacheDirectory . '/nuevo5_test---bar';
 
         $dirPermissions = fileperms($cacheDirectory) & 0777;
         $filePermissions = fileperms($cacheFile) & 0777;
@@ -173,7 +173,7 @@ class CacheTest extends TestCase
             'cache_file_perm' => '0666',
             'hashed_directory_level' => 1,
             'cache_dir' => $testDir,
-            'file_name_prefix' => 'shopware_test',
+            'file_name_prefix' => 'nuevo5_test',
         ];
 
         mkdir($testDir);
@@ -183,8 +183,8 @@ class CacheTest extends TestCase
         ], $options, $this->release);
         $cache->save('foo', 'bar');
 
-        $cacheDirectory = $testDir . '/shopware_test--0';
-        $cacheFile = $cacheDirectory . '/shopware_test---bar';
+        $cacheDirectory = $testDir . '/nuevo5_test--0';
+        $cacheFile = $cacheDirectory . '/nuevo5_test---bar';
 
         $dirPermissions = fileperms($cacheDirectory) & 0777;
         $filePermissions = fileperms($cacheFile) & 0777;

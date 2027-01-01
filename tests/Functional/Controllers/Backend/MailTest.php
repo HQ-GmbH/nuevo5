@@ -40,7 +40,7 @@ class MailTest extends Enlight_Components_Test_Controller_TestCase
      */
     public $testData = [
         'name' => 'Testmail123',
-        'fromMail' => 'Shopware Demoshop',
+        'fromMail' => 'nuevo5 Demoshop',
         'fromName' => 'info@example.com',
         'subject' => 'Test Email Subject',
         'content' => 'Plaintext Content Example',

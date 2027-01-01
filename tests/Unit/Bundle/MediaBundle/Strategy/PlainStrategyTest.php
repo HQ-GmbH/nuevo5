@@ -50,10 +50,10 @@ class PlainStrategyTest extends TestCase
     {
         return [
             ['/media/image/Einkaufstasche.jpg', 'media/image/Einkaufstasche.jpg'],
-            ['http://shopware.com/subfolder/shop/media/image/Einkaufstasche.jpg', 'media/image/Einkaufstasche.jpg'],
-            ['/var/www/web1/shopware/media/image/Einkaufstasche.jpg', 'media/image/Einkaufstasche.jpg'],
-            ['/var/www/web1/shopware/media/image/', '/var/www/web1/shopware/media/image/'],
-            ['/var/www/web1/shopware/media/image/53/a4/d3/foo.jpg', 'media/image/foo.jpg'],
+            ['http://example.com/subfolder/shop/media/image/Einkaufstasche.jpg', 'media/image/Einkaufstasche.jpg'],
+            ['/var/www/web1/nuevo5/media/image/Einkaufstasche.jpg', 'media/image/Einkaufstasche.jpg'],
+            ['/var/www/web1/nuevo5/media/image/', '/var/www/web1/nuevo5/media/image/'],
+            ['/var/www/web1/nuevo5/media/image/53/a4/d3/foo.jpg', 'media/image/foo.jpg'],
         ];
     }
 
@@ -68,7 +68,7 @@ class PlainStrategyTest extends TestCase
             ['media/image/53/fa/a3/'],
             ['media/image/53/fa/a3/foo'],
             ['media/image/53/fa/a3/foo.'],
-            ['www.shopware.com/media/image/53/'],
+            ['www.example.com/media/image/53/'],
             ['/var/www/local/media/image/53/'],
         ];
     }
@@ -104,7 +104,7 @@ class PlainStrategyTest extends TestCase
     public function testEncodedPath()
     {
         static::assertTrue($this->strategy->isEncoded('media/image/my-image.png'));
-        static::assertTrue($this->strategy->isEncoded('http://www.shopware.com/media/image/my-image.png'));
+        static::assertTrue($this->strategy->isEncoded('http://www.example.com/media/image/my-image.png'));
     }
 
     public function testNotEncodedPath()
@@ -113,7 +113,7 @@ class PlainStrategyTest extends TestCase
         static::assertFalse($this->strategy->isEncoded('media/image/53/foo'));
         static::assertFalse($this->strategy->isEncoded('media/image/53/a4/d3/'));
         static::assertFalse($this->strategy->isEncoded('media/image/53/a4/d3/foo'));
-        static::assertFalse($this->strategy->isEncoded('http://www.shopware.com/media/image/53/'));
+        static::assertFalse($this->strategy->isEncoded('http://www.example.com/media/image/53/'));
     }
 
     /**

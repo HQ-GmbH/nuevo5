@@ -3,7 +3,7 @@ Feature: Checkout address management
 
   Background:
     Given I am on the page "Account"
-    And   I log in successful as "Max Mustermann" with email "checkout@adressmanagement.localhost" and password "shopware"
+    And   I log in successful as "Max Mustermann" with email "checkout@adressmanagement.localhost" and password "nuevo5demo"
     And   the cart contains the following products:
       | articleId | number  | name                     | quantity |
       | 167       | SW10167 | Sonnenbrille Speed Eyes  | 3        |
@@ -66,8 +66,8 @@ Feature: Checkout address management
     When I click "useThisAddress" on modal addressbox "<company>, <firstname> <lastname>, <street>, <zipcode> <city>, <country>"
     Then I should see appear "<company>, <firstname> <lastname>, <street>, <zipcode> <city>, <country>" in addressbox "Rechnungs- und Lieferadresse" after "Adressbuch" disappeared
     Examples:
-      | company     | firstname | lastname   | street              | zipcode | city        | country     |
-      | shopware AG | Max       | Mustermann | Mustermannstraße 92 | 48624   | Schöppingen | Deutschland |
+      | company       | firstname | lastname   | street              | zipcode | city        | country     |
+      | Beispiel GmbH | Max       | Mustermann | Mustermannstraße 92 | 48624   | Schöppingen | Deutschland |
 
   @javascript
   Scenario Outline: I can change the shipping address
@@ -116,7 +116,7 @@ Feature: Checkout address management
     When I click "useThisAddress" on modal addressbox "<firstname> <lastname>, <street>, <zipcode> <city>, <country>"
     And I set "<salutation> <firstname> <lastname>, <street>, <zipcode> <city>, <country>" as default after "Adressbuch" disappeared
     And I proceed to checkout
-    Then  I should see "Vielen Dank für Ihre Bestellung bei Shopware Demo!"
+    Then  I should see "Vielen Dank für Ihre Bestellung bei nuevo5 Demo!"
     When the cart contains the following products:
       | articleId | number  | name                    | quantity |
       | 167       | SW10167 | Sonnenbrille Speed Eyes | 3        |

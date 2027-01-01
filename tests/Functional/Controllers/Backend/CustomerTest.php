@@ -140,7 +140,7 @@ class CustomerTest extends Enlight_Components_Test_Controller_TestCase
 
         $params = [
             'paymentId' => $debit->getId(),
-            'email' => 'test@shopware.de',
+            'email' => 'test@nuevo5.test',
             'newPassword' => '222',
             'paymentData' => [[
                 'accountHolder' => 'Account Holder Name',
@@ -191,7 +191,7 @@ class CustomerTest extends Enlight_Components_Test_Controller_TestCase
 
         $params = [
             'paymentId' => $debit->getId(),
-            'email' => 'debit@shopware.de',
+            'email' => 'debit@nuevo5.test',
             'newPassword' => '222',
         ];
         $this->Request()->setMethod('POST');

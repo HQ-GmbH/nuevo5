@@ -83,8 +83,8 @@ class AccountTest extends ControllerTestCase
         $request->setPost([
             'hash' => $hash,
             'password' => [
-                'password' => 'shopware1',
-                'passwordConfirmation' => 'shopware1',
+                'password' => 'nuevo5demo1',
+                'passwordConfirmation' => 'nuevo5demo1',
             ],
         ]);
 
@@ -111,8 +111,8 @@ class AccountTest extends ControllerTestCase
         $request->setPost([
             'hash' => $hash,
             'password' => [
-                'password' => 'shopware1',
-                'passwordConfirmation' => 'shopware12',
+                'password' => 'nuevo5demo1',
+                'passwordConfirmation' => 'nuevo5demo12',
             ],
         ]);
 
@@ -165,8 +165,8 @@ class AccountTest extends ControllerTestCase
         $request->setPost([
             'hash' => $hash,
             'password' => [
-                'password' => 'shopware12',
-                'passwordConfirmation' => 'shopware12',
+                'password' => 'nuevo5demo12',
+                'passwordConfirmation' => 'nuevo5demo12',
             ],
         ]);
 
@@ -239,7 +239,7 @@ class AccountTest extends ControllerTestCase
             'email' => [
                 'email' => 'test1@example.com',
                 'emailConfirmation' => 'test1@example.com',
-                'currentPassword' => 'shopware',
+                'currentPassword' => 'nuevo5demo',
             ],
         ]);
 

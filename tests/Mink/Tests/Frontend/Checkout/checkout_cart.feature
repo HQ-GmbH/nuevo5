@@ -34,7 +34,7 @@ Feature: Checkout articles (scenario origin is cart with one product in it)
             | total    | <totalSum>      |
 
         When  I proceed to checkout
-        Then  I should see "Vielen Dank für Ihre Bestellung bei Shopware Demo!"
+        Then  I should see "Vielen Dank für Ihre Bestellung bei nuevo5 Demo!"
 
         Examples:
             | paymentMethod | shippingMethod | shippingCosts | totalSum |
@@ -62,7 +62,7 @@ Feature: Checkout articles (scenario origin is cart with one product in it)
             | field            | value          |
             | sDebitAccount    | 123456789      |
             | sDebitBankcode   | 1234567        |
-            | sDebitBankName   | Shopware Bank  |
+            | sDebitBankName   | nuevo5 Bank    |
             | sDebitBankHolder | Max Mustermann |
         And Wait until ajax requests are done
         Then  the aggregations should look like this:
@@ -73,8 +73,8 @@ Feature: Checkout articles (scenario origin is cart with one product in it)
         When  I change the payment method to 6:
             | field         | value                  |
             | sSepaIban     | DE68210501700012345678 |
-            | sSepaBic      | SHOPWAREXXX            |
-            | sSepaBankName | Shopware Bank          |
+            | sSepaBic      | NUEVDE55XXX            |
+            | sSepaBankName | nuevo5 Bank            |
         And   Wait until ajax requests are done
         Then  the aggregations should look like this:
             | label    | value    |
@@ -82,7 +82,7 @@ Feature: Checkout articles (scenario origin is cart with one product in it)
             | total    | 214,99 € |
 
         When  I proceed to checkout
-        Then  I should see "Vielen Dank für Ihre Bestellung bei Shopware Demo!"
+        Then  I should see "Vielen Dank für Ihre Bestellung bei nuevo5 Demo!"
 
     @esd @vrrl @account @payment
     Scenario: I can checkout an esd product with vrrl and download it from my account
@@ -92,7 +92,7 @@ Feature: Checkout articles (scenario origin is cart with one product in it)
             | SW10181 | Reisekoffer Set      | 1        | 139,99    | 139,99 |
             | SW10196 | ESD Download Artikel | 1        | 34,99     | 34,99  |
 
-        When  I proceed to order confirmation with email "test@example.com" and password "shopware"
+        When  I proceed to order confirmation with email "test@example.com" and password "nuevo5demo"
         Then  I should see "Bitte beachten Sie bei Ihrer Bestellung auch unsere Widerrufsbelehrung."
         And   I should see "Ich habe die AGB Ihres Shops gelesen und bin mit deren Geltung einverstanden."
         And   I should see "Ja, ich möchte sofort Zugang zu dem digitalen Inhalt und weiß, dass mein Widerrufsrecht mit dem Zugang erlischt."
@@ -108,7 +108,7 @@ Feature: Checkout articles (scenario origin is cart with one product in it)
 
         When  I check "esdAgreementChecked"
         And   I proceed to checkout
-        Then  I should see "Vielen Dank für Ihre Bestellung bei Shopware Demo!"
+        Then  I should see "Vielen Dank für Ihre Bestellung bei nuevo5 Demo!"
         And   my finished order should look like this:
             | product                  | quantity | price    | sum      | esd |
             | Reisekoffer Set          | 1        | 139,99 € | 139,99 € |     |
@@ -125,7 +125,7 @@ Feature: Checkout articles (scenario origin is cart with one product in it)
             | SW10196 | ESD Download Artikel | 1        | 34,99     | 34,99  |
 
         When  I disable the config "showEsdWarning"
-        And   I proceed to order confirmation with email "test@example.com" and password "shopware"
+        And   I proceed to order confirmation with email "test@example.com" and password "nuevo5demo"
         Then  I should see "Bitte beachten Sie bei Ihrer Bestellung auch unsere Widerrufsbelehrung."
         And   I should see "Ich habe die AGB Ihres Shops gelesen und bin mit deren Geltung einverstanden."
         And   the checkbox "sAGB" is unchecked
@@ -133,7 +133,7 @@ Feature: Checkout articles (scenario origin is cart with one product in it)
         But   I should not see "Ja, ich möchte sofort Zugang zu dem digitalen Inhalt und weiß, dass mein Widerrufsrecht mit dem Zugang erlischt."
 
         When  I proceed to checkout
-        Then  I should see "Vielen Dank für Ihre Bestellung bei Shopware Demo!"
+        Then  I should see "Vielen Dank für Ihre Bestellung bei nuevo5 Demo!"
         And   my finished order should look like this:
             | product                  | quantity | price    | sum      | esd |
             | Reisekoffer Set          | 1        | 139,99 € | 139,99 € |     |

@@ -104,19 +104,19 @@ class TemplateMailTest extends Enlight_Components_Test_TestCase
         $templateMock = $this->getSmartyMailMockObject();
 
         $context = [
-            'sConfig' => ['sSHOPNAME' => 'Shopware 5 Demo', 'sMAIL' => 'info@example.com'],
-            'sShopURL' => 'http://demo.shopware.de',
+            'sConfig' => ['sSHOPNAME' => 'nuevo5 Demo', 'sMAIL' => 'info@example.com'],
+            'sShopURL' => 'http://demo.example.com',
         ];
 
         $this->mail->getStringCompiler()->setContext($context);
 
         $result = $this->mail->loadValues($mail, $templateMock);
 
-        static::assertEquals('Ihr Bestellung bei Shopware 5 Demo', $result->getSubject());
-        static::assertEquals('Shopware 5 Demo', $result->getFromName());
+        static::assertEquals('Ihr Bestellung bei nuevo5 Demo', $result->getSubject());
+        static::assertEquals('nuevo5 Demo', $result->getFromName());
         static::assertEquals('info@example.com', $result->getFrom());
-        static::assertEquals('Testbestellung bei Shopware 5 Demo', $result->getBodyText(true));
-        static::assertEquals('Testbestellung HTML bei Shopware 5 Demo', $result->getBodyHtml(true));
+        static::assertEquals('Testbestellung bei nuevo5 Demo', $result->getBodyText(true));
+        static::assertEquals('Testbestellung HTML bei nuevo5 Demo', $result->getBodyHtml(true));
     }
 
     public function testCreateMailWorks(): void
@@ -124,17 +124,17 @@ class TemplateMailTest extends Enlight_Components_Test_TestCase
         $templateMock = $this->getSmartyMailMockObject();
 
         $context = [
-            'sConfig' => ['sSHOPNAME' => 'Shopware 5 Demo', 'sMAIL' => 'info@example.com'],
-            'sShopURL' => 'http://demo.shopware.de',
+            'sConfig' => ['sSHOPNAME' => 'nuevo5 Demo', 'sMAIL' => 'info@example.com'],
+            'sShopURL' => 'http://demo.example.com',
         ];
 
         $result = $this->mail->createMail($templateMock, $context);
 
-        static::assertEquals('Ihr Bestellung bei Shopware 5 Demo', $result->getSubject());
-        static::assertEquals('Shopware 5 Demo', $result->getFromName());
+        static::assertEquals('Ihr Bestellung bei nuevo5 Demo', $result->getSubject());
+        static::assertEquals('nuevo5 Demo', $result->getFromName());
         static::assertEquals('info@example.com', $result->getFrom());
-        static::assertEquals('Testbestellung bei Shopware 5 Demo', $result->getBodyText(true));
-        static::assertEquals('Testbestellung HTML bei Shopware 5 Demo', $result->getBodyHtml(true));
+        static::assertEquals('Testbestellung bei nuevo5 Demo', $result->getBodyText(true));
+        static::assertEquals('Testbestellung HTML bei nuevo5 Demo', $result->getBodyHtml(true));
     }
 
     public function testCreateMailEventMailContextIsConsidered(): void
@@ -142,7 +142,7 @@ class TemplateMailTest extends Enlight_Components_Test_TestCase
         $eventManager = $this->getContainer()->get('events');
         $eventManager->addListener('TemplateMail_CreateMail_MailContext', function (Enlight_Event_EventArgs $args) {
             $context = $args->getReturn();
-            $context['sConfig']['sSHOPNAME'] = 'Shopware Foo Bar Demo';
+            $context['sConfig']['sSHOPNAME'] = 'nuevo5 Foo Bar Demo';
 
             return $context;
         });
@@ -150,17 +150,17 @@ class TemplateMailTest extends Enlight_Components_Test_TestCase
         $templateMock = $this->getSmartyMailMockObject();
 
         $context = [
-            'sConfig' => ['sSHOPNAME' => 'Shopware 5 Demo', 'sMAIL' => 'info@example.com'],
-            'sShopURL' => 'https://shopware.local',
+            'sConfig' => ['sSHOPNAME' => 'nuevo5 Demo', 'sMAIL' => 'info@example.com'],
+            'sShopURL' => 'https://shop.example.com',
         ];
 
         $result = $this->mail->createMail($templateMock, $context);
 
-        static::assertEquals('Ihr Bestellung bei Shopware Foo Bar Demo', $result->getSubject());
-        static::assertEquals('Shopware Foo Bar Demo', $result->getFromName());
+        static::assertEquals('Ihr Bestellung bei nuevo5 Foo Bar Demo', $result->getSubject());
+        static::assertEquals('nuevo5 Foo Bar Demo', $result->getFromName());
         static::assertEquals('info@example.com', $result->getFrom());
-        static::assertEquals('Testbestellung bei Shopware Foo Bar Demo', $result->getBodyText(true));
-        static::assertEquals('Testbestellung HTML bei Shopware Foo Bar Demo', $result->getBodyHtml(true));
+        static::assertEquals('Testbestellung bei nuevo5 Foo Bar Demo', $result->getBodyText(true));
+        static::assertEquals('Testbestellung HTML bei nuevo5 Foo Bar Demo', $result->getBodyHtml(true));
 
         $listeners = $eventManager->getListeners('TemplateMail_CreateMail_MailContext');
         foreach ($listeners as $listener) {
@@ -263,13 +263,13 @@ class TemplateMailTest extends Enlight_Components_Test_TestCase
         $templateMock = $this->createMock(Mail::class);
 
         $templateMock->method('getFromMail')
-            ->willReturn('info@demo.shopware.de');
+            ->willReturn('info@demo.nuevo5.test');
 
         $templateMock->method('getFromName')
-            ->willReturn('Shopware 5 Demo');
+            ->willReturn('nuevo5 Demo');
 
         $templateMock->method('getSubject')
-            ->willReturn('Shopware 5 Testmail');
+            ->willReturn('nuevo5 Testmail');
 
         $templateMock->method('getContent')
             ->willReturn('Testcontent');

@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2027-01-01; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Bundle\AccountBundle\Service;
@@ -77,7 +80,7 @@ class CustomerServiceTest extends TestCase
 
     public function testUpdateEmail(): void
     {
-        $newMail = 'bryan.khan@shopware.test';
+        $newMail = 'bryan.khan@nuevo5.test';
 
         $customer = self::$modelManager->find(Customer::class, 2);
         static::assertNotNull($customer);

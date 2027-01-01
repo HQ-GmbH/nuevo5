@@ -45,7 +45,7 @@ class MailTest extends Enlight_Components_Test_TestCase
      */
     public array $testData = [
         'name' => 'Testmail123',
-        'fromMail' => 'Shopware Demoshop',
+        'fromMail' => 'nuevo5 Demoshop',
         'fromName' => 'test@example.com',
         'subject' => 'Test Email Subject',
         'content' => 'Plaintext Content Example',
@@ -53,7 +53,7 @@ class MailTest extends Enlight_Components_Test_TestCase
         'isHtml' => true,
         'mailtype' => 2,
         'context' => [
-            'sShop' => 'Shopware',
+            'sShop' => 'nuevo5',
             'sConfig' => [
                 'lang' => [
                     'iso' => 'de',
@@ -68,7 +68,7 @@ class MailTest extends Enlight_Components_Test_TestCase
      * @var array<string, string>
      */
     public array $translation = [
-        'fromMail' => 'Shopware Demoshop EN',
+        'fromMail' => 'nuevo5 Demoshop EN',
         'subject' => 'Test Email Subject EN',
         'content' => 'Plaintext Content Example EN',
     ];
@@ -311,7 +311,7 @@ class MailTest extends Enlight_Components_Test_TestCase
     public function testArrayGetPath(): void
     {
         $input = [
-            'sShop' => 'Shopware',
+            'sShop' => 'nuevo5',
             'sConfig' => [
                 'lang' => [
                     'iso' => 'de',
@@ -322,7 +322,7 @@ class MailTest extends Enlight_Components_Test_TestCase
         ];
 
         $exceptedOutput = [
-            'sShop' => 'Shopware',
+            'sShop' => 'nuevo5',
             'sConfig.lang.iso' => 'de',
             'sConfig.lang.id' => 5,
             'sConfig.sMail' => 'test@example.com',

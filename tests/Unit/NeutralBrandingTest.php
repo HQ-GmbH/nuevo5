@@ -114,7 +114,7 @@ class NeutralBrandingTest extends TestCase
         'tests/Functional/Bundle/StoreFrontBundle/fixtures/bienen_teaser.jpg' => 'f652c59fc8e0f6d4d1e3d96f392eddd24c2ea488',
         'tests/Functional/Bundle/StoreFrontBundle/fixtures/sasse-korn.jpg' => '3d022d47dc9abb9055e1576da7e11b199938873c',
         'tests/Functional/Bundle/StoreFrontBundle/fixtures/test-spachtelmasse.jpg' => 'f2723aceb3e54d97181bb1ce26a9f4433178dd57',
-        'tests/Functional/Components/Api/fixtures/shopware_logo.png' => '0b8c63cfdb5cd5fa85eba8dd227435c9ef94f4b5',
+        'tests/Functional/Components/Api/fixtures/nuevo5_logo.png' => '0b8c63cfdb5cd5fa85eba8dd227435c9ef94f4b5',
         'tests/Functional/Components/Thumbnail/fixtures/sw_icon.png' => 'e33ce69b2110162d195638f841461a730964f517',
         'tests/Unit/Bundle/MediaBundle/fixtures/sw-icon.png' => 'a05f8141f7f05c6067c4155fe66272b504a51b89',
         'themes/Backend/ExtJs/backend/_resources/images/index/favicon.ico' => '16371dc12dc2cef0a7b39e0d190e2685b366b167',
@@ -246,7 +246,7 @@ class NeutralBrandingTest extends TestCase
         yield 'plugin badge' => [$ui . 'plugin_manager/certified_only.png', 25, 25];
         yield 'preset teaser de' => [$ui . 'emotion_preset_teaser_de.png', 800, 200];
         yield 'preset teaser en' => [$ui . 'emotion_preset_teaser_en.png', 800, 200];
-        yield 'fixture api' => ['tests/Functional/Components/Api/fixtures/shopware_logo.png', 500, 500];
+        yield 'fixture api' => ['tests/Functional/Components/Api/fixtures/nuevo5_logo.png', 500, 500];
         yield 'fixture thumbnail' => ['tests/Functional/Components/Thumbnail/fixtures/sw_icon.png', 774, 768];
         yield 'fixture optimizer' => ['tests/Unit/Bundle/MediaBundle/fixtures/sw-icon.png', 32, 32];
         yield 'fixture cover 1' => ['tests/Functional/Bundle/StoreFrontBundle/fixtures/bienen_teaser.jpg', 242, 175];

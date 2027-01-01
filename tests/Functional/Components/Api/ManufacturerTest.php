@@ -61,7 +61,7 @@ class ManufacturerTest extends TestCase
         $testData = [
             'name' => 'fooBar',
             'description' => 'foobar description with exceptional long text',
-            'link' => 'https://www.shopware.com/',
+            'link' => 'https://www.example.com/',
             'image' => [
                 'link' => 'file://' . __DIR__ . '/fixtures/test-bild.jpg',
             ],

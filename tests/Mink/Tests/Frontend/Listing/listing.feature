@@ -28,7 +28,7 @@ Feature: Show Listing
     @customergroups
     Scenario:
         Given I am on the page "Account"
-        And   I log in successful as "Händler Kundengruppe-Netto" with email "mustermann@b2b.de" and password "shopware"
+        And   I log in successful as "Händler Kundengruppe-Netto" with email "mustermann@b2b.de" and password "nuevo5demo"
         And   I am on the listing page:
             | parameter | value |
             | sCategory | 30    |

@@ -3,7 +3,7 @@ Feature: Recommendation tabs on detail page
 
   Background:
     Given I am on the page "Account"
-    And I log in successful as "Max Mustermann" with email "test@example.com" and password "shopware"
+    And I log in successful as "Max Mustermann" with email "test@example.com" and password "nuevo5demo"
     And the cart contains the following products:
       | articleId | number  | name                 | quantity |
       | 101       | SW10100 | Fliegenklatsche gelb | 1        |
@@ -29,7 +29,7 @@ Feature: Recommendation tabs on detail page
   Scenario: I can see recommendations after I buy two articles
     And I am on the page "CheckoutConfirm"
     And I proceed to checkout
-    Then I should see "Vielen Dank für Ihre Bestellung bei Shopware Demo!"
+    Then I should see "Vielen Dank für Ihre Bestellung bei nuevo5 Demo!"
 
     When I am on the detail page for article 98
     Then I should see "Kunden kauften auch"

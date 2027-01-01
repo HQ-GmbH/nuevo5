@@ -1,4 +1,4 @@
-UPDATE s_user SET password = 'a256a310bc1e5db755fd392c524028a8'
+UPDATE s_user SET password = 'aa0e7cd46dc1a4747ef5d5337679fc56'
 WHERE email LIKE 'test@example.com';
 
 INSERT INTO `s_emarketing_vouchers` (`id`, `description`, `vouchercode`, `numberofunits`, `value`, `minimumcharge`, `shippingfree`, `bindtosupplier`, `valid_from`, `valid_to`, `ordercode`, `modus`, `percental`, `numorder`, `customergroup`, `restrictarticles`, `strict`, `subshopID`, `taxconfig`, `customer_stream_ids`) VALUES

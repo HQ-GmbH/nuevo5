@@ -55,7 +55,7 @@ class RequirementValidatorTest extends TestCase
     public function testMinimumShopwareVersionShouldFail()
     {
         $this->expectException('Exception');
-        $this->expectExceptionMessage('Plugin requires at least Shopware version 5.1.0');
+        $this->expectExceptionMessage('Plugin requires at least version 5.1.0');
         $validator = $this->getValidator([]);
         $validator->validate(__DIR__ . '/examples/shopware_version_requirement.xml', '4.0.0');
     }
@@ -75,7 +75,7 @@ class RequirementValidatorTest extends TestCase
     public function testMaximumShopwareVersionShouldFail()
     {
         $this->expectException('Exception');
-        $this->expectExceptionMessage('Plugin is only compatible with Shopware version <= 5.2');
+        $this->expectExceptionMessage('Plugin is only compatible with version <= 5.2');
         $validator = $this->getValidator([]);
         $validator->validate(__DIR__ . '/examples/shopware_version_requirement.xml', '5.3');
     }
@@ -94,7 +94,7 @@ class RequirementValidatorTest extends TestCase
     public function testBlackListedShopwareVersionShouldFail()
     {
         $this->expectException('Exception');
-        $this->expectExceptionMessage('Shopware version 5.1.2 is blacklisted by the plugin');
+        $this->expectExceptionMessage('Version 5.1.2 is blacklisted by the plugin');
         $validator = $this->getValidator([]);
         $validator->validate(__DIR__ . '/examples/shopware_version_requirement.xml', '5.1.2');
     }
@@ -249,11 +249,11 @@ class RequirementValidatorTest extends TestCase
             ->willReturnCallback(function ($arg) {
                 switch ($arg) {
                     case 'plugin_min_shopware_version':
-                        return 'Plugin requires at least Shopware version %s';
+                        return 'Plugin requires at least version %s';
                     case 'plugin_max_shopware_version':
-                        return 'Plugin is only compatible with Shopware version <= %s';
+                        return 'Plugin is only compatible with version <= %s';
                     case 'shopware_version_blacklisted':
-                        return 'Shopware version %s is blacklisted by the plugin';
+                        return 'Version %s is blacklisted by the plugin';
                     case 'required_plugin_not_found':
                         return 'Required plugin %s was not found';
                     case 'required_plugin_not_installed':

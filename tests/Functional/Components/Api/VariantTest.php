@@ -806,7 +806,7 @@ class VariantTest extends TestCase
                     ],
                 ],
                 'esd' => [
-                    'file' => 'file://' . __DIR__ . '/fixtures/shopware_logo.png',
+                    'file' => 'file://' . __DIR__ . '/fixtures/nuevo5_logo.png',
                     'reuse' => true,
                 ],
             ],
@@ -827,7 +827,7 @@ class VariantTest extends TestCase
         $mainVariant = $product->getMainDetail();
         static::assertInstanceOf(Detail::class, $mainVariant);
         static::assertInstanceOf(Esd::class, $mainVariant->getEsd());
-        static::assertEquals('shopware_logo.png', $mainVariant->getEsd()->getFile());
+        static::assertEquals('nuevo5_logo.png', $mainVariant->getEsd()->getFile());
     }
 
     public function testDownloadsHaveTheFileTypesOfTheBackend(): void
@@ -867,7 +867,7 @@ class VariantTest extends TestCase
                     ],
                 ],
                 'esd' => [
-                    'file' => 'file://' . __DIR__ . '/fixtures/shopware_logo.png',
+                    'file' => 'file://' . __DIR__ . '/fixtures/nuevo5_logo.png',
                     'reuse' => true,
                     'hasSerials' => true,
                     'serials' => [
@@ -908,7 +908,7 @@ class VariantTest extends TestCase
         static::assertInstanceOf(Esd::class, $mainVariant->getEsd());
         static::assertEquals(5, $mainVariant->getEsd()->getSerials()->count());
         static::assertTrue($mainVariant->getEsd()->getHasSerials());
-        static::assertEquals('shopware_logo.png', $mainVariant->getEsd()->getFile());
+        static::assertEquals('nuevo5_logo.png', $mainVariant->getEsd()->getFile());
     }
 
     #[Depends('testCreateEsdVariant')]
@@ -932,7 +932,7 @@ class VariantTest extends TestCase
                     ],
                 ],
                 'esd' => [
-                    'file' => 'file://' . __DIR__ . '/fixtures/shopware_logo.png',
+                    'file' => 'file://' . __DIR__ . '/fixtures/nuevo5_logo.png',
                     'hasSerials' => true,
                     'reuse' => false,
                     'serials' => [
@@ -973,7 +973,7 @@ class VariantTest extends TestCase
         static::assertInstanceOf(Esd::class, $mainVariant->getEsd());
         static::assertEquals(5, $mainVariant->getEsd()->getSerials()->count());
         static::assertTrue($mainVariant->getEsd()->getHasSerials());
-        static::assertNotEquals('shopware_logo.png', $mainVariant->getEsd()->getFile());
+        static::assertNotEquals('nuevo5_logo.png', $mainVariant->getEsd()->getFile());
     }
 
     /**

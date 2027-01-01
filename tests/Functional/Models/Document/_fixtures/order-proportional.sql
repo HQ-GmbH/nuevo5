@@ -30,7 +30,7 @@ VALUES
 
 INSERT INTO `s_order_shippingaddress` (`id`, `userID`, `orderID`, `company`, `department`, `salutation`, `firstname`, `lastname`, `street`, `zipcode`, `city`, `phone`, `countryID`, `stateID`, `additional_address_line1`, `additional_address_line2`, `title`)
 VALUES
-    (300001,	1,	60001,	'shopware AG',	'',	'mr',	'Max',	'Mustermann',	'Mustermannstraße 92',	'48624',	'Schöppingen',	'',	2,	NULL,	'',	'',	'');
+    (300001,	1,	60001,	'Beispiel GmbH',	'',	'mr',	'Max',	'Mustermann',	'Mustermannstraße 92',	'48624',	'Schöppingen',	'',	2,	NULL,	'',	'',	'');
 
 INSERT INTO `s_order_shippingaddress_attributes` (`id`, `shippingID`, `text1`, `text2`, `text3`, `text4`, `text5`, `text6`)
 VALUES

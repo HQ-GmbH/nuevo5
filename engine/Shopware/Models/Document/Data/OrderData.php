@@ -256,7 +256,7 @@ return [
         'id' => '3',
         'password' => '$2y$10$GAGAC6.1kMRvN4RRcLrYleDx.EfWhHcW./cmoOQg11sjFUY73SO.C',
         'encoder' => 'bcrypt',
-        'email' => 'demo@shopware.com',
+        'email' => 'demo@example.com',
         'customernumber' => '20005',
         'active' => '1',
         'accountmode' => '0',

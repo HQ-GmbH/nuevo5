@@ -2466,7 +2466,7 @@ class ArticleTest extends TestCase
         $data = $this->getSimpleTestData();
 
         $data['downloads'] = [
-            ['link' => 'file://' . __DIR__ . '/fixtures/shopware_logo.png'],
+            ['link' => 'file://' . __DIR__ . '/fixtures/nuevo5_logo.png'],
         ];
 
         $product = $this->resource->create($data);

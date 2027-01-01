@@ -244,7 +244,7 @@ class AddressServiceTest extends Enlight_Components_Test_TestCase
     {
         $country = new Country();
 
-        $country->setName('ShopwareLand' . uniqid((string) rand(1, 999)));
+        $country->setName('nuevo5Land' . uniqid((string) rand(1, 999)));
         $country->setActive(true);
         $country->setDisplayStateInRegistration(0);
         $country->setForceStateInRegistration(0);
