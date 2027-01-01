@@ -18,7 +18,6 @@ declare(strict_types=1);
 
 namespace Nuevo5\Components\Datev;
 
-use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Generator;
 use Nuevo5\AdminApi\ImportExport\TableWriter;
@@ -30,7 +29,7 @@ use RuntimeException;
  * must therefore not change: a new column would make the file of older exports look changed.
  *
  * @phpstan-type HandedOverFile array{package: int, name: string, size: int, sha256: string}
- * @phpstan-type ListedDocument array{documentId: int, left: string|null, type: string|null, typeName: string, number: string, date: string, cents: int, currency: string, reference: string, order: string, bookedCents: int|null, pdf: HandedOverFile|null, xml: HandedOverFile|null, createdPdf: string, createdXml: string, messages: list<string>, previousExports: list<int>}
+ * @phpstan-type ListedDocument array{documentId: int, left: string|null, type: string|null, typeName: string, number: string, date: string, printedDate: string|null, cents: int, currency: string, reference: string, order: string, bookedCents: int|null, pdf: HandedOverFile|null, xml: HandedOverFile|null, createdPdf: string, createdXml: string, messages: list<string>, previousExports: list<int>, uncertainExports: list<int>}
  */
 final class ExportDocumentList
 {
@@ -39,13 +38,16 @@ final class ExportDocumentList
     private const BLOCK = 500;
 
     private const HEADER = [
-        'Export', 'Übergeben', 'Belegart', 'Belegnummer', 'Belegdatum', 'Betrag', 'Währung', 'Bezug', 'Bestellnummer', 'Gebucht EUR (Soll minus Haben)',
+        'Export', 'Übergeben', 'Belegart', 'Belegnummer', 'Tag der Erstellung', 'Datum auf dem Beleg', 'Betrag', 'Währung', 'Bezug', 'Bestellnummer', 'Gebucht EUR (Soll minus Haben)',
         'PDF-Datei', 'PDF im Paket', 'PDF-Größe (Byte)', 'PDF SHA-256', 'PDF wie erstellt', 'XML-Datei', 'XML im Paket', 'XML-Größe (Byte)', 'XML SHA-256', 'XML wie erstellt',
         'Hinweise', 'Zuvor übergeben in Export',
     ];
 
+    private readonly ExportHistory $history;
+
     public function __construct(private readonly Connection $connection)
     {
+        $this->history = new ExportHistory($connection);
     }
 
     /**
@@ -69,11 +71,13 @@ final class ExportDocumentList
                  ORDER BY i.doc_date, i.document_id LIMIT ' . self::BLOCK,
                 [$runId, DatevRuns::STATE_OK, DatevRuns::STATE_WARNING, DatevRuns::STATE_LEFT, $date, $date, $id]
             );
-            $previous = $this->previousExports(array_map(static fn (array $row): int => (int) $row['document_id'], $rows), $exportId);
+            // Exports made before the evidence did not store which earlier ones had the same documents
+            $old = array_values(array_filter($rows, static fn (array $row): bool => $row['type_key'] === null));
+            $previous = $this->history->previous(array_map(static fn (array $row): int => (int) $row['document_id'], $old), $exportId);
             foreach ($rows as $row) {
                 $date = (string) $row['doc_date'];
                 $id = (int) $row['document_id'];
-                yield self::document($row, $previous[$id] ?? []);
+                yield self::document($row, (string) ($row['previous_exports'] ?? $previous[$id] ?? ''));
             }
         } while (\count($rows) === self::BLOCK);
     }
@@ -121,6 +125,7 @@ final class ExportDocumentList
                 $document['typeName'],
                 $document['number'],
                 substr($document['date'], 0, 10),
+                $document['printedDate'] ?? 'unbekannt',
                 $document['cents'] / 100,
                 $document['currency'],
                 $document['reference'],
@@ -139,43 +144,18 @@ final class ExportDocumentList
                 );
             }
             $row[] = implode(' | ', $document['messages']);
-            $row[] = implode(', ', $document['previousExports']);
+            $row[] = implode(', ', [...$document['previousExports'], ...array_map(static fn (int $id): string => $id . ' (nicht feststellbar)', $document['uncertainExports'])]);
             yield $row;
         }
     }
 
     /**
-     * Earlier final exports that contained the documents; they were reversed, otherwise the documents were not in this one.
-     *
-     * @param list<int> $documentIds
-     *
-     * @return array<int, list<int>>
-     */
-    private function previousExports(array $documentIds, int $exportId): array
-    {
-        if ($documentIds === []) {
-            return [];
-        }
-        $exports = [];
-        foreach ($this->connection->fetchAllAssociative(
-            'SELECT i.document_id, e.id FROM ' . DatevRuns::ITEMS . ' i INNER JOIN ' . DatevLock::EXPORTS . ' e ON e.run_id = i.run_id
-             WHERE i.document_id IN (?) AND i.state IN (?) AND e.id < ? ORDER BY i.document_id, e.id',
-            [$documentIds, [DatevRuns::STATE_OK, DatevRuns::STATE_WARNING], $exportId],
-            [ArrayParameterType::INTEGER, ArrayParameterType::INTEGER]
-        ) as $row) {
-            $exports[(int) $row['document_id']][] = (int) $row['id'];
-        }
-
-        return $exports;
-    }
-
-    /**
      * @param array<string, mixed> $row
-     * @param list<int>            $previousExports
+     * @param string               $previousExports as {@see ExportHistory::store()} writes them
      *
      * @return ListedDocument
      */
-    private static function document(array $row, array $previousExports): array
+    private static function document(array $row, string $previousExports): array
     {
         $decode = static function (mixed $value): array {
             $data = \is_string($value) ? json_decode($value, true) : null;
@@ -187,6 +167,8 @@ final class ExportDocumentList
         $file = static fn (mixed $data): ?array => \is_array($data)
             ? ['package' => (int) $data['package'], 'name' => (string) $data['name'], 'size' => (int) $data['size'], 'sha256' => (string) $data['sha256']]
             : null;
+        $exports = $previousExports === '' ? [] : explode(',', $previousExports);
+        $uncertain = array_filter($exports, static fn (string $id): bool => str_ends_with($id, '?'));
         $type = $row['listed_type'] !== null ? (string) $row['listed_type'] : null;
 
         return [
@@ -196,6 +178,7 @@ final class ExportDocumentList
             'typeName' => self::TYPE_NAMES[$type ?? ''] ?? (string) $row['listed_type_name'],
             'number' => (string) $row['doc_number'],
             'date' => (string) $row['doc_date'],
+            'printedDate' => $row['printed_date'] !== null ? (string) $row['printed_date'] : null,
             'cents' => (int) round(abs((float) $row['doc_amount']) * 100),
             'currency' => (string) $row['listed_currency'],
             'reference' => (string) $row['reference_number'],
@@ -206,7 +189,8 @@ final class ExportDocumentList
             'createdPdf' => (string) $row['created_pdf_sha256'],
             'createdXml' => (string) $row['created_xml_sha256'],
             'messages' => array_values(array_map(strval(...), \is_array($messages['warnings'] ?? null) ? $messages['warnings'] : [])),
-            'previousExports' => $previousExports,
+            'previousExports' => array_values(array_map(intval(...), array_diff($exports, $uncertain))),
+            'uncertainExports' => array_values(array_map(static fn (string $id): int => (int) rtrim($id, '?'), $uncertain)),
         ];
     }
 }

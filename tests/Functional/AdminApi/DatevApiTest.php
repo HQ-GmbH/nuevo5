@@ -192,6 +192,9 @@ class DatevApiTest extends TestCase
         $pdf = $this->request('GET', $path . '/protocol?lang=en', $cookies);
         static::assertSame([200, 'application/pdf'], [$pdf->getStatusCode(), $pdf->headers->get('Content-Type')]);
         static::assertStringStartsWith('%PDF-', (string) $pdf->getContent());
+        $entry = $this->decode($this->request('GET', $path, $cookies))['log'][0];
+        static::assertSame('download', $entry['action']);
+        static::assertStringContainsString('_protocol.pdf, SHA-256 ' . hash('sha256', (string) $pdf->getContent()), $entry['details']);
         static::assertSame(422, $this->request('GET', $path . '/protocol?format=xls&lang=fr', $cookies)->getStatusCode());
         static::assertSame(404, $this->request('GET', $path . '/protocol?format=csv', $cookies)->getStatusCode());
 

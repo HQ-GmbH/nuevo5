@@ -9,6 +9,7 @@ import {
   type DatevSettings,
   type DefaultAccount,
   errorsByField,
+  exportFiles,
   fullSlotLabel,
   lines,
   missingNumbers,
@@ -163,6 +164,14 @@ describe('proof of a final export', () => {
     expect(missingNumbers([range({ missing: 3, gaps: [{ from: 2, to: 2 }, { from: 4, to: 5 }] }), range({ types: ['credit'], missing: 1, gaps: [{ from: 7, to: 7 }] })], (type) => type)).toEqual({ list: 'invoice 2, 4–5; credit 7', missing: 4, complete: true });
     expect(missingNumbers([range({ missing: 9, gaps: [{ from: 2, to: 2 }] })], String).complete).toBe(false);
     expect(uncheckedNumbers([range({ unreadable: 2 }), range({ checkable: false })])).toBe(7);
+  });
+
+  it('still names the booking batch if the run was deleted', () => {
+    const entry = { fileName: 'EXTF.csv', sha256: 'abc' } as Parameters<typeof exportFiles>[0]['export'];
+    const file = { key: 'extf', name: 'a.csv', size: 5, sha256: 'def' };
+    expect(exportFiles({ export: entry, evidence: null, files: [] })).toEqual([{ key: 'extf', name: 'EXTF.csv', size: null, sha256: 'abc' }]);
+    expect(exportFiles({ export: entry, evidence: null, files: [file] })).toEqual([file]);
+    expect(exportFiles({ export: { ...entry, fileName: '' }, evidence: null, files: [] })).toEqual([]);
   });
 
   it('calls only the accounting side "festgeschrieben"', () => {

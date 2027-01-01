@@ -56,13 +56,15 @@ final class ExportProtocol
             'uncheckable' => 'nicht prüfbar', 'unreadable' => '%s nicht prüfbar (mit Buchstaben)', 'more' => 'und weitere, zusammen %s',
             'messages' => 'Hinweise und fehlende Dateien', 'messages.count' => 'Belege mit Hinweisen: %s.', 'messages.pdf' => 'Ohne PDF übergeben: %s.', 'messages.xml' => 'Ohne E-Rechnung übergeben: %s.',
             'left' => 'Nicht übergebene Belege', 'reason' => 'Grund', 'left.type' => 'Belegart nicht im DATEV-Export', 'left.late' => 'erst während des Exports hinzugekommen',
-            'list' => 'Übergebene Belege', 'number' => 'Nummer', 'date' => 'Datum', 'amount' => 'Betrag', 'reference' => 'Bezug', 'listFile' => 'Alle Belege stehen in der Datei %s (%s Byte, SHA-256 %s).', 'listCut' => 'Hier stehen die ersten %s.',
+            'list' => 'Übergebene Belege', 'number' => 'Nummer', 'date' => 'Erstellt am', 'amount' => 'Betrag', 'reference' => 'Bezug', 'listFile' => 'Alle Belege stehen in der Datei %s (%s Byte, SHA-256 %s).', 'listCut' => 'Hier stehen die ersten %s.',
             'noFile' => 'ohne Datei', 'repeated' => 'zuvor in Export %s', 'evidence' => 'Prüfsumme des gespeicherten Nachweises (SHA-256): %s', 'evidence.broken' => 'Achtung: Der gespeicherte Nachweis passt nicht zu seiner Prüfsumme. Er wurde verändert.',
             'reversed' => 'Dieser Export wurde am %s von %s aufgehoben. Grund: %s', 'notReversed' => 'Der Export ist nicht aufgehoben.',
             'previous' => 'Dieselben Belege standen schon in Export %s (%s Belege, %s).', 'later' => '%2$s Belege wurden erneut übergeben in Export %1$s (%3$s).', 'valid' => 'gültig', 'isReversed' => 'aufgehoben',
+            'uncertain' => 'Nicht feststellbar ist, ob dieselben Belege auch in Export %s (%s) standen: Die Liste der Belege ist nicht mehr vollständig.',
             'confirmations' => 'Import in der Buchhaltung bestätigt', 'noConfirmation' => 'Es ist keine Importbestätigung eingetragen.', 'confirmedBy' => 'Bestätigt', 'reported' => 'Gemeldet', 'difference' => 'Abweichung', 'note' => 'Bemerkung',
             'kind.documents' => 'Belege', 'kind.bookings' => 'Buchungen', 'kind.balance' => 'Saldo', 'kind.debit' => 'Soll', 'kind.credit' => 'Haben',
             'history' => 'Protokoll', 'time' => 'Zeit', 'user' => 'Benutzer', 'action' => 'Vorgang', 'details' => 'Einzelheiten', 'history.help' => '„Heruntergeladen“ heißt: Der Download wurde begonnen. Ob die Datei angekommen ist, weiß der Shop nicht.',
+            'history.cut' => 'Hier fehlen %s ältere Downloads. Sie stehen im Shop im Protokoll der Seite „DATEV-Export“.',
             'action.finalize' => 'Endgültig exportiert', 'action.unlock' => 'Aufgehoben', 'action.download' => 'Heruntergeladen', 'action.confirmation' => 'Import bestätigt',
         ],
         'en' => [
@@ -84,13 +86,15 @@ final class ExportProtocol
             'uncheckable' => 'cannot be checked', 'unreadable' => '%s cannot be checked (with letters)', 'more' => 'and more, %s in total',
             'messages' => 'Hints and missing files', 'messages.count' => 'Documents with hints: %s.', 'messages.pdf' => 'Handed over without PDF: %s.', 'messages.xml' => 'Handed over without e-invoice: %s.',
             'left' => 'Documents not handed over', 'reason' => 'Reason', 'left.type' => 'document type not in the DATEV export', 'left.late' => 'added while the export was running',
-            'list' => 'Documents handed over', 'number' => 'Number', 'date' => 'Date', 'amount' => 'Amount', 'reference' => 'Refers to', 'listFile' => 'All documents are in the file %s (%s bytes, SHA-256 %s).', 'listCut' => 'These are the first %s.',
+            'list' => 'Documents handed over', 'number' => 'Number', 'date' => 'Created on', 'amount' => 'Amount', 'reference' => 'Refers to', 'listFile' => 'All documents are in the file %s (%s bytes, SHA-256 %s).', 'listCut' => 'These are the first %s.',
             'noFile' => 'without file', 'repeated' => 'before in export %s', 'evidence' => 'Checksum of the stored proof (SHA-256): %s', 'evidence.broken' => 'Attention: the stored proof does not match its checksum. It was changed.',
             'reversed' => 'This export was reversed on %s by %s. Reason: %s', 'notReversed' => 'The export is not reversed.',
             'previous' => 'The same documents were already in export %s (%s documents, %s).', 'later' => '%2$s documents were handed over again in export %1$s (%3$s).', 'valid' => 'valid', 'isReversed' => 'reversed',
+            'uncertain' => 'It cannot be said whether the same documents were also in export %s (%s): the list of documents is no longer complete.',
             'confirmations' => 'Import confirmed by the accounting', 'noConfirmation' => 'No confirmation of the import has been entered.', 'confirmedBy' => 'Confirmed', 'reported' => 'Reported', 'difference' => 'Difference', 'note' => 'Note',
             'kind.documents' => 'documents', 'kind.bookings' => 'bookings', 'kind.balance' => 'balance', 'kind.debit' => 'debit', 'kind.credit' => 'credit',
             'history' => 'Log', 'time' => 'Time', 'user' => 'User', 'action' => 'Action', 'details' => 'Details', 'history.help' => '"Downloaded" means that the download was started. The shop does not know whether the file arrived.',
+            'history.cut' => '%s older downloads are left out here. They are in the log on the page "DATEV export" in the shop.',
             'action.finalize' => 'Exported finally', 'action.unlock' => 'Reversed', 'action.download' => 'Downloaded', 'action.confirmation' => 'Import confirmed',
         ],
     ];
@@ -352,6 +356,9 @@ final class ExportProtocol
                 $lines[] = sprintf($t[$text], $other['id'], $other['documents'], $t[$other['reversed'] ? 'isReversed' : 'valid']);
             }
         }
+        foreach ($details['uncertainExports'] as $other) {
+            $lines[] = sprintf($t['uncertain'], $other['id'], $t[$other['reversed'] ? 'isReversed' : 'valid']);
+        }
         $html = implode('', array_map(static fn (string $line): string => '<p>' . self::escape($line) . '</p>', $lines));
 
         $html .= '<h3>' . self::escape($t['confirmations']) . '</h3>';
@@ -378,7 +385,9 @@ final class ExportProtocol
             $html .= self::table([$t['confirmedBy'], $t['reported'], $t['difference'], $t['note']], $rows, []);
         }
 
-        return $html . '<h3>' . self::escape($t['history']) . '</h3><p>' . self::escape($t['history.help']) . '</p>' . self::table(
+        $cut = $details['logTotal'] - \count($details['log']);
+
+        return $html . '<h3>' . self::escape($t['history']) . '</h3><p>' . self::escape($t['history.help'] . ($cut > 0 ? ' ' . sprintf($t['history.cut'], $cut) : '')) . '</p>' . self::table(
             [$t['time'], $t['user'], $t['action'], $t['details']],
             array_map(static fn (array $entry): array => [self::time($entry['createdAt'], $language), self::escape($entry['userName']), self::escape($t['action.' . $entry['action']] ?? $entry['action']), nl2br(self::escape($entry['details']))], $details['log']),
             []

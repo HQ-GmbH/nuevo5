@@ -132,6 +132,16 @@ class DocumentProtectionTest extends ControllerTestCase
         static::assertSame('ok', $this->log()->fileStates(self::ORDER_ID)[(int) $first['id']]);
     }
 
+    public function testTheDateOnTheDocumentIsKept(): void
+    {
+        foreach ([[['date' => '05.02.2020'], '2020-02-05'], [['date' => '31.02.2020'], null], [['date' => ''], date('Y-m-d')]] as [$config, $expected]) {
+            $this->create(self::DELIVERY_NOTE, $config);
+            $row = $this->row(self::DELIVERY_NOTE);
+            static::assertSame($expected, $this->connection->fetchOne('SELECT printed_date FROM ' . DocumentLog::DOCUMENTS . ' WHERE document_id = ?', [$row['id']]));
+            static::assertSame(date('Y-m-d'), substr((string) $row['date'], 0, 10), 'The shop stores the day of the creation');
+        }
+    }
+
     public function testPluginsCanStillAddDocumentsAndPreview(): void
     {
         $this->create(self::INVOICE);

@@ -75,26 +75,50 @@ class DatevSettingsStore
     }
 
     /**
-     * Entries of the protocol, newest first: of one export, or all of them. Entries are never changed or deleted.
+     * Entries of the protocol, newest first. Entries are never changed or deleted.
      *
      * @return array{data: list<array{id: int, createdAt: string, userName: string, action: string, exportId: int|null, details: string}>, total: int}
      */
-    public function entries(?int $exportId, int $page, int $limit): array
+    public function entries(int $page, int $limit): array
     {
-        $where = $exportId !== null ? ' WHERE export_id = ?' : '';
-        $parameters = $exportId !== null ? [$exportId] : [];
         $limit = max(1, $limit);
 
         return [
-            'total' => (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . self::LOG . $where, $parameters),
-            'data' => array_map(static fn (array $row): array => [
-                'id' => (int) $row['id'],
-                'createdAt' => (string) $row['created_at'],
-                'userName' => (string) $row['user_name'],
-                'action' => (string) $row['action'],
-                'exportId' => $row['export_id'] !== null ? (int) $row['export_id'] : null,
-                'details' => (string) $row['details'],
-            ], $this->connection->fetchAllAssociative('SELECT * FROM ' . self::LOG . $where . ' ORDER BY id DESC LIMIT ' . $limit . ' OFFSET ' . (max(0, $page - 1) * $limit), $parameters)),
+            'total' => (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . self::LOG),
+            'data' => array_map(self::entry(...), $this->connection->fetchAllAssociative('SELECT * FROM ' . self::LOG . ' ORDER BY id DESC LIMIT ' . $limit . ' OFFSET ' . (max(0, $page - 1) * $limit))),
+        ];
+    }
+
+    /**
+     * Entries of one export, newest first. Many downloads must not hide the other entries: only older downloads are left
+     * out.
+     *
+     * @return array{data: list<array{id: int, createdAt: string, userName: string, action: string, exportId: int|null, details: string}>, total: int}
+     */
+    public function entriesOfExport(int $exportId, int $downloads): array
+    {
+        $first = (int) $this->connection->fetchOne('SELECT id FROM ' . self::LOG . " WHERE export_id = ? AND action = 'download' ORDER BY id DESC LIMIT 1 OFFSET " . max(0, $downloads - 1), [$exportId]);
+
+        return [
+            'total' => (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . self::LOG . ' WHERE export_id = ?', [$exportId]),
+            'data' => array_map(self::entry(...), $this->connection->fetchAllAssociative('SELECT * FROM ' . self::LOG . " WHERE export_id = ? AND (action <> 'download' OR id >= ?) ORDER BY id DESC", [$exportId, $first])),
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return array{id: int, createdAt: string, userName: string, action: string, exportId: int|null, details: string}
+     */
+    private static function entry(array $row): array
+    {
+        return [
+            'id' => (int) $row['id'],
+            'createdAt' => (string) $row['created_at'],
+            'userName' => (string) $row['user_name'],
+            'action' => (string) $row['action'],
+            'exportId' => $row['export_id'] !== null ? (int) $row['export_id'] : null,
+            'details' => (string) $row['details'],
         ];
     }
 }

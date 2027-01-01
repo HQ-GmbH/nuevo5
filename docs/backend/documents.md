@@ -45,4 +45,4 @@ Jede Dokumentart nimmt ihre Nummer aus `s_core_documents.numbers`, ersatzweise `
 
 ## Prüfsummen
 
-`s_nuevo5_documents` hält SHA-256 der PDF- und der XML-Datei, gebildet nach dem Einbetten der E-Rechnung. `bin/console nuevo5:documents:verify` vergleicht alle Belege und endet mit 1, wenn eine Datei geändert ist oder fehlt. Die Prüfsummen liegen in derselben Datenbank wie der Shop: Sie zeigen Versehen und einfache Eingriffe, keine Manipulation durch jemanden mit Zugriff auf Datenbank und Dateien.
+`s_nuevo5_documents` hält SHA-256 der PDF- und der XML-Datei, gebildet nach dem Einbetten der E-Rechnung, und in `printed_date` das wählbare Datum auf dem Beleg. `s_order_documents.date` ist immer der Zeitpunkt der Erstellung; weichen beide ab, weist der DATEV-Export darauf hin. `bin/console nuevo5:documents:verify` vergleicht alle Belege und endet mit 1, wenn eine Datei geändert ist oder fehlt. Die Prüfsummen liegen in derselben Datenbank wie der Shop: Sie zeigen Versehen und einfache Eingriffe, keine Manipulation durch jemanden mit Zugriff auf Datenbank und Dateien.

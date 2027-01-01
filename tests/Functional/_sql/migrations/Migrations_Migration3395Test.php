@@ -34,7 +34,7 @@ class Migrations_Migration3395Test extends TestCase
         require_once __DIR__ . '/../../../../_sql/migrations/3395-datev-export-checksums.php';
         $connection = $this->getContainer()->get('dbal_connection');
         $columns = $connection->fetchFirstColumn('SHOW COLUMNS FROM s_nuevo5_datev_run_items');
-        foreach (['type_key', 'type_name', 'order_number', 'currency', 'reference_number', 'booked_cents', 'created_pdf_sha256', 'created_xml_sha256', 'files'] as $column) {
+        foreach (['type_key', 'type_name', 'order_number', 'currency', 'reference_number', 'booked_cents', 'created_pdf_sha256', 'created_xml_sha256', 'printed_date', 'previous_exports', 'files'] as $column) {
             static::assertContains($column, $columns);
         }
         $pdo = $connection->getNativeConnection();

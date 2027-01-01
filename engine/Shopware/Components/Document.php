@@ -966,7 +966,8 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
                         (int) $this->_documentRowID,
                         $this->_documentHash,
                         $this->replacesDocument,
-                        $this->refersToInvoice() ? (string) $this->_documentBid : ''
+                        $this->refersToInvoice() ? (string) $this->_documentBid : '',
+                        \is_string($this->_config['date'] ?? null) ? $this->_config['date'] : ''
                     );
                 }
                 $connection->commit();

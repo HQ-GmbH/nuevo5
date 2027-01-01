@@ -241,8 +241,8 @@ class DatevRuns
             ]);
             $runId = (int) $this->connection->lastInsertId();
             $total = (int) $this->connection->executeStatement(
-                'INSERT INTO ' . self::ITEMS . " (run_id, position, document_id, doc_number, doc_date, doc_amount, state, type_key, type_name, order_number, currency, reference_number, created_pdf_sha256, created_xml_sha256)
-                 SELECT :run, d.id, d.id, d.docID, d.date, d.amount, IF(x.document_id IS NULL, 0, 4), t.`key`, t.name, o.ordernumber, o.currency, c.reference_number, c.pdf_sha256, c.xml_sha256
+                'INSERT INTO ' . self::ITEMS . " (run_id, position, document_id, doc_number, doc_date, doc_amount, state, type_key, type_name, order_number, currency, reference_number, created_pdf_sha256, created_xml_sha256, printed_date)
+                 SELECT :run, d.id, d.id, d.docID, d.date, d.amount, IF(x.document_id IS NULL, 0, 4), t.`key`, t.name, o.ordernumber, o.currency, c.reference_number, c.pdf_sha256, c.xml_sha256, c.printed_date
                  FROM s_order_documents d
                  JOIN s_core_documents t ON t.id = d.type AND t.`key` IN ('invoice', 'credit', 'cancellation')
                  LEFT JOIN s_order o ON o.id = d.orderID
@@ -300,12 +300,14 @@ class DatevRuns
 
             $ids = [];
             $created = [];
+            $dates = [];
             foreach ($this->connection->fetchAllAssociative(
-                'SELECT document_id, created_pdf_sha256, created_xml_sha256 FROM ' . self::ITEMS . ' WHERE run_id = ? AND state = ? ORDER BY position LIMIT ' . $limit,
+                'SELECT document_id, doc_date, printed_date, created_pdf_sha256, created_xml_sha256 FROM ' . self::ITEMS . ' WHERE run_id = ? AND state = ? ORDER BY position LIMIT ' . $limit,
                 [$runId, self::STATE_OPEN]
             ) as $row) {
                 $ids[] = (int) $row['document_id'];
                 $created[(int) $row['document_id']] = ['pdf' => (string) $row['created_pdf_sha256'], 'xml' => (string) $row['created_xml_sha256']];
+                $dates[(int) $row['document_id']] = self::dateWarning((string) $row['doc_date'], (string) $row['printed_date']);
             }
             if ($ids === []) {
                 $this->finish($runId);
@@ -343,8 +345,11 @@ class DatevRuns
                     }
                     $debtor = null;
                     $files = [];
-                    if ($document !== null && !$result->hasErrors() && ($export || $withOriginals)) {
+                    if ($document !== null && !$result->hasErrors() && ($export || $withOriginals || $dates[$id] !== null)) {
                         $warnings = $result->warnings;
+                        if ($dates[$id] !== null) {
+                            $warnings[] = $dates[$id];
+                        }
                         $bookings = $result->bookings;
                         if ($withOriginals) {
                             $original = $originals[$id] ?? ['hash' => '', 'status' => '', 'pdf' => ''];
@@ -489,14 +494,17 @@ class DatevRuns
 
     /**
      * Deletes a run with its files. A finished final export stays: its documents, messages and files prove what was
-     * handed over, even after the export was reversed.
+     * handed over, even after the export was reversed. Deleting one that is still open is logged like cancelling it.
      */
-    public function delete(int $runId): void
+    public function delete(int $runId, string $userName = ''): void
     {
-        $this->locked($runId, function () use ($runId): void {
+        $this->locked($runId, function () use ($runId, $userName): void {
             $run = $this->run($runId);
             if ($run['kind'] === self::KIND_FINAL && $run['status'] === 'done') {
                 throw new DatevException('final_kept', 'Ein endgültiger Export lässt sich nicht löschen. Er gehört zum Nachweis der Übergabe.');
+            }
+            if ($run['kind'] === self::KIND_FINAL && $run['status'] === 'open') {
+                $this->store->log('cancelled', $userName !== '' ? $userName : (string) $run['user_name'], null, self::attempt($run) . sprintf('gelöscht nach %d von %d Belegen.', $run['processed'], $run['total']));
             }
             $this->removeFiles($runId);
             $this->connection->delete(self::ITEMS, ['run_id' => $runId]);
@@ -529,7 +537,7 @@ class DatevRuns
                 continue;
             }
             try {
-                $this->delete($id);
+                $this->delete($id, 'Automatisches Aufräumen');
                 $deleted[] = $id;
             } catch (DatevException) {
                 // Being worked on: next time
@@ -630,7 +638,7 @@ class DatevRuns
         $where = 'i.run_id = :run' . ($states !== [] ? ' AND i.state IN (' . implode(',', array_map('intval', $states)) . ')' : ' AND i.state <> ' . self::STATE_LEFT);
         $total = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . self::ITEMS . ' i WHERE ' . $where, ['run' => $runId]);
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT i.document_id, i.state, i.bookings, i.messages, i.doc_number, i.doc_date, i.doc_amount, i.booked_cents, i.reference_number, i.files,
+            'SELECT i.document_id, i.state, i.bookings, i.messages, i.doc_number, i.doc_date, i.doc_amount, i.booked_cents, i.reference_number, i.files, i.printed_date,
                     COALESCE(i.type_key, t.`key`) AS type_key, COALESCE(i.type_name, t.name) AS type_name, COALESCE(i.currency, o.currency) AS currency, d.orderID, COALESCE(i.order_number, o.ordernumber) AS ordernumber
              FROM ' . self::ITEMS . ' i
              LEFT JOIN s_order_documents d ON d.id = i.document_id
@@ -651,6 +659,7 @@ class DatevRuns
                 'type' => $row['type_key'] !== null ? (string) $row['type_key'] : null,
                 'number' => (string) $row['doc_number'],
                 'date' => $row['doc_date'] !== null ? substr((string) $row['doc_date'], 0, 10) : null,
+                'printedDate' => $row['printed_date'] !== null ? (string) $row['printed_date'] : null,
                 'orderId' => $row['orderID'] !== null ? (int) $row['orderID'] : null,
                 'orderNumber' => $row['ordernumber'] !== null ? (string) $row['ordernumber'] : null,
                 'state' => self::STATE_NAMES[(int) $row['state']] ?? 'open',
@@ -724,6 +733,12 @@ class DatevRuns
             return;
         }
 
+        if ($this->connection->fetchOne('SELECT 1 FROM ' . self::ITEMS . ' WHERE run_id = ? AND type_key IS NULL LIMIT 1', [$runId]) !== false) {
+            // Its documents lack what the evidence needs (migration 3395)
+            $this->fail($runId, 'Der Export wurde vor einem Update des Shops begonnen. Kein Beleg gilt als übergeben; bitte den Export neu starten.');
+
+            return;
+        }
         $errors = (int) ($summary['states']['error'] ?? 0);
         if ($errors > 0) {
             $this->fail($runId, sprintf('%d Belege mit Fehlern. Kein Beleg gilt als übergeben; bitte die Fehler beheben und den Export neu starten.', $errors));
@@ -808,6 +823,17 @@ class DatevRuns
             $this->store->log('failed', (string) $run['user_name'], null, self::attempt($run) . $message . implode('', $documents) . ($errors['total'] > self::LOGGED_ERRORS ? "\n…" : ''));
         }
         $this->removeFiles($runId);
+    }
+
+    /**
+     * The date on a document can be chosen, the shop stores the day it was created. That day decides on the period and is
+     * the date of the booking.
+     */
+    private static function dateWarning(string $stored, string $printed): ?string
+    {
+        return $printed === '' || $printed === substr($stored, 0, 10)
+            ? null
+            : sprintf('Auf dem Beleg steht das Datum %s. Für Zeitraum und Buchung gilt der Tag der Erstellung, %s.', (new DateTimeImmutable($printed))->format('d.m.Y'), (new DateTimeImmutable($stored))->format('d.m.Y'));
     }
 
     /**

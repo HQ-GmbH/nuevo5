@@ -32,7 +32,7 @@ use Zend_Mime_Part;
 
 /**
  * Log of each document of an order: who created, sent, downloaded and exported it and when (s_nuevo5_document_log), and
- * the checksums of its files (s_nuevo5_documents), so that a later change is noticed.
+ * the checksums of its files (s_nuevo5_documents), so that a later change is noticed, with the date printed on it.
  *
  * The log has no recipients and no IP addresses. It holds the name of the user as text, so it stays readable after the
  * account was deleted. Nothing in the backends changes or deletes entries; {@see self::cleanUp()} removes them after the
@@ -107,8 +107,11 @@ final class DocumentLog
     /**
      * Records a document just created, with the checksums of its files as they are stored now. Part of the transaction
      * that creates the document: a document without an entry in the log is not created.
+     *
+     * @param string $printedDate date on the document (DD.MM.YYYY or YYYY-MM-DD); it can be chosen, s_order_documents
+     *                            always has the time of the creation
      */
-    public function created(int $documentId, string $hash, bool $again, string $referenceNumber = ''): void
+    public function created(int $documentId, string $hash, bool $again, string $referenceNumber = '', string $printedDate = ''): void
     {
         $reference = $referenceNumber === '' ? false : $this->connection->fetchOne(
             "SELECT invoice.id FROM s_order_documents doc
@@ -118,8 +121,8 @@ final class DocumentLog
             [$referenceNumber, $documentId]
         );
         $this->connection->executeStatement(
-            'REPLACE INTO ' . self::DOCUMENTS . ' (document_id, reference_document_id, reference_number, pdf_sha256, xml_sha256, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-            [$documentId, $reference === false ? null : (int) $reference, mb_substr($referenceNumber, 0, 30), $this->checksum(DocumentLock::pdf($hash), $hash), $this->checksum(EInvoiceService::path($hash), $hash), self::now()]
+            'REPLACE INTO ' . self::DOCUMENTS . ' (document_id, reference_document_id, reference_number, pdf_sha256, xml_sha256, created_at, printed_date) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [$documentId, $reference === false ? null : (int) $reference, mb_substr($referenceNumber, 0, 30), $this->checksum(DocumentLock::pdf($hash), $hash), $this->checksum(EInvoiceService::path($hash), $hash), self::now(), self::day($printedDate)]
         );
         if ($this->write($again ? self::RECREATED : self::CREATED, [$documentId]) !== 1) {
             throw new RuntimeException('The document was not saved.');
@@ -326,6 +329,21 @@ final class DocumentLog
     private function checksum(string $path, string $hash): string
     {
         return $hash !== '' && $this->privateFiles->fileExists($path) ? hash('sha256', $this->privateFiles->read($path)) : '';
+    }
+
+    /**
+     * @return string|null YYYY-MM-DD, null for a text that is no date
+     */
+    private static function day(string $text): ?string
+    {
+        $text = trim($text);
+        [$year, $month, $day] = match (true) {
+            preg_match('/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/', $text, $match) === 1 => [(int) $match[3], (int) $match[2], (int) $match[1]],
+            preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $text, $match) === 1 => [(int) $match[1], (int) $match[2], (int) $match[3]],
+            default => [0, 0, 0],
+        };
+
+        return $year > 0 && checkdate($month, $day, $year) ? sprintf('%04d-%02d-%02d', $year, $month, $day) : null;
     }
 
     private static function now(): string

@@ -20,7 +20,6 @@ namespace Nuevo5\Components\Datev;
 
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
-use Nuevo5\Components\Document\DocumentLog;
 
 /**
  * Everything known about a final export: its evidence as stored with it, and what happened since (downloads, reversal,
@@ -30,11 +29,16 @@ use Nuevo5\Components\Document\DocumentLog;
 final class ExportDetails
 {
     /**
+     * Downloads in the protocol of an export; all other entries are always there
+     */
+    public const DOWNLOADS = 200;
+
+    /**
      * Findings of a check listed by name at most
      */
     private const FINDINGS = 50;
 
-    private const LOG_ENTRIES = 200;
+    private readonly ExportHistory $history;
 
     public function __construct(
         private readonly Connection $connection,
@@ -44,6 +48,7 @@ final class ExportDetails
         private readonly ExportEvidence $evidence,
         private readonly ExportConfirmations $confirmations,
     ) {
+        $this->history = new ExportHistory($connection);
     }
 
     /**
@@ -67,22 +72,31 @@ final class ExportDetails
         $missing = [];
         if ($evidence === null) {
             $missing = $run === null ? ['documents', 'files', 'checksums', 'comparison', 'downloads'] : ['checksums', 'comparison', 'downloads'];
+        } elseif ($run === null) {
+            $missing = ['documents'];
         }
+
+        $related = $this->history->related($exportId);
+        $named = array_column($related, 'id');
+        $log = $this->store->entriesOfExport($exportId, self::DOWNLOADS);
 
         return [
             'export' => $export,
             'evidence' => $evidence !== null ? $evidence['data'] : null,
             'evidenceSha256' => $evidence['sha256'] ?? null,
             'evidenceIntact' => $evidence['intact'] ?? null,
-            // For exports without evidence
+            // For exports without evidence, or if the list of the documents is gone
             'missing' => $missing,
-            'loggedDocuments' => $run === null ? $this->loggedDocuments($exportId) : null,
+            'loggedDocuments' => $run === null ? $this->history->loggedDocuments($exportId) : null,
             'files' => $run['files'] ?? [],
             'withMessages' => \is_array($summary) ? (int) ($summary['states']['warning'] ?? 0) : null,
             'totals' => $expected,
-            'previousExports' => $this->related($export, '<'),
-            'laterExports' => $this->related($export, '>'),
-            'log' => $this->store->entries($exportId, 1, self::LOG_ENTRIES)['data'],
+            'previousExports' => array_values(array_filter($related, static fn (array $other): bool => $other['id'] < $exportId)),
+            'laterExports' => array_values(array_filter($related, static fn (array $other): bool => $other['id'] > $exportId)),
+            // Their list of documents is gone, so nobody can say whether they had the same documents
+            'uncertainExports' => array_values(array_filter($this->history->uncertain($exportId), static fn (array $other): bool => !\in_array($other['id'], $named, true))),
+            'log' => $log['data'],
+            'logTotal' => $log['total'],
             'confirmations' => $this->confirmations->list($exportId, $expected),
         ];
     }
@@ -155,7 +169,15 @@ final class ExportDetails
         }
         $files = json_decode((string) $run['files'], true);
         $file = \is_array($files) && \is_array($files[$key] ?? null) ? $files[$key] : ['name' => $key, 'sha256' => ''];
-        $this->store->log('download', $userName, (int) $run['export_id'], sprintf('%s, SHA-256 %s', $file['name'], $file['sha256']));
+        $this->noteDownload((int) $run['export_id'], (string) $file['name'], (string) $file['sha256'], $userName);
+    }
+
+    /**
+     * The same for the handover protocol and the list of the documents.
+     */
+    public function noteDownload(int $exportId, string $name, string $sha256, string $userName): void
+    {
+        $this->store->log('download', $userName, $exportId, sprintf('%s, SHA-256 %s', $name, $sha256));
     }
 
     /**
@@ -178,41 +200,6 @@ final class ExportDetails
         } catch (DatevException) {
             return null;
         }
-    }
-
-    /**
-     * Exports before ("<") or after (">") this one with the same documents.
-     *
-     * @param array<string, mixed> $export
-     *
-     * @return list<array{id: int, createdAt: string, documents: int, reversed: bool}>
-     */
-    private function related(array $export, string $operator): array
-    {
-        $states = DatevRuns::STATE_OK . ', ' . DatevRuns::STATE_WARNING;
-
-        return array_map(static fn (array $row): array => [
-            'id' => (int) $row['id'],
-            'createdAt' => (string) $row['created_at'],
-            'documents' => (int) $row['number'],
-            'reversed' => $row['unlocked_at'] !== null,
-        ], $this->connection->fetchAllAssociative(
-            'SELECT e.id, e.created_at, e.unlocked_at, COUNT(*) AS number
-             FROM ' . DatevRuns::ITEMS . ' own
-             INNER JOIN ' . DatevRuns::ITEMS . ' other ON other.document_id = own.document_id AND other.run_id <> own.run_id AND other.state IN (' . $states . ')
-             INNER JOIN ' . DatevLock::EXPORTS . ' e ON e.run_id = other.run_id
-             WHERE own.run_id = ? AND own.state IN (' . $states . ') AND e.id ' . ($operator === '<' ? '<' : '>') . ' ?
-             GROUP BY e.id, e.created_at, e.unlocked_at ORDER BY e.id',
-            [(int) $export['runId'], $export['id']]
-        ));
-    }
-
-    /**
-     * Number of documents by the log of the documents, if the run with their list was deleted.
-     */
-    private function loggedDocuments(int $exportId): int
-    {
-        return (int) $this->connection->fetchOne('SELECT COUNT(DISTINCT document_id) FROM ' . DocumentLog::LOG . ' WHERE action = ? AND reference = ?', [DocumentLog::EXPORTED, 'DATEV ' . $exportId]);
     }
 
     /**

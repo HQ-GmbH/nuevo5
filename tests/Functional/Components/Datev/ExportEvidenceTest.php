@@ -213,7 +213,7 @@ class ExportEvidenceTest extends TestCase
         static::assertSame([$details['evidence']['list']['sha256'], $details['evidence']['list']['size']], [hash('sha256', $csv), \strlen($csv)]);
         $lines = explode("\r\n", rtrim(substr($csv, 3)));
         static::assertCount(4, $lines);
-        static::assertSame($exportId . ';ja;Rechnung;801001;2020-02-03;119;EUR;;' . $this->marker . '1;119;RE_801001_' . $intact . '.pdf;Belege_20200201_20200229.zip;15;' . hash('sha256', '%PDF-1.4 intact') . ';ja;;;;;;;', $lines[1]);
+        static::assertSame($exportId . ';ja;Rechnung;801001;2020-02-03;2020-02-03;119;EUR;;' . $this->marker . '1;119;RE_801001_' . $intact . '.pdf;Belege_20200201_20200229.zip;15;' . hash('sha256', '%PDF-1.4 intact') . ';ja;;;;;;;', $lines[1]);
         static::assertStringContainsString(';nein;', $lines[2]);
         $html = $this->partA($exportId);
         static::assertTrue($this->details()->check($exportId)['ok']);
@@ -283,7 +283,7 @@ class ExportEvidenceTest extends TestCase
         $runs->step($failed);
         static::assertSame('failed', $runs->run($failed)['status']);
         $runs->delete($failed);
-        $entry = $this->store->entries(null, 1, 1)['data'][0];
+        $entry = $this->store->entries(1, 1)['data'][0];
         static::assertSame(['failed', 'Erika', null], [$entry['action'], $entry['userName'], $entry['exportId']]);
         static::assertStringContainsString('Zeitraum 2020-02-01 bis 2020-02-29: 1 Belege mit Fehlern', $entry['details']);
         static::assertStringContainsString("\nRechnung 801002: Betrag des Belegs", $entry['details']);
@@ -291,8 +291,13 @@ class ExportEvidenceTest extends TestCase
         $this->connection->delete('s_order_documents', ['id' => $broken]);
         $cancelled = $runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable('2020-02-01'), new DateTimeImmutable('2020-02-29'), false, false, null, 'Erika');
         $runs->cancel($cancelled, 'Max');
-        $entry = $this->store->entries(null, 1, 1)['data'][0];
+        $entry = $this->store->entries(1, 1)['data'][0];
         static::assertSame(['cancelled', 'Max'], [$entry['action'], $entry['userName']]);
+        $deleted = $runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable('2020-02-01'), new DateTimeImmutable('2020-02-29'), false, false, null, 'Erika');
+        $runs->delete($deleted, 'Moritz');
+        $entry = $this->store->entries(1, 1)['data'][0];
+        static::assertSame(['cancelled', 'Moritz'], [$entry['action'], $entry['userName']]);
+        static::assertStringEndsWith('gelöscht nach 0 von 1 Belegen.', $entry['details']);
 
         $exportId = $this->export('2020-02-01', '2020-02-29');
         $this->details()->downloaded((int) $this->details()->of($exportId)['export']['runId'], 'extf', 'Max');
@@ -302,6 +307,113 @@ class ExportEvidenceTest extends TestCase
         $log = $this->details()->of($exportId)['log'];
         static::assertSame(['download', 'finalize'], array_column($log, 'action'), 'A trial export is not logged');
         static::assertStringStartsWith('EXTF_Buchungsstapel_20200201_20200229.csv, SHA-256 ', $log[0]['details']);
+    }
+
+    public function testManyDownloadsDoNotHideOtherEntries(): void
+    {
+        $this->document('invoice', '2020-02-03', 11900, '801001');
+        $exportId = $this->export('2020-02-01', '2020-02-29');
+        static::assertStringNotContainsString('ältere Downloads', $this->protocol()->html($exportId, 'de'));
+        for ($i = 1; $i <= ExportDetails::DOWNLOADS + 3; ++$i) {
+            $this->details()->noteDownload($exportId, 'Datei ' . $i, 'x', 'Max');
+        }
+        $details = $this->details()->of($exportId);
+        static::assertSame([ExportDetails::DOWNLOADS + 1, ExportDetails::DOWNLOADS + 4], [\count($details['log']), $details['logTotal']]);
+        static::assertSame('finalize', end($details['log'])['action']);
+        static::assertStringStartsWith('Datei 203,', $details['log'][0]['details']);
+        static::assertStringContainsString('Hier fehlen 3 ältere Downloads.', $this->protocol()->html($exportId, 'de'));
+    }
+
+    public function testAnotherDateOnTheDocumentIsPointedOut(): void
+    {
+        $other = $this->document('invoice', '2020-02-03', 11900, '801001');
+        $same = $this->document('invoice', '2020-02-04', 11900, '801002');
+        $this->document('invoice', '2020-02-05', 11900, '801003');
+        foreach ([$other => '2020-01-31', $same => '2020-02-04'] as $id => $date) {
+            $this->connection->insert(DocumentLog::DOCUMENTS, ['document_id' => $id, 'created_at' => '2020-02-03 10:00:00', 'printed_date' => $date]);
+        }
+        $text = 'Auf dem Beleg steht das Datum 31.01.2020. Für Zeitraum und Buchung gilt der Tag der Erstellung, 03.02.2020.';
+        $runs = $this->runs();
+        $preview = $runs->create(DatevRuns::KIND_PREVIEW, new DateTimeImmutable('2020-02-01'), new DateTimeImmutable('2020-02-29'), false, false, null, 'Test');
+        $runs->step($preview);
+        static::assertSame([$text], $runs->items($preview, [DatevRuns::STATE_WARNING], 1, 50)['items'][0]['warnings']);
+
+        $exportId = $this->export('2020-02-01', '2020-02-29');
+        $details = $this->details()->of($exportId);
+        static::assertSame(1, $details['evidence']['withMessages']);
+        $items = array_column($runs->items((int) $details['export']['runId'], [], 1, 50)['items'], null, 'number');
+        static::assertSame(['2020-01-31', '2020-02-04', null], [$items['801001']['printedDate'], $items['801002']['printedDate'], $items['801003']['printedDate']]);
+        static::assertSame([[$text], [], []], [$items['801001']['warnings'], $items['801002']['warnings'], $items['801003']['warnings']]);
+        $csv = $this->csv($exportId);
+        static::assertStringContainsString(';801001;2020-02-03;2020-01-31;119;', $csv);
+        static::assertStringContainsString(';801003;2020-02-05;unbekannt;119;', $csv);
+        static::assertStringContainsString($text, $this->protocol()->html($exportId, 'de'));
+    }
+
+    /**
+     * Older versions allowed deleting the run of a final export
+     */
+    public function testRepeatedExportsAreFoundAfterTheRunWasDeleted(): void
+    {
+        $this->document('invoice', '2020-02-03', 11900, '801001');
+        $this->document('invoice', '2020-02-20', 11900, '801002');
+        $first = $this->export('2020-02-01', '2020-02-10');
+        (new DatevLock($this->connection))->unlock($first, 'Erika', 'Falsches Konto', $this->store);
+        $this->deleteRun($first);
+        static::assertSame([['documents'], 1], [$this->details()->of($first)['missing'], $this->details()->of($first)['loggedDocuments']]);
+        static::assertStringContainsString('Übergebene Dateien', $this->protocol()->html($first, 'de'));
+        $second = $this->export('2020-02-01', '2020-02-29');
+
+        $details = $this->details()->of($second);
+        static::assertSame([[$first, 1, true]], array_map(static fn (array $row): array => [$row['id'], $row['documents'], $row['reversed']], $details['previousExports']));
+        static::assertSame([[], []], [$details['laterExports'], $details['uncertainExports']]);
+        static::assertSame([$second], array_column($this->details()->of($first)['laterExports'], 'id'));
+        $csv = $this->csv($second);
+        static::assertSame([';' . $first, ';'], array_map(static fn (string $line): string => (string) strrchr($line, ';'), \array_slice(explode("\r\n", $csv), 1, 2)));
+        static::assertSame($details['evidence']['list']['sha256'], hash('sha256', $csv));
+
+        // The log of the documents is cleaned up after years: the list stays the same, and "no" would be wrong
+        $this->connection->executeStatement('DELETE FROM ' . DocumentLog::LOG . ' WHERE reference = ?', ['DATEV ' . $first]);
+        static::assertSame($csv, $this->csv($second));
+        static::assertTrue($this->details()->check($second)['ok']);
+        $details = $this->details()->of($second);
+        static::assertSame([[], [$first]], [$details['previousExports'], array_column($details['uncertainExports'], 'id')]);
+        static::assertSame([$second], array_column($this->details()->of($first)['uncertainExports'], 'id'));
+        static::assertStringContainsString('Nicht feststellbar ist, ob dieselben Belege auch in Export ' . $first . ' (aufgehoben) standen', $this->protocol()->html($second, 'de'));
+    }
+
+    public function testAnExportWithoutListAndLogIsNamedAsUncertain(): void
+    {
+        $this->document('invoice', '2020-02-03', 11900, '801001');
+        $this->document('invoice', '2020-02-20', 11900, '801002');
+        $first = $this->export('2020-02-01', '2020-02-10');
+        $valid = $this->export('2020-02-11', '2020-02-29');
+        (new DatevLock($this->connection))->unlock($first, 'Erika', 'Falsches Konto', $this->store);
+        foreach ([$first, $valid] as $export) {
+            $this->deleteRun($export);
+            $this->connection->executeStatement('DELETE FROM ' . DocumentLog::LOG . ' WHERE reference = ?', ['DATEV ' . $export]);
+        }
+        $this->document('invoice', '2020-02-25', 11900, '801003');
+        $third = $this->export('2020-02-01', '2020-02-29');
+
+        // The second export was never reversed, so its documents cannot be in the third one
+        static::assertSame([$first], array_column($this->details()->of($third)['uncertainExports'], 'id'));
+        $csv = $this->csv($third);
+        static::assertSame([';' . $first . ' (nicht feststellbar)', ';'], array_map(static fn (string $line): string => (string) strrchr($line, ';'), \array_slice(explode("\r\n", $csv), 1, 2)));
+        static::assertTrue($this->details()->check($third)['ok']);
+    }
+
+    public function testAnExportStartedBeforeTheUpdateIsNotFinished(): void
+    {
+        $this->document('invoice', '2020-02-03', 11900, '801001');
+        $runs = $this->runs();
+        $runId = $runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable('2020-02-01'), new DateTimeImmutable('2020-02-29'), false, false, null, 'Erika');
+        $this->connection->executeStatement('UPDATE ' . DatevRuns::ITEMS . ' SET type_key = NULL WHERE run_id = ?', [$runId]);
+        $runs->step($runId);
+        $run = $runs->run($runId);
+        static::assertSame(['failed', null], [$run['status'], $run['export_id']]);
+        static::assertStringContainsString('vor einem Update', (string) $run['message']);
+        static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . DatevLock::DOCUMENTS . ' x INNER JOIN ' . DatevRuns::ITEMS . ' i ON i.document_id = x.document_id WHERE i.run_id = ?', [$runId]));
     }
 
     public function testConfirmationOfTheImport(): void
@@ -382,6 +494,13 @@ class ExportEvidenceTest extends TestCase
         return (int) $run['export_id'];
     }
 
+    private function deleteRun(int $exportId): void
+    {
+        $runId = (int) $this->details()->of($exportId)['export']['runId'];
+        $this->connection->delete(DatevRuns::ITEMS, ['run_id' => $runId]);
+        $this->connection->delete(DatevRuns::RUNS, ['id' => $runId]);
+    }
+
     /**
      * Part A of the protocol, which must never change
      */
@@ -450,7 +569,7 @@ class ExportEvidenceTest extends TestCase
         $hash = 'n5dntest' . bin2hex(random_bytes(8));
         $this->files->write($this->paths[] = DocumentLock::pdf($hash), $content);
         $this->connection->update('s_order_documents', ['hash' => $hash], ['id' => $documentId]);
-        $this->connection->insert(DocumentLog::DOCUMENTS, ['document_id' => $documentId, 'pdf_sha256' => $created, 'created_at' => '2020-02-03 10:00:00']);
+        $this->connection->insert(DocumentLog::DOCUMENTS, ['document_id' => $documentId, 'pdf_sha256' => $created, 'created_at' => '2020-02-03 10:00:00', 'printed_date' => '2020-02-03']);
 
         return DocumentLock::pdf($hash);
     }

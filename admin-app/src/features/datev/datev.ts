@@ -222,8 +222,17 @@ export interface DatevExportDetails {
   totals: { documents: number; bookings: number; debitCents: number | null; creditCents: number | null };
   previousExports: RelatedExport[];
   laterExports: RelatedExport[];
+  /** Nobody can say whether they had the same documents: their list is gone */
+  uncertainExports: { id: number; createdAt: string; reversed: boolean }[];
   log: DatevLogEntry[];
+  logTotal: number;
   confirmations: ExportConfirmation[];
+}
+
+/** Files of an export; if its run was deleted, the booking batch is still known by name and checksum. */
+export function exportFiles(details: Pick<DatevExportDetails, 'export' | 'evidence' | 'files'>): { key: string; name: string; size: number | null; sha256: string }[] {
+  const files = details.evidence?.files ?? details.files;
+  return files.length > 0 || details.export.fileName === '' ? files : [{ key: 'extf', name: details.export.fileName, size: null, sha256: details.export.sha256 }];
 }
 
 /** GET /v1/datev/exports/{id}/check */

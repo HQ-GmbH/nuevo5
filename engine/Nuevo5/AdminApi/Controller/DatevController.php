@@ -214,7 +214,7 @@ final class DatevController
         $page = self::intQuery($request, 'page', 1, 1, 100000);
         $limit = self::intQuery($request, 'limit', 20, 1, 200);
 
-        return ResponseFactory::json($this->store->entries(null, $page, $limit) + ['page' => $page, 'limit' => $limit]);
+        return ResponseFactory::json($this->store->entries($page, $limit) + ['page' => $page, 'limit' => $limit]);
     }
 
     /**
@@ -238,9 +238,10 @@ final class DatevController
 
     /**
      * Handover protocol of a final export: ?format=pdf&lang=de|en, or ?format=csv with all documents (always German).
+     * Noted in the log of the export like its files.
      */
     #[AdminRoute(path: '/datev/exports/{id}/protocol', methods: ['GET'], name: 'datev.exports.protocol', acl: 'datev:export', requirements: self::ID, query: ['format', 'lang'])]
-    public function protocol(Request $request): Response
+    public function protocol(Request $request, AdminApiContext $context): Response
     {
         $format = $request->query->get('format', 'pdf');
         $language = $request->query->get('lang', 'de');
@@ -256,11 +257,16 @@ final class DatevController
         }
         if ($format === 'csv') {
             $file = $this->ofExport(fn (int $id): array => $this->protocol->csv($id), $request);
+            $hash = (string) hash_file('sha256', $file['path']);
             $response = new BinaryFileResponse($file['path'], 200, ['Content-Type' => 'text/csv; charset=UTF-8'], false);
             $response->deleteFileAfterSend(true);
         } else {
             $file = $this->ofExport(fn (int $id): array => $this->protocol->pdf($id, $language), $request);
+            $hash = hash('sha256', $file['content']);
             $response = new Response($file['content'], 200, ['Content-Type' => 'application/pdf']);
+        }
+        if (self::startsDownload($request)) {
+            $this->details->noteDownload((int) $request->attributes->get('id'), $file['name'], $hash, self::userName($context));
         }
         $response->headers->set('Content-Disposition', $response->headers->makeDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $file['name']));
 
@@ -499,8 +505,7 @@ final class DatevController
         } catch (DatevException $exception) {
             throw ProblemException::notFound($exception->getMessage());
         }
-        // A continued download is not a new one
-        if (!$request->headers->has('Range') || str_starts_with((string) $request->headers->get('Range'), 'bytes=0-')) {
+        if (self::startsDownload($request)) {
             $this->details->downloaded((int) $run['id'], (string) $request->attributes->get('file'), self::userName($context));
         }
         $response = new BinaryFileResponse($file['path'], 200, ['Content-Type' => $file['type']], false);
@@ -510,14 +515,14 @@ final class DatevController
     }
 
     /**
-     * Deletes a run with its files. A finished final export is kept (409 final_kept).
+     * Deletes a run with its files. A finished final export is kept (409 final_kept), deleting an open one is logged.
      */
     #[AdminRoute(path: '/datev/runs/{id}', methods: ['DELETE'], name: 'datev.runs.delete', acl: 'datev:export', requirements: self::ID)]
-    public function delete(Request $request): Response
+    public function delete(Request $request, AdminApiContext $context): Response
     {
         $run = $this->find($request);
         try {
-            $this->runs->delete((int) $run['id']);
+            $this->runs->delete((int) $run['id'], self::userName($context));
         } catch (DatevException $exception) {
             throw self::conflict($exception->getMessage(), $exception->reason);
         }
@@ -569,6 +574,14 @@ final class DatevController
         } catch (DatevException $exception) {
             throw ProblemException::notFound($exception->getMessage());
         }
+    }
+
+    /**
+     * A continued download is not a new one.
+     */
+    private static function startsDownload(Request $request): bool
+    {
+        return !$request->headers->has('Range') || str_starts_with((string) $request->headers->get('Range'), 'bytes=0-');
     }
 
     private static function require(AdminApiContext $context, string $privilege): void

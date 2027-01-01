@@ -42,7 +42,7 @@ Mit `X-CSRF-Token`, Recht `datev` / `unlock`. Pflichtfeld `reason`. Die Belege g
 
 ## `GET /v1/datev/exports/{id}` – Nachweis eines endgültigen Exports
 
-Angemeldet, Recht `datev` / `read`. `evidence` ist der mit dem Export gespeicherte Stand: Einstellungen, Dateien mit Größe und SHA-256, Abgleich je Belegart und Währung (`comparison`), Salden, Nummernkreise mit Lücken, Zähler der Hinweise und fehlenden Dateien. `evidenceIntact` sagt, ob er zu seiner Prüfsumme passt. Dazu `previousExports` und `laterExports` mit denselben Belegen, `log` und `confirmations`. Bei Exporten von vor dem Nachweis ist `evidence` `null`, und `missing` nennt, was nicht bekannt ist (`documents`, `files`, `checksums`, `comparison`, `downloads`).
+Angemeldet, Recht `datev` / `read`. `evidence` ist der mit dem Export gespeicherte Stand: Einstellungen, Dateien mit Größe und SHA-256, Abgleich je Belegart und Währung (`comparison`), Salden, Nummernkreise mit Lücken, Zähler der Hinweise und fehlenden Dateien. `evidenceIntact` sagt, ob er zu seiner Prüfsumme passt. Dazu `previousExports` und `laterExports` mit denselben Belegen, `uncertainExports` (Exporte, bei denen das nicht feststellbar ist, weil eine Liste der Belege fehlt), `log` mit `logTotal` (alle Einträge, aber höchstens die neuesten 200 Downloads) und `confirmations`. Bei Exporten von vor dem Nachweis ist `evidence` `null`, und `missing` nennt, was nicht bekannt ist (`documents`, `files`, `checksums`, `comparison`, `downloads`).
 
 ## `GET /v1/datev/exports/{id}/check` – Export mit dem heutigen Stand vergleichen
 
@@ -50,7 +50,7 @@ Angemeldet, Recht `datev` / `read`. `ok` und `findings` mit `code` und `name`: `
 
 ## `GET /v1/datev/exports/{id}/protocol` – Übergabeprotokoll herunterladen
 
-Angemeldet, Recht `datev` / `export`. `format=pdf` (Standard) mit `lang=de` oder `en`, oder `format=csv` mit allen Belegen (immer deutsch). `404` bei der CSV, wenn die Liste der Belege eines älteren Exports gelöscht ist.
+Angemeldet, Recht `datev` / `export`. `format=pdf` (Standard) mit `lang=de` oder `en`, oder `format=csv` mit allen Belegen (immer deutsch). `404` bei der CSV, wenn die Liste der Belege eines älteren Exports gelöscht ist. Der Abruf steht im Protokoll.
 
 ## `POST /v1/datev/exports/{id}/confirmations` – Import bestätigen
 
@@ -82,7 +82,7 @@ Mit `X-CSRF-Token`, Recht der Art des Laufs. Dateien werden gelöscht, kein Bele
 
 ## `GET /v1/datev/runs/{id}/items` – Belege eines Laufs
 
-Angemeldet, Recht `datev` / `read`. `state` (kommagetrennt aus `open`, `ok`, `warning`, `error`, `exported`, `left`; `left` sind Belege des Zeitraums, die ein endgültiger Export nicht enthält, mit `leftReason`, und stehen nur auf Anfrage in der Liste), `page`, `limit`. Je Beleg Buchungen, Fehler und Warnungen.
+Angemeldet, Recht `datev` / `read`. `state` (kommagetrennt aus `open`, `ok`, `warning`, `error`, `exported`, `left`; `left` sind Belege des Zeitraums, die ein endgültiger Export nicht enthält, mit `leftReason`, und stehen nur auf Anfrage in der Liste), `page`, `limit`. Je Beleg Buchungen, Fehler und Warnungen; `date` ist der gespeicherte Tag der Erstellung, `printedDate` das Datum auf dem Beleg (`null`, wenn nicht bekannt).
 
 ## `GET /v1/datev/runs/{id}/download/{file}` – Datei herunterladen
 
@@ -90,4 +90,4 @@ Angemeldet, Recht `datev` / `export`. `extf` (EXTF-Buchungsstapel), `pdfs` (Bele
 
 ## `DELETE /v1/datev/runs/{id}` – Lauf löschen
 
-Mit `X-CSRF-Token`, Recht `datev` / `export`. `409` mit `final_kept` für einen fertigen endgültigen Export, `busy`, solange ein Schritt läuft.
+Mit `X-CSRF-Token`, Recht `datev` / `export`. Das Löschen eines offenen endgültigen Exports steht im Protokoll. `409` mit `final_kept` für einen fertigen endgültigen Export, `busy`, solange ein Schritt läuft.

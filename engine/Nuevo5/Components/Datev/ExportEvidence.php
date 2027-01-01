@@ -34,10 +34,13 @@ final class ExportEvidence
 
     private readonly ExportDocumentList $list;
 
+    private readonly ExportHistory $history;
+
     public function __construct(private readonly Connection $connection)
     {
         $this->reconciliation = new ExportReconciliation($connection);
         $this->list = new ExportDocumentList($connection);
+        $this->history = new ExportHistory($connection);
     }
 
     /**
@@ -51,6 +54,7 @@ final class ExportEvidence
         $from = (string) $run['period_from'];
         $to = (string) $run['period_to'];
         $this->reconciliation->storeRest($runId, $from, $to);
+        $this->history->store($runId, $exportId);
         $options = json_decode((string) $run['options'], true);
         $listed = [];
         foreach ($files as $key => $file) {

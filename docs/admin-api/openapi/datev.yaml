@@ -767,7 +767,12 @@ components:
             creditCents: {type: [integer, 'null']}
         previousExports: {type: array, items: {type: object, properties: {id: {type: integer}, createdAt: {type: string}, documents: {type: integer}, reversed: {type: boolean}}}}
         laterExports: {type: array, items: {type: object, properties: {id: {type: integer}, createdAt: {type: string}, documents: {type: integer}, reversed: {type: boolean}}}}
-        log: {type: array, items: {$ref: '#/components/schemas/DatevLogEntry'}}
+        uncertainExports:
+          type: array
+          description: exports of an overlapping period whose documents, or those of this export, are not completely known any more
+          items: {type: object, properties: {id: {type: integer}, createdAt: {type: string}, from: {type: string, format: date}, to: {type: string, format: date}, reversed: {type: boolean}}}
+        log: {type: array, description: 'newest first; all entries, but at most the latest 200 downloads', items: {$ref: '#/components/schemas/DatevLogEntry'}}
+        logTotal: {type: integer}
         confirmations:
           type: array
           items:

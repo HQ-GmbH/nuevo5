@@ -111,10 +111,12 @@ Auslöser: ☐ von Hand je Bestellung ☐ Stapelverarbeitung ☐ automatisch dur
 
 Beim Erstellen geschieht in einem Zug:
 
-1. Der Shop legt den Beleg mit dem aktuellen Datum und Betrag an. Kunde, Positionen, Preise und Steuer kommen aus der Bestellung.
+1. Der Shop legt den Beleg mit Betrag und Zeitpunkt der Erstellung an. Kunde, Positionen, Preise und Steuer kommen aus der Bestellung.
 2. Er vergibt die nächste Nummer aus dem Nummernkreis der Belegart.
 3. Er schreibt das PDF und, falls eingeschaltet, die E-Rechnung (XML).
 4. Er speichert die Prüfsummen (SHA-256) der Dateien und einen Eintrag im Protokoll der Belege.
+
+**Datum auf dem Beleg:** Vorbelegt ist der Tag der Erstellung; wer den Beleg erstellt, kann ein anderes Datum wählen. Es steht auf dem PDF und in der E-Rechnung und wird mit dem Beleg gespeichert, bei uns seit `[Datum des Updates]`. Für den Exportzeitraum und die Buchung zählt immer der Tag der Erstellung. Weichen beide ab, weisen Vorschau und Export darauf hin. Bei uns gilt: ☐ Es wird kein anderes Datum gewählt. ☐ Ein anderes Datum ist erlaubt, wenn `[Fälle, abgestimmt mit der Steuerberatung]`; `[Name]` meldet es der Buchhaltung.
 
 Scheitert ein Schritt, entsteht kein Beleg und die Nummer bleibt frei. Eine Vorschau verbraucht keine Nummer. Plugins, die Belege auf einem eigenen Weg erstellen, können davon abweichen: `[Plugin und Vorgehen oder „keine“]`.
 
@@ -143,7 +145,7 @@ Ein ausgestellter Beleg wird nicht geändert und nicht gelöscht. Fehler und Rü
 
 **Mehrere Teilstornos (ab Version 1.0):** Kommen Rücksendungen zu verschiedenen Zeiten, entsteht zu einer Rechnung je Rücksendung ein eigener Teilstorno. Jeder hat eine eigene Nummer und nennt die Rechnung. Der Shop prüft, was von der Rechnung noch offen ist: Alle Korrekturen zusammen ergeben nie mehr, als berechnet wurde.
 
-Eine Gutschrift erstellt der Shop höchstens einmal je Bestellung. Korrekturbelege tragen das Datum, an dem sie entstehen, und gehören damit in den Export dieses Zeitraums. Der Grund der Korrektur steht: `[z. B. im internen Kommentar der Bestellung]`. Die Erstattung veranlasst: `[Name, System]`.
+Eine Gutschrift erstellt der Shop höchstens einmal je Bestellung. Korrekturbelege gehören in den Export des Zeitraums, in dem sie erstellt werden, auch wenn auf dem Beleg ein anderes Datum gewählt wurde. Der Grund der Korrektur steht: `[z. B. im internen Kommentar der Bestellung]`. Die Erstattung veranlasst: `[Name, System]`.
 
 ### 3.4 E-Rechnung
 
@@ -167,7 +169,7 @@ Der Schutz gilt ab dem Erstellen, unabhängig vom Export, bei uns seit `[Datum d
 
 ### 4.2 Arbeitsanweisung
 
-1. Vor dem Erstellen wird die Vorschau geprüft. Ein falscher Beleg wird mit einem Korrekturbeleg berichtigt.
+1. Vor dem Erstellen wird die Vorschau geprüft, auch das Datum auf dem Beleg (Abschnitt 3.1). Ein falscher Beleg wird mit einem Korrekturbeleg berichtigt.
 2. Positionen, Beträge und Anschriften einer Bestellung werden nach der Rechnung nicht mehr geändert. `[Ausnahmen]`
 3. Dateien und Datenbank werden nicht direkt auf dem Server geändert. Ausnahmen dokumentiert `[Name]` in `[…]`.
 
@@ -189,7 +191,7 @@ Endgültige Exporte aufheben (Recht „Endgültige Exporte aufheben“) darf nur
 | Protokoll | Inhalt | Aufbewahrung |
 |---|---|---|
 | Protokoll der Belege | wer einen Beleg wann erstellt, versendet, geöffnet, heruntergeladen und exportiert hat; bei Lieferscheinen auch das Löschen | `[10]` Jahre ab Ende des Kalenderjahres, mindestens 8 (Grundeinstellungen > Log) |
-| Protokoll des DATEV-Exports | geänderte Einstellungen, endgültige, fehlgeschlagene und abgebrochene Exporte, Downloads, Aufhebungen mit Grund, Importbestätigungen | wird vom Shop nicht gelöscht |
+| Protokoll des DATEV-Exports | geänderte Einstellungen, endgültige, fehlgeschlagene, abgebrochene und vor dem Ende gelöschte Exporte, Downloads, Aufhebungen mit Grund, Importbestätigungen | wird vom Shop nicht gelöscht |
 | Statusverlauf der Bestellung | Änderungen des Bestell- und Zahlungsstatus | mit der Bestellung |
 | Backend-Protokoll | wer was geändert hat, ohne die Werte | `[Tage]`, ab Werk 30 (Grundeinstellungen > Log) |
 
@@ -215,15 +217,15 @@ Weg: ☐ DATEV-Export des Shops ☐ `[Plugin / Schnittstelle]`. Rhythmus: `[mona
 
 | Frage | Wo steht die Antwort im Shop? |
 |---|---|
-| Welche Daten und Belege wurden exportiert? | „DATEV-Export“ > „Nachweis“; jeder Beleg mit Nummer, Datum, Betrag und Prüfsummen der übergebenen Dateien in der Liste der Belege (CSV) |
+| Welche Daten und Belege wurden exportiert? | „DATEV-Export“ > „Nachweis“; jeder Beleg mit Nummer, Tag der Erstellung, Datum auf dem Beleg, Betrag und Prüfsummen der übergebenen Dateien in der Liste der Belege (CSV) |
 | Wann wurde exportiert? | Nachweis, „Was wurde wann übergeben?“, mit Benutzer; Downloads im Protokoll |
 | Welcher Zeitraum war betroffen? | Nachweis und Liste „Endgültige Exporte“ |
 | Welche Dateien wurden erzeugt? | Nachweis, „Welche Dateien wurden erzeugt?“, mit Name, Größe und SHA-256 |
 | Gab es Fehler oder fehlende Belege? | Nachweis, „Gab es Hinweise oder fehlende Dateien?“ und „Nicht übergeben“; fehlgeschlagene Exporte im Protokoll der Seite „DATEV-Export“ |
-| Wurde ein Export wiederholt oder aufgehoben? | Nachweis, „Wurde der Export wiederholt oder aufgehoben?“, mit Grund und Verweis auf den vorigen und den erneuten Export |
+| Wurde ein Export wiederholt oder aufgehoben? | Nachweis, „Wurde der Export wiederholt oder aufgehoben?“, mit Grund und Verweis auf den vorigen und den erneuten Export; fehlt die Liste eines älteren Exports, steht dort „nicht feststellbar“ |
 | Wie lässt sich die Vollständigkeit der Übergabe nachweisen? | Nachweis, „Ist alles dabei?“: im Shop vorhanden = dieser Export + früher übergeben + nicht übergeben, je Belegart mit Anzahl und Summe, dazu fehlende Belegnummern; Gegenprobe durch die Importbestätigung |
 
-Der Nachweis wird mit dem Export gespeichert und ändert sich danach nicht. „Jetzt prüfen“ vergleicht ihn mit den Dateien und Belegen von heute. Grenzen: Ein Download im Protokoll belegt nicht, dass die Datei angekommen ist. Nummern mit Buchstaben und gemeinsam genutzte Nummernkreise prüft der Shop nicht auf Lücken; das macht `[Name, wie]`. Eigene Belegarten, zum Beispiel Anzahlungsrechnungen, übergibt der Export nicht; der Nachweis nennt sie unter „Nicht übergeben“. Sie gehen zur Buchhaltung über `[Weg]`.
+Der Nachweis wird mit dem Export gespeichert und ändert sich danach nicht. „Jetzt prüfen“ vergleicht ihn mit den Exportdateien sowie Nummer, Datum und Betrag der Belege von heute. Grenzen: Ein Download im Protokoll belegt nicht, dass die Datei angekommen ist. Nummern mit Buchstaben und gemeinsam genutzte Nummernkreise prüft der Shop nicht auf Lücken; das macht `[Name, wie]`. Eigene Belegarten, zum Beispiel Anzahlungsrechnungen, übergibt der Export nicht; der Nachweis nennt sie unter „Nicht übergeben“. Sie gehen zur Buchhaltung über `[Weg]`.
 
 ### 6.3 Aufheben und erneut übergeben
 
@@ -289,12 +291,13 @@ Die Frist beginnt mit dem Ende des Kalenderjahres, in dem die Unterlage entstand
 | Kontrolle | Hilfe im Shop | Wer | Wie oft | Nachweis |
 |---|---|---|---|---|
 | Zu jeder ausgelieferten Bestellung gibt es eine Rechnung | Bestellliste | `[…]` | `[monatlich]` | `[…]` |
+| Datum auf dem Beleg und Tag der Erstellung stimmen überein oder die Abweichung ist geklärt | Hinweise in Vorschau und Nachweis | `[…]` | `[monatlich]` | `[…]` |
 | Belegnummern sind lückenlos oder Lücken geklärt | Vorschau, Nachweis | `[…]` | `[monatlich]` | `[…]` |
 | Dateien der Belege passen zu den Prüfsummen | `nuevo5:documents:verify` | `[…]` | `[monatlich]` | `[…]` |
 | Jeder Monat ist endgültig exportiert, Anzahl und Summe stimmen überein | Nachweis | `[…]` | `[monatlich]` | Übergabeprotokoll |
 | Nicht übergebene Belege sind auf anderem Weg übergeben | Nachweis, „Nicht übergeben“ | `[…]` | `[monatlich]` | `[…]` |
 | Import ist bestätigt, Abweichungen sind geklärt | Nachweis, „Ist der Import bestätigt?“ | `[…]` | `[monatlich]` | Eintrag im Shop |
-| Exportdateien und Belege sind seit der Übergabe unverändert | „Jetzt prüfen“ oder `nuevo5:datev:protocol <Nr.> --check` | `[…]` | `[jährlich]` | `[…]` |
+| Exportdateien sowie Nummer, Datum und Betrag der übergebenen Belege sind unverändert | „Jetzt prüfen“ oder `nuevo5:datev:protocol <Nr.> --check` | `[…]` | `[jährlich]` | `[…]` |
 | Aufgehobene Exporte sind erneut übergeben und abgesprochen | Protokoll | `[…]` | `[monatlich]` | `[…]` |
 | Rechte im Shop passen noch | Benutzer und Rollen | `[…]` | `[jährlich]` | `[…]` |
 | Wiederherstellung einer Sicherung | – | `[…]` | `[jährlich]` | `[…]` |

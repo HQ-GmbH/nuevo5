@@ -23,6 +23,8 @@ use Shopware\Components\Migrations\AbstractMigration;
  * - type_key, type_name, order_number, currency, reference_number (invoice a correction belongs to)
  * - booked_cents: debit minus credit of the bookings in euro cents
  * - created_pdf_sha256, created_xml_sha256: checksums from the creation of the document (s_nuevo5_documents)
+ * - printed_date: date on the document, which can differ from the day it was created (s_nuevo5_documents)
+ * - previous_exports: earlier final exports with the same document
  * - files: name, package, size and SHA-256 of the files handed over (JSON)
  *
  * Runs created before stay as they are: their new columns are empty.
@@ -38,6 +40,8 @@ class Migrations_Migration3395 extends AbstractMigration
         'booked_cents' => 'bigint(20) DEFAULT NULL',
         'created_pdf_sha256' => 'varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL',
         'created_xml_sha256' => 'varchar(64) COLLATE utf8mb4_unicode_ci DEFAULT NULL',
+        'printed_date' => 'date DEFAULT NULL',
+        'previous_exports' => 'text COLLATE utf8mb4_unicode_ci DEFAULT NULL',
         'files' => 'text COLLATE utf8mb4_unicode_ci DEFAULT NULL',
     ];
 

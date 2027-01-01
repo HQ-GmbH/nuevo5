@@ -66,12 +66,16 @@ class DatevProtocolCommand extends ShopwareCommand
                 $pdf = $protocol->pdf((int) $export, $language);
                 $csv = $protocol->csv((int) $export);
                 $written = file_put_contents($copyTo . '/' . $pdf['name'], $pdf['content']) !== false && copy($csv['path'], $copyTo . '/' . $csv['name']);
+                $hash = (string) hash_file('sha256', $csv['path']);
                 unlink($csv['path']);
                 if (!$written) {
                     $output->writeln('<error>--copy-to: the files could not be written.</error>');
 
                     return self::FAILURE;
                 }
+                $details = $this->container->get(ExportDetails::class);
+                $details->noteDownload((int) $export, $pdf['name'], hash('sha256', $pdf['content']), 'Konsole');
+                $details->noteDownload((int) $export, $csv['name'], $hash, 'Konsole');
                 $output->writeln(\sprintf('Written: %s, %s', $pdf['name'], $csv['name']));
             }
             if (!$check) {

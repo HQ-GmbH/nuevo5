@@ -170,10 +170,11 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
 Der endgültige Export hält im Shop fest, dass Belege übergeben sind, damit sie nicht doppelt hinausgehen. Die Festschreibung der Buchungen geschieht in der Buchhaltung.
 
 - **Wann:** Der Vermerk entsteht nach dem letzten Schritt **in einer Transaktion**, zusammen mit dem Nachweis. Das passiert nur, wenn kein Beleg einen Fehler hat und keiner während des Laufs geändert oder gelöscht wurde (Nummer, Datum, Betrag). Sonst endet der Lauf mit „fehlgeschlagen“ und kein Beleg gilt als übergeben.
-- **Schreibfehler und Abbruch:** Lässt sich eine Datei nicht vollständig schreiben (z. B. kein Speicherplatz), schlägt der Lauf fehl; starte ihn danach neu. Die Dateien eines fehlgeschlagenen oder abgebrochenen Laufs löscht der Shop sofort. Bricht ein Schritt mittendrin ab (z. B. Neustart des Servers), wird er beim Fortsetzen vollständig wiederholt.
+- **Schreibfehler und Abbruch:** Lässt sich eine Datei nicht vollständig schreiben (z. B. kein Speicherplatz), schlägt der Lauf fehl; starte ihn danach neu. Das gilt auch für einen endgültigen Export, der vor dem Update auf den Nachweis begonnen wurde. Die Dateien eines fehlgeschlagenen oder abgebrochenen Laufs löscht der Shop sofort. Bricht ein Schritt mittendrin ab (z. B. Neustart des Servers), wird er beim Fortsetzen vollständig wiederholt.
 - **Wirkung:** Übergebene Belege gehen in keinen weiteren endgültigen Export ein.
 - **Schutz der Belege:** Rechnungen, Gutschriften, Stornorechnungen und eigene Belegarten lassen sich schon ab dem Erstellen weder löschen noch neu erzeugen, im klassischen Backend ebenso wenig wie im neuen. Eine Bestellung mit solchen Belegen lässt sich nicht löschen. Korrekturen gehen nur mit Gutschrift oder Stornorechnung. Der Schutz hängt nicht vom DATEV-Export ab.
-- **Nur abgeschlossene Zeiträume:** Neue Belege bekommen im Shop immer das heutige Datum. Deshalb kommt in einem abgeschlossenen Zeitraum normalerweise kein Beleg dazu.
+- **Nur abgeschlossene Zeiträume:** Der Shop speichert zu jedem Beleg den Tag der Erstellung. Deshalb kommt in einem abgeschlossenen Zeitraum normalerweise kein Beleg dazu.
+- **Datum auf dem Beleg:** Beim Erstellen lässt sich ein anderes Datum wählen. Es steht auf dem PDF und in der E-Rechnung. Für Zeitraum, Buchung und Nachweis gilt trotzdem der Tag der Erstellung: Eine im Januar mit Datum 31.12. erstellte Rechnung geht in den Export für Januar. Vorschau und Export weisen bei jedem solchen Beleg darauf hin, und die Liste der Belege (CSV) nennt beide Daten. Kläre mit der Steuerberatung, ob und wann ihr ein abweichendes Datum nutzt. Bei Belegen, die vor diesem Update erstellt wurden, kennt der Shop das Datum auf dem Beleg nicht; die CSV sagt dann „unbekannt“.
 - **Aufheben:** nur mit dem Recht `unlock` und einem Grund, der protokolliert wird. Die Belege gehen mit dem nächsten Export erneut hinaus; ändern oder löschen lassen sie sich weiterhin nicht. Die Buchhaltung muss davon wissen, sonst wird doppelt gebucht.
 - **Löschen:** Ein fertiger endgültiger Export lässt sich nicht löschen, auch kein aufgehobener.
 
@@ -187,8 +188,8 @@ Der endgültige Export hält im Shop fest, dass Belege übergeben sind, damit si
 | Welche Dateien wurden erzeugt? | Name, Größe und SHA-256 jeder Datei |
 | Ist alles dabei? | je Belegart und Währung mit Anzahl und Summe: im Shop vorhanden = dieser Export + früher übergeben + nicht übergeben. Was nicht übergeben wurde, steht mit Nummer und Grund darunter, dazu fehlende Belegnummern. |
 | Gab es Hinweise oder fehlende Dateien? | Anzahl und Meldungen je Beleg, fehlende PDF und E-Rechnungen |
-| Wurde der Export wiederholt oder aufgehoben? | Grund der Aufhebung, Verweis auf den vorigen und den erneuten Export |
-| Passt noch alles zusammen? | „Jetzt prüfen“ vergleicht Dateien und Belege von heute mit dem Stand der Übergabe |
+| Wurde der Export wiederholt oder aufgehoben? | Grund der Aufhebung, Verweis auf den vorigen und den erneuten Export. Fehlt bei einem älteren Export die Liste der Belege, steht dort „nicht feststellbar“. |
+| Passt noch alles zusammen? | „Jetzt prüfen“ vergleicht die Exportdateien sowie Nummer, Datum und Betrag der Belege mit dem Stand der Übergabe. Die PDF und XML der Belege im Shop prüft `nuevo5:documents:verify`. |
 | Ist der Import bestätigt? | was die Buchhaltung gemeldet hat, mit Abweichung |
 
 - **Übergabeprotokoll (PDF):** Teil A zeigt den Stand der Übergabe. Er stammt nur aus dem gespeicherten Nachweis und bleibt gleich, egal wann du das PDF abrufst. Teil B zeigt mit Datum, was seither geschah: Downloads, Aufhebung, erneuter Export, Importbestätigung. Im PDF stehen höchstens 500 Belege, alle stehen in der CSV. Namen von Kunden enthält es nicht.
@@ -198,7 +199,7 @@ Der endgültige Export hält im Shop fest, dass Belege übergeben sind, damit si
 - **Eigene Belegarten** (z. B. Anzahlungsrechnungen) enthält der Export nicht. Der Nachweis nennt sie unter „Nicht übergeben“.
 - **Geändertes PDF:** Weicht die Datei eines Belegs beim Export von der Prüfsumme beim Erstellen ab, steht ein Hinweis beim Beleg. Übergeben wird die vorhandene Datei.
 - **Importbestätigung:** Datum und Name, dazu Anzahl (Belege oder Buchungen) oder Summe (Saldo, Soll oder Haben) und eine Bemerkung. Einträge lassen sich nicht ändern; zum Berichtigen trägst du einen neuen ein.
-- **Protokoll:** geänderte Einstellungen, endgültige, fehlgeschlagene und abgebrochene Exporte, Downloads, Aufhebungen und Importbestätigungen mit Zeit und Benutzer. Es steht unten auf der Seite „DATEV-Export“, je Export auch im Nachweis. „Heruntergeladen“ heißt, dass der Download begonnen hat; ob die Datei angekommen ist, weiß der Shop nicht. Probeexporte werden nicht protokolliert.
+- **Protokoll:** geänderte Einstellungen, endgültige, fehlgeschlagene, abgebrochene und vor dem Ende gelöschte Exporte, Downloads (auch Übergabeprotokoll und Liste der Belege), Aufhebungen und Importbestätigungen mit Zeit und Benutzer. Es steht unten auf der Seite „DATEV-Export“, je Export auch im Nachweis; dort und im PDF stehen höchstens die neuesten 200 Downloads, mit Hinweis. „Heruntergeladen“ heißt, dass der Download begonnen hat; ob die Datei angekommen ist, weiß der Shop nicht. Probeexporte werden nicht protokolliert.
 - **Ältere Exporte:** Für endgültige Exporte von vor dem 01.01.2027 gibt es keinen gespeicherten Abgleich und keine Prüfsummen je Beleg. Seite und Protokoll zeigen, was noch da ist, und sagen, was fehlt.
 - **Grenze:** Wer direkten Zugriff auf Datenbank oder Server hat, kann auch den Nachweis ändern. „Jetzt prüfen“ erkennt einzelne Änderungen, ist aber kein Ersatz für ein Archiv. Lege das Übergabeprotokoll deshalb außerhalb des Shops ab.
 

@@ -66,10 +66,14 @@ function problemText(problem: unknown): string {
   return t('datev.export.error.generic');
 }
 
-/** More entries of the protocol, up to 200 */
+/** More entries of the protocol; new ones shift the pages, so known entries are left out */
 async function moreLog(): Promise<void> {
   try {
-    log.value = (await session.api().get<{ data: DatevLogEntry[] }>(`/datev/log?limit=${Math.min(200, log.value.length + 5 * LOG_STEP)}`)).data;
+    const limit = 5 * LOG_STEP;
+    const result = await session.api().get<{ data: DatevLogEntry[]; total: number }>(`/datev/log?limit=${limit}&page=${Math.floor(log.value.length / limit) + 1}`);
+    const known = new Set(log.value.map((entry) => entry.id));
+    log.value = [...log.value, ...result.data.filter((entry) => !known.has(entry.id))].sort((a, b) => b.id - a.id);
+    logTotal.value = result.total;
   } catch (problem) {
     error.value = problemText(problem);
   }
@@ -454,7 +458,7 @@ onBeforeUnmount(() => {
       <v-card-title tag="h2">{{ t('datev.proof.log') }}</v-card-title>
       <v-card-text>
         <DatevLogTable :entries="log" links />
-        <v-btn v-if="log.length < Math.min(200, logTotal)" variant="text" @click="moreLog">{{ t('datev.proof.logMore') }}</v-btn>
+        <v-btn v-if="log.length < logTotal" variant="text" @click="moreLog">{{ t('datev.proof.logMore') }}</v-btn>
       </v-card-text>
     </v-card>
   </template>
