@@ -145,7 +145,7 @@ Ein ausgestellter Beleg wird nicht geändert und nicht gelöscht. Fehler werden 
 | Teil der Ware kommt zurück | `[z. B. Gutschrift über den Teilbetrag]` | `[…]` |
 | Ganze Bestellung wird rückgängig gemacht | `[Stornorechnung / Gutschrift]` | `[…]` |
 
-Der Shop erstellt je Bestellung höchstens eine Gutschrift. Weitere Fälle regeln wir so: `[…]`.
+Zu einer Rechnung sind mehrere Stornorechnungen und Gutschriften möglich, zum Beispiel wenn Ware nach und nach zurückkommt. Jede hat eine eigene Nummer und nennt die Rechnung. Der Shop lässt zusammen nie mehr zu, als berechnet wurde, und zeigt, was noch offen ist. Bei Rechnungen von vor dem `[Datum des Updates]` geht das nur, wenn die Bestellung noch genau den Rechnungsbetrag hat. Den Lagerbestand bucht `[Name, System]`; der Shop ändert ihn dabei nicht.
 
 Der Grund der Korrektur steht: `[z. B. im internen Kommentar der Bestellung]`. Die Erstattung an den Kunden veranlasst: `[Name, System]`.
 
@@ -153,7 +153,7 @@ Der Grund der Korrektur steht: `[z. B. im internen Kommentar der Bestellung]`. D
 
 - **Beide Backends:** Rechnungen, Gutschriften, Stornorechnungen und eigene Belegarten lassen sich ab dem Erstellen weder löschen noch ein zweites Mal erzeugen. Bestellungen mit solchen Belegen lassen sich nicht löschen. Das gilt bei uns seit `[Datum des Updates]`. Lieferscheine sind ausgenommen.
 - **Fehlende Datei:** Fehlt die PDF-Datei eines Belegs, erstellt der Shop sie nicht neu, weil der Inhalt abweichen könnte. Sie wird aus einer Sicherung wiederhergestellt.
-- **Prüfsumme:** Beim Erstellen speichert der Shop eine Prüfsumme (SHA-256) der PDF- und XML-Datei. Weicht eine Datei später davon ab, zeigt das neue Backend es an der Bestellung. Alle Belege auf einmal prüft `bin/console nuevo5:documents:verify`; das macht `[Name]` `[monatlich]`.
+- **Prüfsumme:** Beim Erstellen speichert der Shop eine Prüfsumme (SHA-256) der PDF- und XML-Datei. Weicht eine Datei später davon ab, zeigt das neue Backend es an der Bestellung. Auch die Positionen jedes neuen Belegs speichert er mit einer Prüfsumme. Alle Belege auf einmal prüft `bin/console nuevo5:documents:verify`; das macht `[Name]` `[monatlich]`.
 - **DATEV-Export:** Die Festschreibung eines DATEV-Exports lässt sich nur mit einem eigenen Recht oder an der Konsole des Servers aufheben, jeweils mit Angabe eines Grundes. Die Belege werden dann noch einmal exportiert, bleiben aber unverändert. Der Shop protokolliert das. Bei uns darf das nur `[Name]`, nach Absprache mit der Steuerberatung.
 - **Vollständigkeit beim DATEV-Export:** Mit der Auswahl „Beleg-PDFs und E-Rechnungen“ gibt der Shop die PDFs als Belegpaket aus und eigenständige E-Rechnungen (XML) in einer eigenen ZIP-Datei. Fehlt eine Datei, melden Vorschau und Export den Beleg; der Export läuft trotzdem weiter. Die Meldungen prüft `[Name]` vor dem endgültigen Export.
 
@@ -245,7 +245,7 @@ Das Protokoll der Belege liegt nur in der Datenbank des Shops. Gesichert wird es
 | Was | Wer | Wann | Wohin |
 |---|---|---|---|
 | Rechnungen, Gutschriften, Stornorechnungen (PDF) | `[…]` | `[monatlich]` | `[…]` |
-| Protokoll der Belege (Tabelle `s_nuevo5_document_log`) und Prüfsummen (`s_nuevo5_documents`) | `[…]` | `[mit der Datenbanksicherung]` | `[…]` |
+| Protokoll der Belege (Tabelle `s_nuevo5_document_log`), Prüfsummen (`s_nuevo5_documents`) und Positionen (`s_nuevo5_document_contents`, `s_nuevo5_document_positions`) | `[…]` | `[mit der Datenbanksicherung]` | `[…]` |
 | Eigene XML-Dateien von E-Rechnungen | `[…]` | `[…]` | `[…]` |
 | Buchungsstapel, Debitoren, Belegpaket | `[…]` | `[nach dem endgültigen Export]` | `[…]` |
 | Berichte der Zahlungsanbieter | `[…]` | `[…]` | `[…]` |
