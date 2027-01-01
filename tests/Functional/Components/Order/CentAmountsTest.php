@@ -63,6 +63,9 @@ class CentAmountsTest extends CheckoutTest
         $this->connection->executeStatement('DELETE FROM s_order_basket');
         $this->connection->executeStatement('UPDATE s_premium_dispatch SET active = 0 WHERE id = 12');
         $this->connection->executeStatement('UPDATE s_premium_dispatch SET shippingfree = NULL, tax_calculation = 0');
+        foreach (['20', '0'] as $taxRate) {
+            $this->connection->insert('s_core_tax', ['tax' => $taxRate, 'description' => $taxRate . ' %']);
+        }
         $payment = (int) $this->connection->fetchOne("SELECT id FROM s_core_paymentmeans WHERE name = 'prepayment'");
         $this->connection->update('s_core_paymentmeans', ['active' => 1], ['id' => $payment]);
         $this->connection->executeStatement('UPDATE s_user SET paymentID = ?', [$payment]);
@@ -104,7 +107,7 @@ class CentAmountsTest extends CheckoutTest
                 'shipping' => $random->getInt(0, 999) / 100,
                 'dispatchPosition' => $random->getInt(0, 1),
                 'products' => array_map(
-                    static fn (): array => [$random->getInt(199, 9999) / 100, [19.0, 7.0][$random->getInt(0, 1)], $random->getInt(1, 7)],
+                    static fn (): array => [$random->getInt(199, 9999) / 100, [19.0, 7.0, 20.0, 0.0][$random->getInt(0, 3)], $random->getInt(1, 7)],
                     range(1, $random->getInt(1, 3))
                 ),
                 'priceGroup' => $random->getInt(0, 1) === 0 ? $random->getInt(10, 299) / 10 : 0.0,
@@ -140,6 +143,19 @@ class CentAmountsTest extends CheckoutTest
         static::assertSame(9.01, (float) $this->positions($orderId)[0]['price']);
         static::assertSame(30.29, Cents::round((float) $order['invoice_amount_net'] - (float) $order['invoice_shipping_net']));
         static::assertSame([], $this->differences($orderId, false));
+    }
+
+    /**
+     * 3 x 1.15 are 2.875 net with 20 %, exactly half a cent: 2.88. With the stored net price of a piece it would be 2.87.
+     */
+    public function testHalfACentNetIsRoundedAsOnTheInvoice(): void
+    {
+        foreach ([[1.15, 3, 2.88], [1.15, 9, 8.63], [2.33, 3, 5.83]] as [$price, $quantity, $net]) {
+            $orderId = $this->purchase(['group' => 'EK', 'voucher' => 0.0, 'percent' => false, 'products' => [[$price, 20.0, $quantity]]] + self::SIMPLE);
+            $order = $this->row($orderId);
+            static::assertSame($net, Cents::round((float) $order['invoice_amount_net'] - (float) $order['invoice_shipping_net']), $quantity . ' x ' . $price);
+            static::assertSame([], $this->differences($orderId, false));
+        }
     }
 
     /**

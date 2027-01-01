@@ -1513,16 +1513,7 @@ class sBasket implements \Enlight_Hook
                     $t = str_replace(',', '.', $value['price']);
                     $t = (float) Rounding::round($t * $value['quantity'], 2);
                 }
-                if (!$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id']) {
-                    $p = (float) $this->moduleManager->Articles()->sRound(
-                        $this->moduleManager->Articles()->sRound(Rounding::round($value['netprice'], 2) * $value['quantity'])
-                    );
-                } else {
-                    $p = (float) $this->moduleManager->Articles()->sRound(
-                        $this->moduleManager->Articles()->sRound($value['netprice'] * $value['quantity'])
-                    );
-                }
-                $calcDifference = $this->moduleManager->Articles()->sFormatPrice($t - $p);
+                $calcDifference = $this->moduleManager->Articles()->sFormatPrice($t - Cents::round((float) $value['amountnetNumeric']));
                 $result[CartKey::POSITIONS][$key]['tax'] = $calcDifference;
             }
         }
@@ -2650,6 +2641,8 @@ class sBasket implements \Enlight_Hook
         }
         $additionalDetails = $this->orderListProductService->getList($numbers, $this->contextService->getShopContext());
 
+        $showsNetPrices = !$this->sSYSTEM->sUSERGROUPDATA['tax'] && ($this->config->get('sARTICLESOUTPUTNETTO') || $this->sSYSTEM->sUSERGROUPDATA['id']);
+
         foreach (array_keys($getProducts) as $key) {
             $getProducts[$key] = $this->eventManager->filter(
                 'Shopware_Modules_Basket_GetBasket_FilterItemStart',
@@ -2741,9 +2734,7 @@ class sBasket implements \Enlight_Hook
 
             // If shop is in net mode, we have to consider
             // the tax separately
-            if (($this->config->get('sARTICLESOUTPUTNETTO') && !$this->sSYSTEM->sUSERGROUPDATA['tax'])
-                || (!$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id'])
-            ) {
+            if ($showsNetPrices) {
                 if (empty($getProducts[$key]['modus'])) {
                     $getProducts[$key]['amountWithTax'] = Shopware()->Container()->get('shopware.cart.net_rounding')
                         ->round($netprice, $tax, $quantity);
@@ -2788,18 +2779,11 @@ class sBasket implements \Enlight_Hook
                 $getProducts[$key]['itemInfoArray']['price'] = $this->moduleManager->Articles()->sFormatPrice($getProducts[$key]['amount'] / $quantity * $getProducts[$key]['purchaseunit']);
             }
 
-            if ($getProducts[$key]['modus'] == CartPositionsMode::VOUCHER) {
-                if (!$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id']) {
-                    $getProducts[$key]['amountnet'] = $quantity * Rounding::round($price, 2);
-                } else {
-                    $getProducts[$key]['amountnet'] = $quantity * Rounding::round($netprice, 2);
-                }
+            if ($showsNetPrices) {
+                $getProducts[$key]['amountnet'] = $quantity * Rounding::round($getProducts[$key]['modus'] == CartPositionsMode::VOUCHER ? $price : $netprice, 2);
             } else {
-                if (!$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id']) {
-                    $getProducts[$key]['amountnet'] = $quantity * Rounding::round($netprice, 2);
-                } else {
-                    $getProducts[$key]['amountnet'] = $quantity * $netprice;
-                }
+                // nuevo5: from the amount, as the documents. The stored net price of a piece has lost decimal places.
+                $getProducts[$key]['amountnet'] = Cents::net($getProducts[$key]['amount'], (float) $tax);
             }
 
             $totalAmount += Rounding::round($getProducts[$key]['amount'], 2);

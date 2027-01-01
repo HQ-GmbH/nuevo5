@@ -1890,7 +1890,6 @@ Später, sobald es signierte Pakete gibt (vorbereitet, noch gesperrt):
 - Was sich an der Kasse ändert: bei Prozentwerten und Fremdwährungen in seltenen Fällen ein Cent Steuer. Auch der Zahlbetrag kann sich um ein bis zwei Cent ändern: vor allem bei Kunden mit Nettopreisen und Zuschlägen in Prozent oder Fremdwährung, selten bei Bruttopreisen, wenn mehrere Prozentwerte zusammenkommen. Jeder weitere Prozentwert rechnet mit dem gerundeten Betrag davor. Artikelpreise und die Einstellung zur Rundung je Stück bleiben gleich.
 - Bestellung ändern: Status, Kommentare oder Tracking-Code lassen alle Beträge stehen, in beiden Backends. Erst geänderte Artikel, Mengen, Preise, Steuersätze oder Versandkosten berechnen die Summe neu.
 - Steuersatz einer Position: Er bleibt, wie er beim Kauf war, auch wenn sich der Satz im Shop oder die Lieferadresse später ändert. Soll der heutige Satz derselben Steuer gelten, speichere die Position erst mit einer anderen Steuer und dann wieder mit der richtigen.
-- Noch offen bei 20 % Steuer: Liegt das Netto einer Position genau auf einem halben Cent (etwa 3 × 1,15 €), kann das Netto der Bestellung um einen Cent von der Rechnung abweichen. Der Zahlbetrag stimmt.
 - Ältere Bestellungen behalten ihre gespeicherten Beträge, bis du etwas davon änderst.
 
 ### Storno und Gutschrift in Teilen
