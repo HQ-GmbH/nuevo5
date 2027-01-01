@@ -5,7 +5,7 @@ Das Muster beschreibt, wie im Onlineshop Belege entstehen, geschützt, an die Bu
 
 *English summary at the end.*
 
-**Die Steuerberatung hat das Muster noch nicht geprüft.** Es ist keine Steuer- oder Rechtsberatung und macht einen Betrieb nicht von selbst GoBD-konform. Entscheidend ist, dass die Beschreibung zu deinen tatsächlichen Abläufen passt. Lass deine Fassung prüfen.
+**Die Steuerberatung hat das Muster noch nicht geprüft.** Es ist keine Steuer- oder Rechtsberatung und erfüllt die GoBD nicht von selbst. Entscheidend ist, dass die Beschreibung zu deinen tatsächlichen Abläufen passt. Lass deine Fassung prüfen.
 
 ## So benutzt du das Muster
 

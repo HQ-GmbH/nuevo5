@@ -43,4 +43,4 @@
 
 - Was: Muster für die Beschreibung, wie im Onlineshop als Vorsystem der Buchhaltung Belege entstehen, geschützt, korrigiert, übergeben und aufbewahrt werden: [`verfahrensdokumentation-muster.md`](./verfahrensdokumentation-muster.md). Es ist kein Handbuch für die gesamte Buchführung.
 - So geht es: kopieren, Angaben in eckigen Klammern ausfüllen, Unpassendes streichen, von der Steuerberatung prüfen lassen.
-- Wichtig: Das Muster hat noch keine Steuerberatung geprüft, und es macht einen Betrieb nicht GoBD-konform. Belege gehören zusätzlich in ein unveränderbares Archiv.
+- Wichtig: Das Muster hat noch keine Steuerberatung geprüft, und es erfüllt die GoBD nicht von selbst. Belege gehören zusätzlich in ein unveränderbares Archiv.
