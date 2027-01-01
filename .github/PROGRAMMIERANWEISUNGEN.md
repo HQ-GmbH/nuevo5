@@ -191,3 +191,12 @@ Regeln:
 - Nur Fakten aus dem Code bzw. der Änderung. Was nicht geprüft ist, wird als „zu verifizieren“ markiert.
 - Keine internen oder vertraulichen Angaben (Abschnitt 10, `CONTRIBUTING.md` Abschnitt 7).
 - Reine Dokumentations- oder CI-Änderungen ohne Wirkung auf Nutzer brauchen keinen Eintrag. Das wird im PR vermerkt.
+
+## 12. Ein Punkt der Wahrheit (Projektregel)
+
+Jeder Wert hat genau eine Quelle, vor allem Beträge, Steuern und Status: **einmal berechnen, beim Entstehen speichern, überall sonst nur lesen.** Beispiel: Die Bestellung speichert ihre Steueraufteilung, Beleg, E-Rechnung, Export und E-Mail lesen sie.
+
+- Ändert sich die Grundlage, rechnet eine zentrale Stelle neu und speichert das Ergebnis.
+- Gespeicherte Werte eines Buchungsbelegs ändern sich nie.
+- Im Review fragen: Wo entsteht der Wert, wo steht er, rechnet noch jemand selbst?
+- Alte Datensätze ohne gespeicherten Wert werden nicht rückwirkend umgerechnet.
