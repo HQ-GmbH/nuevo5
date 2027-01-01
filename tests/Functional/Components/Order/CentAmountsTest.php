@@ -131,6 +131,7 @@ class CentAmountsTest extends CheckoutTest
 
     public function testASurchargeOfTheDispatchMethodHasWholeCents(): void
     {
+        $this->visitCart();
         foreach (['EK', 'H'] as $group) {
             $this->loginFrontendCustomer($group);
             $this->getContainer()->get(ConditionalLineItemServiceInterface::class)->addConditionalLineItem('Aufschlag', 'n5-' . $group, 6.8135, 19.0, 4);

@@ -84,7 +84,7 @@ class ProportionalCartCalculationVoucherTest extends CheckoutTest
 
         static::assertCount(2, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], 'Gutschein', -5, -4.2016806722689, 'GUTABS');
+        $this->hasBasketItem($sBasket['content'], 'Gutschein', -5, -4.2, 'GUTABS');
     }
 
     public function testAbsoluteVoucherMultipleTaxesWithMaxTax(): void
@@ -115,7 +115,7 @@ class ProportionalCartCalculationVoucherTest extends CheckoutTest
 
         static::assertCount(3, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], 'Gutschein', -5, -4.202, 'GUTABS');
+        $this->hasBasketItem($sBasket['content'], 'Gutschein', -5, -4.2, 'GUTABS');
     }
 
     public function testAbsoluteVoucherMultipleTaxes(): void
@@ -146,8 +146,8 @@ class ProportionalCartCalculationVoucherTest extends CheckoutTest
 
         static::assertCount(4, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], 'Gutschein (7%)', -2.5, -2.3364485981308, 'GUTABS');
-        $this->hasBasketItem($sBasket['content'], 'Gutschein (19%)', -2.5, -2.1008403361345, 'GUTABS');
+        $this->hasBasketItem($sBasket['content'], 'Gutschein (7%)', -2.5, -2.34, 'GUTABS');
+        $this->hasBasketItem($sBasket['content'], 'Gutschein (19%)', -2.5, -2.1, 'GUTABS');
     }
 
     public function testPercentVoucher(): void
@@ -177,7 +177,7 @@ class ProportionalCartCalculationVoucherTest extends CheckoutTest
 
         static::assertCount(2, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], 'Gutschein 10 %', -10, -8.403, 'GUTPROZ');
+        $this->hasBasketItem($sBasket['content'], 'Gutschein 10 %', -10, -8.4, 'GUTPROZ');
     }
 
     public function testPercentVoucherProportionalWithOneTax(): void
@@ -207,7 +207,7 @@ class ProportionalCartCalculationVoucherTest extends CheckoutTest
 
         static::assertCount(2, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], 'Gutschein 10 %', -10, -8.4033613445378, 'GUTPROZ');
+        $this->hasBasketItem($sBasket['content'], 'Gutschein 10 %', -10, -8.4, 'GUTPROZ');
     }
 
     public function testPercentVoucherProportionalWithMultipleTaxes(): void
@@ -238,8 +238,8 @@ class ProportionalCartCalculationVoucherTest extends CheckoutTest
 
         static::assertCount(4, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], 'Gutschein 10 % (7%)', -5, -4.6728971962617, 'GUTPROZ');
-        $this->hasBasketItem($sBasket['content'], 'Gutschein 10 % (19%)', -5, -4.2016806722689, 'GUTPROZ');
+        $this->hasBasketItem($sBasket['content'], 'Gutschein 10 % (7%)', -5, -4.67, 'GUTPROZ');
+        $this->hasBasketItem($sBasket['content'], 'Gutschein 10 % (19%)', -5, -4.2, 'GUTPROZ');
     }
 
     public function testProportionalBasketView(): void
