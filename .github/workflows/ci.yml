@@ -311,9 +311,9 @@ jobs:
                 image: mysql:${{ matrix.mysql }}
                 env:
                     MYSQL_ROOT_PASSWORD: root
-                    MYSQL_DATABASE: shopware
-                    MYSQL_USER: shopware
-                    MYSQL_PASSWORD: shopware
+                    MYSQL_DATABASE: nuevo5_ci
+                    MYSQL_USER: nuevo5_ci
+                    MYSQL_PASSWORD: nuevo5_ci
                 ports:
                     - 3306:3306
                 options: >-
@@ -322,9 +322,9 @@ jobs:
                     --health-timeout=5s
                     --health-retries=10
         env:
-            DB_USER: shopware
-            DB_PASSWORD: shopware
-            DB_NAME: shopware
+            DB_USER: nuevo5_ci
+            DB_PASSWORD: nuevo5_ci
+            DB_NAME: nuevo5_ci
             DB_HOST: 127.0.0.1
             DB_PORT: '3306'
             SW_HOST: localhost:8000
@@ -350,7 +350,7 @@ jobs:
                     php -r 'echo "libxml ", LIBXML_DOTTED_VERSION, PHP_EOL;'
                     mysql -h 127.0.0.1 -uroot -proot -e 'SELECT VERSION(); SET GLOBAL log_bin_trust_function_creators = 1;'
                     # Databases of the parts of the functional tests (tests/phpunit-parallel.php)
-                    mysql -h 127.0.0.1 -uroot -proot -e 'GRANT ALL PRIVILEGES ON `shopware\_part%`.* TO shopware'
+                    mysql -h 127.0.0.1 -uroot -proot -e 'GRANT ALL PRIVILEGES ON `nuevo5\_ci\_part%`.* TO nuevo5_ci'
                     # The database is thrown away after the job: do not wait for the disk after every transaction
                     mysql -h 127.0.0.1 -uroot -proot -e 'SET GLOBAL innodb_flush_log_at_trx_commit = 0; SET GLOBAL sync_binlog = 0;'
 
@@ -442,9 +442,9 @@ jobs:
                 image: mysql:${{ matrix.mysql }}
                 env:
                     MYSQL_ROOT_PASSWORD: root
-                    MYSQL_DATABASE: shopware
-                    MYSQL_USER: shopware
-                    MYSQL_PASSWORD: shopware
+                    MYSQL_DATABASE: nuevo5_ci
+                    MYSQL_USER: nuevo5_ci
+                    MYSQL_PASSWORD: nuevo5_ci
                 ports:
                     - 3306:3306
                 options: >-
@@ -453,9 +453,9 @@ jobs:
                     --health-timeout=5s
                     --health-retries=10
         env:
-            DB_USER: shopware
-            DB_PASSWORD: shopware
-            DB_NAME: shopware
+            DB_USER: nuevo5_ci
+            DB_PASSWORD: nuevo5_ci
+            DB_NAME: nuevo5_ci
             DB_HOST: 127.0.0.1
             DB_PORT: '3306'
             SW_HOST: localhost:8000
@@ -517,9 +517,9 @@ jobs:
                 image: mysql:8.0
                 env:
                     MYSQL_ROOT_PASSWORD: root
-                    MYSQL_DATABASE: shopware
-                    MYSQL_USER: shopware
-                    MYSQL_PASSWORD: shopware
+                    MYSQL_DATABASE: nuevo5_ci
+                    MYSQL_USER: nuevo5_ci
+                    MYSQL_PASSWORD: nuevo5_ci
                 ports:
                     - 3306:3306
                 options: >-
@@ -528,9 +528,9 @@ jobs:
                     --health-timeout=5s
                     --health-retries=10
         env:
-            DB_USER: shopware
-            DB_PASSWORD: shopware
-            DB_NAME: shopware
+            DB_USER: nuevo5_ci
+            DB_PASSWORD: nuevo5_ci
+            DB_NAME: nuevo5_ci
             DB_HOST: 127.0.0.1
             DB_PORT: '3306'
             SW_HOST: localhost:8000
@@ -651,9 +651,9 @@ jobs:
                 image: ${{ matrix.image || format('mysql:{0}', matrix.mysql) }}
                 env:
                     MYSQL_ROOT_PASSWORD: root
-                    MYSQL_DATABASE: shopware
-                    MYSQL_USER: shopware
-                    MYSQL_PASSWORD: shopware
+                    MYSQL_DATABASE: nuevo5_ci
+                    MYSQL_USER: nuevo5_ci
+                    MYSQL_PASSWORD: nuevo5_ci
                 ports:
                     - 3306:3306
                 options: >-
@@ -662,9 +662,9 @@ jobs:
                     --health-timeout=5s
                     --health-retries=10
         env:
-            DB_USER: shopware
-            DB_PASSWORD: shopware
-            DB_NAME: shopware
+            DB_USER: nuevo5_ci
+            DB_PASSWORD: nuevo5_ci
+            DB_NAME: nuevo5_ci
             DB_HOST: 127.0.0.1
             DB_PORT: '3306'
             SW_HOST: localhost:8000
@@ -694,7 +694,7 @@ jobs:
                     php -r 'echo "libxml ", LIBXML_DOTTED_VERSION, PHP_EOL;'
                     mysql -h 127.0.0.1 -uroot -proot -e 'SELECT VERSION(); SET GLOBAL log_bin_trust_function_creators = 1;'
                     # Databases of the parts of the functional tests (tests/phpunit-parallel.php)
-                    mysql -h 127.0.0.1 -uroot -proot -e 'GRANT ALL PRIVILEGES ON `shopware\_part%`.* TO shopware'
+                    mysql -h 127.0.0.1 -uroot -proot -e 'GRANT ALL PRIVILEGES ON `nuevo5\_ci\_part%`.* TO nuevo5_ci'
                     # The database is thrown away after the job: do not wait for the disk after every transaction
                     mysql -h 127.0.0.1 -uroot -proot -e 'SET GLOBAL innodb_flush_log_at_trx_commit = 0; SET GLOBAL sync_binlog = 0;'
 
@@ -753,9 +753,9 @@ jobs:
                 image: mysql:${{ matrix.mysql }}
                 env:
                     MYSQL_ROOT_PASSWORD: root
-                    MYSQL_DATABASE: shopware
-                    MYSQL_USER: shopware
-                    MYSQL_PASSWORD: shopware
+                    MYSQL_DATABASE: nuevo5_ci
+                    MYSQL_USER: nuevo5_ci
+                    MYSQL_PASSWORD: nuevo5_ci
                 ports:
                     - 3306:3306
                 options: >-
@@ -764,9 +764,9 @@ jobs:
                     --health-timeout=5s
                     --health-retries=10
         env:
-            DB_USER: shopware
-            DB_PASSWORD: shopware
-            DB_NAME: shopware
+            DB_USER: nuevo5_ci
+            DB_PASSWORD: nuevo5_ci
+            DB_NAME: nuevo5_ci
             DB_HOST: 127.0.0.1
             DB_PORT: '3306'
             SW_HOST: localhost:8000

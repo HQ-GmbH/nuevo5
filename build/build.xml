@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Modified by the nuevo5 project (HQ GmbH and contributors) since 2026-12-22; see CHANGELOG.md and the Git history for details. -->
-<project name="Shopware" basedir="../" default="build">
+<project name="nuevo5" basedir="../" default="build">
 
     <property name="build.dir" location="${basedir}/build"/>
 
@@ -19,9 +19,9 @@
         </parallel>
     </target>
 
-    <target name="build-continuous" depends="unit-shopware-continuous"/>
+    <target name="build-continuous" depends="unit-nuevo5-continuous"/>
     <target name="build-unit" depends="build-composer-install, build-cache-dir, build-database, build-snippets-deploy, build-theme-initialize,build-create-admin-account, build-install-lock-file, build-disable-firstrunwizard, install-git-hooks"/>
-    <target name="test-unit" depends="unit-shopware"/>
+    <target name="test-unit" depends="unit-nuevo5"/>
 
     <target name="write-properties" description="Write build-variables to file">
         <propertyfile file="${build.dir}/build.properties" comment="Project properties">
@@ -60,7 +60,7 @@
                addproperty="user.app.host"
                defaultvalue="${app.host}"/>
 
-        <input message="Please enter app.path (e.g. /shopware. Leave blank if installed in document root):"
+        <input message="Please enter app.path (e.g. /nuevo5. Leave blank if installed in document root):"
                addproperty="user.app.path"
                defaultvalue="${app.path}"/>
 
@@ -222,42 +222,42 @@
         <mkdir dir="${log.dir}/"/>
     </target>
 
-    <target name="unit-shopware" depends="build-unit">
-        <exec executable="${script.phpunit}" failonerror="false" dir="${test.dir.shopware}">
+    <target name="unit-nuevo5" depends="build-unit">
+        <exec executable="${script.phpunit}" failonerror="false" dir="${test.dir.nuevo5}">
             <arg value="--log-junit=${log.dir}/junit.xml"/>
             <arg value="--coverage-clover=${log.dir}/clover.xml"/>
             <arg value="--coverage-html=${log.dir}/coverage"/>
         </exec>
     </target>
 
-    <target name="unit-shopware-continuous" depends="build-unit">
-        <exec executable="${script.phpunit}" failonerror="true" dir="${test.dir.shopware}">
+    <target name="unit-nuevo5-continuous" depends="build-unit">
+        <exec executable="${script.phpunit}" failonerror="true" dir="${test.dir.nuevo5}">
             <arg value="--config=phpunit_unit.xml.dist"/>
             <arg value="--exclude-group=elasticSearch"/>
         </exec>
 
-        <exec executable="${script.phpunit}" failonerror="true" dir="${test.dir.shopware}">
+        <exec executable="${script.phpunit}" failonerror="true" dir="${test.dir.nuevo5}">
             <arg value="--log-junit=${log.dir}/junit.xml"/>
             <arg value="--exclude-group=elasticSearch"/>
         </exec>
     </target>
 
     <target name="unit-continuous-es">
-        <exec executable="${script.phpunit}" failonerror="true" dir="${test.dir.shopware}">
+        <exec executable="${script.phpunit}" failonerror="true" dir="${test.dir.nuevo5}">
             <arg value="--exclude-group=skipElasticSearch"/>
             <arg value="--group=elasticSearch"/>
             <arg value="--log-junit=${log.dir}/junit.xml"/>
         </exec>
 
         <!-- nuevo5: the tests of search and listings have to pass with the search server as well as with the database -->
-        <exec executable="${script.phpunit}" failonerror="true" dir="${test.dir.shopware}">
+        <exec executable="${script.phpunit}" failonerror="true" dir="${test.dir.nuevo5}">
             <arg value="--exclude-group=skipElasticSearch"/>
             <arg value="--exclude-group=elasticSearch"/>
             <arg value="Functional/Bundle/SearchBundle"/>
         </exec>
     </target>
 
-    <target name="karma-shopware-continuous">
+    <target name="karma-nuevo5-continuous">
         <exec executable="${script.karma}" failonerror="true" dir="${log.dir}">
             <arg value="start"/>
             <arg value="${karma.config}"/>
@@ -275,7 +275,7 @@
         <exec executable="${script.server.stop}"/>
     </target>
 
-    <target name="mink-shopware-continuous-responsive">
+    <target name="mink-nuevo5-continuous-responsive">
         <exec executable="${script.behat}" dir="${test.dir}/Mink">
             <env key="BEHAT_PARAMS" value='{"extensions" : {"Behat\\MinkExtension" : {"base_url" : "http://${app.host}${app.path}"}}}'/>
             <arg value="--format=pretty"/>

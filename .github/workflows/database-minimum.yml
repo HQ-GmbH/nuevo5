@@ -30,9 +30,9 @@ jobs:
                 image: mariadb:10.6
                 env:
                     MYSQL_ROOT_PASSWORD: root
-                    MYSQL_DATABASE: shopware
-                    MYSQL_USER: shopware
-                    MYSQL_PASSWORD: shopware
+                    MYSQL_DATABASE: nuevo5_ci
+                    MYSQL_USER: nuevo5_ci
+                    MYSQL_PASSWORD: nuevo5_ci
                 ports:
                     - 3306:3306
                 options: >-
@@ -41,9 +41,9 @@ jobs:
                     --health-timeout=5s
                     --health-retries=10
         env:
-            DB_USER: shopware
-            DB_PASSWORD: shopware
-            DB_NAME: shopware
+            DB_USER: nuevo5_ci
+            DB_PASSWORD: nuevo5_ci
+            DB_NAME: nuevo5_ci
             DB_HOST: 127.0.0.1
             DB_PORT: '3306'
             SW_HOST: localhost:8000

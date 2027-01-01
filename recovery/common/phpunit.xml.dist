@@ -11,7 +11,7 @@
          displayDetailsOnTestsThatTriggerNotices="true"
          displayDetailsOnTestsThatTriggerWarnings="true">
     <testsuites>
-        <testsuite name="Shopware Installer">
+        <testsuite name="nuevo5 Installer">
             <directory>../tests/Install</directory>
             <directory>../tests/Unit</directory>
         </testsuite>
