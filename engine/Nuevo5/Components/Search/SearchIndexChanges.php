@@ -170,7 +170,7 @@ final class SearchIndexChanges implements ChangeSink
             }
         } catch (DeadlockException|LockWaitTimeoutException $exception) {
             if ($this->connection->isTransactionActive()) {
-                // The database has given up the transaction, saving must not go on
+                // The note belongs to the transaction of the caller, which must not go on without it
                 throw $exception;
             }
             $this->failed($exception);

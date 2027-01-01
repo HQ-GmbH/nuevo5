@@ -55,7 +55,7 @@ use SplFileInfo;
 use Throwable;
 use UnexpectedValueException;
 
-const CHECK_VERSION = '1.3.0';
+const CHECK_VERSION = '1.4.0';
 
 /** Upstream base of nuevo5 and its highest upstream migration (see _sql/migrations in the nuevo5 repository). */
 const BASE_VERSION = '5.7.20';
