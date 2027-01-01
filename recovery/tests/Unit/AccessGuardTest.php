@@ -21,6 +21,7 @@ use PHPUnit\Framework\TestCase;
 use Shopware\Recovery\Update\AccessCodeFile;
 use Shopware\Recovery\Update\AccessGuard;
 use Shopware\Recovery\Update\CleanupFilesFinder;
+use Shopware\Recovery\Update\Utils;
 
 class AccessGuardTest extends TestCase
 {
@@ -102,6 +103,26 @@ class AccessGuardTest extends TestCase
             rmdir($root . '/shop/engine');
             rmdir($root . '/shop');
             rmdir($root);
+        }
+    }
+
+    public function testAFolderAndTheFilesInItCanBothBeOnTheListOfDeletedFiles(): void
+    {
+        $root = sys_get_temp_dir() . '/nuevo5_cleanup_' . bin2hex(random_bytes(6));
+        mkdir($root . '/shop/engine/Old', 0777, true);
+        file_put_contents($root . '/shop/engine/Old/File.php', '');
+        file_put_contents($root . '/shop/engine/Kept.php', '');
+        file_put_contents($root . '/cleanup.txt', "engine/Old\nengine/Old/File.php\n");
+        try {
+            $files = (new CleanupFilesFinder($root . '/shop', $root))->getCleanupFiles();
+            static::assertCount(2, $files);
+            foreach ($files as $file) {
+                static::assertSame([], Utils::cleanPath($file));
+            }
+            static::assertDirectoryDoesNotExist($root . '/shop/engine/Old');
+            static::assertFileExists($root . '/shop/engine/Kept.php');
+        } finally {
+            Utils::cleanPath($root);
         }
     }
 }

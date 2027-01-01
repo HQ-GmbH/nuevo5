@@ -64,7 +64,7 @@ The installer asks for what it needs. It does not suggest a shop name, email add
 
 1. Log in to the new backend (`/admin/`). The checklist there shows what is still missing: address, payment, shipping, legal texts.
 2. Set up the cron jobs: `php bin/console sw:cron:run`, every minute, as the user of the shop. Without them, mass editing, imports and exports of products come to a halt, for example.
-3. Sample products, if you want them for trying things out: `php bin/console nuevo5:demodata:install`. `--remove` removes them again.
+3. Sample products, if you want them for trying things out: on the page “Setup” in the new backend or with `php bin/console nuevo5:demodata:install`. Both can remove them again, the console with `--remove`. What you have changed or use yourself stays.
 
 If you have chosen English as the language of the shop, some of the supplied texts are still German, such as shop pages and sample data. Check them before use.
 

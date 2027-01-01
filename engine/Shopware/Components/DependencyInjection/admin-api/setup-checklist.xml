@@ -90,6 +90,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Maintenance\MaintenanceRuns"/>
             <argument type="service_closure" id="Nuevo5\DemoData\DemoDataInstaller"/>
             <argument type="service" id="Nuevo5\DemoData\DemoDataCatalog"/>
+            <argument type="service" id="Nuevo5\AdminApi\Theme\ThemeNames"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Controller\SetupChecklistController" class="Nuevo5\AdminApi\Controller\SetupChecklistController">

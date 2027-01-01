@@ -32,7 +32,7 @@ Links stehen die Bereiche des Belegs, angeordnet wie auf dem Papier, darunter di
 
 ## Barrierefreiheit
 
-Die Seite nennt bei der Vorlagendatei, was für Screenreader im Beleg steckt und was eigene Texte und Vorlagen dafür brauchen. Einzelheiten: [`../plugins/pdf-belege.md`](../plugins/pdf-belege.md). 
+Die Seite nennt bei der Vorlagendatei, was für Screenreader im Beleg steckt und was eigene Texte und Vorlagen dafür brauchen. Einzelheiten: [`../plugins/pdf-belege.md`](../plugins/pdf-belege.md).
 
 **Text für das Logo:** Das Feld steht unter der Liste der Belegarten und gilt je Shop für alle Belegarten (`nuevo5DocumentLogoText`, Migration 3360; `Nuevo5\Components\Document\LogoText`). Leer bedeutet: Name des Shops, in neuen wie in bestehenden Shops. Der Text kommt beim Erstellen des Belegs als `alt` an das erste Bild im Element `Logo`, im HTML und damit auch in der PDF. Gespeicherte Inhalte und eigene Vorlagen ändert das nicht. Es bleibt, wie es ist, wenn
 

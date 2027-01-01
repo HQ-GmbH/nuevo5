@@ -161,6 +161,7 @@ class SetupDemoDataApiTest extends TestCase
         $this->work($runs, $id);
         $state = $this->requestJson(200, 'GET', self::PATH);
         static::assertSame([true, \count($catalog->getArticles()), false, 'done', 0], [$state['present'], $state['articles'], $state['themeChanges'], $state['run']['status'], $state['run']['failed']]);
+        static::assertStringStartsNotWith('__', (string) $state['themeName'], 'The name for people, not the placeholder of the text snippet');
         static::assertSame($articles, $state['own']['articles'], 'Premium articles of the demo data are not own articles');
         $progress = $this->requestJson(200, 'GET', '/v1/background-runs/maintenance/' . $id);
         static::assertSame($progress['total'], $progress['done']);

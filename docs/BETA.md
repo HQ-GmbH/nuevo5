@@ -62,7 +62,7 @@ Der Installer fragt auf Englisch ab, was er braucht. Shopname, E-Mail-Adressen, 
 
 1. Im neuen Backend anmelden (`/admin/`). Die Checkliste dort zeigt, was noch fehlt: Adresse, Zahlung, Versand, Rechtstexte.
 2. Cronjobs einrichten: `php bin/console sw:cron:run`, jede Minute, als Benutzer des Shops. Ohne sie bleiben zum Beispiel Massenbearbeitungen, Importe und Exporte von Artikeln stehen.
-3. Beispielartikel, wenn Du sie zum Ausprobieren willst: `php bin/console nuevo5:demodata:install`. Mit `--remove` entfernst Du sie wieder.
+3. Beispielartikel, wenn Du sie zum Ausprobieren willst: im neuen Backend auf der Seite „Einrichtung“ oder mit `php bin/console nuevo5:demodata:install`. An beiden Stellen lassen sie sich wieder entfernen, auf der Konsole mit `--remove`. Was Du geändert hast oder selbst benutzt, bleibt.
 
 Hast Du als Sprache des Shops Englisch gewählt, sind einige mitgelieferte Texte trotzdem deutsch, zum Beispiel Shopseiten und Beispieldaten. Prüfe sie vor dem Einsatz.
 

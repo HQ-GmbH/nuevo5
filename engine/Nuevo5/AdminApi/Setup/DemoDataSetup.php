@@ -25,6 +25,7 @@ use Nuevo5\AdminApi\Maintenance\DemoDataTask;
 use Nuevo5\AdminApi\Maintenance\MaintenanceKind;
 use Nuevo5\AdminApi\Maintenance\MaintenanceRuns;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\AdminApi\Theme\ThemeNames;
 use Nuevo5\Components\Dbal\ShopLock;
 use Nuevo5\DemoData\DemoDataCatalog;
 use Nuevo5\DemoData\DemoDataInstaller;
@@ -62,6 +63,7 @@ class DemoDataSetup
         private readonly MaintenanceRuns $runs,
         private readonly Closure $installer,
         private readonly DemoDataCatalog $catalog,
+        private readonly ThemeNames $themes,
     ) {
     }
 
@@ -71,7 +73,7 @@ class DemoDataSetup
     public function state(AdminApiContext $context): array
     {
         $installer = ($this->installer)();
-        $theme = $this->connection->fetchAssociative('SELECT t.name, t.template FROM s_core_shops s JOIN s_core_templates t ON t.id = s.template_id WHERE s.`default` = 1');
+        $theme = $this->connection->fetchAssociative('SELECT t.id, t.template FROM s_core_shops s JOIN s_core_templates t ON t.id = s.template_id WHERE s.`default` = 1');
 
         return [
             'present' => $installer->hasData(),
@@ -80,7 +82,7 @@ class DemoDataSetup
             'articles' => $installer->countInstalledArticles(),
             'articleCount' => \count($this->catalog->getArticles()),
             'own' => $this->own($installer),
-            'themeName' => $theme !== false ? (string) $theme['name'] : null,
+            'themeName' => $theme !== false ? $this->themes->byId((int) $theme['id']) : null,
             'themeChanges' => $theme === false || $theme['template'] !== DemoTheme::TEMPLATE,
             'allowed' => [
                 'install' => self::isAllowed($context, DemoDataTask::INSTALL),

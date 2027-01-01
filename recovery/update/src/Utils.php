@@ -304,6 +304,11 @@ class Utils
      */
     public static function cleanPath($dir)
     {
+        // The list of deleted files can name a folder and the files in it: gone with the folder is gone
+        if (!file_exists($dir) && !is_link($dir)) {
+            return [];
+        }
+
         $errorFiles = [];
 
         if (is_file($dir)) {
