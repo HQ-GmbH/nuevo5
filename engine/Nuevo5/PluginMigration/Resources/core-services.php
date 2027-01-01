@@ -399,6 +399,7 @@ return [
         'Nuevo5\AdminApi\Migration\MigrationState',
         'Nuevo5\AdminApi\Migration\ShopPages',
         'Nuevo5\AdminApi\Newsletter\NewsletterDetails',
+        'Nuevo5\AdminApi\Newsletter\NewsletterElements',
         'Nuevo5\AdminApi\Newsletter\NewsletterPreview',
         'Nuevo5\AdminApi\Newsletter\NewsletterRuns',
         'Nuevo5\AdminApi\Newsletter\NewsletterShop',

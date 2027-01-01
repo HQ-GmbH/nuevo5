@@ -1,7 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Newsletters: form state and changes to send, without Vue.
-import type { Newsletter, NewsletterFields, NewsletterSelection, NewsletterStatus } from '../../api/types/newsletters';
+import type { Newsletter, NewsletterElement, NewsletterFields, NewsletterSelection, NewsletterStatus } from '../../api/types/newsletters';
 
 export const LIMITS = { subject: 100, headline: 255, address: 255, content: 1_000_000 } as const;
 
@@ -20,7 +20,7 @@ export type NewsletterBody = Partial<NewsletterFields> & { ignoreTemplateErrors?
 
 const EMPTY: NewsletterFields = {
   subject: '', headline: '', content: '', senderMail: '', senderName: '', plainText: false, published: false, templateId: 0, shopId: 0, customerGroup: '',
-  scheduledAt: null, confirmedOnly: true, customerGroups: [], recipientGroups: [], customerStreams: [],
+  scheduledAt: null, confirmedOnly: true, customerGroups: [], recipientGroups: [], customerStreams: [], elements: [{ id: null, type: 'text' }],
 };
 const NAMES = Object.keys(EMPTY) as Array<keyof NewsletterFields>;
 
@@ -47,6 +47,29 @@ export function newsletterBody(stored: NewsletterFields | null, edit: Newsletter
   const before = stored ? cleaned(stored) : null;
 
   return Object.fromEntries(NAMES.filter((name) => before === null || JSON.stringify(now[name]) !== JSON.stringify(before[name])).map((name) => [name, now[name]]));
+}
+
+/** Code of the voucher for the recipient */
+export const VOUCHER_CODE = '{$sVoucher.code}';
+
+/** Most articles of one element, as on the server */
+export const MAX_ARTICLES = 50;
+
+/** Articles the shop chooses when sending */
+export const AUTOMATIC_ARTICLES = ['random', 'new', 'top'] as const;
+
+/** Elements with a key for the list: new ones have no id yet. */
+export function keyedElements(elements: NewsletterElement[]): Array<{ key: string; element: NewsletterElement }> {
+  let created = 0;
+
+  return elements.map((element) => ({ key: element.id === null ? `new-${created += 1}` : String(element.id), element }));
+}
+
+/** Position and field of a name like "elements.2.headline" */
+export function elementField(name: string): { index: number; field: string } | null {
+  const match = /^elements\.(\d+)(?:\.(.+))?$/.exec(name);
+
+  return match ? { index: Number(match[1]), field: match[2] ?? '' } : null;
 }
 
 /** "2026-05-01 08:30:00" <=> value of an input of type datetime-local */

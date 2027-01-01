@@ -106,7 +106,8 @@ class NewsletterApiTest extends TestCase
         $this->connection->insert('s_campaigns_containers', ['promotionID' => $id, 'value' => '', 'type' => 'ctLinks', 'description' => 'More', 'position' => 2]);
         $container = (int) $this->connection->lastInsertId();
         $this->connection->insert('s_campaigns_links', ['parentID' => $container, 'description' => 'Shop', 'link' => 'https://shop.example.org/', 'target' => '', 'position' => 1]);
-        $changed = $this->requestJson(200, 'PUT', '/v1/newsletters/' . $id, ['changed' => $created['changed'], 'subject' => 'N5 neu', 'headline' => 'Aktuell', 'recipientGroups' => [], 'scheduledAt' => null]);
+        $current = $this->requestJson(200, 'GET', '/v1/newsletters/' . $id)['changed'];
+        $changed = $this->requestJson(200, 'PUT', '/v1/newsletters/' . $id, ['changed' => $current, 'subject' => 'N5 neu', 'headline' => 'Aktuell', 'recipientGroups' => [], 'scheduledAt' => null]);
         static::assertSame(['N5 neu', 'Aktuell', $content, ['EK'], [], null, ['ctLinks']], [$changed['subject'], $changed['headline'], $changed['content'], $changed['customerGroups'], $changed['recipientGroups'], $changed['scheduledAt'], $changed['otherContents']]);
 
         $preview = $this->requestJson(200, 'GET', '/v1/newsletters/' . $id . '/preview');
@@ -238,6 +239,165 @@ class NewsletterApiTest extends TestCase
         static::assertTrue($this->requestJson(200, 'PUT', '/v1/newsletters/' . $id, ['changed' => $newsletter['changed'], 'published' => true])['published']);
         $this->requestJson(204, 'DELETE', '/v1/newsletters/' . $id);
         static::assertFalse($this->connection->fetchOne('SELECT 1 FROM ' . NewsletterDeliveries::TABLE . ' WHERE newsletter_id = ?', [$id]));
+    }
+
+    public function testArticlesAndVoucherAreContentsInTheirOrder(): void
+    {
+        $this->signIn();
+        $voucher = $this->voucher(['N5-CODE-1', 'N5-CODE-2']);
+        $articles = ['id' => null, 'type' => 'articles', 'headline' => 'Für {$sUser.firstname}', 'articles' => [['mode' => 'fix', 'number' => 'SW10178'], ['mode' => 'random', 'number' => '']]];
+        $code = ['id' => null, 'type' => 'voucher', 'voucherId' => $voucher, 'headline' => 'Gutschein', 'content' => '<p>Code {$sVoucher.code}</p>'];
+        $created = $this->create(['content' => '<p>Haupttext</p>', 'elements' => [$articles, ['id' => null, 'type' => 'text'], $code]]);
+        $id = (int) $created['id'];
+        static::assertSame(['articles', 'text', 'voucher'], array_column($created['elements'], 'type'));
+        static::assertSame([['mode' => 'fix', 'number' => 'SW10178', 'name' => 'Strandtuch "Ibiza"'], ['mode' => 'random', 'number' => '', 'name' => '']], $created['elements'][0]['articles']);
+        static::assertSame([$voucher, 'Gutschein', $code['content'], []], [$created['elements'][2]['voucherId'], $created['elements'][2]['headline'], $created['elements'][2]['content'], $created['otherContents']]);
+
+        // In the format of the core, so that every way of sending has them
+        $details = $this->getContainer()->get('modules')->Marketing()->sMailCampaignsGetDetail($id);
+        static::assertIsArray($details);
+        static::assertSame([['ctArticles', $articles['headline']], ['ctText', ''], ['ctVoucher', 'Gutschein']], array_map(static fn (array $container): array => [$container['type'], $container['description']], $details['containers']));
+        static::assertSame((string) $voucher, $details['containers'][2]['value']);
+
+        $preview = $this->requestJson(200, 'GET', '/v1/newsletters/' . $id . '/preview');
+        static::assertNull($preview['error']);
+        foreach (['Für Max', 'Strandtuch "Ibiza"', 'Haupttext', 'Code VOUCHER123'] as $text) {
+            static::assertStringContainsString($text, html_entity_decode($preview['html']));
+            static::assertStringContainsString($text, $preview['text']);
+        }
+        static::assertLessThan(strpos($preview['html'], 'Haupttext'), strpos($preview['html'], 'Für Max'));
+        static::assertStringNotContainsString('shopware.php', $preview['text']);
+
+        // Input that is not saved: same picture, other order, nothing is written
+        $before = $this->contents($id);
+        $unsaved = $this->requestJson(200, 'POST', '/v1/newsletters/preview', ['id' => $id, 'values' => ['elements' => [$created['elements'][1], ['headline' => 'Andere'] + $created['elements'][0]]]]);
+        static::assertLessThan(strpos($unsaved['html'], 'Andere'), strpos($unsaved['html'], 'Haupttext'));
+        static::assertStringNotContainsString('VOUCHER123', $unsaved['html']);
+        $mistake = $this->requestJson(200, 'POST', '/v1/newsletters/preview', ['values' => ['elements' => [['id' => null, 'type' => 'text'], ['content' => '{foreach}'] + $code]]]);
+        static::assertSame(['elements.1.content', 'syntax'], [$mistake['error']['field'], $mistake['error']['code']]);
+        static::assertSame($before, $this->contents($id));
+
+        // Another field, or the same contents again: no row changes
+        $saved = $this->requestJson(200, 'PUT', '/v1/newsletters/' . $id, ['changed' => $created['changed'], 'subject' => 'N5 neu', 'elements' => $created['elements']]);
+        static::assertSame([$before, $created['elements']], [$this->contents($id), $saved['elements']]);
+
+        $copy = $this->requestJson(201, 'POST', '/v1/newsletters/' . $id . '/duplicate');
+        static::assertSame(['articles', 'text', 'voucher'], array_column($copy['elements'], 'type'));
+        static::assertSame($created['elements'][0]['articles'], $copy['elements'][0]['articles']);
+
+        // Moved, changed and removed
+        [$list, $text] = $saved['elements'];
+        $list['articles'] = [$list['articles'][1]];
+        $changed = $this->requestJson(200, 'PUT', '/v1/newsletters/' . $id, ['changed' => $saved['changed'], 'elements' => [$text, $list]]);
+        static::assertSame([$text, $list], $changed['elements']);
+        static::assertSame([1, 2], array_map(intval(...), $this->connection->fetchFirstColumn('SELECT position FROM s_campaigns_containers WHERE promotionID = ? ORDER BY position', [$id])));
+        static::assertFalse($this->connection->fetchOne('SELECT 1 FROM s_campaigns_html WHERE parentID = ?', [$created['elements'][2]['id']]));
+
+        $this->requestJson(204, 'DELETE', '/v1/newsletters/' . $id);
+        static::assertSame([[], []], [$this->contents($id), $this->connection->fetchFirstColumn('SELECT id FROM s_campaigns_articles WHERE parentID = ?', [$list['id']])]);
+    }
+
+    public function testInvalidContentsAreNamed(): void
+    {
+        $this->signIn();
+        $text = ['id' => null, 'type' => 'text'];
+        $voucher = ['id' => null, 'type' => 'voucher', 'voucherId' => $this->voucher([]), 'headline' => '', 'content' => ''];
+        $problems = fn (array $elements, int $status = 422): array => array_column($this->requestJson($status, 'POST', '/v1/newsletters', ['subject' => 'N5', 'senderMail' => 'shop@example.org', 'elements' => $elements])['errors'], 'code', 'field');
+        $articles = static fn (array $list): array => ['id' => null, 'type' => 'articles', 'headline' => '', 'articles' => $list];
+
+        static::assertSame(['elements' => 'one_text'], $problems([]));
+        static::assertSame(['elements' => 'one_text'], $problems([$text, $text]));
+        static::assertSame(['elements' => 'one_voucher'], $problems([$text, $voucher, $voucher]));
+        static::assertSame(['elements.1' => 'type', 'elements.2.other' => 'unknown'], $problems([$text, ['type' => 'html'], $voucher + ['other' => 1]]));
+        static::assertSame(['elements.1.articles' => 'required'], $problems([$text, $articles([])]));
+        static::assertSame(['elements.1.articles' => 'not_found', 'elements.2.articles' => 'not_found'], $problems([$text, $articles([['mode' => 'fix', 'number' => 'N5-NO']]), $articles([['mode' => 'fix', 'number' => 'SW10178'], ['mode' => 'fix', 'number' => 'N5-NO']])]));
+        static::assertSame(['elements.1.articles' => 'invalid'], $problems([$text, $articles([['mode' => 'n5', 'number' => '']])]));
+        static::assertEquals(['elements.1.voucherId' => 'required', 'elements.1.headline' => 'invalid'], $problems([$text, ['voucherId' => null, 'headline' => "a\nb"] + $voucher]));
+        // One code for everybody is no individual code
+        $this->connection->update('s_emarketing_vouchers', ['modus' => 0], ['id' => $voucher['voucherId']]);
+        static::assertSame(['elements.1.voucherId' => 'not_found'], $problems([$text, $voucher]));
+        // Of another newsletter
+        $other = $this->create()['elements'][0]['id'];
+        static::assertSame(['elements.0' => 'not_found'], $problems([['id' => $other, 'type' => 'text']]));
+    }
+
+    /**
+     * As older versions and plugins write them.
+     */
+    public function testForeignContentsStayAsTheyAre(): void
+    {
+        $this->signIn();
+        $created = $this->create(['content' => '<p>Text</p>']);
+        $id = (int) $created['id'];
+        $add = function (string $type, int $position, string $value = '') use ($id): int {
+            $this->connection->insert('s_campaigns_containers', ['promotionID' => $id, 'value' => $value, 'type' => $type, 'description' => 'N5', 'position' => $position]);
+
+            return (int) $this->connection->lastInsertId();
+        };
+        $links = $add('ctLinks', 7);
+        $products = $add('ctArticles', 7);
+        $vouchers = [$add('ctVoucher', 9, '987654'), $add('ctVoucher', 9, '987655')];
+        foreach ($vouchers as $container) {
+            $this->connection->insert('s_campaigns_html', ['parentID' => $container, 'headline' => 'Alt', 'html' => '<p>{$sVoucher.code}</p>', 'image' => 'media/image/n5.png', 'link' => 'shop.example.org', 'alignment' => 'right']);
+        }
+        $this->connection->insert('s_campaigns_articles', ['parentID' => $products, 'articleordernumber' => 'N5-GONE', 'name' => 'Früher', 'type' => 'fix', 'position' => 4]);
+        $this->connection->insert('s_campaigns_articles', ['parentID' => $products, 'articleordernumber' => '', 'name' => 'Zufall', 'type' => 'n5plugin', 'position' => 5]);
+
+        $stored = $this->requestJson(200, 'GET', '/v1/newsletters/' . $id);
+        static::assertSame([['text', null], ['other', 'ctLinks'], ['articles', null], ['voucher', null], ['voucher', null]], array_map(static fn (array $element): array => [$element['type'], $element['kind'] ?? null], $stored['elements']));
+        $before = $this->contents($id);
+        $saved = $this->requestJson(200, 'PUT', '/v1/newsletters/' . $id, ['changed' => $stored['changed'], 'headline' => '', 'subject' => 'N5 neu', 'elements' => $stored['elements']]);
+        static::assertSame($before, $this->contents($id));
+        static::assertSame($stored['elements'], $saved['elements']);
+
+        $error = $this->requestJson(422, 'PUT', '/v1/newsletters/' . $id, ['changed' => $saved['changed'], 'elements' => array_values(array_filter($saved['elements'], static fn (array $element): bool => $element['type'] !== 'other'))]);
+        static::assertSame([['field' => 'elements', 'code' => 'incomplete']], $error['errors']);
+
+        // Changed: what is not shown here stays, also the picture of the voucher
+        $elements = array_reverse($saved['elements']);
+        $elements[0]['headline'] = 'Neu';
+        $elements[2]['headline'] = 'N5-Artikel';
+        $changed = $this->requestJson(200, 'PUT', '/v1/newsletters/' . $id, ['changed' => $saved['changed'], 'elements' => $elements]);
+        static::assertSame($elements, $changed['elements']);
+        static::assertSame(['Neu', 'media/image/n5.png', 'right'], array_values($this->connection->fetchAssociative('SELECT headline, image, alignment FROM s_campaigns_html WHERE parentID = ?', [$vouchers[1]]) ?: []));
+        static::assertSame([['N5-GONE', 'Früher'], ['', 'Zufall']], $this->connection->fetchAllNumeric('SELECT articleordernumber, name FROM s_campaigns_articles WHERE parentID = ? ORDER BY position', [$products]));
+        static::assertSame('1', (string) $this->connection->fetchOne('SELECT position FROM s_campaigns_containers WHERE id = ?', [$vouchers[1]]));
+        static::assertSame('4', (string) $this->connection->fetchOne('SELECT position FROM s_campaigns_containers WHERE id = ?', [$links]));
+
+        // An article that is no longer sold leaves no empty box
+        $html = $this->requestJson(200, 'GET', '/v1/newsletters/' . $id . '/preview')['html'];
+        static::assertStringContainsString('<p>Text</p>', $html);
+        static::assertStringNotContainsString('N5-Artikel', $html);
+    }
+
+    public function testEveryRecipientGetsAnOwnVoucherCode(): void
+    {
+        $this->signIn();
+        $voucher = $this->voucher(['N5-CODE-1', 'N5-CODE-2']);
+        $elements = [['id' => null, 'type' => 'text'], ['id' => null, 'type' => 'voucher', 'voucherId' => $voucher, 'headline' => '', 'content' => '<p>Code {$sVoucher.code}!</p>']];
+        [$id, $changed] = $this->createForGroup(['n5-a@example.org', 'n5-b@example.org', 'n5-c@example.org'], ['content' => '', 'elements' => $elements]);
+        $release = fn (int $status): array => $this->requestJson($status, 'POST', '/v1/newsletters/' . $id . '/release', ['changed' => $changed]);
+
+        static::assertSame([['field' => 'voucher', 'code' => 'voucher_codes']], $release(422)['errors']);
+        $this->connection->insert('s_emarketing_voucher_codes', ['voucherID' => $voucher, 'code' => 'N5-CODE-3', 'cashed' => 0]);
+        foreach ([['valid_to' => '2026-01-01'], ['valid_from' => '2099-01-01'], ['subshopID' => 987654], ['modus' => 0]] as $invalid) {
+            $this->connection->update('s_emarketing_vouchers', $invalid, ['id' => $voucher]);
+            static::assertSame([['field' => 'voucher', 'code' => 'voucher_invalid']], $release(422)['errors']);
+            $this->connection->update('s_emarketing_vouchers', ['valid_to' => null, 'valid_from' => null, 'subshopID' => null, 'modus' => 1], ['id' => $voucher]);
+        }
+
+        // A test mail takes no code
+        $this->requestJson(200, 'POST', '/v1/newsletters/test-mail', ['recipient' => 'test@example.org', 'id' => $id]);
+        static::assertStringContainsString('Code VOUCHER123!', $this->transport->bodies[0]);
+        static::assertSame(3, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_emarketing_voucher_codes WHERE voucherID = ? AND cashed = 0', [$voucher]));
+
+        static::assertSame(0, $this->runs()->workStep((int) $release(200)['run']['id'], NewsletterRuns::SENDING) % 3);
+        $codes = [];
+        foreach (\array_slice($this->transport->bodies, 1) as $body) {
+            static::assertSame(1, preg_match('/Code (N5-CODE-\d)!/', $body, $match));
+            $codes[] = $match[1];
+        }
+        static::assertEqualsCanonicalizing(['N5-CODE-1', 'N5-CODE-2', 'N5-CODE-3'], $codes);
     }
 
     public function testDeliveriesOfSentNewslettersBecomeSums(): void
@@ -703,6 +863,36 @@ class NewsletterApiTest extends TestCase
         $newsletter = $this->create($values + ['confirmedOnly' => false, 'content' => '<p>Text</p>', 'recipientGroups' => [$group]]);
 
         return [(int) $newsletter['id'], (string) $newsletter['changed']];
+    }
+
+    /**
+     * Voucher with individual codes.
+     *
+     * @param list<string> $codes
+     */
+    private function voucher(array $codes): int
+    {
+        $this->connection->insert('s_emarketing_vouchers', ['description' => 'N5 Gutschein', 'vouchercode' => '', 'modus' => 1, 'numberofunits' => 9, 'value' => 5, 'minimumcharge' => 0, 'shippingfree' => 0, 'ordercode' => 'N5-V', 'percental' => 0, 'numorder' => 1, 'restrictarticles' => '', 'strict' => 0, 'taxconfig' => 'default']);
+        $id = (int) $this->connection->lastInsertId();
+        foreach ($codes as $code) {
+            $this->connection->insert('s_emarketing_voucher_codes', ['voucherID' => $id, 'code' => $code, 'cashed' => 0]);
+        }
+
+        return $id;
+    }
+
+    /**
+     * Stored rows of the contents.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function contents(int $id): array
+    {
+        return $this->connection->fetchAllAssociative(
+            'SELECT c.*, h.id AS html_id, h.headline, h.html, h.image, h.link, h.alignment, a.id AS article_id, a.articleordernumber, a.name, a.type AS article_type, a.position AS article_position
+             FROM s_campaigns_containers c LEFT JOIN s_campaigns_html h ON h.parentID = c.id LEFT JOIN s_campaigns_articles a ON a.parentID = c.id WHERE c.promotionID = ? ORDER BY c.id, a.id',
+            [$id]
+        );
     }
 
     /**

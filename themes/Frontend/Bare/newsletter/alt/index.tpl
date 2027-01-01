@@ -2,7 +2,7 @@
    since 2026-12-22; see CHANGELOG.md and the Git history for details. *}
 {foreach from=$sCampaign.containers item=sCampaignContainer}
 {if $sCampaignContainer.type == "ctText"}
-{$sCampaignContainer.description|strip_tags|trim|strip}
+{include file="string:{$sCampaignContainer.description|strip_tags|trim|strip}"}
 #################################################################
 {include file="string:{$sCampaignContainer.data.html|strip|strip_tags|strip|trim}"}
 {/if}
@@ -42,7 +42,7 @@
 {/if}
 
 {if $sCampaignContainer.type == "ctArticles"}
-{$sCampaignContainer.description|strip_tags}
+{include file="string:{$sCampaignContainer.description|strip_tags}"}
 #################################################################
 {foreach from=$sCampaignContainer.data item=sArticle name="artikelListe"}
 {$sArticle.articleName|truncate:40:"[..]"|strip_tags}
@@ -61,7 +61,7 @@
 {$sArticle.perishableNotice}
 {/if}
 
-{$sArticle.linkDetails}
+{url module='frontend' controller='detail' sArticle=$sArticle.articleID}
 
 #################################################################
 {/foreach}

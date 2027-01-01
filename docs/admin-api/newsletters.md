@@ -40,6 +40,16 @@ Angemeldet, Recht `newslettermanager` / `write`; mit Sitzung zusätzlich `X-CSRF
 | `customerGroups` | Schlüssel von Kundengruppen: Kunden des gewählten Shops mit Newsletter-Anmeldung |
 | `recipientGroups` | IDs von Empfängergruppen |
 | `customerStreams` | IDs von Customer Streams |
+| `elements` | alle Inhalte in ihrer Reihenfolge, bis 50, siehe unten |
+
+`elements` enthält immer alle Inhalte; was fehlt, wird entfernt. Vorhandene behalten ihre `id`, neue haben `null`. Arten:
+
+- `text` (genau einmal): Platz von `headline` und `content`.
+- `articles`: `headline` und `articles` (1 bis 50) mit `mode` und `number`. `fix` ist der Artikel mit der Nummer, `random`, `new` und `top` wählt der Shop beim Versand. `name` wird nur gelesen.
+- `voucher` (höchstens einmal): `voucherId` eines Gutscheins mit individuellen Codes, `headline` und `content`. `{$sVoucher.code}` ist der Code des Empfängers.
+- `other`: z. B. von Plugins, mit `kind`. Lässt sich nur verschieben, nicht weglassen (`incomplete`).
+
+Fehler nennen den Platz, z. B. `elements.1.voucherId` / `not_found`; für die ganze Liste `one_text`, `one_voucher`, `incomplete` und `max`.
 
 Emojis lassen sich in den Texten nicht speichern (`characters`). Antwort `201` wie `GET`, `422` mit `errors`, `409` mit `code: template_error` und `templateErrors` bei Fehlern in den Texten; mit `ignoreTemplateErrors: true` wird trotzdem gespeichert.
 
@@ -73,7 +83,7 @@ Angemeldet, Recht `newslettermanager` / `write`; mit Sitzung zusätzlich `X-CSRF
 
 ## `POST /v1/newsletters/{id}/release` – Newsletter freigeben
 
-Angemeldet, Recht `newslettermanager` / `write`; mit Sitzung zusätzlich `X-CSRF-Token`. Body `{"changed": "…"}`. Der Versand beginnt sofort oder zum Termin, über die Hintergrundverarbeitung und die Cron-Adresse. Jede Adresse erhält den Newsletter höchstens einmal. `422`: `content` / `required`, `shopId` / `inactive`, `recipients` / `no_recipients`. `409`: `changed`, `sent`, `template_error`. Bei einem freigegebenen Newsletter, dessen Versand nach einem Fehler steht, geht es damit weiter. Fortschritt: `/v1/background-runs/newsletters/{id}` mit der ID aus `run`. `409` mit `deliveries_summed`, wenn die Zustelldaten nach der eingestellten Frist durch Summen ersetzt sind (`statistics.summedAt`); dann bleibt nur `duplicate`.
+Angemeldet, Recht `newslettermanager` / `write`; mit Sitzung zusätzlich `X-CSRF-Token`. Body `{"changed": "…"}`. Der Versand beginnt sofort oder zum Termin, über die Hintergrundverarbeitung und die Cron-Adresse. Jede Adresse erhält den Newsletter höchstens einmal. `422`: `content` / `required`, `shopId` / `inactive`, `recipients` / `no_recipients`, `voucher` / `voucher_invalid` (zum Termin nicht gültig) oder `voucher_codes` (weniger freie Codes als Empfänger). `409`: `changed`, `sent`, `template_error`. Bei einem freigegebenen Newsletter, dessen Versand nach einem Fehler steht, geht es damit weiter. Fortschritt: `/v1/background-runs/newsletters/{id}` mit der ID aus `run`. `409` mit `deliveries_summed`, wenn die Zustelldaten nach der eingestellten Frist durch Summen ersetzt sind (`statistics.summedAt`); dann bleibt nur `duplicate`.
 
 ## `POST /v1/newsletters/{id}/withdraw` – Freigabe zurücknehmen
 

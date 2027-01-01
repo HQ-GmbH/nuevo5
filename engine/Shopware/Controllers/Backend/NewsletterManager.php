@@ -32,11 +32,13 @@ use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Nuevo5\AdminApi\Form\MailTemplateInput;
+use Nuevo5\AdminApi\Newsletter\NewsletterDetails;
 use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\Newsletter\NewsletterDeliveries;
 use Nuevo5\Components\Newsletter\NewsletterRecipients;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Newsletter\Address;
+use Shopware\Models\Newsletter\Container;
 use Shopware\Models\Newsletter\Group;
 use Shopware\Models\Newsletter\Newsletter;
 use Shopware\Models\Newsletter\Repository;
@@ -462,10 +464,13 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
             return;
         }
 
-        // Copies the id into the request params
-        $containers = $model->getContainers();
-        foreach ($containers as $container) {
-            $data['containers'][0]['id'] = $container->getId();
+        // The editor only has the text: articles, vouchers and contents of plugins stay as they are, and in their order
+        $textId = $this->get(NewsletterDetails::class)->text((int) $id)['id'] ?? null;
+        $data['containers'] = \array_slice($data['containers'], 0, 1);
+        unset($data['containers'][0]['id']);
+        if ($textId !== null) {
+            unset($data['containers'][0]['position'], $data['containers'][0]['value'], $data['containers'][0]['description']);
+            $data['containers'][0]['id'] = $textId;
         }
 
         // Flatten the newsletter->containers->text field: Each container as only one text-field
@@ -711,6 +716,9 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
 
         // Join newsletters and corrsponding revenues
         foreach ($result as $key => $value) {
+            // The editor shows the first container: the text, also if articles or a voucher stand above it
+            usort($result[$key]['containers'], static fn (array $one, array $other): int => [$one['type'] !== Container::TYPE_TEXT, $one['position'], $one['id']] <=> [$other['type'] !== Container::TYPE_TEXT, $other['position'], $other['id']]);
+
             // Groups are stored serialized in the database.
             // Here they will be unserialized and flattened in order to match the ExJS RecipientGroup store
             $result[$key]['groups'] = $this->unserializeGroup($result[$key]['groups']);

@@ -26,6 +26,7 @@ import { findMenuItemByController } from '../../legacy';
 import { useSessionStore } from '../../stores/session';
 import { useMissingRecord } from '../../missingRecord';
 import { fromTimeInput, hasSelection, LIMITS, type NewsletterBody, newsletterBody, newsletterState, PLACEHOLDERS, STATUS_COLORS, toTimeInput } from './newsletters';
+import NewsletterElements from './NewsletterElements.vue';
 import NewsletterPreview from './NewsletterPreview.vue';
 import NewsletterResult from './NewsletterResult.vue';
 import NewsletterTestMail from './NewsletterTestMail.vue';
@@ -36,7 +37,7 @@ const HtmlEditor = defineAsyncComponent(() => import('../../components/HtmlEdito
 const COUNT_PAUSE_MS = 400;
 
 const props = defineProps<{ id?: string }>();
-const { t, te, locale } = useI18n();
+const { t, locale } = useI18n();
 const router = useRouter();
 const session = useSessionStore();
 const noteMissing = useMissingRecord();
@@ -68,8 +69,6 @@ const senders = computed(() => (options.value?.senders ?? []).map((sender) => ({
 const templates = computed(() => (options.value?.templates ?? []).map((template) => ({ value: template.id, title: template.name })));
 const customerGroups = computed(() => (options.value?.customerGroups ?? []).map((group) => ({ value: group.key, title: group.name })));
 const recipientGroups = computed(() => (options.value?.recipientGroups ?? []).map((group) => ({ value: group.id, title: group.name })));
-/** Kinds of the core have a name, those of plugins their key */
-const otherContents = computed(() => (data.value?.otherContents ?? []).map((type) => (te(`newsletters.contents.${type}`) ? t(`newsletters.contents.${type}`) : type)).join(', '));
 
 function apply(answer: Newsletter): void {
   data.value = answer;
@@ -191,7 +190,7 @@ watch(() => JSON.stringify([edit.value.shopId, edit.value.confirmedOnly, edit.va
 
 const acting = ref(false);
 /** Reason why it cannot be released, by the first field the server names */
-const releaseErrors = computed(() => errors.value.filter((error) => error.field === 'recipients' || (error.field === 'shopId' && error.code === 'inactive') || (error.field === 'content' && error.code === 'required')));
+const releaseErrors = computed(() => errors.value.filter((error) => error.field === 'recipients' || error.field === 'voucher' || (error.field === 'shopId' && error.code === 'inactive') || (error.field === 'content' && error.code === 'required')));
 
 async function act(path: 'release' | 'withdraw', payload?: object): Promise<void> {
   acting.value = true;
@@ -332,7 +331,7 @@ const { remove, busy, error: deleteError } = useDelete({
   <TextError v-if="textError" :error="textError" class="mb-3">
     <v-btn v-if="dirty || isNew" size="small" variant="tonal" class="mt-2" @click="submit({ ignoreTemplateErrors: true })">{{ t('newsletters.textError.saveAnyway') }}</v-btn>
   </TextError>
-  <v-alert v-for="error in releaseErrors" :key="error.field" type="warning" variant="tonal" density="compact" class="mb-3" role="alert">{{ t(`newsletters.release.missing.${error.field}`) }}</v-alert>
+  <v-alert v-for="error in releaseErrors" :key="error.field" type="warning" variant="tonal" density="compact" class="mb-3" role="alert">{{ t(`newsletters.release.missing.${error.field === 'voucher' ? error.code : error.field}`) }}</v-alert>
   <v-progress-linear v-if="loading" indeterminate :aria-label="t('newsletters.title')" />
 
   <template v-if="data || (isNew && options && !loading)">
@@ -383,7 +382,13 @@ const { remove, busy, error: deleteError } = useDelete({
             <InfoHint id="newsletter-placeholders" :label="t('newsletters.placeholder.title')" :text="t('newsletters.placeholder.hint')" />
             <v-btn v-for="[name, code] in PLACEHOLDERS" :key="name" size="small" variant="tonal" :title="code" @click="editorField?.insert(code)">{{ t(`newsletters.placeholder.${name}`) }}</v-btn>
           </div>
-          <v-alert v-if="otherContents" type="info" variant="tonal" density="compact" class="mt-4">{{ t('newsletters.otherContents', { names: otherContents }) }}</v-alert>
+        </v-card-text>
+      </v-card>
+
+      <v-card tag="section" class="mb-4">
+        <v-card-title tag="h2">{{ t('newsletters.group.elements') }}</v-card-title>
+        <v-card-text>
+          <NewsletterElements :key="data?.changed ?? 'new'" v-model="edit.elements" :locked="locked" :errors="errors" @moved="errors = errors.filter((error) => !error.field.startsWith('elements'))" />
         </v-card-text>
       </v-card>
 

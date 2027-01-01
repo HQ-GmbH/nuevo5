@@ -7,7 +7,7 @@
 // (ID or number), never the record. A record that no longer exists stays in the value until the user removes it.
 // Texts: i18n/shared.ts.
 import { mdiClose } from '@mdi/js';
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
 import type { EntityItem } from '../api/types/common';
@@ -223,6 +223,10 @@ function pick(item: Value | null | undefined): void {
     set([...values.value, item]);
   }
   search.value = '';
+  // The input writes the title of the record into the search after this
+  void nextTick(() => {
+    search.value = '';
+  });
 }
 
 const root = ref<HTMLElement | null>(null);

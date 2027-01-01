@@ -38,7 +38,7 @@ Typen des Kerns:
 | `premium` | Prämienartikel | angemeldet | `shopId` | id |
 | `shop` | Shops | angemeldet | `active`, `main` | id |
 | `customer` | Kunden | `customer:read`, `customer:detail` oder `order:read` | `active`, `shopId` | id |
-| `voucher` | Gutscheine (ohne Code) | `voucher:read` | – | id |
+| `voucher` | Gutscheine (ohne Code) | `voucher:read` | `individual` (mit individuellen Codes) | id |
 | `media` | Medien | `mediamanager:read` | `albumId`, `type` | id |
 | `mail-template` | E-Mail-Vorlagen | `mail:read` oder `maillog:read` | `type` | id |
 | `newsletter` | Newsletter | `newslettermanager:read` | – | id |

@@ -62,7 +62,7 @@ class NewsletterPreview
 
     /**
      * @param array<string, mixed>               $fields all fields of the newsletter, see NewsletterDetails::fields()
-     * @param int|null                           $id     newsletter whose further contents belong to it
+     * @param int|null                           $id     stored newsletter the fields belong to
      * @param (Closure(RenderedMail): void)|null $then   called while the shop is active, e.g. to send the mail
      */
     public function render(array $fields, ?int $id, ?Closure $then = null): RenderedMail
@@ -81,7 +81,7 @@ class NewsletterPreview
                     ob_end_clean();
                 }
                 // The text is included by a template of the theme, so its line is only known when it is checked alone
-                $error = $this->check(array_filter(array_intersect_key($fields, array_flip(self::TEXTS)), is_string(...)))[0] ?? MailTemplateError::fromThrowable('content', $exception);
+                $error = $this->check(array_filter(array_intersect_key($fields, array_flip(self::TEXTS)), is_string(...)) + NewsletterElements::texts($fields['elements']))[0] ?? MailTemplateError::fromThrowable('content', $exception);
             }
             $rendered = new RenderedMail($mail, $error, $settings->hidden(), [], (int) $shop->getId(), !$fields['plainText'], (string) $config->get('mail'), (string) $config->get('shopName'));
             if ($then !== null) {
@@ -121,12 +121,13 @@ class NewsletterPreview
         $engine = MailPreviewEngine::create($this->engine(), $settings);
         $theme = $shop->getTemplate();
         \assert($theme !== null);
-        $campaign = $this->campaign($controller, $fields, $id);
+        $campaign = $this->campaign($controller, $fields, $id, $shop);
+        $voucherId = NewsletterElements::voucherId($fields['elements']);
         $engine->assign([
             'sUser' => self::recipient(),
             'sCampaignHash' => '',
             'sRecommendations' => [],
-            'sVoucher' => $id !== null ? $controller->getMailingVoucher($id) : false,
+            'sVoucher' => $voucherId !== null ? $controller->findVoucher($voucherId) : false,
             'sCampaign' => $campaign,
             'sConfig' => $settings,
             'sBasefile' => $settings->get('BaseFile'),
@@ -153,37 +154,32 @@ class NewsletterPreview
     }
 
     /**
-     * The newsletter as the templates get it: the stored contents with the text of the form.
+     * The newsletter as the templates get it: the stored contents with the text and the elements of the form.
      *
      * @param array<string, mixed> $fields
      *
      * @return array<string, mixed>
      */
-    private function campaign(Shopware_Controllers_Backend_Newsletter $controller, array $fields, ?int $id): array
+    private function campaign(Shopware_Controllers_Backend_Newsletter $controller, array $fields, ?int $id, Shop $shop): array
     {
-        $text = [
-            'type' => Container::TYPE_TEXT,
-            'value' => '',
-            'description' => htmlspecialchars((string) $fields['headline'], ENT_COMPAT),
-            'data' => ['headline' => $fields['headline'], 'html' => $fields['content'], 'image' => '', 'link' => '', 'alignment' => 'left'],
-        ];
-        $campaign = ['containers' => []];
-        if ($id !== null) {
-            $campaign = $controller->getMailingDetails($id) + $campaign;
-            $own = $this->connection->fetchOne(
-                'SELECT c.id FROM s_campaigns_containers c INNER JOIN s_campaigns_html h ON h.parentID = c.id WHERE c.promotionID = ? AND c.type = ? ORDER BY c.position, c.id LIMIT 1',
-                [$id, Container::TYPE_TEXT]
-            );
-            foreach ($campaign['containers'] as $index => $container) {
-                if ($own !== false && (int) $container['id'] === (int) $own) {
-                    $data = \is_array($container['data'] ?? null) ? $container['data'] : [];
-                    $campaign['containers'][$index] = ['data' => ['headline' => $fields['headline'], 'html' => $fields['content']] + $data] + $text + $container;
-                    $text = null;
-                }
-            }
+        $campaign = $id !== null ? $controller->getMailingDetails($id) : [];
+        $stored = [];
+        foreach ($campaign['containers'] ?? [] as $container) {
+            $stored[(int) $container['id']] = $container;
         }
-        if ($text !== null) {
-            $campaign['containers'][] = $text;
+        $containers = [];
+        foreach ($fields['elements'] as $element) {
+            $container = $element['id'] !== null ? $stored[$element['id']] ?? [] : [];
+            $containers[] = match ($element['type']) {
+                NewsletterElements::TEXT => self::text((string) $fields['headline'], (string) $fields['content'], $container),
+                NewsletterElements::VOUCHER => ['value' => (string) $element['voucherId']] + self::text($element['headline'], $element['content'], $container),
+                NewsletterElements::ARTICLES => [
+                    'type' => Container::TYPE_PRODUCTS,
+                    'description' => $element['headline'],
+                    'data' => $this->products($element['articles'], $shop),
+                ] + $container,
+                default => $container,
+            };
         }
 
         return [
@@ -194,7 +190,42 @@ class NewsletterPreview
             'plaintext' => $fields['plainText'] ? 1 : 0,
             'languageID' => $fields['shopId'],
             'customergroup' => $fields['customerGroup'],
+            'containers' => $controller->visibleContainers(array_values(array_filter($containers))),
         ] + $campaign;
+    }
+
+    /**
+     * As sMarketing::sMailCampaignsGetDetail() makes it of the stored text.
+     *
+     * @param array<string, mixed> $container the stored one with its picture, empty for a new one
+     *
+     * @return array<string, mixed>
+     */
+    private static function text(string $headline, string $html, array $container): array
+    {
+        $data = \is_array($container['data'] ?? null) ? $container['data'] : ['image' => '', 'link' => '', 'alignment' => 'left'];
+
+        return [
+            'type' => Container::TYPE_TEXT,
+            'description' => htmlspecialchars($headline, ENT_COMPAT),
+            'data' => ['headline' => $headline, 'html' => $html] + $data,
+        ] + $container;
+    }
+
+    /**
+     * @param list<array{mode: string, number: string}> $articles
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function products(array $articles, Shop $shop): array
+    {
+        $category = $shop->getCategory()?->getId() ?? 0;
+        $products = [];
+        foreach ($articles as $article) {
+            $products[] = $this->container->get('modules')->Articles()->sGetPromotionById($article['mode'], $category, $article['number']);
+        }
+
+        return array_values(array_filter($products, is_array(...)));
     }
 
     /**

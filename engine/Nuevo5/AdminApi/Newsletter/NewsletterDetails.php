@@ -28,10 +28,11 @@ use Nuevo5\Components\Newsletter\NewsletterTracking;
 use Shopware\Models\Newsletter\Container;
 
 /**
- * Reads a newsletter in the form of the API. Its text is the first text container; further containers (e.g. of plugins)
- * are named, sent and kept, but not changed here.
+ * Reads a newsletter in the form of the API. Its text is the first text container; all containers in their order:
+ * {@see NewsletterElements}.
  *
  * @phpstan-import-type Selection from NewsletterRecipients
+ * @phpstan-import-type Element from NewsletterElements
  */
 class NewsletterDetails
 {
@@ -59,6 +60,7 @@ class NewsletterDetails
         private readonly NewsletterDeliveries $deliveries,
         private readonly NewsletterRuns $runs,
         private readonly NewsletterTracking $tracking,
+        private readonly NewsletterElements $elements,
     ) {
     }
 
@@ -88,10 +90,12 @@ class NewsletterDetails
         $counts = $this->deliveries->counts($id);
         $isKnown = $row['state'] !== self::SENT || array_sum($counts) > 0;
 
-        return ['id' => $id] + $this->fields($row) + [
+        $fields = $this->fields($row);
+
+        return ['id' => $id] + $fields + [
             'status' => (string) $row['state'],
             'createdOn' => self::date($row['datum']),
-            'otherContents' => $this->otherContents($id),
+            'otherContents' => array_values(array_map(static fn (array $element): string => $element['kind'], array_filter($fields['elements'], static fn (array $element): bool => $element['type'] === NewsletterElements::OTHER))),
             'run' => $this->runs->latest($id),
             'statistics' => [
                 'recipients' => (int) $row['recipients'],
@@ -111,7 +115,7 @@ class NewsletterDetails
      *
      * @param array<string, mixed> $row
      *
-     * @return array{subject: string, headline: string, content: string, senderMail: string, senderName: string, plainText: bool, published: bool, templateId: int, shopId: int, customerGroup: string, scheduledAt: string|null, confirmedOnly: bool, customerGroups: list<string>, recipientGroups: list<int>, customerStreams: list<int>}
+     * @return array{subject: string, headline: string, content: string, senderMail: string, senderName: string, plainText: bool, published: bool, templateId: int, shopId: int, customerGroup: string, scheduledAt: string|null, confirmedOnly: bool, customerGroups: list<string>, recipientGroups: list<int>, customerStreams: list<int>, elements: list<Element>}
      */
     public function fields(array $row): array
     {
@@ -130,13 +134,14 @@ class NewsletterDetails
             'customerGroup' => (string) $row['customergroup'],
             'scheduledAt' => self::time($row['timed_delivery']),
             'confirmedOnly' => (int) $row[NewsletterRecipients::CONFIRMED_ONLY] === 1,
+            'elements' => $this->elements->load((int) $row['id'], $text['id'] ?? null),
         ] + NewsletterRecipients::decode($row['groups']);
     }
 
     /**
      * Values of a new newsletter that were not sent.
      *
-     * @return array{headline: string, content: string, senderName: string, plainText: bool, published: bool, templateId: int, shopId: int, customerGroup: string, scheduledAt: null, confirmedOnly: bool}
+     * @return array{headline: string, content: string, senderName: string, plainText: bool, published: bool, templateId: int, shopId: int, customerGroup: string, scheduledAt: null, confirmedOnly: bool, elements: list<Element>}
      */
     public function defaults(): array
     {
@@ -153,6 +158,7 @@ class NewsletterDetails
             'customerGroup' => (string) ($shop['groupkey'] ?? 'EK'),
             'scheduledAt' => null,
             'confirmedOnly' => true,
+            'elements' => NewsletterElements::NONE,
         ];
     }
 
@@ -208,18 +214,5 @@ class NewsletterDetails
     public static function time(mixed $value): ?string
     {
         return \is_string($value) && $value !== '' && !str_starts_with($value, '0000') ? $value : null;
-    }
-
-    /**
-     * Types of the further containers, e.g. "ctArticles".
-     *
-     * @return list<string>
-     */
-    private function otherContents(int $id): array
-    {
-        return array_map(strval(...), $this->connection->fetchFirstColumn(
-            'SELECT type FROM s_campaigns_containers WHERE promotionID = ? AND id <> ? ORDER BY position, id',
-            [$id, $this->text($id)['id'] ?? 0]
-        ));
     }
 }

@@ -940,7 +940,11 @@ SQL;
 
         $productData = [];
         foreach ($products as $product) {
-            $productData[] = $this->productModule->sGetPromotionById($product['type'], $categoryId, $product['articleordernumber']);
+            $promotion = $this->productModule->sGetPromotionById($product['type'], $categoryId, $product['articleordernumber']);
+            // An article that is no longer sold would leave an empty box with the price 0
+            if (\is_array($promotion)) {
+                $productData[] = $promotion;
+            }
         }
 
         return $productData;

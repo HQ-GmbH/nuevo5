@@ -11,7 +11,7 @@ Seiten: `/newsletters` (Liste), `/newsletters/new`, `/newsletters/{id}`, `/newsl
 - Neu: Versand im Hintergrund mit Fortschritt, Zurücknehmen der Freigabe, Zahl der Empfänger vor der Freigabe, Kennzeichen für bestätigte Anmeldungen, Zahl der nicht zustellbaren Adressen, eigene Überschrift, Prüfung der Texte beim Speichern und Schutz gegen gleichzeitiges Bearbeiten.
 - Vorschau und Testmail speichern nichts. Sie zeigen den Stand des Formulars mit einem erfundenen Empfänger und einem Beispielcode statt eines Gutscheincodes. Es gilt die strengere Smarty-Richtlinie der Vorschau von E-Mail-Vorlagen.
 - Ein freigegebener Newsletter lässt sich erst nach dem Zurücknehmen ändern, damit alle denselben Text erhalten.
-- Der bearbeitete Text ist der erste Textblock. Weitere Inhalte (Artikel, Banner, Links, Gutschein, Inhalte von Plugins) bleiben erhalten und werden versendet, lassen sich aber nur im klassischen Modul oder im Plugin ändern.
+- Der bearbeitete Text ist der erste Textblock. Dazu kommen Artikel und ein Gutschein, siehe „Artikel und Gutschein“. Andere Inhalte (Banner, Links, Inhalte von Plugins) bleiben erhalten, werden versendet und lassen sich verschieben, aber nicht hier ändern.
 
 ## Versand
 
@@ -33,6 +33,16 @@ Seiten: `/newsletters` (Liste), `/newsletters/new`, `/newsletters/{id}`, `/newsl
 - Der Termin gilt in der Zeit von PHP, nicht in der der Datenbank.
 - Gespeichert wird nur ein Hash der Adresse, bis die Frist unter „Zustelldaten“ abläuft, höchstens so lange wie der Newsletter. Beim Update werden die Empfänger angefangener Newsletter übernommen; für fertige ist die Zahl der Zustellungen nicht bekannt.
 - Plugins: Die E-Mails entstehen weiter mit den öffentlichen Methoden von `Shopware_Controllers_Backend_Newsletter` (`getMailingEmails`, `getMailingUserByEmail`, `initTemplate`, `trackFilter` …), Hooks darauf laufen in beiden Wegen. Neu ist `fillMail()`. `s_campaigns_mailaddresses.lastmailing` wird weiter gesetzt.
+
+## Artikel und Gutschein
+
+- Die Karte „Inhalte und Reihenfolge“ zeigt alle Inhalte so, wie sie im Newsletter stehen: den Text, Artikel, einen Gutschein und Inhalte von Plugins. Artikel und Gutschein lassen sich einfügen, bearbeiten, verschieben und entfernen, alles in der Vorschau ohne Speichern.
+- Format wie bisher, ohne neue Tabellen: `s_campaigns_containers` mit `ctArticles` und `s_campaigns_articles` oder `ctVoucher` und `s_campaigns_html`. Der Versand, die Webansicht und Themes sehen keinen Unterschied. Newsletter aus dem klassischen Modul, aus älteren Versionen und aus Plugins lassen sich damit öffnen; `NewsletterElements` schreibt nur, was sich geändert hat, sonst keine Zeile und keine Position.
+- Artikel: gewählte (Auswahlfeld `article`, gespeichert wird die Nummer) und Plätze, die der Shop beim Versand füllt (zufällig, neu, beliebt), auch mehrere Artikel-Inhalte in einem Newsletter. Name, Bild und Preis kommen beim Versand aus dem Shop. Einen Artikel, der dann nicht mehr verkauft wird, lässt der Versand weg; bisher blieb ein leeres Feld mit dem Preis 0. Bleibt kein Artikel übrig, entfällt auch die Überschrift. Die Textfassung enthält dieselben Artikel mit vollständigem Link. Ebenso entfällt ein leerer Text, wenn es andere Inhalte gibt.
+- Gutschein: nur mit individuellen Codes, einer je Newsletter, weil die Vorlagen genau einen Code kennen (`{$sVoucher.code}`). Jeder Empfänger bekommt einen eigenen; Vorschau und Testmail zeigen `VOUCHER123` und verbrauchen keinen.
+- Die Freigabe im neuen Backend prüft den Gutschein zum Termin: Zeitraum, Shop, Art und genug freie Codes für alle, die den Newsletter noch nicht haben.
+- Rechte wie im klassischen Modul (`newslettermanager`). Die Auswahlfelder brauchen zusätzlich `article:read` und `voucher:read`, sonst bleibt ein vorhandener Inhalt unverändert stehen.
+- Der Editor des klassischen Moduls kennt nur den Text. Er zeigt und ändert jetzt immer den Textblock und lässt alles andere stehen; bisher überschrieb er beim Speichern den letzten Inhalt, egal welcher Art. Seine Vorschau zeigt weiterhin nur den Text.
 
 ## Zustelldaten
 

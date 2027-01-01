@@ -38,6 +38,33 @@ export interface NewsletterSelection {
   customerStreams: number[];
 }
 
+/** An article of a newsletter: a chosen one or one the shop chooses when sending */
+export interface NewsletterArticle {
+  /** "fix" has a number; "random", "new" and "top" are chosen by the shop; others come from plugins */
+  mode: string;
+  number: string;
+  /** Name when it was added; only for display */
+  name: string;
+}
+
+export interface NewsletterArticles {
+  id: number | null;
+  type: 'articles';
+  headline: string;
+  articles: NewsletterArticle[];
+}
+
+export interface NewsletterVoucher {
+  id: number | null;
+  type: 'voucher';
+  voucherId: number | null;
+  headline: string;
+  content: string;
+}
+
+/** Contents in their order. "text" stands for headline and content of the newsletter, "other" can only be moved. */
+export type NewsletterElement = { id: number | null; type: 'text' } | NewsletterArticles | NewsletterVoucher | { id: number; type: 'other'; kind: string };
+
 export interface NewsletterFields extends NewsletterSelection {
   subject: string;
   headline: string;
@@ -52,6 +79,7 @@ export interface NewsletterFields extends NewsletterSelection {
   scheduledAt: string | null;
   /** Leave out addresses without a confirmed subscription */
   confirmedOnly: boolean;
+  elements: NewsletterElement[];
 }
 
 /** Answer of GET, POST and PUT /v1/newsletters/{id}. */
@@ -59,7 +87,7 @@ export interface Newsletter extends NewsletterFields {
   id: number;
   status: NewsletterStatus;
   createdOn: string | null;
-  /** Kinds of further contents that are not edited here, e.g. "ctArticles" */
+  /** Kinds of further contents that are not edited here, e.g. "ctLinks" */
   otherContents: string[];
   run: Run | null;
   statistics: {

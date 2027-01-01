@@ -26,7 +26,9 @@ use Nuevo5\AdminApi\Translation\TranslationStore;
 /**
  * Checks the fields of a newsletter (docs/admin-api/newsletters.md). Only the fields sent are changed.
  *
- * @phpstan-type Values array{subject?: string, headline?: string, content?: string, senderMail?: string, senderName?: string, plainText?: bool, published?: bool, templateId?: int, shopId?: int, customerGroup?: string, scheduledAt?: string|null, confirmedOnly?: bool, customerGroups?: list<string>, recipientGroups?: list<int>, customerStreams?: list<int>}
+ * @phpstan-import-type Element from NewsletterElements
+ *
+ * @phpstan-type Values array{subject?: string, headline?: string, content?: string, senderMail?: string, senderName?: string, plainText?: bool, published?: bool, templateId?: int, shopId?: int, customerGroup?: string, scheduledAt?: string|null, confirmedOnly?: bool, customerGroups?: list<string>, recipientGroups?: list<int>, customerStreams?: list<int>, elements?: list<Element>}
  */
 final class NewsletterInput
 {
@@ -66,6 +68,11 @@ final class NewsletterInput
         $errors = [];
         foreach ($body as $field => $value) {
             $field = (string) $field;
+            if ($field === 'elements') {
+                ['values' => $values['elements'], 'errors' => $found] = NewsletterElementInput::check($value);
+                $errors = [...$errors, ...$found];
+                continue;
+            }
             [$checked, $error] = match (true) {
                 isset(self::TEXTS[$field]) => self::text($field, $value),
                 \in_array($field, self::FLAGS, true) => [$value, \is_bool($value) ? null : 'type'],
@@ -94,6 +101,17 @@ final class NewsletterInput
         return ['values' => $checked, 'errors' => $errors];
     }
 
+    public static function textError(string $text, int $length, bool $isLine): ?string
+    {
+        return match (true) {
+            mb_strlen($text) > $length => 'length',
+            // A line break in the head of a mail would add further lines to it
+            $isLine && preg_match('/[\r\n\x00]/', $text) === 1 => 'invalid',
+            !TranslationStore::isStorable($text) => 'characters',
+            default => null,
+        };
+    }
+
     /**
      * @return array{0: string|null, 1: string|null} value and error
      */
@@ -105,10 +123,7 @@ final class NewsletterInput
         $text = $field === 'content' ? (string) $value : trim((string) $value);
         $error = match (true) {
             $text === '' && ($field === 'customerGroup' || \in_array($field, self::REQUIRED, true)) => 'required',
-            mb_strlen($text) > self::TEXTS[$field] => 'length',
-            // A line break in the head of a mail would add further lines to it
-            $field !== 'content' && preg_match('/[\r\n\x00]/', $text) === 1 => 'invalid',
-            !TranslationStore::isStorable($text) => 'characters',
+            self::textError($text, self::TEXTS[$field], $field !== 'content') !== null => self::textError($text, self::TEXTS[$field], $field !== 'content'),
             // With variables the address is only known when the mail is sent
             $field === 'senderMail' && !str_contains($text, '{') && !MailTemplateInput::isAddress($text) => 'invalid',
             default => null,

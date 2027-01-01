@@ -178,6 +178,7 @@ final class CoreEntityTypes implements EntityTypeProvider
         yield $this->type('voucher', 'Voucher\\Voucher', 's_emarketing_vouchers e', 'e.description',
             description: 'e.modus',
             search: ['e.description'],
+            filters: ['individual' => new EntityFilter(EntityFilter::BOOLEAN, '(e.modus = 1) = :value')],
             finish: fn (array $rows): array => array_map(fn (array $row): array => [
                 'description' => (int) $row['description'] === 1 ? $this->text('voucher_individual', 'Individual codes') : $this->text('voucher_general', 'General code'),
             ] + $row, $rows),

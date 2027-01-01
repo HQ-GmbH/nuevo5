@@ -473,8 +473,32 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
                 $details['suggest'] = true;
             }
         }
+        $details['containers'] = $this->visibleContainers($details['containers']);
 
         return $details;
+    }
+
+    /**
+     * Without contents that would only leave an empty box in the mail: articles that are no longer sold, and a text nobody
+     * wrote beside other contents.
+     *
+     * @param array<array<string, mixed>> $containers
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function visibleContainers(array $containers): array
+    {
+        $isEmpty = static function (array $container): bool {
+            $data = $container['data'] ?? [];
+
+            return match ($container['type'] ?? '') {
+                Container::TYPE_PRODUCTS => $data === [],
+                Container::TYPE_TEXT => \is_array($data) && trim(($data['headline'] ?? '') . ($data['html'] ?? '') . ($data['image'] ?? '')) === '',
+                default => false,
+            };
+        };
+
+        return \count($containers) < 2 ? array_values($containers) : array_values(array_filter($containers, static fn (array $container): bool => !$isEmpty($container)));
     }
 
     /**
@@ -508,6 +532,17 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
         if (empty($voucherID)) {
             return false;
         }
+
+        return $this->findVoucher((int) $voucherID);
+    }
+
+    /**
+     * Voucher with an example code, false if it is not valid today or has no individual codes.
+     *
+     * @return array<string, mixed>|false
+     */
+    public function findVoucher(int $voucherId): array|false
+    {
         $sql = "
             SELECT ev.*, 'VOUCHER123' as code
             FROM s_emarketing_vouchers ev
@@ -516,7 +551,7 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
             AND ev.id=?
         ";
 
-        return Shopware()->Db()->fetchRow($sql, [$voucherID]);
+        return Shopware()->Db()->fetchRow($sql, [$voucherId]) ?: false;
     }
 
     /**

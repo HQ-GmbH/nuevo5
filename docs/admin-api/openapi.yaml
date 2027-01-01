@@ -13839,7 +13839,7 @@ paths:
       operationId: newsletters.release
       summary: Release a newsletter for sending
       description: >-
-        Needs the privilege newslettermanager/write. Sending starts at once or at its term, by the background worker and by the cron address. Every address gets it at most once. 422 with no_recipients, required or inactive (shop) if it cannot be sent, 409 with code sent, template_error or deliveries_summed (the deliveries were replaced by sums; duplicate the newsletter instead). For a released newsletter: goes on after an error.
+        Needs the privilege newslettermanager/write. Sending starts at once or at its term, by the background worker and by the cron address. Every address gets it at most once. 422 with no_recipients, required, inactive (shop), voucher_invalid or voucher_codes (too few free codes) if it cannot be sent, 409 with code sent, template_error or deliveries_summed (the deliveries were replaced by sums; duplicate the newsletter instead). For a released newsletter: goes on after an error.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {$ref: '#/components/parameters/CsrfToken'}
@@ -28813,10 +28813,53 @@ components:
         customerGroups: {type: array, maxItems: 200, items: {type: string}, description: keys of customer groups}
         recipientGroups: {type: array, maxItems: 200, items: {type: integer}}
         customerStreams: {type: array, maxItems: 200, items: {type: integer}}
+        elements:
+          type: array
+          maxItems: 50
+          description: 'All contents in their order, with exactly one of the type text and at most one voucher. Those with an id keep it; an element that is missing is removed, except other (code incomplete). Codes: not_found, one_text, one_voucher, incomplete'
+          items: {$ref: '#/components/schemas/NewsletterElement'}
         ignoreTemplateErrors: {type: boolean, default: false, description: 'only when saving: also with mistakes in the texts'}
+    NewsletterElement:
+      description: 'text: place of headline and content of the newsletter; other: e.g. of a plugin, can only be moved'
+      oneOf:
+        - type: object
+          required: [id, type]
+          properties:
+            id: {type: [integer, 'null'], description: null for a new one}
+            type: {type: string, enum: [text]}
+        - type: object
+          required: [id, type, headline, articles]
+          properties:
+            id: {type: [integer, 'null']}
+            type: {type: string, enum: [articles]}
+            headline: {type: string, maxLength: 255, description: Smarty}
+            articles:
+              type: array
+              maxItems: 50
+              items:
+                type: object
+                required: [mode, number]
+                properties:
+                  mode: {type: string, description: 'fix: the article with the number; random, new, top: chosen by the shop when sending; others of plugins stay'}
+                  number: {type: string, maxLength: 255, description: order number of a variant}
+                  name: {type: string, readOnly: true, description: name when it was added}
+        - type: object
+          required: [id, type, voucherId, headline, content]
+          properties:
+            id: {type: [integer, 'null']}
+            type: {type: string, enum: [voucher]}
+            voucherId: {type: integer, description: 'voucher with individual codes; every recipient gets one in place of {$sVoucher.code}'}
+            headline: {type: string, maxLength: 255, description: Smarty}
+            content: {type: string, maxLength: 1000000, description: HTML with Smarty}
+        - type: object
+          required: [id, type, kind]
+          properties:
+            id: {type: integer}
+            type: {type: string, enum: [other]}
+            kind: {type: string, example: ctLinks}
     Newsletter:
       type: object
-      required: [id, subject, headline, content, senderMail, senderName, plainText, published, templateId, shopId, customerGroup, scheduledAt, confirmedOnly, customerGroups, recipientGroups, customerStreams, status, createdOn, otherContents, run, statistics, changed]
+      required: [id, subject, headline, content, senderMail, senderName, plainText, published, templateId, shopId, customerGroup, scheduledAt, confirmedOnly, customerGroups, recipientGroups, customerStreams, elements, status, createdOn, otherContents, run, statistics, changed]
       properties:
         id: {type: integer}
         subject: {type: string}
@@ -28834,9 +28877,10 @@ components:
         customerGroups: {type: array, items: {type: string}}
         recipientGroups: {type: array, items: {type: integer}}
         customerStreams: {type: array, items: {type: integer}}
+        elements: {type: array, items: {$ref: '#/components/schemas/NewsletterElement'}}
         status: {type: string, enum: [draft, paused, scheduled, sending, sent], description: 'paused: withdrawn after some recipients had it already'}
         createdOn: {type: [string, 'null'], format: date}
-        otherContents: {type: array, items: {type: string}, description: 'types of further contents, e.g. of plugins; they are sent but not changed here'}
+        otherContents: {type: array, items: {type: string}, description: 'types of the elements other, e.g. of plugins; they are sent but not changed here'}
         run:
           description: last sending in the background (type newsletters)
           oneOf:

@@ -184,9 +184,6 @@ class NewsletterManagerTest extends Enlight_Components_Test_Plugin_TestCase
     }
 
     /**
-     * From before the setting: goes to unconfirmed addresses, too, and keeps the number of the client.
-     */
-    /**
      * Nobody knows any more who has it. Everything else can still be done with it.
      */
     public function testNewsletterWithoutDeliveriesIsNotSentAgain(): void
@@ -203,6 +200,43 @@ class NewsletterManagerTest extends Enlight_Components_Test_Plugin_TestCase
         static::assertSame([false, 0], [$this->callBackend('NewsletterManager/releaseNewsletter', ['id' => 1, 'status' => 1])['success'], $status()]);
     }
 
+    /**
+     * The editor of the classic module only has the text: articles and a voucher of the new backend stay.
+     */
+    public function testOtherContentsStay(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $add = static function (string $type, int $position, string $value = '') use ($connection): int {
+            $connection->insert('s_campaigns_containers', ['promotionID' => 1, 'value' => $value, 'type' => $type, 'description' => 'N5', 'position' => $position]);
+
+            return (int) $connection->lastInsertId();
+        };
+        $articles = $add('ctArticles', 1);
+        $text = $add('ctText', 2);
+        $voucher = $add('ctVoucher', 3, '5');
+        foreach ([$text => 'Text', $voucher => 'Code'] as $container => $html) {
+            $connection->insert('s_campaigns_html', ['parentID' => $container, 'headline' => '', 'html' => $html, 'image' => '', 'link' => '', 'alignment' => 'left']);
+        }
+        $connection->insert('s_campaigns_articles', ['parentID' => $articles, 'articleordernumber' => 'SW10178', 'name' => 'Tuch', 'type' => 'fix', 'position' => 1]);
+        $connection->update('s_campaigns_mailings', ['status' => 0], ['id' => 1]);
+
+        $listed = array_column($this->callBackend('NewsletterManager/listNewsletters', ['limit' => 20])['data'], null, 'id')[1];
+        static::assertSame(['ctText', 'ctArticles', 'ctVoucher'], array_column($listed['containers'], 'type'));
+        static::assertSame('Text', $listed['containers'][0]['text']['content']);
+
+        $containers = [['value' => '', 'type' => 'ctText', 'description' => '', 'position' => 1, 'text' => [['headline' => '', 'content' => 'Neu', 'image' => '', 'link' => '', 'alignment' => 'left']]]];
+        $values = ['id' => 1, 'subject' => 'Neu', 'senderMail' => 'test@example.com', 'senderName' => 'Test', 'plaintext' => 0, 'templateId' => 1, 'languageId' => 1, 'status' => 0, 'recipients' => 2, 'read' => 0, 'clicked' => 0, 'customerGroup' => 'EK', 'publish' => 0, 'groups' => []];
+        static::assertTrue($this->callBackend('NewsletterManager/updateNewsletter', $values + ['containers' => $containers])['success']);
+        static::assertSame(
+            [[$articles, 'ctArticles', 1, null], [$text, 'ctText', 2, 'Neu'], [$voucher, 'ctVoucher', 3, 'Code']],
+            array_map(static fn (array $row): array => [(int) $row[0], $row[1], (int) $row[2], $row[3]], $connection->fetchAllNumeric('SELECT c.id, c.type, c.position, h.html FROM s_campaigns_containers c LEFT JOIN s_campaigns_html h ON h.parentID = c.id WHERE c.promotionID = 1 ORDER BY c.position'))
+        );
+        static::assertSame('5', $connection->fetchOne('SELECT value FROM s_campaigns_containers WHERE id = ?', [$voucher]));
+    }
+
+    /**
+     * From before the setting: goes to unconfirmed addresses, too, and keeps the number of the client.
+     */
     public function testExistingNewslettersAreReleasedAsBefore(): void
     {
         $connection = $this->getContainer()->get(Connection::class);

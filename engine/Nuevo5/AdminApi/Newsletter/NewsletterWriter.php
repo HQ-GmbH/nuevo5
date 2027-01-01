@@ -69,6 +69,7 @@ class NewsletterWriter
         private readonly NewsletterRecipients $recipients,
         private readonly NewsletterDeliveries $deliveries,
         private readonly NewsletterRuns $runs,
+        private readonly NewsletterElements $elements,
     ) {
     }
 
@@ -99,7 +100,11 @@ class NewsletterWriter
                 $this->assertEditable((int) $row['status'], array_keys($body));
             }
             $values += $id === null ? $this->details->defaults() : [];
-            $errors = [...$errors, ...$this->missingRecords($values, $stored)];
+            $errors = [
+                ...$errors,
+                ...$this->missingRecords($values, $stored),
+                ...(isset($values['elements']) && $errors === [] ? $this->elements->errors($values['elements'], $stored['elements'] ?? NewsletterElements::NONE) : []),
+            ];
             if ($errors !== []) {
                 throw ProblemException::invalidFields($errors);
             }
@@ -179,6 +184,11 @@ class NewsletterWriter
             $count = $this->recipients->count(['customerGroups' => $fields['customerGroups'], 'recipientGroups' => $fields['recipientGroups'], 'customerStreams' => $fields['customerStreams']], $fields['shopId'], $fields['confirmedOnly'])['total'];
             if ($count === 0) {
                 $errors[] = ['field' => 'recipients', 'code' => 'no_recipients'];
+            }
+            // Those who had it before a stop have their code
+            $voucher = $this->elements->voucherProblem($fields['elements'], $fields['shopId'], $fields['scheduledAt'], $count - array_sum($this->deliveries->counts($id)));
+            if ($voucher !== null) {
+                $errors[] = ['field' => 'voucher', 'code' => $voucher];
             }
             if ($errors !== []) {
                 throw ProblemException::invalidFields($errors);
@@ -301,7 +311,7 @@ class NewsletterWriter
     private function assertSyntax(array $values): void
     {
         $texts = array_filter(array_intersect_key($values, array_flip(NewsletterInput::TEMPLATES)), is_string(...));
-        $errors = $this->preview->check($texts);
+        $errors = $this->preview->check($texts + NewsletterElements::texts($values['elements'] ?? []));
         if ($errors !== []) {
             throw self::templateProblem($errors);
         }
@@ -342,6 +352,11 @@ class NewsletterWriter
         $newsletterId = (int) $newsletter->getId();
         if (isset($values['confirmedOnly'])) {
             $this->storeConfirmedOnly($newsletterId, $values['confirmedOnly']);
+        }
+        if (isset($values['elements'])) {
+            $this->elements->store($newsletterId, $values['elements'], $this->details->fields($this->row($newsletterId))['elements']);
+            // The models do not know the rows written past them
+            $this->models->clear();
         }
 
         return $newsletterId;

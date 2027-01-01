@@ -5,13 +5,13 @@ import { describe, expect, it } from 'vitest';
 import type { Newsletter } from '../src/api/types/newsletters';
 import texts from '../src/features/newsletters/i18n';
 import module from '../src/features/newsletters/module';
-import { fromTimeInput, hasSelection, newsletterBody, newsletterState, share, toTimeInput } from '../src/features/newsletters/newsletters';
+import { elementField, fromTimeInput, hasSelection, keyedElements, newsletterBody, newsletterState, share, toTimeInput } from '../src/features/newsletters/newsletters';
 import { plainTemplateTags, unsupportedMarkup } from '../src/html';
 import { i18n } from '../src/i18n';
 
 const newsletter: Newsletter = {
   id: 5, subject: 'Sommer', headline: '', content: '<p>{$sUser.firstname}</p>', senderMail: 'shop@example.org', senderName: 'Shop', plainText: false, published: false, templateId: 1, shopId: 1,
-  customerGroup: 'EK', scheduledAt: '2030-05-01 08:30:00', confirmedOnly: false, customerGroups: ['EK'], recipientGroups: [2], customerStreams: [], status: 'draft', createdOn: '2026-12-22', otherContents: [], run: null,
+  customerGroup: 'EK', scheduledAt: '2030-05-01 08:30:00', confirmedOnly: false, customerGroups: ['EK'], recipientGroups: [2], customerStreams: [], elements: [{ id: 3, type: 'text' }], status: 'draft', createdOn: '2026-12-22', otherContents: [], run: null,
   statistics: { recipients: 0, deliveries: null, summedAt: null, read: 0, clicked: 0, tracking: false, orders: 0, revenue: 0 }, changed: 'h:1',
 };
 
@@ -28,7 +28,7 @@ describe('newsletters', () => {
     const state = newsletterState({ shopId: 3, templateId: 2, customerGroup: 'H' });
     expect(newsletterBody(null, { ...state, subject: 'Neu' })).toEqual({
       subject: 'Neu', headline: '', content: '', senderMail: '', senderName: '', plainText: false, published: false, templateId: 2, shopId: 3, customerGroup: 'H', scheduledAt: null, confirmedOnly: true,
-      customerGroups: [], recipientGroups: [], customerStreams: [],
+      customerGroups: [], recipientGroups: [], customerStreams: [], elements: [{ id: null, type: 'text' }],
     });
   });
 
@@ -42,6 +42,20 @@ describe('newsletters', () => {
     const state = newsletterState(newsletter);
     state.recipientGroups.push(9);
     expect(newsletter.recipientGroups).toEqual([2]);
+  });
+
+  it('sends the contents only when they changed, all of them in their order', () => {
+    const stored = newsletterState(newsletter);
+    const articles = { id: null, type: 'articles' as const, headline: 'Neu', articles: [{ mode: 'fix', number: 'SW1', name: 'Hut' }] };
+    expect(newsletterBody(stored, { ...newsletterState(newsletter), elements: [articles, { id: 3, type: 'text' }] })).toEqual({ elements: [articles, { id: 3, type: 'text' }] });
+    expect(keyedElements([articles, { id: 3, type: 'text' }, { ...articles }]).map(({ key }) => key)).toEqual(['new-1', '3', 'new-2']);
+  });
+
+  it('finds the element of an error', () => {
+    expect(elementField('elements.2.headline')).toEqual({ index: 2, field: 'headline' });
+    expect(elementField('elements.0')).toEqual({ index: 0, field: '' });
+    expect(elementField('elements')).toBeNull();
+    expect(elementField('content')).toBeNull();
   });
 
   it('converts times for the input', () => {
