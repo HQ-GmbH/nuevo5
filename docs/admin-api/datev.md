@@ -58,7 +58,7 @@ Mit `X-CSRF-Token`, Recht `datev` / `export`. Pflicht sind `confirmedOn` (ab dem
 
 ## `GET /v1/datev/log` – Protokoll
 
-Angemeldet, Recht `datev` / `read`. `page`, `limit` (1–200). Neueste zuerst; `action` ist `settings`, `finalize`, `failed`, `cancelled`, `unlock`, `download` oder `confirmation`.
+Angemeldet, Recht `datev` / `read`. `page`, `limit` (1–200). Neueste zuerst; `action` ist `settings`, `finalize`, `failed`, `cancelled`, `unlock`, `download` oder `confirmation`. `details` ist der Text auf Deutsch, `message` derselbe Inhalt als Code und Werte für andere Sprachen (`null` bei älteren Einträgen).
 
 ## `GET /v1/datev/runs` – Läufe
 
@@ -82,7 +82,7 @@ Mit `X-CSRF-Token`, Recht der Art des Laufs. Dateien werden gelöscht, kein Bele
 
 ## `GET /v1/datev/runs/{id}/items` – Belege eines Laufs
 
-Angemeldet, Recht `datev` / `read`. `state` (kommagetrennt aus `open`, `ok`, `warning`, `error`, `exported`, `left`; `left` sind Belege des Zeitraums, die ein endgültiger Export nicht enthält, mit `leftReason`, und stehen nur auf Anfrage in der Liste), `page`, `limit`. Je Beleg die Buchungen (eine je Position, `details[].position` nennt ihre Nummer), nicht gebuchte Positionen mit Betrag 0,00 (`zeroPositions`), Fehler und Warnungen; `date` ist der gespeicherte Tag der Erstellung, `printedDate` das Datum auf dem Beleg (`null`, wenn nicht bekannt).
+Angemeldet, Recht `datev` / `read`. `state` (kommagetrennt aus `open`, `ok`, `warning`, `error`, `exported`, `left`; `left` sind Belege des Zeitraums, die ein endgültiger Export nicht enthält, mit `leftReason`, und stehen nur auf Anfrage in der Liste), `page`, `limit`. Je Beleg die Buchungen (eine je Position, `details[].position` nennt ihre Nummer), nicht gebuchte Positionen mit Betrag 0,00 (`zeroPositions`), Fehler und Warnungen (Text auf Deutsch; `warningCodes` nennt je Warnung Code und Werte für andere Sprachen oder `null`); `date` ist der gespeicherte Tag der Erstellung, `printedDate` das Datum auf dem Beleg (`null`, wenn nicht bekannt).
 
 ## `GET /v1/datev/runs/{id}/download/{file}` – Datei herunterladen
 

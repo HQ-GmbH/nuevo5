@@ -210,6 +210,22 @@ class OrderCorrectionApiTest extends TestCase
         static::assertSame(2, $this->documentCount($id));
     }
 
+    public function testACancellationNeedsAnInvoice(): void
+    {
+        $id = $this->insertOrder();
+        [$cookies, $writing] = $this->signIn();
+        $response = $this->request('POST', '/v1/orders/' . $id . '/documents', $cookies, $writing, ['typeId' => $this->typeId('cancellation')]);
+        static::assertSame([422, 'correction_invoice_missing'], [$response->getStatusCode(), $this->decode($response)['code'] ?? null], (string) $response->getContent());
+        $batch = $this->decode($this->request('POST', '/v1/orders/batch', $cookies, $writing, ['orderIds' => [$id], 'document' => ['typeId' => $this->typeId('cancellation')]]));
+        static::assertSame([false, 'invoice_missing'], [$batch['items'][0]['ok'], $batch['items'][0]['error']['code'] ?? null], json_encode($batch, \JSON_THROW_ON_ERROR));
+        static::assertSame(0, $this->documentCount($id));
+
+        // A credit note without an invoice is still possible, and so are documents of plugins with their own rules
+        $this->render($id, 'credit');
+        $this->render($id, 'cancellation', ['_allowMultipleDocuments' => true]);
+        static::assertSame(2, $this->documentCount($id));
+    }
+
     public function testAFullDocumentIsRefusedAfterAPart(): void
     {
         $id = $this->insertOrder();

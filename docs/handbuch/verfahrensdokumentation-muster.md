@@ -131,7 +131,7 @@ Der Kunde erhält die Rechnung: ☐ per E-Mail ☐ im Kundenkonto ☐ in Papierf
 | Gutschrift | `[…]` | `[…]` |
 | Stornorechnung | `[…]` | `[…]` |
 
-Stornorechnungen haben immer eine eigene Nummer und nennen die stornierte Rechnung; das gilt bei uns seit `[Datum des Updates]`. Das neue Backend lässt nicht zu, dass ein solcher Nummernkreis unter eine vergebene Nummer gesenkt wird. Fehlende Nummern zeigen Vorschau und Nachweis des Exports. Den Grund klärt `[Name]` und hält ihn fest in `[Ablageort]`.
+Stornorechnungen haben immer eine eigene Nummer und nennen die stornierte Rechnung; das gilt bei uns seit `[Datum des Updates]`. Ohne Rechnung erstellt der Shop keine Stornorechnung. Ausnahme: ☐ Das Plugin `[Name]` erstellt Belege nach eigenen Regeln. ☐ Ältere Stornorechnungen ohne Rechnung: `[Nummern / keine]`. Das neue Backend lässt nicht zu, dass ein solcher Nummernkreis unter eine vergebene Nummer gesenkt wird. Fehlende Nummern zeigen Vorschau und Nachweis des Exports. Den Grund klärt `[Name]` und hält ihn fest in `[Ablageort]`.
 
 ### 3.3 Korrekturen
 
@@ -162,7 +162,7 @@ Der Schutz gilt ab dem Erstellen, unabhängig vom Export, bei uns seit `[Datum d
 
 - **Kein Löschen, kein Überschreiben:** Rechnungen, Gutschriften, Stornorechnungen und eigene Belegarten lassen sich in beiden Backends weder löschen noch neu erzeugen. Eine Bestellung mit solchen Belegen lässt sich nicht löschen. Lieferscheine sind ausgenommen.
 - **Plugins und Schnittstellen:** Das Datenmodell des Shops lehnt Löschen ab, ebenso Änderungen an Nummer, Datum, Betrag, Art, Bestellung, Kunde und Datei.
-- **Prüfsummen:** Zu PDF, XML und Positionen ist die SHA-256-Prüfsumme vom Erstellen gespeichert. Weicht eine Datei ab, zeigt es die Bestellseite. Alle Belege prüft `bin/console nuevo5:documents:verify`; das macht `[Name]` `[monatlich]`.
+- **Prüfsummen:** Zu PDF, XML und Positionen ist die SHA-256-Prüfsumme vom Erstellen gespeichert. Weicht eine Datei ab, zeigt es die Bestellseite. Alle Belege mit Prüfsumme prüft `bin/console nuevo5:documents:verify`, ältere ohne Prüfsumme nicht; das macht `[Name]` `[monatlich]`.
 - **Fehlende Datei:** Der Shop erstellt das PDF eines vorhandenen Belegs nicht neu. Es wird aus einer Sicherung wiederhergestellt.
 - **Protokoll der Belege:** Es nennt, wer einen Beleg wann erstellt, versendet, geöffnet oder heruntergeladen und endgültig an DATEV exportiert hat.
 

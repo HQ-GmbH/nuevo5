@@ -816,6 +816,15 @@ class OrderTest extends ControllerTestCase
 
         $unknown = '/keine gespeicherten Positionen|no stored positions/';
 
+        // No invoice that could be cancelled, here and in the batch
+        $cancellation = (int) $this->connection->fetchOne("SELECT id FROM s_core_documents WHERE `key` = 'cancellation'");
+        $result = $post('createDocument', ['orderId' => self::ORDER_ID_DEMODATA_H, 'documentType' => $cancellation]);
+        static::assertFalse($result['success']);
+        static::assertMatchesRegularExpression('/Erstelle zuerst die Rechnung|Create the invoice first/', $result['message']);
+        $result = $post('batchProcess', ['docType' => (string) $cancellation] + $batch)['data'][0];
+        static::assertSame([false, null], [$result['success'], $result['mail']]);
+        static::assertMatchesRegularExpression('/Erstelle zuerst die Rechnung|Create the invoice first/', $result['errorMessage']);
+
         // An invoice from before the positions were stored, with another amount than the order has now
         $insert(1, '990001', 5.0);
         $result = $post('createDocument', ['orderId' => self::ORDER_ID_DEMODATA_H, 'documentType' => $credit]);

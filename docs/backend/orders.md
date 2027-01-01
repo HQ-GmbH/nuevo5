@@ -80,7 +80,7 @@ C3b6 (Dokumente) im Vergleich mit dem Ext-JS-Modul:
 - Buchungsbelege (alle Dokumentarten außer dem Lieferschein, `key` ungleich `delivery_note`, wie beim Löschen von Bestellungen, C3b1) bleiben unverändert erhalten (GoBD, Entscheidung vom 18.12.2026):
   - Löschen nur für Lieferscheine (`409`, `code: accounting_document`). Seit 31.12.2026 ebenso im Ext-JS-Modul.
   - Kein erneutes Erzeugen über einen vorhandenen Beleg derselben Art (`409`, `code: accounting_document_exists`). Seit 31.12.2026 lehnt es auch der Kern ab. Lieferscheine werden nach Rückfrage neu erzeugt (`overwrite`, sonst `409`, `code: document_exists`). Mehrere Stornorechnungen und Gutschriften zu einer Rechnung: `OrderCorrectionDialog.vue` und `OrderCorrectionController`, Regeln in [`documents.md`](documents.md).
-- Stornorechnung: seit 31.12.2026 immer mit eigener Nummer und Bezug auf die stornierte Rechnung; ohne Angabe die neueste Rechnung der Bestellung, ohne Rechnung `422`.
+- Stornorechnung: seit 31.12.2026 immer mit eigener Nummer und Bezug auf die stornierte Rechnung; ohne Angabe die neueste Rechnung der Bestellung, ohne Rechnung `422` (`correction_invoice_missing`), im Ext-JS-Modul dieselbe Meldung.
 - Schutz der Belege im Kern, Protokoll und Prüfsummen: [`documents.md`](documents.md).
 - Dokumentkommentar als reiner Text (HTML maskiert, Zeilenumbrüche als `<br>`); das Ext-JS-Modul gab ihn als HTML in die Vorlage.
 - Vorschau ohne Gutschein wie dort (der Kern ordnet beim Ausgeben einen Gutscheincode zu). PDF-Antworten haben statt der allgemeinen Content-Security-Policy nur `frame-ancestors 'none'`, weil die PDF-Anzeige der Browser mit `default-src 'none'` nicht zuverlässig arbeitet (im Dev-Shop zu prüfen).

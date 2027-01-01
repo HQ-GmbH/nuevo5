@@ -114,6 +114,7 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
   - Der Steuerfall wird nach denselben Regeln bestimmt wie bei der E-Rechnung (R3): steuerfreie Bestellung, USt-IdNr., Land, Reverse-Charge-Einstellungen.
 - **OSS:**
   - Ein Beleg gilt als OSS-Fall, wenn das Lieferland in der EU liegt, nicht das Land des Verkäufers ist und der Shop für dieses Land eine aktive Steuerregel hat.
+  - Es zählt der Stand beim Erstellen: Länder, USt-IdNr. und das Land, dessen Steuer berechnet wurde, sind mit dem Beleg gespeichert. Eine spätere Adressänderung oder neue Steuerregel ändert die Buchung nicht. Stornorechnungen und Gutschriften übernehmen die Werte ihrer Rechnung. Ältere Belege ohne diese Angaben richten sich nach der Bestellung und den heutigen Steuerregeln.
   - Ohne Steuerregel rechnet der Shop mit dem eigenen Steuersatz. Dann gilt der Beleg als Inland, und die OSS-Anzeige weist auf die fehlende Regel hin.
 - **Buchungen je Beleg:**
   - **Eine Buchung je Position:** Artikel, Versandkosten, Rabatte, Zuschläge und Gutscheine, auch wenn Konto und Steuersatz gleich sind. Der Export fasst nichts zusammen; das lässt sich nicht umstellen.
@@ -123,7 +124,8 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
   - Belegnummer, Belegdatum, Debitor und Beleglink stehen in jeder Buchung des Belegs.
   - **Steuer:** die Steuer der Position, wie sie bei der Erstellung mit dem Beleg gespeichert wurde (Brutto minus Netto). Der Export rechnet nicht neu. Beleg, E-Rechnung, Buchungen und Positionsdatei haben dieselben Beträge, auch bei Stornos und Gutschriften in Teilen.
   - **Mögliche Cent-Abweichung in DATEV (zu verifizieren):** Der Export übergibt je Buchung den Bruttobetrag. Bei Automatikkonten rechnet DATEV die Steuer aus Betrag und Konto selbst. Rundet DATEV je Buchungszeile, kann die Summe um einzelne Cent vom Beleg abweichen. Beispiel: 30 Positionen zu je 0,42 EUR netto, 19 %. Der Beleg nennt 2,39 EUR Steuer, je Zeile gerundet wären es 2,40 EUR. Wie dein Programm rundet und wie ihr Differenzen behandelt, kläre mit der Steuerberatung, am besten mit einem Probeexport.
-  - **Ältere Belege ohne gespeicherte Positionen:** Die Steuer wird je Steuersatz aus der Summe der Positionen der Bestellung gerechnet und auf die Positionen verteilt; die Summe stimmt auf den Cent. Übrige Cents bekommt die Position mit dem größten Rest hinter dem Komma. Eine Position kann deshalb um einen Cent, selten um mehr, von ihrer Anzeige auf dem Beleg abweichen. Heben sich Ware und Rabatt eines Steuersatzes (fast) auf, bekommt jede Position die Steuer ihres eigenen Betrags.
+  - **Ältere Belege ohne gespeicherte Positionen:** Hat die Bestellung noch den Betrag des Belegs, gelten ihre Positionen, mit denselben Beträgen wie bei einer Stornorechnung. Rechnung und Stornorechnung heben sich so auf jedem Konto auf. Wurde die Rechnung schon mit einer früheren Version exportiert, bleibt ihre Buchung, wie sie ist. Ihre Stornorechnung kann dann je Konto um einzelne Cent abweichen; die Summe stimmt.
+  - **Ältere Belege ohne gespeicherte Positionen, Bestellung seither geändert:** Die Steuer wird je Steuersatz aus der Summe der Positionen der Bestellung gerechnet und auf die Positionen verteilt; die Summe stimmt auf den Cent. Übrige Cents bekommt die Position mit dem größten Rest hinter dem Komma. Eine Position kann deshalb um einen Cent, selten um mehr, von ihrer Anzeige auf dem Beleg abweichen. Heben sich Ware und Rabatt eines Steuersatzes (fast) auf, bekommt jede Position die Steuer ihres eigenen Betrags.
 - **Positionen mit Betrag 0,00** (z. B. Gratisartikel): DATEV nimmt keine Buchung über 0,00 an. Sie werden nicht gebucht, stehen aber in der Datei „Positionen“ mit „nein“. Die Seite und die Konsole zeigen ihre Anzahl und die ersten 50. Ein Beleg nur mit solchen Positionen bekommt einen Hinweis und hält den Export nicht auf.
 - **Belegfeld 1:**
   - Enthält die Belegnummer mit den von DATEV erlaubten Zeichen, höchstens 36.
@@ -134,7 +136,8 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
 - **Fremdwährung:**
   - Betrag und Währung des Belegs; Feld 4 Kurs, Feld 5 Basisumsatz in Euro, Feld 6 „EUR“.
   - Der Kurs ist der Währungsfaktor der Bestellung (`s_order.currencyFactor`), also der Kurs, mit dem der Kunde bezahlt hat; nicht der Tageskurs der EZB. Entschieden am 20.12.2026.
-  - **Sehr kleine Beträge:** Ist eine Position weniger als einen halben Cent wert, bekommt sie 0,01 Euro Basisumsatz, und eine andere Position desselben Belegs gibt den Cent ab. Die Summe des Belegs bleibt gleich. Geht das nicht, wird die Position nicht gebucht; der Beleg trägt dann einen Hinweis, und die Datei „Positionen“ nennt sie mit „nein“. Den Export hält das nicht auf.
+  - **Sehr kleine Beträge:** Ist eine Position weniger als einen halben Cent wert, bekommt sie 0,01 Euro Basisumsatz, und eine andere Position desselben Belegs gibt den Cent ab. Die Summe des Belegs bleibt gleich. Geht das nicht, wird die Position nicht gebucht; der Beleg trägt dann einen Hinweis, und die Datei „Positionen“ nennt sie mit „nein“. Den Export hält das nicht auf. Die Summe der nicht gebuchten Beträge steht im Nachweis, je Währung und ohne Vorzeichen.
+  - **Teilbelege:** Gibt eine Stornorechnung oder Gutschrift den Rest einer Position zurück, übernimmt sie auch den Rest ihres Euro-Betrags. Rechnung und Teilbelege ergeben zusammen 0,00 Euro. Beispiel: 9 × 1,00 USD, einzeln storniert. Das gilt nicht für Rechnungen und Teilbelege ohne gespeicherte Positionen und nicht, wenn die Konten zwischen den Exporten geändert wurden oder ein früherer Teilbeleg mit einer älteren Version exportiert wurde.
   - DATEV nimmt nur Kurse von 1 bis unter 10000 je Euro an. Bei einem Kurs unter 1 (z. B. Pfund) meldet die Vorschau den Beleg mit einem klaren Hinweis; er geht nicht in den Export und wird in DATEV von Hand gebucht.
 - **Festschreibungskennzeichen (Kopf, Feld 21) = 0:** Die Datei setzt das Kennzeichen nicht. Der Shop vermerkt nur, was er übergeben hat. Wann die Buchungen in DATEV festgeschrieben werden, legt die Steuerberatung fest.
 
@@ -292,7 +295,7 @@ Auf der Konsole wird der Lauf ebenfalls der Hintergrundverarbeitung übergeben; 
   - „OSS freiwillig angewendet“.
 - **Gemessen:**
   - Aus den Belegen: Rechnungen minus Gutschriften und Stornos.
-  - Nur Bestellungen, die nicht steuerfrei sind und in ein anderes EU-Land geliefert werden.
+  - Nur Belege, die nicht steuerfrei sind und in ein anderes EU-Land geliefert wurden. Es zählt das mit dem Beleg gespeicherte Land, bei älteren Belegen das der Bestellung.
   - Netto in Euro, je Kalenderjahr, für Vorjahr und laufendes Jahr.
   - Firmenkunden ohne USt-IdNr. zählen mit, weil der Shop sie nicht von Privatkunden unterscheiden kann. Elektronische Dienstleistungen werden nicht getrennt gezählt.
 - **Warnung:** ab der Warnstufe, beim Überschreiten und wenn das Vorjahr über der Schwelle lag.
@@ -335,7 +338,6 @@ Der Shop rechnet nicht von selbst mit den Sätzen anderer Länder. Die Steuerreg
 ## Grenzen und offene Fragen
 
 - **Zusatzfelder:** Menge, Artikelnummer und volle Bezeichnung stehen nicht in eigenen Feldern des Buchungsstapels. Namen und Plätze der Felder „Zusatzinformation“ und „Stück“ sind bekannt, ihre Längen und Regeln aber nicht belegt; ein falscher Wert könnte den Import verhindern.
-- **Fremdwährung mit kleinem Wert:** Ist eine Buchung umgerechnet weniger als einen halben Cent wert und steht sie allein auf ihrem Konto (z. B. eine Rundungsdifferenz von 0,01 CZK), meldet die Vorschau den Beleg als Fehler, weil DATEV einen Basisumsatz über 0 braucht.
 - **Nicht enthalten:** keine Finanzbuchhaltung im Shop; keine direkte Übertragung an DATEV; Zahlungen und Verrechnung mit Zahlungsanbietern sind nicht enthalten.
 - **Belegpaket:** gegen das XML-Schema geprüft, aber noch nicht mit DATEV Belegtransfer hochgeladen; bitte den ersten Upload mit der Steuerberatung testen.
 - **E-Rechnungen (XML):** eigene ZIP-Datei; noch nicht mit DATEV hochgeladen. Ob eine XRechnung im Belegpaket angenommen, angezeigt und mit der Buchung verknüpft wird, ist offen.

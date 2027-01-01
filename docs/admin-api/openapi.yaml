@@ -9513,7 +9513,8 @@ paths:
       description: >-
         Needs the privilege datev/read. Sorted by document date. bookings has one entry per position of the document,
         details the number of the position (null: rounding difference), zeroPositions the positions of 0.00 that are
-        not booked.
+        not booked. errors and warnings are texts in German; warningCodes has code and values of a warning for other
+        languages, null without a code.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {name: state, in: query, description: 'comma-separated: open, ok, warning, error, exported, left (documents of the period that a final export does not contain; only on request)', schema: {type: string}}
@@ -14803,7 +14804,9 @@ paths:
         "accounting_document_exists"; they are kept as created, GoBD), for delivery notes unless "overwrite" is true
         (code "document_exists"); "documents" lists their numbers. A cancellation or credit note always has the amount of
         its invoice: 422 with the code correction_positions_unknown if the positions of the invoice are not known and the
-        order has another amount now, correction_positions_changed if they do not match their checksum.
+        order has another amount now, correction_positions_changed if they do not match their checksum,
+        correction_corrections_changed if those of another correction do not. A cancellation needs an invoice: 422 with
+        correction_invoice_missing.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
@@ -14887,7 +14890,8 @@ paths:
         amounts shown; the requests below send it back. "derived": an older invoice without stored positions, taken from
         its order, which still has exactly the amount of the invoice. "problem": whole_only if only a full document is
         possible (POST /v1/orders/{id}/documents) because the positions do not add up to the amount; positions_unknown
-        (older invoice whose order has another amount now) and positions_changed (checksum) if none is possible until
+        (older invoice whose order has another amount now) positions_changed (checksum of the
+        invoice) and corrections_changed (checksum of a cancellation or credit note of it) if none is possible until
         the cause is fixed. "withdrawals": declarations that are not processed yet, with the quantities of the positions
         of each invoice without what was corrected since; words of the customer are only shown.
       parameters:
@@ -14914,7 +14918,7 @@ paths:
                         currency: {type: [string, 'null']}
                         net: {type: boolean, description: 'Amounts of the positions are net amounts (net prices or tax-free)'}
                         derived: {type: boolean}
-                        problem: {type: [string, 'null'], enum: [positions_unknown, positions_changed, whole_only, null]}
+                        problem: {type: [string, 'null'], enum: [positions_unknown, positions_changed, corrections_changed, whole_only, null]}
                         open: {type: boolean}
                         openAmount: {type: [number, 'null']}
                         state: {type: string}
@@ -14993,8 +14997,8 @@ paths:
         takes the rounding differences. Stock, payment status and refund do not change. 409 with the code
         correction_changed if another document was created since "state" was read (so the same request sent twice creates
         one document) and correction_nothing_left; 422 with correction_exceeds ("position" names the position),
-        correction_not_positive, correction_positions_unknown, correction_positions_changed, correction_whole_only or
-        correction_unknown_invoice.
+        correction_not_positive, correction_positions_unknown, correction_positions_changed, correction_corrections_changed,
+        correction_whole_only or correction_unknown_invoice.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
       requestBody:
@@ -27509,7 +27513,13 @@ components:
         createdAt: {type: string}
         userName: {type: string}
         action: {type: string, description: 'settings, finalize, failed, cancelled, unlock, download or confirmation'}
-        details: {type: string}
+        details: {type: string, description: text in German}
+        message:
+          type: [object, 'null']
+          description: the same as code and values (dates as YYYY-MM-DD) for other languages; null for older entries
+          properties:
+            code: {type: string, description: 'settings, unlock, cancelled, deleted, failed, finalize, confirmation, oss_rate, oss_on, oss_off or oss_customer_group'}
+            values: {type: object, additionalProperties: {type: [string, number, 'null']}}
         exportId: {type: [integer, 'null']}
     DatevExportDetails:
       type: object
@@ -27528,6 +27538,10 @@ components:
               properties:
                 documents: {type: integer}
                 positions: {type: integer}
+                amounts:
+                  type: array
+                  description: sum of the amounts not booked, without sign; missing in older exports
+                  items: {type: object, properties: {currency: {type: string}, cents: {type: integer}}}
             missingPdfs: {type: [integer, 'null']}
             missingEInvoices: {type: [integer, 'null']}
             comparison:
@@ -27625,6 +27639,7 @@ components:
               properties:
                 documents: {type: integer}
                 positions: {type: integer}
+                amounts: {type: object, description: 'sum of the amounts not booked, without sign, in cents per currency', additionalProperties: {type: integer}}
             zeroPositions:
               type: object
               description: positions of 0.00 (e.g. free articles), not booked because DATEV accepts no booking of 0.00; list has the first 50

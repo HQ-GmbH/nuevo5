@@ -550,7 +550,8 @@ paths:
       description: >-
         Needs the privilege datev/read. Sorted by document date. bookings has one entry per position of the document,
         details the number of the position (null: rounding difference), zeroPositions the positions of 0.00 that are
-        not booked.
+        not booked. errors and warnings are texts in German; warningCodes has code and values of a warning for other
+        languages, null without a code.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {name: state, in: query, description: 'comma-separated: open, ok, warning, error, exported, left (documents of the period that a final export does not contain; only on request)', schema: {type: string}}
@@ -726,7 +727,13 @@ components:
         createdAt: {type: string}
         userName: {type: string}
         action: {type: string, description: 'settings, finalize, failed, cancelled, unlock, download or confirmation'}
-        details: {type: string}
+        details: {type: string, description: text in German}
+        message:
+          type: [object, 'null']
+          description: the same as code and values (dates as YYYY-MM-DD) for other languages; null for older entries
+          properties:
+            code: {type: string, description: 'settings, unlock, cancelled, deleted, failed, finalize, confirmation, oss_rate, oss_on, oss_off or oss_customer_group'}
+            values: {type: object, additionalProperties: {type: [string, number, 'null']}}
         exportId: {type: [integer, 'null']}
     DatevExportDetails:
       type: object
@@ -745,6 +752,10 @@ components:
               properties:
                 documents: {type: integer}
                 positions: {type: integer}
+                amounts:
+                  type: array
+                  description: sum of the amounts not booked, without sign; missing in older exports
+                  items: {type: object, properties: {currency: {type: string}, cents: {type: integer}}}
             missingPdfs: {type: [integer, 'null']}
             missingEInvoices: {type: [integer, 'null']}
             comparison:
@@ -842,6 +853,7 @@ components:
               properties:
                 documents: {type: integer}
                 positions: {type: integer}
+                amounts: {type: object, description: 'sum of the amounts not booked, without sign, in cents per currency', additionalProperties: {type: integer}}
             zeroPositions:
               type: object
               description: positions of 0.00 (e.g. free articles), not booked because DATEV accepts no booking of 0.00; list has the first 50

@@ -606,7 +606,9 @@ paths:
         "accounting_document_exists"; they are kept as created, GoBD), for delivery notes unless "overwrite" is true
         (code "document_exists"); "documents" lists their numbers. A cancellation or credit note always has the amount of
         its invoice: 422 with the code correction_positions_unknown if the positions of the invoice are not known and the
-        order has another amount now, correction_positions_changed if they do not match their checksum.
+        order has another amount now, correction_positions_changed if they do not match their checksum,
+        correction_corrections_changed if those of another correction do not. A cancellation needs an invoice: 422 with
+        correction_invoice_missing.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
@@ -690,7 +692,8 @@ paths:
         amounts shown; the requests below send it back. "derived": an older invoice without stored positions, taken from
         its order, which still has exactly the amount of the invoice. "problem": whole_only if only a full document is
         possible (POST /v1/orders/{id}/documents) because the positions do not add up to the amount; positions_unknown
-        (older invoice whose order has another amount now) and positions_changed (checksum) if none is possible until
+        (older invoice whose order has another amount now) positions_changed (checksum of the
+        invoice) and corrections_changed (checksum of a cancellation or credit note of it) if none is possible until
         the cause is fixed. "withdrawals": declarations that are not processed yet, with the quantities of the positions
         of each invoice without what was corrected since; words of the customer are only shown.
       parameters:
@@ -717,7 +720,7 @@ paths:
                         currency: {type: [string, 'null']}
                         net: {type: boolean, description: 'Amounts of the positions are net amounts (net prices or tax-free)'}
                         derived: {type: boolean}
-                        problem: {type: [string, 'null'], enum: [positions_unknown, positions_changed, whole_only, null]}
+                        problem: {type: [string, 'null'], enum: [positions_unknown, positions_changed, corrections_changed, whole_only, null]}
                         open: {type: boolean}
                         openAmount: {type: [number, 'null']}
                         state: {type: string}
@@ -796,8 +799,8 @@ paths:
         takes the rounding differences. Stock, payment status and refund do not change. 409 with the code
         correction_changed if another document was created since "state" was read (so the same request sent twice creates
         one document) and correction_nothing_left; 422 with correction_exceeds ("position" names the position),
-        correction_not_positive, correction_positions_unknown, correction_positions_changed, correction_whole_only or
-        correction_unknown_invoice.
+        correction_not_positive, correction_positions_unknown, correction_positions_changed, correction_corrections_changed,
+        correction_whole_only or correction_unknown_invoice.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
       requestBody:
