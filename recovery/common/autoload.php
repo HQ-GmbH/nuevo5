@@ -54,6 +54,12 @@ $autoloader->addPsr4(
     SW_PATH . '/engine/Shopware/Components/Migrations/'
 );
 
+// The updater gives the database the same time zone as the shop
+$autoloader->addPsr4(
+    'Nuevo5\\Components\\Dbal\\',
+    SW_PATH . '/engine/Nuevo5/Components/Dbal/'
+);
+
 // config.php may name constants of this class for "trustedheaderset". An older vendor/ of the shop is no problem.
 $autoloader->addPsr4(
     'Symfony\\Component\\HttpFoundation\\',

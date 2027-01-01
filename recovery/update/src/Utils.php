@@ -30,6 +30,7 @@ namespace Shopware\Recovery\Update;
 use ErrorException;
 use Exception;
 use FilesystemIterator;
+use Nuevo5\Components\Dbal\SessionTimeZone;
 use PDO;
 use PDOException;
 use RecursiveDirectoryIterator;
@@ -293,6 +294,9 @@ class Utils
 
         self::setNonStrictSQLMode($conn);
         self::checkSQLMode($conn);
+        // Default of the shop, see engine/Shopware/Configs/Default.php
+        $zone = @timezone_open($config['phpsettings']['date.timezone'] ?? 'Europe/Berlin') ?: null;
+        $conn->exec('SET @@session.time_zone = ' . SessionTimeZone::expression($conn, $dbConfig, $zone));
 
         return $conn;
     }
