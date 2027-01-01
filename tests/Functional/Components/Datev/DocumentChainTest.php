@@ -190,6 +190,7 @@ class DocumentChainTest extends TestCase
         static::assertSame([], array_diff(['extf', 'positions', 'pdfs', 'xmls'], array_keys($files)));
         $protocol = (new ExportProtocol($this->details(), new ExportDocumentList($this->connection), $this->getContainer()->get(HtmlToPdfRenderer::class)))->html($exportId, 'de');
         foreach ($files as $key => $hash) {
+            static::assertIsString($hash);
             static::assertSame(hash_file('sha256', $runs->file($runId, $key)['path']), $hash);
             static::assertStringContainsString($hash, $protocol);
         }
@@ -240,9 +241,10 @@ class DocumentChainTest extends TestCase
         $document->render();
         $this->hashes[] = (string) $document->_documentHash;
         // A period of its own
-        $this->connection->update('s_order_documents', ['date' => '2020-02-10'], ['id' => $document->_documentRowID]);
+        $id = (int) $document->_documentRowID;
+        $this->connection->update('s_order_documents', ['date' => '2020-02-10'], ['id' => $id]);
 
-        return (int) $document->_documentRowID;
+        return $id;
     }
 
     /**

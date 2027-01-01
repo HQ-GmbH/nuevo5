@@ -29,10 +29,10 @@ use Nuevo5\Components\Datev\Extf\Booking;
 final class DocumentResult
 {
     /**
-     * @param list<Booking>                                                                                                                                            $bookings
-     * @param list<array{slot: string, case: string, rate: float, net: int, tax: int, position: int|null}>                                                             $details   per booking, same order
-     * @param list<string>                                                                                                                                             $errors
-     * @param list<string>                                                                                                                                             $warnings
+     * @param list<Booking>                                                                                                                                                                       $bookings
+     * @param list<array{slot: string, case: string, rate: float, net: int, tax: int, position: int|null}>                                                                                        $details   per booking, same order
+     * @param list<string>                                                                                                                                                                        $errors
+     * @param list<string>                                                                                                                                                                        $warnings
      * @param list<array{position: int|null, invoicePosition: int|null, code: string, name: string, quantity: float, net: int, rate: float, tax: int, gross: int, account: string, booked: bool}> $positions
      */
     public function __construct(
