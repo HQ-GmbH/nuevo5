@@ -33,6 +33,7 @@ use Shopware\Models\Article\Detail;
 use Shopware\Models\Category\Category;
 use Shopware\Models\Media\Media;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
+use Shopware\Tests\Functional\Traits\OldDemoDataBehaviour;
 use Shopware_Components_Translation;
 
 /**
@@ -48,6 +49,7 @@ use Shopware_Components_Translation;
 class DemoDataRemovalTest extends TestCase
 {
     use ContainerTrait;
+    use OldDemoDataBehaviour;
 
     private const OWN = 'n5 own';
 
@@ -84,6 +86,7 @@ class DemoDataRemovalTest extends TestCase
         $connection->beginTransaction();
         // Otherwise the start page has a shopping world already and gets none
         $connection->executeStatement('UPDATE s_emotion SET active = 0');
+        self::deleteSelectionOfMissingBlogPost($connection);
         self::$before = self::counts($connection, [...array_keys(DemoDataStructure::rowTypes()), 's_core_translations', 's_articles_categories_ro', DemoDataRecords::TABLE]);
         $container->get('models')->clear();
         (new DemoDataInstaller($container, new DemoDataCatalog()))->install();

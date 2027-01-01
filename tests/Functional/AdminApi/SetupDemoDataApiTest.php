@@ -38,6 +38,7 @@ use Shopware\Bundle\SearchBundleDBAL\SearchTerm\SearchIndexerInterface;
 use Shopware\Components\ShopRegistrationServiceInterface;
 use Shopware\Models\Shop\Shop;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
+use Shopware\Tests\Functional\Traits\OldDemoDataBehaviour;
 
 /**
  * Demo data on the page "Setup": only on request, with a warning in a shop with data of its own, as a run in the
@@ -46,6 +47,7 @@ use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
 class SetupDemoDataApiTest extends TestCase
 {
     use AdminApiBehaviour;
+    use OldDemoDataBehaviour;
 
     private const PATH = '/v1/setup-checklist/demo-data';
     private const INSTALL = ['config' => ['read', 'update'], 'article' => ['save'], 'category' => ['create'], 'emotion' => ['create'], 'blog' => ['create'], 'theme' => ['changeTheme']];
@@ -148,6 +150,7 @@ class SetupDemoDataApiTest extends TestCase
 
     public function testCreatesAndRemovesInTheBackground(): void
     {
+        self::deleteSelectionOfMissingBlogPost($this->connection);
         $catalog = new DemoDataCatalog();
         $compiled = [];
         $runs = $this->runsWithoutTheme($compiled);

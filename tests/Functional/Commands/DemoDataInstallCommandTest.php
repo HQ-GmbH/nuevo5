@@ -38,6 +38,7 @@ use Shopware\Components\Theme\Installer as ThemeInstaller;
 use Shopware\Models\Media\Media;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
+use Shopware\Tests\Functional\Traits\OldDemoDataBehaviour;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /**
@@ -49,6 +50,7 @@ class DemoDataInstallCommandTest extends TestCase
 {
     use ContainerTrait;
     use DatabaseTransactionBehaviour;
+    use OldDemoDataBehaviour;
 
     private const OPERATOR_PREMIUM_START_PRICE = 300.0;
 
@@ -64,6 +66,7 @@ class DemoDataInstallCommandTest extends TestCase
 
     public function testInstallIsIdempotentAndRemoveCleansUp(): void
     {
+        self::deleteSelectionOfMissingBlogPost($this->connection);
         // Leftovers of an aborted earlier run would falsify the counts.
         $this->runCommand(['--remove' => true]);
         $articlesBefore = $this->countRows('SELECT COUNT(*) FROM s_articles');
