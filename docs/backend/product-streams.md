@@ -31,7 +31,7 @@ Liste (`/product-streams`), neuer Stream (`/product-streams/new`) und Detailseit
 - Sortierung: Auswahl aus den angelegten Sortierungen. Ältere Streams mit eigener Sortierung behalten sie, bis jemand eine auswählt. Von Hand sortierte Listen gehören zu einer Kategorie und stehen nicht zur Auswahl.
 - Duplizieren kopiert Übersetzungen von Name und Beschreibung nicht, wie bisher.
 
-Hersteller, Kategorien und Eigenschaften in Bedingungen kommen aus der Datensatzsuche. Fehlt einer Rolle das Leserecht dafür, zeigt das Feld nur die Anzahl.
+Hersteller, Kategorien und Eigenschaften in Bedingungen kommen aus der Datensatzsuche. Fehlt einer Rolle das Leserecht dafür, zeigt das Feld nur Anzahl und Nummern; entfernen geht nach einer Rückfrage.
 
 ## Bedingungseditor in anderen Modulen
 

@@ -208,7 +208,7 @@ Ext.define('Shopware.apps.Customer.view.detail.Base', {
             minWidth: 250
         });
 
-        me.shopStoreCombo = Ext.create('Ext.form.field.ComboBox', {
+        me.shopStoreCombo = Ext.create('Shopware.form.field.StoredValueComboBox', {
             triggerAction: 'all',
             name: 'languageId',
             queryMode: 'local',

@@ -25,6 +25,9 @@
  * @subpackage View
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2027-01-01; see CHANGELOG.md and the Git history for details.
  */
 
 //{namespace name="backend/order/main"}
@@ -223,7 +226,7 @@ Ext.define('Shopware.apps.Order.view.detail.Billing', {
     createRightElements: function () {
         var me = this;
 
-        me.countryStateCombo = Ext.create('Ext.form.field.ComboBox', {
+        me.countryStateCombo = Ext.create('Shopware.form.field.StoredValueComboBox', {
             name: 'billing[stateId]',
             action: 'billingStateId',
             fieldLabel: me.snippets.state,
@@ -239,7 +242,7 @@ Ext.define('Shopware.apps.Order.view.detail.Billing', {
             queryMode: 'local'
         });
 
-        me.countryCombo = Ext.create('Ext.form.field.ComboBox', {
+        me.countryCombo = Ext.create('Shopware.form.field.StoredValueComboBox', {
             triggerAction: 'all',
             name: 'billing[countryId]',
             fieldLabel: me.snippets.country,

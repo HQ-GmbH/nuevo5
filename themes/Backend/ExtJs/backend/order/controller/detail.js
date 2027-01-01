@@ -539,7 +539,8 @@ Ext.define('Shopware.apps.Order.controller.Detail', {
      */
     onCountryChanged: function(countryCombo, newValue, countryStateCombo, record) {
         var store = countryStateCombo.store,
-            oldStateId = record.get('stateId');
+            oldStateId = record.get('stateId'),
+            storedCountry = String(newValue) === String(record.get('countryId'));
         if (newValue === null) {
             countryStateCombo.setValue(null);
             countryStateCombo.hide();
@@ -551,11 +552,17 @@ Ext.define('Shopware.apps.Order.controller.Detail', {
         countryStateCombo.show();
         store.load({
             callback: function() {
-                if (!Ext.isDefined(countryStateCombo.view) || countryStateCombo.view.isDestroyed === true) {
+                if (countryStateCombo.isDestroyed) {
                     return;
                 }
 
                 var record = store.getById(oldStateId);
+                if (!record && oldStateId && storedCountry) {
+                    // Not loaded or not found: the stored state stays as long as the country is the same
+                    countryStateCombo.setValue(oldStateId);
+                    countryStateCombo.show();
+                    return;
+                }
                 if (store.getCount() === 0) {
                     countryStateCombo.setValue(null);
                     countryStateCombo.hide();

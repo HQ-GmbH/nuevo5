@@ -10,6 +10,7 @@ import { computed, defineAsyncComponent, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
 import type { MediaAccept, Medium } from '../api/types/common';
+import { useConfirm } from '../composables/confirm';
 import { focusAfterRemoval } from '../focus';
 import { addValues, isExternalAddress, mediumValue, resolveMedia } from '../media';
 import { useSessionStore } from '../stores/session';
@@ -41,6 +42,7 @@ const value = defineModel<Value | Value[] | null>({ required: true });
 const emit = defineEmits<{ picked: [items: Medium[]] }>();
 const { t } = useI18n();
 const session = useSessionStore();
+const ask = useConfirm();
 
 const values = computed<Value[]>(() => (Array.isArray(value.value) ? value.value : value.value === null || value.value === '' ? [] : [value.value]));
 /** null: asked for, not in the media manager */
@@ -124,6 +126,13 @@ function remove(item: Value): void {
   void focusAfterRemoval(() => root.value, index);
 }
 
+/** Without the right to see media, a removed file cannot be chosen again. */
+async function removeUnavailable(item: Value): Promise<void> {
+  if (await ask({ title: t('entity.removeTitle'), text: t('entity.removeText'), confirmLabel: t('entity.removeConfirm'), danger: true })) {
+    remove(item);
+  }
+}
+
 const picker = ref(false);
 /** The dialog is only loaded when it is needed */
 const pickerUsed = ref(false);
@@ -161,7 +170,15 @@ function addAddress(): void {
   <v-input :hint="hint" :error-messages="errors" :disabled="disabled" persistent-hint class="media-field">
     <div ref="root" class="w-100" role="group" :aria-label="label ?? t('media.file')">
       <div class="text-body-2 text-medium-emphasis mb-1">{{ label ?? t('media.file') }}</div>
-      <p v-if="forbidden" class="mb-1">{{ t('media.forbidden', values.length) }}</p>
+      <template v-if="forbidden">
+        <p class="mb-1">{{ t('media.forbidden', values.length) }}</p>
+        <ul v-if="values.length > 0" class="media-field__list">
+          <li v-for="item in values" :key="item">
+            <span class="media-field__name">{{ t('entity.unavailable', { value: item }) }}</span>
+            <v-btn v-if="!disabled && !readonly" data-action="remove" :icon="mdiClose" size="x-small" variant="text" :aria-label="t('media.remove', { name: t('entity.unavailable', { value: item }) })" @click="removeUnavailable(item)" />
+          </li>
+        </ul>
+      </template>
       <SortableList
         v-else-if="entries.length > 0"
         :items="entries"
@@ -212,6 +229,15 @@ function addAddress(): void {
 </template>
 
 <style scoped>
+.media-field__list {
+  list-style: none;
+  padding: 0;
+}
+.media-field__list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .media-field__name {
   min-width: 0;
   overflow-wrap: anywhere;

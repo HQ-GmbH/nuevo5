@@ -75,7 +75,13 @@ Ext.define('Shopware.apps.ProductStream.view.common.Settings', {
             allowBlank: false,
             forceSelection: true,
             anchor: '100%',
-            store: store
+            store: store,
+            listeners: {
+                change: function(field, value) {
+                    // An empty selection is the decision of the user only after the field has shown a sorting
+                    me.sortingShown = me.sortingShown || !Ext.isEmpty(value);
+                }
+            }
         });
 
         return me.sortingCombo;

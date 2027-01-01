@@ -223,7 +223,8 @@ Ext.define('Shopware.apps.Partner.controller.Partner', {
             form = formPanel.getForm(),
             listStore = me.subApplication.listStore,
             attributeForm = me.getAttributeForm(),
-            record = form.getRecord();
+            record = form.getRecord(),
+            customerId = record.get('customerId');
 
         //check if all required fields are valid
         if (!form.isValid()) {
@@ -231,6 +232,11 @@ Ext.define('Shopware.apps.Partner.controller.Partner', {
         }
 
         form.updateRecord(record);
+
+        // The linked customer account was never shown, e.g. without the right to read it: nobody removed it
+        if (!record.get('customerId') && !form.findField('customerId').accountShown) {
+            record.set('customerId', customerId);
+        }
 
         record.save({
             callback: function (self, operation) {

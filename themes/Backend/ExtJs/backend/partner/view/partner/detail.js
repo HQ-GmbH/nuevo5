@@ -221,8 +221,22 @@ Ext.define('Shopware.apps.Partner.view.partner.Detail', {
             helpText: '{s name="detail_general/field/customerMapping/help"}Link a customer account to enable a partner to have a look at the frontend statistics in the account section. You can link an account by entering a customer email or a customer number.{/s}',
             listeners: {
                 change: function(field, newValue, oldValue, eOpts) {
+                    // Typed text has no record, it is only a search
+                    if (!Ext.isEmpty(field.valueModels)) {
+                        me.customerMapping.accountShown = true;
+                    }
                     me.fireEvent('mapCustomerAccount', field, newValue, oldValue, eOpts)
                 }
+            }
+        });
+        me.customerMapping.store.on('load', function(store, records) {
+            var customerId = me.record.get('customerId');
+
+            // An account is linked, but it cannot be loaded. It stays linked, see the controller
+            if (customerId && Ext.isEmpty(records) && !me.customerMapping.accountShown) {
+                me.customerMapping.items.getAt(1).update(
+                    Ext.String.format('{s name="detail_general/supportText/customerUnavailable"}{/s}', customerId)
+                );
             }
         });
         return [

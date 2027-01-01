@@ -81,6 +81,7 @@
 {include file='ExtJs/overrides/Ext.view.Table.js'}
 
 //Shopware backend application components
+{include file='backend/base/component/Shopware.form.field.StoredValueComboBox.js'}
 {include file='backend/base/application/Shopware.model.Helper.js'}
 {include file='backend/base/application/Shopware.grid.Controller.js'}
 {include file='backend/base/application/Shopware.grid.Panel.js'}

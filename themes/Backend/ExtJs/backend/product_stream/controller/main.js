@@ -246,7 +246,7 @@ Ext.define('Shopware.apps.ProductStream.controller.Main', {
         var sort = me.getSorting();
 
         previewGrid.getStore().getProxy().extraParams = {
-            sort: sort,
+            sort: Ext.JSON.encode(sort),
             conditions: Ext.JSON.encode(conditions),
             shopId: shopCombo.getValue(),
             currencyId: currencyCombo.getValue(),
@@ -260,23 +260,43 @@ Ext.define('Shopware.apps.ProductStream.controller.Main', {
         var me = this,
             sort,
             record,
-            settingsPanel = this.getSettingsPanel();
+            stored,
+            storedId,
+            settingsPanel = this.getSettingsPanel(),
+            sortingId = settingsPanel.sortingCombo.getValue();
 
-        sort = settingsPanel.sortingCombo.store.getById(
-            settingsPanel.sortingCombo.getValue()
-        );
+        sort = settingsPanel.sortingCombo.store.getById(sortingId);
 
         if (sort) {
-            return sort.get('sortings');
+            return me.decodeSorting(sort.get('sortings'));
         }
 
         record = me.getFormPanel().getForm().getRecord();
+        stored = record ? me.decodeSorting(record.get('sorting')) : null;
 
-        if (record && record.get('sorting').length) {
-            return record.get('sorting');
+        if (!stored) {
+            return {};
+        }
+
+        if (stored.length) {
+            return stored;
+        }
+
+        // The selected sorting could not be loaded: what was saved with it stays as long as the selection is the same
+        storedId = record.isModified('sortingId') ? record.modified.sortingId : record.get('sortingId');
+
+        if (sortingId ? String(storedId) === String(sortingId) : (storedId && !settingsPanel.sortingShown)) {
+            return stored;
         }
 
         return {};
+    },
+
+    /**
+     * The search for sortings delivers them as JSON text. As text, they would be encoded twice when saving.
+     */
+    decodeSorting: function(sorting) {
+        return Ext.isString(sorting) ? (Ext.JSON.decode(sorting, true) || {}) : sorting;
     },
 
     onDuplicateItem: function(grid, record) {

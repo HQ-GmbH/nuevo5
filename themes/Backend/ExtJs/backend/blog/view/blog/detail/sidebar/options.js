@@ -178,7 +178,7 @@ Ext.define('Shopware.apps.Blog.view.blog.detail.sidebar.Options', {
                 name: 'displayTime'
             },
             {
-                xtype: 'combobox',
+                xtype: 'shopware-stored-value-combobox',
                 name: 'categoryId',
                 fieldLabel: '{s name="detail/sidebar/options/field/category"}Category{/s}',
                 store: me.categoryPathStore.load(),

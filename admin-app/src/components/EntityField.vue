@@ -11,6 +11,7 @@ import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../api/client';
 import type { EntityItem } from '../api/types/common';
+import { useConfirm } from '../composables/confirm';
 import { type EntityHits, entitySearchPath, useEntityLabels } from '../composables/useEntityLabels';
 import { focusAfterRemoval } from '../focus';
 import { useSessionStore } from '../stores/session';
@@ -46,6 +47,7 @@ const value = defineModel<Value | Value[] | null>({ required: true });
 const emit = defineEmits<{ picked: [items: EntityItem[]] }>();
 const { t, te } = useI18n();
 const session = useSessionStore();
+const ask = useConfirm();
 const resolver = useEntityLabels();
 
 const key = computed(() => props.valueKey ?? 'id');
@@ -171,6 +173,9 @@ function missing(item: Value): string {
 
 /** Stored value without a record, or not loaded yet. */
 function placeholder(item: Value): string {
+  if (forbidden.value) {
+    return t('entity.unavailable', { value: item });
+  }
   return known.value.has(item) ? missing(item) : t(resolveFailed.value ? 'entity.notLoaded' : 'entity.loading', { value: item });
 }
 
@@ -236,6 +241,13 @@ function remove(item: Value): void {
   void focusAfterRemoval(() => root.value, index);
 }
 
+/** Without the right to read, a removed record cannot be found again. */
+async function removeUnavailable(item: Value): Promise<void> {
+  if (await ask({ title: t('entity.removeTitle'), text: t('entity.removeText'), confirmLabel: t('entity.removeConfirm'), danger: true })) {
+    remove(item);
+  }
+}
+
 function reorder(items: Choice[]): void {
   set(items.map((item) => item.value));
 }
@@ -244,11 +256,18 @@ const editable = computed(() => !props.disabled && !props.readonly);
 </script>
 
 <template>
-  <!-- Without the right to read this type the value stays as it is and is not shown as bare numbers -->
+  <!-- Without the right to read this type the value stays until the user removes it. Nothing of the record is shown. -->
   <v-input v-if="forbidden" :hint="hint" :error-messages="errorMessages" persistent-hint>
-    <div>
+    <div ref="root" class="w-100" role="group" :aria-label="label ?? typeName">
       <div class="text-body-2 text-medium-emphasis">{{ label ?? typeName }}</div>
       <div>{{ t('entity.forbidden', values.length) }}</div>
+      <ul v-if="chosen.length > 0" class="entity-field__list">
+        <li v-for="item in chosen" :key="item.value">
+          <span class="entity-field__name">{{ item.title }}</span>
+          <v-btn v-if="editable" data-action="remove" :icon="mdiClose" size="x-small" variant="text" :aria-label="t('entity.remove', { name: item.title })" @click="removeUnavailable(item.value)" />
+        </li>
+      </ul>
+      <v-btn v-if="shown.length < values.length" size="small" variant="text" class="mt-1" @click="visible += PAGE">{{ t('entity.showMore', { n: values.length - shown.length }) }}</v-btn>
     </div>
   </v-input>
   <div v-else ref="root" class="entity-field" role="group" :aria-label="multiple ? (label ?? typeName) : undefined">

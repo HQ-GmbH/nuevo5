@@ -445,7 +445,7 @@ Ext.define('Shopware.apps.UserManager.view.user.Create', {
                         columnWidth: 0.5,
                         items: [
                             {
-                                xtype: 'combobox',
+                                xtype: 'shopware-stored-value-combobox',
                                 triggerAction: 'all',
                                 name: 'localeId',
                                 fieldLabel: '{s name="create_user/language"}Default language{/s}',

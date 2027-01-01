@@ -84,7 +84,11 @@ class Shopware_Controllers_Backend_ProductStream extends Shopware_Controllers_Ba
 
             $sorting = $this->Request()->getParam('sort');
 
-            if ($sorting !== null) {
+            if (\is_string($sorting)) {
+                $sorting = json_decode($sorting, true);
+            }
+
+            if (\is_array($sorting)) {
                 $sorting = $streamRepo->unserialize($sorting);
 
                 foreach ($sorting as $sort) {

@@ -126,7 +126,10 @@ Ext.define('Shopware.apps.Article.view.detail.Properties', {
     createElements: function() {
         var me = this;
 
-        me.setComboBox = Ext.create('Shopware.form.field.Search', {
+        me.setComboBox = Ext.create('Shopware.form.field.StoredValueComboBox', {
+            valueField: 'id',
+            displayField: 'name',
+            minChars: 2,
             fieldLabel: me.snippets.comboset_label,
             name: 'filterGroupId',
             emptyText: me.snippets.empty,
