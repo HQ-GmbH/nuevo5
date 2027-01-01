@@ -89,7 +89,7 @@
 
 - Was: Das Update über das Backend (Plugin SwagUpdate) ist standardmäßig aus. Es hätte das Paket der shopware AG eingespielt und die Änderungen dieses Projekts überschrieben. Bei `update.enabled = false` sendet `UpdateCheck` keine Anfrage und bietet kein Update an.
 - Wo: Konfigurationsschlüssel `update.enabled` (Standard `false`), `update.url` (Standard `null`), `update.draft` (`false`), `update.prerelease` (`false`). Wieder einschalten nur mit einer kompatiblen eigenen Release-Quelle (`releases.json`) in `update.url`.
-- Grenzen: Eine Release-Quelle des Projekts existiert noch nicht (kein Release). Das Verhalten im Backend-Fenster bei abgeschaltetem Update ist zu verifizieren.
+- Grenzen: Eine Release-Quelle des Projekts gibt es noch nicht. Das Verhalten im Backend-Fenster bei abgeschaltetem Update ist zu verifizieren.
 - Fundstellen: `engine/Shopware/Configs/Default.php` (Block `update`), `engine/Shopware/Components/DependencyInjection/services.xml` (`%shopware.update.*%`), `engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/UpdateCheck.php`, `tests/Unit/Plugin/Backend/SwagUpdate/Components/UpdateSourceTest.php`.
 
 ### Kein Nutzungs-Tracking
@@ -311,11 +311,15 @@
 - Beispiele (Deutsch): Update-Prüfung „Du nutzt nuevo5, freie Software unter der AGPL-3.0.“ statt „Sie benutzen die Shopware CE.“; Lizenz-Info „Version“/„Revision“; Kachel „Fragen und Austausch“ statt „Shopware-Forum“; Plugin-Manager „Das Plugin benötigt mindestens Version %s.“, „Premium-Plugins“, Sicherheitsmodus „alle Plugins, die nicht mit nuevo5 ausgeliefert werden“; Update-Assistent „Neu in Version 5“; Installer „Deine nuevo5-Installation“, „Herzlich Willkommen bei nuevo5“; Updater-Titel „nuevo5 - Update Script“; Hilfe zur Kundennummer nennt die Grundeinstellung „Kundennummern automatisch vergeben“; Demodaten-Hinweis kurz und neutral (Nutzungsbedingungen des Anbieters, nur zum Testen).
 - Konsole: `bin/console` meldet sich als „nuevo5“, der Kommandozeilen-Installer als „nuevo5 Installer“, der Updater als „nuevo5 Update“; Beschreibungen und Optionen der Befehle nennen „nuevo5“ oder sind neutral. Befehlsnamen (`sw:*`) und Optionsnamen (`--shopware-version`) bleiben.
 - Links: Forum, Onlinehilfe und Fragen führen zu den [GitHub-Discussions](https://github.com/HQ-GmbH/nuevo5/discussions), Fragen gezielt in die Kategorie [Q&A](https://github.com/HQ-GmbH/nuevo5/discussions/categories/q-a): Kachel im Einrichtungsassistenten, Menü „Zum Forum“ und „Onlinehilfe aufrufen“, Begrüßung im Installer, FAQ- und Hilfe-Links des Plugin-Managers. Fehler gehören in die [Issues](https://github.com/HQ-GmbH/nuevo5/issues) („Feedback senden“); Sicherheitslücken nie öffentlich, sondern wie in `SECURITY.md` beschrieben (die Issue-Auswahl verweist darauf). Sicherheitshinweise bleiben auf `https://www.nuevo5.de/aktuelles/`, Dokumentationslinks auf der README.
-- Bleibt (begründet in den Ausnahmelisten der Tests): Copyright der shopware AG im Infodialog, Autor der Themes Bare/Responsive und der Standard-Plugins, „Basis: Shopware“ in der Systeminfo (Herkunftsangaben); Dateiköpfe, `license.txt`, `THIRD-PARTY-NOTICES.md`, README-Hinweis; technische Namen (Namespaces, Klassen, Events, Smarty-Blöcke, Snippet-Namespaces und -Namen, Konfigschlüssel, Header, Cookies, `shopware.php`, CSS-Klassen, REST-Realm „Shopware REST-API“ der Digest-Anmeldung) bis zur Umstellung in D6; Entwicklerhinweise zu veralteten Schnittstellen und interne Fehlermeldungen mit Klassen- oder Parameternamen; Code-Kommentare, `UPGRADE-*.md`, alte Migrationen; Testdaten der CI (`_sql/demo/latest.sql`) und Beispieldaten der Mailvorschau (Beispiel-URLs). Die Installationsdaten `_sql/install/latest.sql` enthalten noch Upstream-Werte, die die Migrationen 3000 bis 3013 bei jeder Installation ersetzen; geprüft wird das Ergebnis.
+- Bleibt (begründet in den Ausnahmelisten der Tests): Copyright der shopware AG im Infodialog, Autor der Themes Bare/Responsive und der Standard-Plugins, „Basis: Shopware“ in der Systeminfo (Herkunftsangaben); Dateiköpfe, `license.txt`, `THIRD-PARTY-NOTICES.md`, README-Hinweis; technische Namen (Namespaces, Klassen, Events, Smarty-Blöcke, Snippet-Namespaces und -Namen, Konfigschlüssel, Header, Cookies, `shopware.php`, CSS-Klassen, REST-Realm „Shopware REST-API“ der Digest-Anmeldung) bis zur Umstellung in D6; Entwicklerhinweise zu veralteten Schnittstellen und interne Fehlermeldungen mit Klassen- oder Parameternamen; Code-Kommentare, `UPGRADE-*.md`, alte Migrationen; Umgebungsvariablen `SHOPWARE_*`, Konsolenbefehle `sw:*`, Standardwert `shopware` für den Datenbanknamen (nur ohne Angabe in der `config.php`), Lizenzkopf in Vorlagen für erzeugte Dateien (`sw:generate:migration`, Attribut-Modelle). Die Installationsdaten `_sql/install/latest.sql` enthalten noch Upstream-Werte, die die Migrationen 3000 bis 3013 bei jeder Installation ersetzen; geprüft wird das Ergebnis.
 - Bestehende Shops: Migration 3013 ändert 61 Textbausteine nur, solange sie genau dem ausgelieferten Wert entsprechen, nicht selbst bearbeitet wurden (`dirty = 0`) und zur Sprache passen (de_DE, en_GB), und die Menüeinträge „Zum Forum“ und „Onlinehilfe aufrufen“ nur mit dem Wert der Installation bzw. der Migrationen 3001 und 3011. Danach Cache leeren und Backend neu laden.
-- Tests: `NeutralBrandingTest` (`testSnippetsShowNoShopwareText`, `testExtJsSnippetDefaultsShowNoShopwareText`, `testInstallerAndUpdaterTextsShowNoShopwareText`, `testConsoleShowsNoShopwareText`, `testForumHelpAndQuestionsLeadToDiscussions`) mit den Ausnahmelisten `SNIPPETS_KEPT`, `EXTJS_DEFAULTS_KEPT`, `CONSOLE_TEXTS_KEPT`; Funktionstest `tests/Functional/NeutralBranding/InstallDataTest.php` für die installierten Daten; `Migrations_Migration3013Test`.
+- Seit 01.01.2027 heißt auch alles Übrige nuevo5, was das Projekt selbst macht: Datenbank, Benutzer und Passwort in der CI (`nuevo5_ci`), Testdatenbank in `.env.dist` (`nuevo5_test`), die Beispieldaten der Testumgebung samt Kundenpasswort, Beispiel-Hosts (`example.com`), Fehlermeldungen beim Speichern einer Bestellung (`nuevo5 Order Fatal-Error`), Zwischenspeicher-Präfix (`nuevo5`) und Hinweise der Enterprise-Suche.
+- Testkunden der Beispieldaten (`_sql/demo/latest.sql`): `test@example.com` mit dem Passwort `nuevo5demo`. Wer eine ältere Testumgebung weiter benutzt, hat dort noch das alte Passwort; nach `make init` gilt das neue.
+- Mailvorschau: Beispieladressen zeigen auf `example.com`. Migration 3385 ändert sie nur bei neuen Installationen, bestehende Shops bleiben, wie sie sind.
+- Prüfung in der CI: `.github/scripts/check-project-name.sh` meldet „Shopware“ in Zugangsdaten der Tests, Beispieldaten, Texten des neuen Backends und Meldungen. Begründete Ausnahmen stehen oben im Skript.
+- Tests: `NeutralBrandingTest` (`testSnippetsShowNoShopwareText`, `testExtJsSnippetDefaultsShowNoShopwareText`, `testInstallerAndUpdaterTextsShowNoShopwareText`, `testConsoleShowsNoShopwareText`, `testForumHelpAndQuestionsLeadToDiscussions`) mit den Ausnahmelisten `SNIPPETS_KEPT`, `EXTJS_DEFAULTS_KEPT`, `CONSOLE_TEXTS_KEPT`; Funktionstest `tests/Functional/NeutralBranding/InstallDataTest.php` für die installierten Daten einschließlich Beispieldaten; `Migrations_Migration3013Test`, `Migrations_Migration3385Test`.
 - Für Plugin-Anbieter: Snippet-Namen, Namespaces und Befehlsnamen sind unverändert. Wer den Anwendungsnamen der Konsole (`Application::getName()`) auswertet, erhält „nuevo5“.
-- Fundstellen: `_sql/migrations/3013-visible-texts-nuevo5.php`, `_sql/install/latest.sql` (Menü), Textbausteine unter `snippets/backend/` und `engine/Shopware/Plugins/Default/Backend/SwagUpdate/Snippets/`, Vorlagen unter `themes/Backend/ExtJs/backend/` (`first_run_wizard`, `plugin_manager`, `customer`), `recovery/install/data/lang/*.php`, `recovery/update/data/lang/*.php`, `recovery/install/index.php`, `recovery/install/src/`, `recovery/update/src/`, `engine/Shopware/Components/Console/Application.php`, `engine/Shopware/Commands/`, `tests/Unit/NeutralBrandingTest.php`, `tests/Functional/NeutralBranding/InstallDataTest.php`, `tests/Functional/_sql/migrations/Migrations_Migration3013Test.php`.
+- Fundstellen: `.github/scripts/check-project-name.sh`, `_sql/migrations/3385-sample-hosts-in-mail-previews.php`, `_sql/migrations/3013-visible-texts-nuevo5.php`, `_sql/install/latest.sql` (Menü), Textbausteine unter `snippets/backend/` und `engine/Shopware/Plugins/Default/Backend/SwagUpdate/Snippets/`, Vorlagen unter `themes/Backend/ExtJs/backend/` (`first_run_wizard`, `plugin_manager`, `customer`), `recovery/install/data/lang/*.php`, `recovery/update/data/lang/*.php`, `recovery/install/index.php`, `recovery/install/src/`, `recovery/update/src/`, `engine/Shopware/Components/Console/Application.php`, `engine/Shopware/Commands/`, `tests/Unit/NeutralBrandingTest.php`, `tests/Functional/NeutralBranding/InstallDataTest.php`, `tests/Functional/_sql/migrations/Migrations_Migration3013Test.php`.
 
 <a id="store-texte-nuevo5"></a>
 
@@ -527,7 +531,7 @@
   - Preis: Die Artikel haben wie die Prämienartikel der alten Demodaten einen normalen Preis. Er gilt nur, wenn ein Betreiber den Artikel aktiviert und einzeln verkauft; ein Preis von 0 € würde einen aktivierten Artikel einzeln für 0 € kaufbar machen.
   - Ein vorhandener Prämieneintrag für eine der Nummern bleibt, wie er ist (z. B. ein geänderter Warenkorbwert); fehlt er, legt der nächste Lauf ihn wieder an.
   - Prämien der alten Demodaten (`SW10209` ab 50, `SW10238` ab 100, `SW10221` ab 250): Der Befehl entfernt einen solchen Eintrag nur, wenn er genau diesen Werten entspricht (Bestellnummer, Exportnummer, Warenkorbwert, alle Shops) und sein Artikel fehlt oder inaktiv ist (Artikel oder Hauptvariante) und noch den Namen des alten Demo-Artikels trägt („Prämienartikel ab 50 Euro Warenkorb Wert“ usw.), etwa nach dem Deaktivieren der alten Demodaten. Sonst stünde im Warenkorb neben den neuen Prämien ein alter Demo-Artikel, dessen Bilder womöglich fehlen. Einträge mit anderen Werten gelten als Prämien des Betreibers und bleiben unberührt, ebenso Einträge mit aktivem oder umbenanntem Artikel (inaktive Prämienartikel sind üblich, ein umbenannter Artikel gilt als eigener Prämienartikel). `--remove` stellt entfernte Alt-Einträge nicht wieder her.
-- Theme und Conversion-Header (seit 2026-12-13): Der Befehl setzt das Theme „nuevo5“ für den Standard-Shop und schaltet den Conversion-Header mit drei neutralen Texten ein („Versand in 1–3 Werktagen“ mit Lieferwagen, „Sichere Zahlung“ mit Schloss, „Persönliche Beratung“ mit Service-Symbol). Ein Sprachshop `en_GB` bekommt die englischen Texte als Textbausteine (`UspText1`–`UspText3`). Werte, die der Betreiber schon gesetzt hat, bleiben. `--remove` entfernt nur Werte und Textbausteine, die noch den Demotexten entsprechen; das Theme bleibt aktiv. Fundstelle: `engine/Nuevo5/DemoData/DemoTheme.php`.
+- Theme und Conversion-Header (seit 2026-12-13): Der Befehl setzt das Theme „nuevo5“ für den Standard-Shop und schaltet den Conversion-Header mit drei neutralen Texten ein („Versand in 1–3 Werktagen“ mit Lieferwagen, „Sichere Zahlung“ mit Schloss, „Persönliche Beratung“ mit Service-Symbol). Ein Sprachshop `en_GB` bekommt die englischen Texte als Textbausteine (`UspText1`–`UspText3`). Werte, die der Betreiber schon gesetzt hat, bleiben. `--remove` entfernt diese Werte und Textbausteine nur, wenn alle unverändert sind, keiner dazugekommen ist und es keine eigenen Textbausteine der Kopfzeile gibt; das Theme bleibt aktiv. Fundstelle: `engine/Nuevo5/DemoData/DemoTheme.php`.
 - Befehl: `bin/console nuevo5:demodata:install` legt an, was fehlt; ein zweiter Lauf legt nichts doppelt an. Danach `bin/console sw:rebuild:seo:index`, `bin/console sw:refresh:search:index` und `bin/console sw:cache:clear`, damit SEO-URLs, Suche und Cache stimmen. Mit `-v` nennt der Befehl jeden angelegten Artikel. Im Entwicklungs-Checkout erledigt `make demo-nuevo5` alle vier Schritte.
 - Ziel: Hauptkategorie des Standard-Shops. Englische Texte gehen in einen Sprachshop mit Locale `en_GB`, wenn es einen gibt (sonst nur Deutsch). Sichtbar sind sie dort nur, wenn der Sprachshop dieselbe Hauptkategorie nutzt wie der Standard-Shop (üblich bei Sprachshops). In einem Shop mit den alten Demodaten hat der Sprachshop „English“ einen eigenen Baum (Kategorie 39); dann in den Shopeinstellungen die Kategorie des Standard-Shops wählen. Preise sind Bruttopreise der Kundengruppe „Shopkunden“ (EK), Steuersätze 19 % und 7 % aus den vorhandenen Steuersätzen (fehlt ein Satz, gilt der erste vorhandene).
 - Neben alten Demodaten: Die Artikelnummern beginnen mit `N5-`, die alten Demodaten nutzen `SW…`, es gibt keine Kollision. Hat die Startseite schon eine aktive Einkaufswelt (z. B. die der alten Demodaten), legt der Befehl keine zweite an.
@@ -541,7 +545,7 @@
   7. `bin/console sw:admin:create --name="…" --email="…" --username="…" -n` (Passwort wird abgefragt oder mit `--password` gesetzt)
   8. `bin/console nuevo5:demodata:install`, danach `sw:rebuild:seo:index`, `sw:refresh:search:index`, `sw:cache:clear`
   - Die Reihenfolge entspricht `make init` (`Makefile`, Ziel `.make.install`), nur ohne `importDemodata`. Der Web-Installer bietet keine Demodaten an; nach einer Installation mit dem Web-Installer genügt Schritt 8. Eine frische Installation hat nur den Shop „Deutsch“, die englischen Texte werden dann übersprungen.
-- Entfernen: `bin/console nuevo5:demodata:install --remove` entfernt genau die angelegten Daten: Artikel (nur die Nummern aus dem Katalog), Kategorien mit der Markierung `nuevo5-demodata:…` im Freitextfeld 1 (`attribute1`), Bilder mit dem Namen `nuevo5-demo-…` in den Alben Artikel, Einkaufswelten und Blog samt Dateien und Thumbnails, die Einkaufswelt „nuevo5 Demo-Startseite“, den Blogbeitrag, die Eigenschaftengruppe, die Prämieneinträge der Nummern `N5-9001` bis `N5-9003` und die Übersetzungen. Hersteller und Konfigurator-Gruppen „Bezugsfarbe“ und „Kissenmaß“ werden nur entfernt, wenn sie nichts anderes mehr nutzt. Danach Cache leeren und SEO-Index neu aufbauen.
+- Entfernen (Backend und `--remove`): Gelöscht wird nur, was der Befehl oder die Seite angelegt hat, seitdem unverändert ist und nirgends sonst benutzt wird; bestellte Artikel werden deaktiviert, wenn nichts Eigenes sie benutzt. Der Befehl listet auf, was geblieben ist und warum. Beispieldaten ohne Herkunftsvermerk (ältere Stände) bleiben. Technik: [`docs/backend/setup-checklist.md`](../backend/setup-checklist.md#was-das-entfernen-löscht). Danach Cache leeren und SEO-Index neu aufbauen.
 - Erkennung: Artikelnummern aus dem Katalog (Präfix `N5-`), Kategorie-Freitextfeld 1, Bildname `nuevo5-demo-`, Namen von Herstellern, Eigenschaftengruppe, Konfigurator-Sets (`nuevo5-demo-set-…`) und Einkaufswelt. Wer diese Markierungen ändert (z. B. das Freitextfeld 1 der Demo-Kategorien), verhindert das Wiedererkennen; dann legt der Befehl Kategorien neu an bzw. entfernt sie nicht.
 - Grenzen:
   - Keine Kunden, Bestellungen, Gutscheine, Shopseiten oder Versandarten; dafür bleiben die Grunddaten der Installation.
@@ -551,6 +555,10 @@
 - Bilder: selbst erzeugt mit `build/demodata/generate-images.php` (PHP-GD, nur geometrische Formen, keine Schriften, keine Marken), Lizenz wie das Projekt; 29 Produktbilder 1200 × 1200 (davon 3 Prämienbilder `nuevo5-demo-praemie-*.jpg`) und 2 Banner 1920 × 640, zusammen unter 1 MB. Neu erzeugen: `php build/demodata/generate-images.php` (Ausgabe deterministisch; byteweise gleich unter PHP 8.4 und 8.5, unter PHP 8.3 weichen einzelne Bilder minimal ab).
 - Einordnung der alten Demodaten: `_sql/demo/latest.sql` (Upstream, Import mit `sw:database:setup --steps=importDemodata` bzw. `make init`) bleibt unverändert als **Testdaten der CI**: Funktionstests und das Referenz-Testset hängen an deren Artikelnummern und Kunden. Diese Daten stammen aus Upstream und sind nicht für Demoshops gedacht (Inhalte und Bilder der shopware AG, Marken- und Personenbezüge); für Demoshops die eigenen Demodaten nutzen.
 - Fundstellen: `engine/Nuevo5/Commands/DemoDataInstallCommand.php`, `engine/Nuevo5/DemoData/DemoDataInstaller.php`, `engine/Nuevo5/DemoData/DemoDataCatalog.php`, `engine/Nuevo5/DemoData/catalog.php` (Katalog, lesbar und erweiterbar), `engine/Nuevo5/DemoData/images/`, `engine/Shopware/Components/DependencyInjection/commands.xml`, `Makefile` (Ziel `demo-nuevo5`), Tests `tests/Unit/DemoData/DemoDataCatalogTest.php`, `tests/Functional/Commands/DemoDataInstallCommandTest.php`.
+
+<a id="widerrufsfunktion"></a>
+- Seit 2026-12-31 auch ohne Konsole: neues Backend, Seite „Einrichtung“, siehe [Einrichtung des Shops](#einrichtung-des-shops). SEO-URLs, Suchindex, Theme und Cache erledigt der Lauf dabei mit. Der Installer weist am Ende darauf hin.
+- Solange im Hintergrund ein Lauf offen ist, macht der Befehl nichts und endet mit Code 1. Umgekehrt lässt sich auf der Seite nichts starten, solange der Befehl arbeitet.
 
 <a id="widerrufsfunktion"></a>
 
@@ -592,6 +600,9 @@
 - Quellen der Gestaltungshinweise (Sekundärquellen, nicht amtlich): [IHK Braunschweig, „Widerrufs-Button verpflichtend seit Juni 2026“](https://www.ihk.de/braunschweig/beratung-und-service/rechtsthemen/wirtschaftsrecht-von-a-bis-z/internet-und-recht2/widerrufs-button-verpflichtend-seit-juni-2026-7103310) (ohne Registrierung, kein Widerrufsgrund, Eingangsbestätigung ohne Aussage zur Wirksamkeit), [Noerr, „Umsetzungsgesetz zum Widerrufsbutton veröffentlicht“](https://www.noerr.com/de/insights/umsetzungsgesetz-zum-widerrufsbutton-veroeffentlicht) (Fundstelle, Platzierung nicht als unauffälliger Footer-Textlink, Login-Bereich nur bei reinem Kontoabschluss).
 - Bearbeitungsstand (seit 2026-12-23): Auf der Bestellseite markierst du jeden Widerruf mit „Als bearbeitet markieren“; Zeitpunkt und Name stehen daneben, „Wieder öffnen“ nimmt es zurück. Nötig ist das Recht, Bestellungen zu ändern. Bestell- und Zahlungsstatus, Erstattung und E-Mails bleiben davon unberührt.
 - Bestellliste: Filter „Widerruf“ mit „offen“ und „bearbeitet“. Als bearbeitet gelten auch Widerrufe stornierter oder gutgeschriebener Bestellungen. Hat eine Bestellung mehrere Widerrufe, ist sie offen, bis alle bearbeitet sind. Die Aufgabe auf der Startseite zählt genauso.
+- Widerrufe ohne Bestellung (seit 2026-12-31): Hat sich jemand bei der Bestellnummer vertippt, steht der Widerruf im neuen Backend unter Bestellungen > „Widerrufe ohne Bestellung“. Die Startseite weist darauf hin, solange einer offen ist. Mit „Zuordnen“ wählst du die Bestellung aus Vorschlägen oder über die Suche; der Widerruf steht danach auf der Seite der Bestellung. „Zuordnung aufheben“ nimmt es dort zurück. Die Angaben des Kunden bleiben unverändert, eine E-Mail geht nicht hinaus.
+- Lässt sich keine Bestellung finden, kläre es mit dem Kunden und markiere den Widerruf als bearbeitet. Auch Widerrufe gelöschter Bestellungen stehen in dieser Liste. Automatisch gelöscht wird kein Widerruf.
+- Nach dem Update können hier ältere Widerrufe als offen erscheinen, die du schon erledigt hast. Markiere sie als bearbeitet.
 
 ### nuevo5-Theme
 
@@ -833,6 +844,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 ### Hintergrundverarbeitung (Massenbearbeitung, Import, Export)
 
 - Auch die Stapelverarbeitung der Bestellungen läuft darüber (Stand 22.12.2026), siehe [Stapelläufe](#stapellaeufe).
+- Bricht PHP mitten in der Arbeit ab (zu wenig Speicher oder Laufzeit), macht der nächste Aufruf des Cronjobs von selbst weiter. Passiert das beim selben Lauf mehrmals hintereinander, hält er an und nennt den Grund; die anderen Läufe gehen weiter.
 
 ### Kategorien im neuen Backend
 
@@ -932,7 +944,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - OSS: Die vorbelegten Regeln für andere EU-Länder stehen auf der Seite „Steuern“ und werden dort gemeinsam ein- und ausgeschaltet. Eine neue Kundengruppe bekommt sie automatisch.
 - Kundengruppen: Preise brutto oder netto, Rabatt auf alles, Mindestbestellwert (Bestellung ablehnen oder Zuschlag), Rabatt nach Warenkorbwert. Das Kürzel steht fest, sobald Kunden, Preise oder Regeln es verwenden.
 - Kundengruppe löschen: erst die Kunden auf der Seite der Gruppe in eine andere verschieben. Preise und Steuerregeln der Gruppe werden nach Rückfrage mit gelöscht.
-- Preisgruppen: Mengenrabatte für mehrere Artikel. Sie ersetzen die Staffelpreise des Artikels.
+- Preisgruppen: Mengenrabatte für mehrere Artikel. Hat ein Artikel eigene Staffelpreise, gilt beides: 8 € ab 10 Stück und 10 % ab 10 Stück ergeben 7,20 €. Artikelseite und Warenkorb zeigen denselben Preis. Welche Artikel beides haben, zeigt die Systemprüfung („Staffelpreise und Preisgruppe zugleich“).
 - Mit Elasticsearch/OpenSearch nach Änderungen an Steuerregeln, Kunden- oder Preisgruppen den Suchindex neu aufbauen.
 
 ### Benutzer, Rollen und Rechte
@@ -1229,6 +1241,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Vor dem Weitergeben trotzdem durchsehen: Ein Name mitten in einem Satz wird nicht erkannt.
 - Jedes Ansehen und Herunterladen steht unter „Änderungen“.
 - Rechte: Ressource `log`: `read`, `delete`, `system` (technische Meldungen).
+- Einträge über Exporte von Kundendaten und über Löschungen bleiben bis zum Ende ihrer Aufbewahrungsfrist, seit 2026-12-31 auch im klassischen Log-Modul.
 
 ### Cronjobs
 
@@ -1244,6 +1257,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Reihenfolge (seit 23.12.2026): Ein Aufruf startet zuerst den Cronjob, der am längsten wartet. Endet einer mit einem Fehler, endet der Aufruf; die übrigen folgen beim nächsten. Ein Cronjob, der immer scheitert oder lange läuft, hält die anderen deshalb höchstens auf, aber nicht mehr dauerhaft ab. Je Aufruf läuft jeder Cronjob einmal.
 - Ein Cronjob, der arbeitet oder abgebrochen ist, wird von weiteren Aufrufen übersprungen. Bei einem Aufruf je Minute stört deshalb auch ein langer Lauf nicht.
 - Cronjobs von Plugins (seit 23.12.2026): Ein Plugin-Update behält „Aktiv“ und das eingestellte Intervall. Einen neuen Vorgabewert des Plugins übernimmt der Shop nicht von selbst, bei Bedarf hier eintragen.
+- Neuer Shop: Solange der Server die Cronjobs noch nie aufgerufen hat, zeigen Startseite, Systemprüfung und Einrichtung einen blauen Hinweis „noch nicht eingerichtet“ mit dem Weg zur Anleitung. „Die Cronjobs stehen“ erscheint erst, wenn schon einmal welche liefen.
 
 ### Blog im neuen Backend
 
@@ -1261,6 +1275,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Emojis: in der Beschreibung möglich, in Titel, Kurzbeschreibung und Tags nicht.
 - Rechte: Ressource `blog` mit `read`, `create`, `update`, `delete` und `comments`. Ohne `comments` sieht eine Rolle nur die Zahl der offenen Kommentare.
 - Sichtbarkeit: Der Shop zeigt einen Artikel, wenn er aktiv ist, sein Anzeigedatum erreicht ist und seine Kategorie für Shop und Kundengruppe freigegeben ist. Das gilt für Liste, Artikelseite, Kommentare, Einkaufswelten, Suche und Sitemap. Vorher ist auch die direkte Adresse nicht erreichbar.
+- Artikel je Sprache abschalten: In der Übersetzung „aktiv“ ausschalten. Der Artikel verschwindet in diesem Sprachshop überall, auch aus Übersicht, RSS, Sitemap und Einkaufswelten.
 
 ### Einträge der Inhaltstypen im neuen Backend
 
@@ -1358,6 +1373,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Findet die Systemprüfung Fehler, stehen Cronjobs still oder ist der Shop geschlossen, erscheint das über den Kacheln mit Link zur Systemprüfung.
 - Zeigt eine Kachel einen Fehler, funktionieren die anderen weiter. „Erneut versuchen“ lädt nur diese Kachel.
 - Rechte: wie bei den bisherigen Widgets (Ressource `widgets`), für Aufgaben das Leserecht des jeweiligen Bereichs. Ohne Recht erscheint die Kachel nicht.
+- „Gefragt und ausverkauft“: die fünf ausverkauften Artikel, auf die am meisten Kundschaft wartet, aus den Benachrichtigungen „wieder verfügbar“. Der Link führt zur vollständigen Liste. Die Kachel ist zunächst ausgeblendet; „Startseite anpassen“ schaltet sie ein. Sie braucht das Leserecht für Benachrichtigungen.
 
 ### Globale Suche
 
@@ -1446,7 +1462,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Bild: am besten aus dem Album „Banner“. Der Shop zeigt nur Bilder, für die es Vorschaubilder gibt; fehlen sie, steht ein Hinweis auf der Seite.
 - Beschreibung: sagt, was das Bild zeigt. Sie ist der Text für Suchmaschinen und Screenreader.
 - Mehrere aktive Banner in einer Kategorie: Der Shop zeigt zufällig eines.
-- Zeitraum: mit Uhrzeit. Speichert der Shop fertige Seiten zwischen (HTTP-Cache), greifen Anfang und Ende erst nach Ablauf der Cache-Zeit.
+- Zeitraum: mit Uhrzeit. Speichert der Shop fertige Seiten zwischen (HTTP-Cache), laufen die Seiten genau zu Anfang und Ende ab.
 - Zahlen: Klicks zählen immer, Einblendungen nur, wenn der Shop die Seite neu erzeugt.
 - Rechte: `banner` mit `read`, `create`, `update`, `delete`.
 
@@ -1459,7 +1475,9 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - „Link gilt“: wie lange der Browser sich den Partner merkt. Das geschieht mit einem Cookie; erwähne ihn in der Datenschutzerklärung.
 - Kundenkonto: Damit sieht der Partner im Shop seine eigene Statistik.
 - Statistik: Netto-Umsatz ohne Versandkosten in der Währung des Hauptshops, ohne stornierte Bestellungen. Die Provision rechnet immer mit dem aktuellen Satz, auch für alte Bestellungen.
-- Aufhören: Partner auf inaktiv schalten statt löschen, dann bleibt die Statistik. Der Browser merkt sich den Link dann nicht mehr; Bestellungen im selben Besuch nach dem Klick auf den Link zählen weiter.
+- Aufhören: Partner auf inaktiv schalten statt löschen, dann bleibt die Statistik. Neue Bestellungen zählen nicht mehr für ihn, auch nicht nach einem Klick auf seinen Link.
+- Nur Codes aktiver Partner zählen. Das gilt auch für die Partner-Kennung in Produktexporten: Lege für jedes Portal einen Partner mit diesem Tracking-Code an, sonst erscheint die Kennung nicht mehr in den Bestellungen.
+- Geworbene Kunden dauerhaft zuordnen: Einstellungen > Grundeinstellungen > Anmeldung / Registrierung, ab Werk aus. Eingeschaltet zählen auch spätere Bestellungen neu registrierter Kunden für den Partner, ohne neuen Klick. Du zahlst dann mehr Provision. Schon zugeordnete Kunden bleiben beim Ausschalten zugeordnet. Partner mit reinem Zahlencode bekommen ihre Kunden wie bisher immer dauerhaft.
 - Rechte: `partner` mit `read`, `create`, `update`, `delete`, `statistic`. Kundennamen in der Statistik nur mit Leserecht für Kunden oder Bestellungen.
 
 ### Newsletter im neuen Backend
@@ -1476,6 +1494,8 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Empfänger: „Bestätigt“ heißt, dass die Anmeldung per E-Mail bestätigt wurde (Double-Opt-in). Von Hand hinzugefügte Adressen sind nicht bestätigt; du brauchst einen eigenen Nachweis der Einwilligung.
 - Öffnungen und Klicks: Schalter in den Grundeinstellungen unter „Newsletter“. Kläre vor dem Einschalten, ob du eine Einwilligung brauchst. Ohne das Zählen gibt es auch keinen Umsatz je Newsletter.
 - Rechte: `newslettermanager` mit `read`, `write`, `delete`.
+- „Nur bestätigte Adressen“ (seit 2026-12-31): Der Newsletter geht nur an Adressen, die ihre Anmeldung per E-Mail bestätigt haben. Bei neuen Newslettern und Kopien ist der Schalter an, bei den vorhandenen bleibt er aus. Das gilt auch für Newsletter aus dem klassischen Backend; ändern lässt er sich nur im neuen.
+- Verlangt dein Shop für die Newsletter-Anmeldung keine Bestätigung, gibt es keine bestätigten Adressen. Der Newsletter lässt sich dann nicht freigeben, auch nicht im klassischen Backend. Schalte die Bestätigung in den Grundeinstellungen ein. Den Schalter solltest du nur ausschalten, wenn du für die übrigen Adressen einen eigenen Nachweis der Einwilligung hast.
 
 ### Produktexporte im neuen Backend
 
@@ -1532,12 +1552,35 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - „Nicht nötig“ verlangt einen Grund und gilt für alle Benutzer. Der Punkt lässt sich wieder aufnehmen.
 - Fehlt später wieder etwas, erscheint die Kachel erneut.
 - Der Assistent im klassischen Backend und `sw:firstrunwizard:disable` funktionieren weiter.
+- Zahlung: Ist Vorkasse aktiv, erinnert die Liste an die Bankverbindung in den Stammdaten. In älteren Shops meldet sie außerdem „###“ in der Bestellbestätigung (E-Mail-Vorlage `sORDER`, auch in Übersetzungen); das musst du selbst ersetzen.
+- Beispieldaten: Zum Ausprobieren legt „Beispieldaten anlegen“ unten auf der Seite Artikel, Kategorien, einen Blogbeitrag und eine Einkaufswelt an und stellt den Standardshop auf das Theme „nuevo5“ um. Das läuft im Hintergrund, die Seite zeigt den Fortschritt. Dafür müssen die Cronjobs eingerichtet sein; bis dahin wartet der Lauf und lässt sich abbrechen. Nur für neue Shops oder eine Kopie: Kunden sehen die Beispielartikel sofort und können sie bestellen.
+- „Beispieldaten entfernen“ löscht nur, was du nicht verändert hast und was nirgends sonst benutzt wird. Schon ein geänderter Preis, eine Übersetzung oder ein eigenes Bild reicht, damit ein Artikel bleibt. Bestellte Artikel werden nur deaktiviert; benutzt du sie in eigenen Inhalten, bleiben sie, wie sie sind. Das Theme bleibt.
+- Plugins: Kann eine Zahl in einer Plugin-Tabelle einen Beispieldatensatz meinen, bleibt er. Mit vielen Plugins bleibt deshalb oft mehr als nötig; als Ort der Verwendung steht dann der Name der Tabelle da.
+- Die Rückfrage nennt, wie viel bleibt. Danach stehen Namen und Gründe auf der Seite. Was geblieben ist, gehört dir: Ein zweites Entfernen fasst es nicht mehr an, lösche es bei Bedarf selbst.
+- Beispieldaten aus einem älteren Entwicklungsstand haben keinen Herkunftsvermerk. Die Seite bietet dafür kein Entfernen an.
+- Abgebrochen? „Fehlende Beispieldaten ergänzen“ und „Beispieldaten entfernen“ stehen da, solange es etwas zu tun gibt.
+- Rechte zum Anlegen: `config` / `update`, `article` / `save`, `category` / `create`, `emotion` / `create`, `blog` / `create`, `theme` / `changeTheme`. Zum Entfernen: `config` / `update` und `delete` für `article`, `category`, `emotion` und `blog`.
+- Dasselbe auf der Konsole: `php bin/console nuevo5:demodata:install`, siehe [Eigene Demodaten](#eigene-demodaten). Dort sind SEO-URLs, Suchindex und Cache eigene Befehle.
+- Logo für Belege (seit 31.12.2026): eigener Punkt der Checkliste. Er ist erledigt, sobald die Rechnung im Bereich „Logo“ etwas zeigt.
 
 ### Updates aus dem Backend
 
 <a id="updates-aus-dem-backend"></a>
-- Was: Neue Versionen von nuevo5 im Backend suchen, prüfen und installieren. Nichts geschieht von allein.
-- Wo: Einstellungen → „Updates“.
+- Wo: Einstellungen → „Updates“. Die Seite nennt die installierte Version.
+- Stand: Updates spielst du von Hand ein, zuerst in einer Kopie des Shops. Die Seite zeigt dafür die Schritte.
+
+So geht es von Hand:
+
+1. Sichern: Dateien und Datenbank vom selben Zeitpunkt, außerhalb des Shops. Nur damit geht es zurück.
+2. Kopie anlegen: eigene Adresse mit Passwortschutz, eigene Datenbank, in der `config.php` der Kopie eingetragen. Keine Cronjobs, E-Mail-Versandart „Datei“. Einzelheiten: [Zuerst mit einer Testkopie üben](./umstieg-von-shopware-5.md#3-zuerst-mit-einer-testkopie-üben).
+3. In der Kopie einspielen: Paket ohne `-installation` im Namen über die Dateien hochladen, `/recovery/update/` aufrufen. Der Zugangscode steht in `update-assets/access-code.php`. Danach `update-assets` löschen.
+4. Prüfen: Startseite, Kategorien, Artikel, Suche, Testbestellung, Backend, Plugins, Systemprüfung.
+5. Im Shop: frisch sichern und genauso vorgehen. Kunden sehen dabei eine Wartungsseite.
+
+- Plugins aktualisierst du auf der Seite „Plugins“.
+
+Später, sobald es signierte Pakete gibt (vorbereitet, noch gesperrt):
+
 - Voraussetzung: Der Server braucht die PHP-Erweiterung „sodium“. Kann der Shop keine Updates installieren, nennt die Seite jeden Grund.
 - Einschalten: „Updates über das Backend erlauben“, dann Passwort eingeben. Vorher fragt der Shop keinen anderen Server. Auf Wunsch sucht er einmal täglich und zeigt ein Update auf der Startseite.
 - So geht es: „Jetzt nach Updates suchen“, herunterladen, Voraussetzungen prüfen, Sicherung bestätigen, installieren. Danach führt der Updater durch die restlichen Schritte.
@@ -1547,12 +1590,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Abbruch beim Herunterladen oder Entpacken: noch einmal klicken, es geht an derselben Stelle weiter.
 - „Die Unterschrift stimmt nicht“ oder „nicht das angekündigte Paket“: Installiere dieses Paket auch nicht von Hand und melde es beim Projekt.
 - Updates sperren, z. B. weil der Hoster sie einspielt: `'nuevo5_update' => ['enabled' => false]` in `config.php`.
-- Von Hand geht es weiterhin: Dateien des Pakets hochladen, `/recovery/update/` aufrufen.
-- Plugins aktualisierst du auf der Seite „Plugins“.
 - Rechte: `swagupdate` mit `read`, `update` und `notification` (Hinweis auf der Startseite).
-- Vorabversionen (Beta, Release Candidate): Ein Shop mit einer fertigen Version bekommt sie nie von allein angeboten. Wer testen will, schaltet „Auch Vorabversionen anbieten“ ein und gibt sein Passwort ein. Eine neuere fertige Version, etwa ein Sicherheitsupdate, kommt trotzdem zuerst, die Vorabversion danach. Nicht in einem Shop, in dem Kunden bestellen.
-- Ist eine Vorabversion installiert, bietet der Shop weitere Vorabversionen und die fertige Version an, danach nur noch fertige Versionen.
-- *Pre-releases (beta, release candidate): a shop with a finished version is never offered them on its own. To test them, switch on “Offer pre-releases as well” and enter your password. A newer finished version, such as a security update, still comes first and the pre-release afterwards. Do not do this in a shop where customers order. A shop that runs a pre-release is offered further ones and the finished version, after that only finished versions.*
 
 ### Installer: Systemvoraussetzungen
 
@@ -1589,6 +1627,8 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Templates: Name und Datei im Theme unter `widgets/emotion`. Löschen geht nur, wenn keine Einkaufswelt das Template verwendet.
 - Große Ansicht: „Gestaltung“ öffnet sich ohne Menü, damit viel Platz für die Einkaufswelt bleibt. Mit „Navigation einblenden“ kommt das Menü zurück, mit „Große Ansicht“ verschwindet es wieder. Dein Browser merkt sich die Wahl.
 - Spalten: „Elemente“ und „Eigenschaften“ klappen die Spalten links und rechts ein und aus. Die Eigenschaften erscheinen, sobald du ein Element anklickst. Klickst du daneben, gehört der Platz wieder der Einkaufswelt. Ein Doppelklick auf ein Element öffnet die Eigenschaften immer.
+- Hat jemand die Einkaufswelt inzwischen geändert, nennt die Meldung Zeit und Namen. Den Namen siehst du nur, wenn du Benutzer oder das Protokoll sehen darfst, sonst nur die Zeit.
+- „Meine Fassung als Kopie“ übernimmt alte Links nicht, die heute nicht mehr erlaubt sind. Die Meldung nennt die Elemente und die Links; trage dort gültige ein.
 
 ### Einkaufswelten: Vorschau
 
@@ -1729,6 +1769,11 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Jahr des Urheberrechts in den strukturierten Daten: Der Textbaustein `IndexMetaCopyrightYear` (`frontend/index/header`) gibt das laufende Jahr aus. Ein eigener Wert bleibt.
 - „Seite nicht gefunden“ hat immer `noindex`, auch wenn dort die Startseite oder eine Landingpage erscheint. Die Einstellung für den HTTP-Status gilt weiter.
 - Links zur ersten Seite haben kein `?p=1`. Bei Kategorien mit Einkaufswelt bleibt es: Ohne den Parameter erscheint dort die Einkaufswelt, mit ihm die Artikelliste.
+- Kategorieseiten ab Seite 2: Neue Shops geben sie für Suchmaschinen frei, vorhandene nicht. Umstellen: Einstellungen → SEO → „Erweitert“ → „Parameter, deren Seiten nicht in Suchmaschinen sollen“, danach den Cache leeren.
+  - Sperren: `sPage` und `p` eintragen.
+  - Freigeben: Die Liste der neuen Shops einsetzen und eigene Einträge behalten, nicht nur `sPage` und `p` entfernen. Sonst kommen auch gefilterte Seiten in die Suchmaschinen: `sPerPage,sSupplier,sFilterProperties,n,s,f,sSort,o,priceMin,min,priceMax,max,shippingFree,free,immediateDelivery,delivery,categoryFilter,cf,variants,var,rating,minWeight,maxWeight,minWidth,maxWidth,minHeight,maxHeight,minLength,maxLength,sFilterDate,sFilterAuthor,sFilterTags`.
+  - Selbst angelegte Filter brauchen keinen Eintrag, sie richten sich nach `sFilterProperties`. Filter aus Plugins mit eigenen Parametern bei Bedarf ergänzen.
+- Mehrere Sprachen: Der „Shop für alle übrigen Sprachen“ steht mit seiner eigenen Sprache und zusätzlich mit `x-default` in den Sprachangaben (hreflang).
 
 ### Verfahrensdokumentation
 
@@ -1757,6 +1802,65 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Aufbewahrung: Grundeinstellungen > Log > „Protokoll der Belege aufbewahren (Jahre)“, ab Werk 10 Jahre ab Ende des Kalenderjahres, mindestens 8, 0 = nie löschen. Stimme die Frist mit deiner Steuerberatung ab. Das Protokoll gehört ins Verzeichnis der Verarbeitungstätigkeiten.
 - Prüfsumme: Weicht die Datei eines neuen Belegs vom Original ab oder fehlt sie, warnt das Protokoll. `bin/console nuevo5:documents:verify` prüft alle Belege.
 - Grenzen: Wer Zugriff auf Datenbank oder Server hat, kann Belege weiterhin ändern. Der Shop ist kein revisionssicheres Archiv. Ob dein Betrieb die GoBD einhält, hängt auch von deinen Abläufen ab; dafür gibt es ein [Muster für die Verfahrensdokumentation](verfahrensdokumentation-muster.md).
+
+### Text für das Logo auf Belegen
+
+<a id="beleg-logo-text"></a>
+- Wo: neues Backend, „Einstellungen“ > „PDF-Belegerstellung“, unter der Liste der Belegarten. Je Shop, gilt für alle Belegarten.
+- Was: Screenreader können ein Bild nicht lesen und lesen stattdessen diesen Text vor. Leer: Name des Shops. Das Aussehen der Belege ändert sich nicht.
+- Vorrang hat ein eigener Alternativtext im Logo (Zusatzansicht der Belegart). Steht neben dem Logo Text oder gibt eine eigene Vorlage das Logo selbst aus, ändert sich dort nichts.
+- Gilt für Belege, die danach entstehen. Vorhandene PDF-Dateien bleiben.
+
+### Suche ohne Suchserver
+
+- Vorgabe „Sofort nach jeder Änderung“: Neue, geänderte, aktivierte, deaktivierte und gelöschte Artikel stimmen in der Suche gleich nach dem Speichern. Nach großen Importen dauert es kurz, bis alles auffindbar ist; mit eingerichteten Cronjobs läuft das im Hintergrund.
+- Wo: „Einstellungen“ > „Performance“ > Suche. Nach dem Wechsel von „Nur per Cronjob“ oder „Nur von Hand“ auf „Sofort“ den Suchindex einmal unter „Wartungsläufe“ neu aufbauen.
+- Skripte, die Artikel direkt in die Datenbank schreiben: Die Suche zeigt das erst nach dem nächsten Neuaufbau (täglich oder von Hand).
+
+### Installer ersetzt keinen Shop
+
+- Was: Enthält die Datenbank schon Tabellen eines Shops, bricht der Installer vor jeder Änderung ab. Nimm eine leere Datenbank.
+- Gilt im Browser und auf der Konsole; die frühere Option `--no-skip-import` wirkt nicht mehr.
+- Unterbrochene Installation im Browser: in derselben Sitzung weitermachen. Sonst die Datenbank leeren und neu beginnen.
+
+### Vorgaben für neue Shops
+
+<a id="vorgaben-neue-shops"></a>
+- Installer: schlägt weder Namen noch E-Mail-Adressen, Benutzername oder Passwort vor. Alle Felder sind Pflicht. Konsole mit `--no-interaction`: `--shop-name`, `--shop-email`, `--shop-locale`, `--admin-username`, `--admin-password`, `--admin-email`, `--admin-name`, `--admin-locale` angeben (die `--admin-…` nicht mit `--skip-admin-creation`).
+- Spamschutz: neue Shops verwenden für alle Formulare „Honeypot“, ein unsichtbares Feld, das nur Programme ausfüllen. Kunden geben nichts ein. Es hält einfache Programme ab, gezielte nicht. Ändern: „Einstellungen“, dort nach „Captcha“ oder „Schutz“ suchen.
+- Newsletter: Mit „Honeypot“ genügt die Anmeldung in der Fußzeile, siehe [Newsletter-Anmeldung in der Fußzeile](#newsletter-fusszeile). Bei anderen Schutzarten führt sie auf die Newsletter-Seite und wird dort abgeschlossen.
+- Gutschein-E-Mail zu abgebrochenen Bestellungen: nennt Wert und Enddatum des gewählten Gutscheins. Hat er kein Enddatum, steht keine Frist in der E-Mail.
+- Bestehende Shops und Umstiege: Spamschutz und E-Mail-Vorlagen bleiben, wie sie sind. In der alten Gutschein-Vorlage steht fest „2 Monate“; ersetzen durch `{$sVouchervalidto|date_format:"%d.%m.%Y"}`.
+- Hinweis vor dem Senden: Der Dialog nennt Beträge, Fristen und Daten, die fest in der Vorlage stehen, auch bei der Rückfrage (die mitgelieferte verspricht fest 5,00 €).
+- Beispielangaben nur für Testshops: Häkchen „Beispielangaben eintragen“ in den Grundeinstellungen des Installers, auf der Konsole `--example-values`. Beides füllt nur, was leer ist, mit Adressen der reservierten Domain `example.com`; dort kommt keine E-Mail an. Das Passwort musst du immer selbst festlegen.
+
+### Artikel und Gutschein im Newsletter
+
+<a id="newsletter-artikel-gutschein"></a>
+- Wo: „Newsletter“ > Newsletter öffnen > „Inhalte und Reihenfolge“.
+- Artikel: „Artikel einfügen“, nach Name oder Nummer suchen oder den Shop wählen lassen (zufällig, neu, beliebt). Bild und Preis kommen beim Versand aus dem Shop.
+- Gutschein: „Gutschein einfügen“. Nur Gutscheine mit individuellen Codes, einer je Newsletter. An die Stelle von „Gutscheincode einfügen“ kommt für jeden Empfänger ein eigener Code. Vorschau und Testmail zeigen einen Beispielcode, wenn der Gutschein am geplanten Versandtag gilt.
+- Reihenfolge: mit den Pfeilen oder durch Ziehen.
+- Freigabe: Der Gutschein muss am Versandtag gültig sein und genug freie Codes haben, sonst meldet es der Shop vorher, auch im klassischen Modul.
+- Codes gehen beim Versand aus: Der Versand hält an und nennt den Grund, niemand erhält eine E-Mail ohne Code. Erzeuge weitere Codes unter „Gutscheine“ und wähle im Newsletter „Versand fortsetzen“. Wer ihn schon hat, erhält ihn nicht noch einmal.
+- Das klassische Modul zeigt und ändert nur den Text, auch in seiner Vorschau. Artikel und Gutschein bleiben dort erhalten.
+
+### Newsletter-Anmeldung in der Fußzeile
+
+<a id="newsletter-fusszeile"></a>
+- Spamschutz „Honeypot“ oder „Kein Captcha“: Adresse in der Fußzeile eintragen und absenden genügt. Bei „Honeypot“ prüft der Shop dabei ein unsichtbares Feld, das nur Programme ausfüllen.
+- Andere Schutzarten: Die Newsletter-Seite öffnet sich, dort wird die Anmeldung mit dem Captcha abgeschlossen.
+- Ist die Zustimmung zum Datenschutz Pflicht, steht das Kästchen in der Fußzeile.
+- Eigene Themes, die `frontend_index_footer_column_newsletter_form_field` oder `frontend_index_footer_column_newsletter_privacy` ersetzen: Fehlt im Formular `first_name_confirmation` oder das vorgeschriebene `privacy-checkbox`, bleibt es bei zwei Schritten. Für einen Schritt `{include file="widgets/captcha/honeypot.tpl"}` in das Formular aufnehmen.
+
+### Zustelldaten der Newsletter
+
+<a id="newsletter-zustelldaten"></a>
+- Was: Der Shop merkt sich je Newsletter, welche Adresse ihn erhalten hat (als Prüfsumme), damit ihn niemand doppelt bekommt. Nach dem Versand ist das nicht mehr nötig: Nach der eingestellten Frist bleiben nur Summen.
+- Wo: „Einstellungen“ > „Newsletter“ > „Zustelldaten je Empfänger aufbewahren (Tage)“. Neue Shops: 90 Tage. 0 = nie.
+- Bestehende Shops: steht nach dem Update auf 0. Trage eine Frist ein, damit alte Zustelldaten verschwinden.
+- Voraussetzung: Der Cronjob „Alte Läufe aufräumen“ läuft täglich.
+- Folge: Die Auswertung bleibt gleich, spätere Öffnungen zählen nicht mehr. In der Liste der Empfänger ist „Letzter Newsletter“ leer, wenn es dieser war. Der Newsletter lässt sich nicht mehr erneut verschicken; dupliziere ihn dafür. Angehaltene und laufende Newsletter sind nie betroffen.
 
 ---
 
@@ -2694,6 +2798,8 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - `smarty-inner-block-parent`: Der Umbau entfernt nur die Tags des inneren Blocks. Fremde Themes und Plugins verlieren damit diesen Block als Ansatzpunkt. Blöcke mit weiteren Angaben (`append`, `nocache` …) meldet das Tool nur. Gemeldet wird nur, wenn der innere Name in keiner Vorlage des Shops und in keiner anderen Vorlage des Plugins steht.
 - Zweige, die nie laufen: `if` mit `version_compare()` auf die Shopware-Version, mit `assertMinimumVersion()` oder mit `!class_exists()`/`!interface_exists()` auf eine vorhandene Klasse des Kerns (nicht `Shopware_Plugins_…`). Die Version nimmt das Tool aus den Release-Angaben des Shops, in dem es läuft. In einer Installation aus dem Git-Repository steht dort nur ein Platzhalter; `version_compare()` hält ihn für älter als jede Version, deshalb laufen dort die alten Zweige, und das Tool meldet sie weiter.
 - Lizenzdatei: Der Bericht (Text, JSON-Feld `plugin.licenseFile`) weist darauf hin, wenn im Plugin-Ordner keine Lizenzdatei liegt. Manche Hersteller veröffentlichen sie nur in ihrem Repository.
+- Große Plugins (Stand 31.12.2026): Was in der Anfrage nicht in etwa 15 Sekunden fertig wird, übernimmt die Hintergrundverarbeitung (Lauf `plugin_migration`, Cronjob oder `nuevo5:runs:work`). Die Seite zeigt den Fortschritt und lässt sich schließen. Einzelheiten: `docs/backend/plugin-migration.md`.
+- Anonyme Klassen (Stand 31.12.2026): werden wie benannte geprüft und umgebaut, auch über Variablen, denen sie zugewiesen sind.
 
 ---
 
@@ -3254,7 +3360,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 <a id="plugin-status-bestand"></a>
 - Was: Der Dienst `OrderStatusWriter` ändert Bestell- und Zahlungsstatus mit Kommentar, Sendungsnummer und auf Wunsch Statusmail. `StockWriter` ändert den Bestand einer Variante um eine Menge, auf Wunsch mit Untergrenze. Andere Systeme nutzen `PUT /v1/orders/{id}/status` und `POST /v1/articles/stock`.
 - Regeln: Derselbe Status noch einmal bewirkt nichts. Ein Status ändert den Bestand nicht, auch nicht „Storniert“.
-- Achtung: Jede Buchung zählt, auch eine wiederholte. Wer Nachrichten mehrfach bekommt, merkt sich ihre Kennung in einer eigenen Tabelle.
+- Doppelte Nachrichten: Mit einem eigenen Schlüssel (`bookingKey`) führt der Shop eine Bestandsbuchung nur einmal aus, auch bei gleichzeitigen Aufrufen. Er merkt sich die Schlüssel mindestens 90 Tage. Ohne Schlüssel zählt jede Buchung.
 - Anleitung: `docs/plugins/bestellung-bestand.md`.
 
 ### Belegvorlagen und PDF für Screenreader
@@ -3759,3 +3865,15 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 ### Schutz und Protokoll der Belege
 
 - Aufbau, Tabellen und Regeln: `docs/backend/documents.md`. Neue Stellen, die Belege oder Bestellungen löschen, fragen `Nuevo5\Components\Document\DocumentLock`.
+
+### Bestellen mit eigener Zahlungsseite
+
+- Zahlungsarten mit `action` oder `embedIFrame`: Das Absenden der Bestellung führt immer zur Zahlungsseite, die Bestellung legt danach der Zahlungs-Controller des Plugins an.
+- Ausnahme für Plugins: Filter-Ereignis `Nuevo5_Checkout_OrderWithoutPaymentPage`, Argumente `payment`, `request`, `subject`; Rückgabe `true` legt die Bestellung direkt an.
+- Anleitung: `docs/plugins/bestellung-bestand.md`, Abschnitt 4.
+
+### Automatische Prüfungen der Suche und der Storefront-Skripte
+
+<a id="pruefung-suche-skripte"></a>
+- Suche: Der Workflow „Suche mit OpenSearch“ läuft einmal in der Woche und auf Wunsch von Hand. Er vergleicht Suchserver und Datenbank. Er gehört nicht zur Pflichtprüfung; nach Änderungen an Suche oder Artikellisten von Hand starten.
+- Storefront-Skripte: Der Job „Storefront-Skripte (jest)“ gehört zur Pflichtprüfung. Lokal: `make test-jest`. Neue Tests liegen in `themes/Frontend/Responsive/tests` und enden auf `spec.js`.
