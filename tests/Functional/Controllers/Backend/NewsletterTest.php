@@ -119,7 +119,8 @@ class NewsletterTest extends Enlight_Components_Test_Plugin_TestCase
         $connection->executeStatement('UPDATE s_campaigns_mailings SET publish = 0 WHERE id = 1');
         $this->reset();
         $this->dispatch('/newsletter/detail?sID=1');
-        static::assertStringNotContainsString('/backend/newsletter', $this->body());
+        static::assertStringNotContainsString($link[2], $this->body());
+        static::assertStringNotContainsString('newsletter-detail--iframe', $this->body());
     }
 
     private function body(): string

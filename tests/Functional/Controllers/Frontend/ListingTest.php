@@ -212,6 +212,7 @@ class ListingTest extends ControllerTestCase
 
     public function testManufacturerPage(): void
     {
+        $this->createManufacturerAddress();
         $this->dispatch('/das-blaue-haus/');
 
         $responseBody = $this->Response()->getBody();
@@ -222,6 +223,7 @@ class ListingTest extends ControllerTestCase
 
     public function testWithoutImageManufacturerPage(): void
     {
+        $this->createManufacturerAddress();
         $sql = <<<'SQL'
         UPDATE s_articles_supplier
         SET img = ''
@@ -279,5 +281,18 @@ SQL;
         static::assertIsString($body);
 
         return $body;
+    }
+
+    /**
+     * The demo data of the tests have no SEO addresses, unless an earlier test has created them.
+     */
+    private function createManufacturerAddress(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $id = (int) $connection->fetchOne("SELECT id FROM s_articles_supplier WHERE img = 'media/image/blaueshaus.png'");
+        $connection->executeStatement(
+            'INSERT IGNORE INTO s_core_rewrite_urls (org_path, path, main, subshopID) VALUES (?, ?, 1, 1)',
+            ['sViewport=listing&sAction=manufacturer&sSupplier=' . $id, 'das-blaue-haus/']
+        );
     }
 }
