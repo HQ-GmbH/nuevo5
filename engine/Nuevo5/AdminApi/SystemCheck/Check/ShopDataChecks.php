@@ -67,6 +67,13 @@ final class ShopDataChecks implements SystemCheckProvider
             FROM s_premium_dispatch d WHERE d.active = 1 AND d.`type` IN (0, 1)
         ) y WHERE y.no_costs = 1 OR (y.kind = 0 AND (y.no_country = 1 OR y.no_payment = 1))";
 
+    /**
+     * The checkout ignores the tax rate of surcharges and discounts (types above 1). Without a tax rate the highest one
+     * of the cart applies, or the division by the setting "proportionalTaxCalculation".
+     */
+    private const SHIPPING_FIXED_TAX = "SELECT d.id AS entity_id, 'fixed_tax' AS reason
+        FROM s_premium_dispatch d WHERE d.active = 1 AND d.`type` IN (0, 1) AND d.tax_calculation > 0";
+
     private const COUNTRY_WITHOUT_SHIPPING = "SELECT c.id AS entity_id, 'no_shipping' AS reason
         FROM s_core_countries c
         WHERE c.active = 1 AND c.allow_shipping = 1
@@ -134,6 +141,7 @@ final class ShopDataChecks implements SystemCheckProvider
             'no_country' => [Severity::Error, RecordLabels::SHIPPING_METHOD],
             'no_payment' => [Severity::Error, RecordLabels::SHIPPING_METHOD],
         ]);
+        yield $this->sql('shipping-fixed-tax', ['shipping', 'read'], self::SHIPPING_FIXED_TAX, ['fixed_tax' => [Severity::Warning, RecordLabels::SHIPPING_METHOD]]);
         yield $this->sql('country-without-shipping', ['config', 'read'], self::COUNTRY_WITHOUT_SHIPPING, ['no_shipping' => [Severity::Warning, RecordLabels::COUNTRY]]);
         yield new ListCheck('payment-unusable', SystemCheck::GROUP_DATA, [['payment', 'read']], $this->acknowledgements, $this->payments(...), listed: true);
         yield $this->sql('shop-setup', ['config', 'read'], self::SHOP_SETUP, [

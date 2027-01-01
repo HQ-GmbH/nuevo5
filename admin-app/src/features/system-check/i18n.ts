@@ -737,6 +737,14 @@ export default {
             no_payment: 'Keine aktive Zahlungsart ist zugeordnet. | {count} Versandarten ist keine aktive Zahlungsart zugeordnet.',
           },
         },
+        'shipping-fixed-tax': {
+          title: 'Steuersatz der Versandkosten',
+          meaning: 'Ein fest gewählter Steuersatz gilt für jede Bestellung mit der Versandart, auch wenn die Artikel andere Steuersätze haben. Das entspricht möglicherweise nicht dem deutschen Steuerrecht.',
+          advice: 'Kläre den Steuersatz mit deiner Steuerberatung oder leere das Feld in der Versandart.',
+          finding: {
+            fixed_tax: 'Der Steuersatz ist fest gewählt. | Bei {count} Versandarten ist der Steuersatz fest gewählt.',
+          },
+        },
         'country-without-shipping': {
           title: 'Lieferländer mit Versandart',
           meaning: 'Kunden aus diesen Ländern können sich anmelden, aber nicht bestellen. Auf- und Abschläge zählen hier nicht als Versandart, deshalb kann die Zahl in der Länderliste abweichen.',
@@ -1592,6 +1600,14 @@ export default {
             no_costs: 'No shipping costs are entered. | {count} shipping methods lack shipping costs.',
             no_country: 'No active country is assigned. | {count} shipping methods have no active country.',
             no_payment: 'No active payment method is assigned. | {count} shipping methods have no active payment method.',
+          },
+        },
+        'shipping-fixed-tax': {
+          title: 'Tax rate of the shipping costs',
+          meaning: 'A fixed tax rate applies to every order with the shipping method, even if the products have other tax rates. This may not comply with German tax law.',
+          advice: 'Ask your tax adviser about the tax rate or empty the field in the shipping method.',
+          finding: {
+            fixed_tax: 'The tax rate is fixed. | {count} shipping methods have a fixed tax rate.',
           },
         },
         'country-without-shipping': {

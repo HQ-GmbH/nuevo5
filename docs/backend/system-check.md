@@ -102,6 +102,7 @@ Geprüft werden nur aktive Artikel und Varianten.
 | `category-index` | `CategoryCheck` der Wartungsläufe |
 | `category-empty` | aktiv, ohne Artikel und ohne eigenen Inhalt |
 | `stream-references` | Product Streams, deren Regeln auf Gelöschtes zeigen |
+| `shipping-fixed-tax` | aktive Versandarten (auch die Ausweich-Versandart) mit fest gewähltem Steuersatz: Er gilt auch bei Artikeln mit anderen Steuersätzen und schaltet die anteilige Berechnung ab. Nur eine Warnung, keine steuerliche Bewertung |
 | `shipping-incomplete`, `country-without-shipping`, `payment-unusable` | was an der Kasse nie erscheint. Auf- und Abschläge zählen nicht als Versandart; die Länderliste zählt sie mit |
 | `shop-setup` | Kategorie, Währung, Sprache oder Kundengruppe fehlt; Umrechnungskurs 0 oder 1 |
 | `mail-template-commands` | E-Mail-Vorlage, Übersetzung oder Text für Kopf und Fuß mit einem Befehl, der nicht erlaubt ist (Fehler: Der Shop verschickt die Mail nicht), siehe [`mail-templates.md`](./mail-templates.md#erlaubte-befehle) |

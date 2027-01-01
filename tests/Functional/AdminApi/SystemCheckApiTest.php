@@ -394,6 +394,12 @@ class SystemCheckApiTest extends TestCase
         yield 'empty selection' => ['stream-references', 'empty_selection', 'empty_selection', static fn (self $test): int => $test->insert('s_product_streams', ['name' => 'n5 test', 'type' => 2]), static fn (self $test, int $id) => $test->insert('s_product_streams_selection', ['stream_id' => $id, 'article_id' => $test->article()['id']])];
         yield 'shipping without costs' => ['shipping-incomplete', 'no_costs', 'no_costs', static fn (self $test): int => $test->shipping(false, true), static fn (self $test, int $id) => $test->insert('s_premium_shippingcosts', ['dispatchID' => $id])];
         yield 'shipping without country' => ['shipping-incomplete', 'no_country', 'no_country', static fn (self $test): int => $test->shipping(true, false), static fn (self $test, int $id) => $test->connection->insert('s_premium_dispatch_countries', ['dispatchID' => $id, 'countryID' => 2])];
+        yield 'shipping with a fixed tax' => ['shipping-fixed-tax', 'fixed_tax', 'fixed_tax', static function (self $test): int {
+            $id = $test->shipping(true, true);
+            $test->connection->update('s_premium_dispatch', ['tax_calculation' => 1], ['id' => $id]);
+
+            return $id;
+        }, static fn (self $test, int $id) => $test->connection->update('s_premium_dispatch', ['tax_calculation' => 0], ['id' => $id])];
         yield 'country without shipping' => ['country-without-shipping', 'no_shipping', 'no_shipping', static function (self $test): int {
             $test->withoutFallbackShipping();
 
