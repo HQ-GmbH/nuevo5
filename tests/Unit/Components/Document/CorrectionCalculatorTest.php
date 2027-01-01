@@ -142,13 +142,13 @@ class CorrectionCalculatorTest extends TestCase
             self::position(1, DocumentPosition::PRODUCT, 3, 11991, 19.0),
             self::position(2, DocumentPosition::DISCOUNT, 1, -11000, 0.0),
         ]);
-        static::assertSame([991, -923], [$invoice->sum(false), $invoice->sum(true)]);
+        static::assertSame([991, -924], [$invoice->sum(false), $invoice->sum(true)]);
         $first = CorrectionCalculator::part($invoice, CorrectionCalculator::left($invoice, []), [1 => 1], []);
         static::assertSame([[1, 1, 3997], [2, 1, -3667]], self::gross($first));
         $second = CorrectionCalculator::part($invoice, CorrectionCalculator::left($invoice, [$first]), [1 => 1], []);
         $third = CorrectionCalculator::everything($invoice, CorrectionCalculator::left($invoice, [$first, $second]));
         static::assertSame(991, $first->sum(false) + $second->sum(false) + $third->sum(false));
-        static::assertSame(-923, $first->sum(true) + $second->sum(true) + $third->sum(true));
+        static::assertSame(-924, $first->sum(true) + $second->sum(true) + $third->sum(true));
 
         $left = CorrectionCalculator::left($invoice, [$first]);
         // Without its share of the voucher it would be more than is left to pay

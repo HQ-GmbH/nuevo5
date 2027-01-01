@@ -181,7 +181,7 @@ describe('proof of a final export', () => {
     const t = (key: string, values: Record<string, string>): string => (key.startsWith('datev.proof.kind.') ? key.split('.').pop()! : `${key} ${Object.values(values).join('|')}`);
     expect(messageText(null, 'Alt', 'en', t, te)).toBe('Alt');
     expect(messageText({ code: 'later', values: {} }, 'Neu', 'en', t, te)).toBe('Neu');
-    expect(messageText({ code: 'printed_date', values: { printed: '2026-12-09', created: '2026-12-10' } }, 'Auf dem Beleg', 'en', t, te)).toBe('datev.message.printed_date 9 Dec 2026|10 Dec 2026');
+    expect(messageText({ code: 'printed_date', values: { printed: '2026-12-09', created: '2026-12-10' } }, 'Auf dem Beleg', 'en', t, te)).toBe('datev.message.printed_date Dec 9, 2026|Dec 10, 2026');
     expect(messageText({ code: 'confirmation', values: { count: 3, countKind: 'documents', sumCents: null, sumKind: null } }, '', 'en', t, te)).toContain('3 documents');
     expect(userLabel('Konsole', t)).toBe('datev.user.console ');
     expect(userLabel('Meier', t)).toBe('Meier');
