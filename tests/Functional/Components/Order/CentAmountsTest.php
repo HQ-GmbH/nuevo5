@@ -23,6 +23,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 use Shopware\Bundle\OrderBundle\Service\CalculationServiceInterface;
+use Shopware\Components\Cart\ConditionalLineItemServiceInterface;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Order\Order;
 use Shopware\Tests\Functional\AdminApi\AdminApiRequestTrait;
@@ -48,6 +49,13 @@ class CentAmountsTest extends CheckoutTest
     private const PURCHASES = 24;
 
     private const TOTALS = ['invoice_amount', 'invoice_amount_net', 'invoice_shipping', 'invoice_shipping_net', 'invoice_shipping_tax_rate', 'is_proportional_calculation'];
+
+    private const SIMPLE = [
+        'taxFree' => false, 'currency' => 'EUR', 'perPiece' => false, 'proportional' => false, 'automaticTax' => true, 'voucherTax' => 'default',
+        'discount' => 0.0, 'surcharge' => 0.0, 'paymentPercent' => 0.0, 'shipping' => 4.9, 'dispatchPosition' => 1,
+    ];
+
+    private float $paid = 0.0;
 
     public function setUp(): void
     {
@@ -78,7 +86,6 @@ class CentAmountsTest extends CheckoutTest
     public function testPaymentOrderAndInvoiceAreTheSame(): void
     {
         $differences = [];
-        $shops = [];
         foreach (range(1, self::PURCHASES) as $number) {
             $random = new Randomizer(new Mt19937($number));
             $purchase = [
@@ -105,9 +112,61 @@ class CentAmountsTest extends CheckoutTest
             foreach ($this->differences($orderId, $purchase['taxFree']) as $difference) {
                 $differences[] = $number . ': ' . $difference . ' ' . json_encode($purchase, JSON_THROW_ON_ERROR);
             }
-            $shops[$number] = $orderId;
         }
-        static::assertSame([], $differences, \count($differences) . ' differences in ' . \count($shops) . ' purchases');
+        static::assertSame([], $differences, \count($differences) . ' differences');
+    }
+
+    /**
+     * 13.7 % of 124.80 are 17.0976: stored that way, tax and invoice could differ by a cent from the payment.
+     */
+    public function testAPercentageIsRoundedOnce(): void
+    {
+        foreach (['default', '1', 'auto'] as $tax) {
+            $orderId = $this->purchase(['group' => 'H', 'voucher' => 13.7, 'percent' => true, 'voucherTax' => $tax, 'products' => [[49.5, 19.0, 3]]] + self::SIMPLE);
+            $voucher = array_values(array_filter($this->positions($orderId), static fn (array $position): bool => (int) $position['modus'] === 2));
+            static::assertSame([-17.1], array_map(static fn (array $position): float => (float) $position['price'], $voucher), $tax);
+            static::assertSame([], $this->differences($orderId, false), $tax);
+        }
+    }
+
+    public function testASurchargeOfTheDispatchMethodHasWholeCents(): void
+    {
+        foreach (['EK', 'H'] as $group) {
+            $this->loginFrontendCustomer($group);
+            $this->getContainer()->get(ConditionalLineItemServiceInterface::class)->addConditionalLineItem('Aufschlag', 'n5-' . $group, 6.8135, 19.0, 4);
+            $row = $this->connection->fetchNumeric('SELECT price, netprice FROM s_order_basket WHERE ordernumber = ?', ['n5-' . $group]);
+            static::assertEquals([6.81, $group === 'EK' ? 5.72 : 6.81], $row, $group);
+        }
+    }
+
+    /**
+     * An order from before keeps its amounts and tax rates until something really changes.
+     */
+    public function testAnOlderOrderStaysAsItIs(): void
+    {
+        $orderId = $this->purchase(['group' => 'H', 'voucher' => 13.7, 'percent' => true, 'products' => [[49.5, 19.0, 3]]] + self::SIMPLE);
+        $this->connection->delete('s_nuevo5_order_shipping_taxes', ['order_id' => $orderId]);
+        $this->connection->update('s_order', ['invoice_amount' => 1234.56, 'invoice_amount_net' => 1037.445, 'invoice_shipping_net' => 7.9206424112941871], ['id' => $orderId]);
+        $this->connection->update('s_order_details', ['price' => -17.10339], ['orderID' => $orderId, 'modus' => 2]);
+        $this->connection->update('s_order_details', ['tax_rate' => 16.0], ['orderID' => $orderId, 'modus' => 0]);
+        $amounts = fn (): array => [
+            array_intersect_key($this->row($orderId), array_flip(self::TOTALS)),
+            array_map(static fn (array $position): array => [$position['price'], $position['quantity'], $position['tax_rate']], $this->positions($orderId)),
+        ];
+        $before = $amounts();
+
+        $this->saveInFormerBackend($orderId);
+        static::assertSame($before, $amounts());
+        $this->saveInNewBackend($orderId);
+        static::assertSame($before, $amounts());
+        static::assertSame('n5-2', $this->row($orderId)['trackingcode']);
+
+        $this->loginAsAdministrator();
+        $product = (int) $this->positions($orderId)[0]['id'];
+        $this->call(200, 'PUT', '/v1/orders/' . $orderId . '/positions/' . $product, ['changed' => null, 'force' => true, 'quantity' => 2]);
+        $changed = $this->row($orderId);
+        static::assertLessThan(200.0, (float) $changed['invoice_amount']);
+        static::assertEqualsWithDelta(83.2 - 17.1 + 7.9206, (float) $changed['invoice_amount_net'], 0.0051);
     }
 
     /**
@@ -144,8 +203,6 @@ class CentAmountsTest extends CheckoutTest
 
         return $found;
     }
-
-    private float $paid = 0.0;
 
     /**
      * @param array<string, mixed> $purchase
