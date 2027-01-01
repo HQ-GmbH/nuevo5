@@ -29,6 +29,8 @@ namespace Shopware\Tests\Functional\Components\Api;
 
 use DateTime;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NotFoundException;
 use Shopware\Components\Api\Exception\ParameterMissingException;
 use Shopware\Components\Api\Resource\Order as OrderResource;
@@ -78,6 +80,53 @@ class OrderTest extends TestCase
         $order = $this->resource->getOne($this->order['id']);
         static::assertIsArray($order);
         static::assertEquals($this->order['id'], $order['id']);
+    }
+
+    /**
+     * A protected field, see EntityAccess. Connected programs expect the field, and may set it for a new order.
+     */
+    public function testTemporaryIdIsReturnedEmpty(): void
+    {
+        $orderId = (int) $this->order['id'];
+        $this->connection->update('s_order', ['temporaryID' => 'n5-temporary'], ['id' => $orderId]);
+        $order = $this->resource->getOne($orderId);
+        static::assertIsArray($order);
+        static::assertSame('', $order['temporaryId']);
+
+        $this->connection->update('s_order', ['status' => -1], ['id' => $orderId]);
+        $list = $this->resource->getList(0, 5, [['property' => 'id', 'value' => $orderId]])['data'];
+        static::assertSame([$orderId], array_column($list, 'id'));
+        static::assertIsArray($list[0]);
+        static::assertSame('', $list[0]['temporaryId']);
+        static::assertStringNotContainsString('n5-temporary', (string) json_encode($list));
+        $this->connection->update('s_order', ['status' => 0], ['id' => $orderId]);
+
+        $newOrder = $this->filterOrderId($order);
+        $newOrder['temporaryId'] = 'n5-new';
+        $id = $this->resource->create($newOrder)->getId();
+        static::assertSame('n5-new', $this->connection->fetchOne('SELECT temporaryID FROM s_order WHERE id = ?', [$id]));
+    }
+
+    /**
+     * @param array<array-key, mixed> $filter
+     * @param array<array-key, mixed> $sort
+     */
+    #[DataProvider('conditionsOnSecretFields')]
+    public function testListIsNotFilteredOrSortedBySecretFields(array $filter, array $sort): void
+    {
+        $this->expectException(CustomValidationException::class);
+        $this->resource->getList(0, 5, $filter, $sort);
+    }
+
+    /**
+     * @return iterable<array{array<array-key, mixed>, array<array-key, mixed>}>
+     */
+    public static function conditionsOnSecretFields(): iterable
+    {
+        yield [['temporaryId' => 'a%'], []];
+        yield [[['property' => 'orders.temporaryId', 'value' => 'a%']], []];
+        yield [[], [['property' => 'temporaryId', 'direction' => 'ASC']]];
+        yield [[['property' => 'customer.hashPassword', 'value' => 'a%']], []];
     }
 
     public function testGetOneByNumberWithInvalidNumberShouldThrowNotFoundException(): void

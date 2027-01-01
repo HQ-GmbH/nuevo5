@@ -20,11 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2027-01-01; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\SearchBundle\CriteriaRequestHandler;
 
 use Enlight_Controller_Request_RequestHttp as Request;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\SearchBundle\Condition\CategoryCondition;
 use Shopware\Bundle\SearchBundle\Condition\CustomerGroupCondition;
 use Shopware\Bundle\SearchBundle\Condition\HeightCondition;
@@ -83,16 +87,37 @@ class CoreCriteriaRequestHandler implements CriteriaRequestHandlerInterface
     private function addCategoryCondition(Request $request, Criteria $criteria): void
     {
         if ($request->has('sCategory')) {
-            /** @var array<numeric-string> $ids */
-            $ids = explode('|', $request->getParam('sCategory')) ?: [];
+            $categories = $request->getParam('sCategory');
+            if ($categories === null || $categories === '') {
+                return;
+            }
 
-            $criteria->addBaseCondition(new CategoryCondition($ids));
+            // nuevo5: an invalid category is an unknown one, which has no products
+            $criteria->addBaseCondition(new CategoryCondition($this->getIds($categories) ?: [0]));
         } elseif ($request->has('categoryFilter')) {
-            /** @var array<numeric-string> $ids */
-            $ids = explode('|', $request->getParam('categoryFilter')) ?: [];
+            $ids = $this->getIds($request->getParam('categoryFilter'));
 
-            $criteria->addCondition(new CategoryCondition($ids));
+            if ($ids !== []) {
+                $criteria->addCondition(new CategoryCondition($ids));
+            }
         }
+    }
+
+    /**
+     * nuevo5: ids of a filter, separated by "|". Everything else in the list is left out.
+     *
+     * @return list<numeric-string>
+     */
+    private function getIds(mixed $list): array
+    {
+        $ids = [];
+        foreach (\is_scalar($list) ? explode('|', (string) $list) : [] as $id) {
+            if (is_numeric($id) && preg_match('/^(?:0+|0*[1-9]\d{0,17}|-[1-9]\d{0,17})$/D', $id) === 1) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
     }
 
     private function addManufacturerCondition(Request $request, Criteria $criteria): void
@@ -101,8 +126,7 @@ class CoreCriteriaRequestHandler implements CriteriaRequestHandlerInterface
             return;
         }
 
-        /** @var array<numeric-string> $manufacturerIds */
-        $manufacturerIds = explode('|', $request->getParam('sSupplier')) ?: [];
+        $manufacturerIds = $this->getIds($request->getParam('sSupplier'));
 
         if (!empty($manufacturerIds)) {
             $criteria->addCondition(new ManufacturerCondition($manufacturerIds));
@@ -132,11 +156,11 @@ class CoreCriteriaRequestHandler implements CriteriaRequestHandlerInterface
     private function addRatingCondition(Request $request, Criteria $criteria): void
     {
         $average = $request->getParam('rating');
-        if (!$average) {
+        if (!$average || !is_numeric($average)) {
             return;
         }
 
-        $criteria->addCondition(new VoteAverageCondition($average));
+        $criteria->addCondition(new VoteAverageCondition((float) $average));
     }
 
     private function addPriceCondition(Request $request, Criteria $criteria): void
@@ -172,8 +196,7 @@ class CoreCriteriaRequestHandler implements CriteriaRequestHandlerInterface
 
     private function addOffset(Request $request, Criteria $criteria): void
     {
-        $page = (int) $request->getParam('sPage', 1);
-        $page = ($page > 0) ? $page : 1;
+        $page = ResultLimit::page($request->getParam('sPage', 1), (int) $criteria->getLimit());
         $request->setParam('sPage', $page);
 
         $criteria->offset(

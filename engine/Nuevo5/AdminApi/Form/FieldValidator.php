@@ -17,8 +17,6 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Form;
 
-use DateTimeImmutable;
-
 /**
  * Checks a value against a field description of ConfigFieldMapper. The server checks every value; the checks in
  * the new backend are only a convenience.
@@ -68,12 +66,11 @@ final class FieldValidator
                     return $required ? ['error' => 'required'] : ['value' => null];
                 }
                 $format = match ($type) {
-                    ConfigFieldMapper::TYPE_DATE => '!Y-m-d',
-                    ConfigFieldMapper::TYPE_TIME => '!H:i:s',
-                    default => '!Y-m-d H:i:s',
+                    ConfigFieldMapper::TYPE_DATE => DateInput::DAY,
+                    ConfigFieldMapper::TYPE_TIME => 'H:i:s',
+                    default => DateInput::DAY_TIME,
                 };
-                $date = DateTimeImmutable::createFromFormat($format, $value);
-                if ($date === false || $date->format(ltrim($format, '!')) !== $value) {
+                if (DateInput::exact($value, $format) === null) {
                     return ['error' => 'type'];
                 }
 

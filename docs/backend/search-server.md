@@ -40,6 +40,7 @@ Beispiel für einen einzelnen Server, der auf derselben Maschine wie der Shop l�
 
    - `prefix`: je Shop-Installation ein eigener Wert, wenn sich mehrere einen Server teilen. Sonst überschreiben sie sich gegenseitig.
    - `number_of_replicas`: 0 bei nur einem Server. Mit der Vorgabe 1 bleibt der Index „gelb“, weil es für die Kopie keinen zweiten Server gibt.
+   - `max_result_window`: So viele Artikel einer Liste lassen sich durchblättern, ab Werk 10.000. Seiten dahinter sind leer. Nach einer Änderung den Cache leeren und den Index neu aufbauen; ein höherer Wert braucht mehr Speicher.
 5. Cache leeren und Index aufbauen:
 
    *MIT-0: frei kopierbarer eigener Beispielcode (`LICENSES/MIT-0.txt`).*

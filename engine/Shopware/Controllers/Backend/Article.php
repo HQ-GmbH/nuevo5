@@ -30,6 +30,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Nuevo5\AdminApi\Form\ArticleEsdInput;
+use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Components\Http\FileUpload;
 use Nuevo5\Components\Http\FileUploadException;
 use Nuevo5\Components\Model\FieldNames;
@@ -1732,7 +1733,7 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
         $esdId = $this->Request()->getParam('esdId');
 
         $filter = $this->Request()->getParam('filter');
-        $sort = $this->Request()->getParam('sort');
+        $sort = EntityAccess::removeSecretConditions(EsdSerial::class, $this->Request()->getParam('sort')) ?: null;
         $start = $this->Request()->getParam('start', 0);
         $limit = $this->Request()->getParam('limit', 20);
 

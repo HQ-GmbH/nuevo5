@@ -87,11 +87,16 @@ final class WebhookDeliveries
             $rows = $id !== null ? $this->entries($webhookId, (string) $id) : $this->unsent($webhookId, (string) $first['type'], $now);
             [$entries, $payload] = self::merge($rows, $first);
             $id = $id !== null ? (string) $id : self::newId();
-            $this->connection->executeStatement(
-                'UPDATE s_nuevo5_webhook_delivery SET message_id = ?, attempts = ?, next_attempt_at = ? WHERE id IN (?) AND status = ?',
-                [$id, $attempts + 1, $now->modify('+' . (WebhookSchedule::retryAfter($attempts + 1) ?? 300) . ' seconds')->format(self::FORMAT), $entries, self::OPEN],
+            $claimed = (int) $this->connection->executeStatement(
+                'UPDATE s_nuevo5_webhook_delivery SET message_id = ?, attempts = ?, next_attempt_at = ? WHERE id IN (?) AND status = ? AND attempts = ?',
+                [$id, $attempts + 1, $now->modify('+' . (WebhookSchedule::retryAfter($attempts + 1) ?? 300) . ' seconds')->format(self::FORMAT), $entries, self::OPEN, $attempts],
                 [3 => ArrayParameterType::INTEGER]
             );
+            if ($claimed !== \count($entries)) {
+                // Another process was faster, although the lock of the webhook should prevent that; what was claimed
+                // here waits for its next attempt
+                return null;
+            }
 
             return ['id' => $id, 'type' => (string) $first['type'], 'body' => self::body($id, (string) $first['type'], $payload), 'entries' => $entries, 'attempts' => $attempts + 1];
         }
@@ -100,14 +105,17 @@ final class WebhookDeliveries
     }
 
     /**
+     * Notes the result of this attempt. It changes nothing if the message was prepared for another one meanwhile; a
+     * message that was given up while it was on its way only becomes "done".
+     *
      * @param Message $message
      */
     public function finish(array $message, WebhookResult $result, DateTimeImmutable $now): void
     {
         $status = $result->error === null ? self::DONE : ($message['attempts'] >= WebhookSchedule::MAX_ATTEMPTS ? self::FAILED : self::OPEN);
         $this->connection->executeStatement(
-            'UPDATE s_nuevo5_webhook_delivery SET status = ?, response_status = ?, duration_ms = ?, error = ?, finished_at = ? WHERE id IN (?)',
-            [$status, $result->status, $result->milliseconds, $result->error, $status === self::OPEN ? null : $now->format(self::FORMAT), $message['entries']],
+            'UPDATE s_nuevo5_webhook_delivery SET status = ?, response_status = ?, duration_ms = ?, error = ?, finished_at = ? WHERE id IN (?) AND attempts = ?' . ($status === self::DONE ? '' : " AND status = 'open'"),
+            [$status, $result->status, $result->milliseconds, $result->error, $status === self::OPEN ? null : $now->format(self::FORMAT), $message['entries'], $message['attempts']],
             [5 => ArrayParameterType::INTEGER]
         );
     }

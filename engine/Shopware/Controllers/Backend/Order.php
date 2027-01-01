@@ -458,7 +458,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         $orderId = $this->Request()->getParam('orderID');
         $limit = $this->Request()->getParam('limit', 20);
         $offset = $this->Request()->getParam('start', 0);
-        $sort = $this->Request()->getParam('sort', [['property' => 'history.changeDate', 'direction' => 'DESC']]);
+        $sort = EntityAccess::removeSecretConditions(Order::class, $this->Request()->getParam('sort', [['property' => 'history.changeDate', 'direction' => 'DESC']]));
 
         $namespace = $this->get('snippets')->getNamespace('backend/order');
 
@@ -533,7 +533,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             $billing = new Billing();
         }
         // Get all passed order data
-        $data = FieldNames::canonical(Order::class, $this->Request()->getParams());
+        $data = EntityAccess::withoutEmptySecrets(Order::class, FieldNames::canonical(Order::class, $this->Request()->getParams()));
 
         if ($order->getChanged() !== null) {
             try {
@@ -1253,8 +1253,8 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
     {
         $limit = (int) $this->Request()->getParam('limit', 100);
         $offset = (int) $this->Request()->getParam('start', 0);
-        $order = $this->Request()->getParam('sort', []);
-        $filter = $this->Request()->getParam('filter', []);
+        $order = EntityAccess::removeSecretConditions(Mail::class, $this->Request()->getParam('sort', []));
+        $filter = EntityAccess::removeSecretConditions(Mail::class, $this->Request()->getParam('filter', []));
 
         $mailTemplatesQuery = $this->getModelManager()->getRepository(Mail::class)->getMailsListQueryBuilder(
             $filter,
@@ -1263,7 +1263,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             $limit
         );
 
-        $mailTemplates = $mailTemplatesQuery->getQuery()->getResult(AbstractQuery::HYDRATE_ARRAY);
+        $mailTemplates = EntityAccess::removeSecretFields(Mail::class, $mailTemplatesQuery->getQuery()->getArrayResult());
 
         // Add a display name to the mail templates
         $documentTypes = $this->getModelManager()->getRepository(DocumentType::class)->findAll();
@@ -1335,7 +1335,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         $query->setHydrationMode(AbstractQuery::HYDRATE_ARRAY);
         $order = iterator_to_array($this->getModelManager()->createPaginator($query));
 
-        $order = array_map($this->withoutDispatchSql(...), $translationComponent->translateOrders($order));
+        $order = array_map($this->withoutConfidentialFields(...), $translationComponent->translateOrders($order));
 
         $this->View()->assign([
             'success' => true,
@@ -1647,7 +1647,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             }
             $order = $orders[$id];
 
-            $order = $this->withoutDispatchSql($order);
+            $order = $this->withoutConfidentialFields($order);
             $order['locale'] = $order['languageSubShop']['locale'];
 
             // Deprecated: use payment instance
@@ -1776,23 +1776,24 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         $query = $this->getRepository()->getOrdersQuery([['property' => 'orders.id', 'value' => $id]], []);
         $data = $query->getArrayResult();
 
-        return $this->withoutDispatchSql($data[0]);
+        return $this->withoutConfidentialFields($data[0]);
     }
 
     /**
-     * The own SQL of the shipping method is only for users with the privilege "sql_rule" of the shipping module.
+     * Passwords and sessions stay on the server, see EntityAccess; the bank data of the payment are shown. The own SQL of
+     * the shipping method is only for users with the privilege "sql_rule" of the shipping module.
      *
      * @param array<string, mixed> $order
      *
      * @return array<string, mixed>
      */
-    private function withoutDispatchSql(array $order): array
+    private function withoutConfidentialFields(array $order): array
     {
         if (\is_array($order['dispatch'] ?? null)) {
             $order['dispatch'] = EntityAccess::removeProtectedFields(Dispatch::class, $order['dispatch']);
         }
 
-        return $order;
+        return EntityAccess::removeSecretFields(Order::class, $order);
     }
 
     /**
@@ -2616,8 +2617,8 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         $criteria->offset = $request->getParam('start', 0);
         $criteria->limit = $request->getParam('limit', 30);
         $criteria->ids = $request->getParam('ids', []);
-        $criteria->sortings = $request->getParam('sort', []);
-        $conditions = $request->getParam('filter', []);
+        $criteria->sortings = EntityAccess::removeSecretConditions(Order::class, $request->getParam('sort', []));
+        $conditions = EntityAccess::removeSecretConditions(Order::class, $request->getParam('filter', []));
         $orderId = (int) $this->Request()->getParam('orderID');
         if ($orderId !== 0) {
             $criteria->ids[] = $orderId;

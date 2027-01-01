@@ -33,6 +33,7 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 use Shopware\Bundle\PluginInstallerBundle\Context\BaseRequest;
+use Shopware\Bundle\PluginInstallerBundle\Context\ListingRequest;
 use Shopware\Bundle\PluginInstallerBundle\Context\PluginsByTechnicalNameRequest;
 use Shopware\Bundle\PluginInstallerBundle\Service\InstallerService;
 use Shopware\Bundle\PluginInstallerBundle\Service\PluginLocalService;
@@ -111,5 +112,52 @@ class PluginLocalServiceTest extends TestCase
 
         $plugin = $pluginLocalService->getPlugin($context);
         static::assertNull($plugin);
+    }
+
+    public function testListingIsSortedByKnownColumns(): void
+    {
+        $labels = array_map(static fn (PluginStruct $plugin): string => $plugin->getTechnicalName(), $this->getListing([['property' => 'technical_name', 'direction' => 'DESC']]));
+        $expected = $this->getContainer()->get(Connection::class)->fetchFirstColumn('SELECT name FROM s_core_plugins ORDER BY name DESC');
+        static::assertGreaterThan(1, \count($labels));
+        static::assertSame(array_values(array_intersect($expected, $labels)), array_values($labels));
+    }
+
+    public function testInstalledPluginsComeFirst(): void
+    {
+        $plugins = array_values($this->getListing([
+            ['property' => 'installation_date IS NULL', 'direction' => 'ASC'],
+            ['property' => 'name', 'direction' => 'ASC'],
+        ]));
+        $installed = array_map(static fn (PluginStruct $plugin): bool => $plugin->getInstallationDate() !== null, $plugins);
+        $expected = $installed;
+        rsort($expected);
+
+        static::assertContains(true, $installed);
+        static::assertSame($expected, $installed);
+    }
+
+    public function testListingIgnoresUnknownSortings(): void
+    {
+        $sortings = [
+            ['property' => 'unknown', 'direction' => 'ASC'],
+            ['property' => 'plugin.name, 1', 'direction' => 'ASC'],
+            ['property' => ['name'], 'direction' => 'ASC'],
+            ['direction' => 'ASC'],
+        ];
+
+        static::assertSame(
+            array_keys($this->getListing([['property' => 'name', 'direction' => 'ASC']])),
+            array_keys($this->getListing([...$sortings, ['property' => 'name', 'direction' => 'ASC, 1']]))
+        );
+    }
+
+    /**
+     * @param array<mixed> $sortings
+     *
+     * @return array<PluginStruct>
+     */
+    private function getListing(array $sortings): array
+    {
+        return $this->getContainer()->get(PluginLocalService::class)->getListing(new ListingRequest('en_GB', '5.7.20', 0, 500, [], $sortings))->getPlugins();
     }
 }

@@ -128,6 +128,12 @@ class AddressFormType extends AbstractType
 
         $builder->add('country', IntegerType::class, [
             'constraints' => [new NotBlank(message: '')],
+            // nuevo5: an address always has a country. Without one the field is reported and the address stays as it was.
+            'setter' => static function (Address $address, ?Country $country): void {
+                if ($country !== null) {
+                    $address->setCountry($country);
+                }
+            },
         ]);
         $builder->add('state', IntegerType::class);
 

@@ -1137,18 +1137,15 @@ class sOrder implements Enlight_Hook
      */
     public function setPaymentStatus($orderId, $paymentStatusId, $sendStatusMail = false, $comment = null)
     {
-        $previousStatusId = $this->getOrderPaymentStatus($orderId);
-        if ($paymentStatusId == $previousStatusId) {
+        $previousStatusId = $this->switchStatus(
+            $orderId,
+            $paymentStatusId,
+            'SELECT cleared FROM s_order WHERE id = :orderId',
+            'UPDATE s_order SET cleared = :status WHERE id = :orderId AND cleared = :previousStatus'
+        );
+        if ($previousStatusId === null) {
             return;
         }
-
-        $this->db->executeUpdate(
-            'UPDATE s_order SET cleared = :paymentStatus WHERE id = :orderId;',
-            [
-                'paymentStatus' => $paymentStatusId,
-                'orderId' => $orderId,
-            ]
-        );
 
         $sql = '
            INSERT INTO s_order_history (
@@ -1184,16 +1181,15 @@ class sOrder implements Enlight_Hook
      */
     public function setOrderStatus($orderId, $orderStatusId, $sendStatusMail = false, $comment = null)
     {
-        $previousStatusId = $this->getOrderStatus($orderId);
-
-        if ($orderStatusId == $previousStatusId) {
+        $previousStatusId = $this->switchStatus(
+            $orderId,
+            $orderStatusId,
+            'SELECT status FROM s_order WHERE id = :orderId',
+            'UPDATE s_order SET status = :status WHERE id = :orderId AND status = :previousStatus'
+        );
+        if ($previousStatusId === null) {
             return;
         }
-
-        $this->db->executeUpdate(
-            'UPDATE s_order SET status = :status WHERE id = :orderId;',
-            ['status' => $orderStatusId, 'orderId' => $orderId]
-        );
 
         $sql = '
            INSERT INTO s_order_history (
@@ -2163,35 +2159,32 @@ EOT;
     }
 
     /**
-     * Helper function which returns the current payment status
-     * of the passed order.
+     * nuevo5: changes the status only from the one that was read. Two requests at the same time would
+     * otherwise both add a history entry and send the mail.
      *
-     * @param int $orderId
+     * @param int|string      $orderId
+     * @param int|string|null $statusId
+     * @param string          $read     query of the current status
+     * @param string          $update   query that changes it from ":previousStatus" to ":status"
      *
-     * @return string
+     * @return int|null the status before, null if this call changed nothing
      */
-    private function getOrderPaymentStatus($orderId)
+    private function switchStatus($orderId, $statusId, string $read, string $update): ?int
     {
-        return $this->db->fetchOne(
-            'SELECT `cleared` FROM `s_order` WHERE `id`=:orderId;',
-            ['orderId' => $orderId]
-        );
-    }
+        $previousStatusId = $this->db->fetchOne($read, ['orderId' => $orderId]);
+        for ($attempt = 1; $attempt <= 5; ++$attempt) {
+            if ($previousStatusId === false || (int) $previousStatusId === (int) $statusId) {
+                return null;
+            }
+            $changed = $this->db->executeUpdate($update, ['status' => (int) $statusId, 'orderId' => $orderId, 'previousStatus' => (int) $previousStatusId]);
+            if ($changed > 0) {
+                return (int) $previousStatusId;
+            }
+            // Another request was faster. A plain SELECT within a transaction would not see its status.
+            $previousStatusId = $this->db->fetchOne($read . ' FOR UPDATE', ['orderId' => $orderId]);
+        }
 
-    /**
-     * Helper function which returns the current order status of the passed order
-     * id.
-     *
-     * @param int $orderId
-     *
-     * @return string
-     */
-    private function getOrderStatus($orderId)
-    {
-        return $this->db->fetchOne(
-            'SELECT status FROM s_order WHERE id= :orderId;',
-            ['orderId' => $orderId]
-        );
+        throw new RuntimeException(sprintf('The status of order %s is being changed by other requests.', $orderId));
     }
 
     /**

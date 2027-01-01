@@ -119,4 +119,14 @@ final class SqlTrial
 
         return null;
     }
+
+    /**
+     * Short form for a message of the Ext JS backend, e.g. "unknown_column: b.foo".
+     *
+     * @param Problem $problem
+     */
+    public static function describe(array $problem): string
+    {
+        return $problem['code'] . ($problem['term'] !== null ? ': ' . $problem['term'] : '');
+    }
 }

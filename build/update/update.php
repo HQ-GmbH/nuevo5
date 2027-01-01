@@ -20,6 +20,7 @@ declare(strict_types=1);
  * repository and PHP with "sodium" and "zip". The secret key never belongs into the repository or onto a web server.
  */
 
+use Nuevo5\Build\AuditEvidence;
 use Nuevo5\Components\Theme\MinifiedJavascript;
 use Nuevo5\Components\Update\Nuevo5Version;
 use Nuevo5\Components\Update\PackageContents;
@@ -43,6 +44,8 @@ spl_autoload_register(static function (string $class) use ($repository): void {
         }
     }
 });
+
+require __DIR__ . '/AuditEvidence.php';
 
 const USAGE = <<<'TEXT'
 Usage: php build/update/update.php <command>
@@ -206,6 +209,7 @@ function sign(string $package, string $descriptionFile, string $keyFile, string 
         fail('The description needs a valid "version".');
     }
     [$files, $unpacked] = measure($package);
+    checkAudit($package);
     checkThemeJavascript($package);
     [$created, $expires] = validity($input['validDays'] ?? VALID_DAYS);
     $manifest = json_encode([
@@ -237,6 +241,18 @@ function sign(string $package, string $descriptionFile, string $keyFile, string 
         echo 'Stable version: put it at both addresses, so that shops with a pre-release get it as well (unless a higher version is there).', PHP_EOL;
     }
     writeOutput($output, SignedManifest::create($manifest, openKey($keyFile)));
+}
+
+/**
+ * The libraries of this package were checked for known vulnerabilities, and not long ago (written by package.sh).
+ */
+function checkAudit(string $package): void
+{
+    $file = AuditEvidence::file($package);
+    $problem = is_file($file) ? AuditEvidence::problem((string) file_get_contents($file), new DateTimeImmutable(), null, $package) : 'the file is missing';
+    if ($problem !== null) {
+        fail(sprintf("The proof of the vulnerability check %s does not count: %s.\nIn a clone of the same commit, with network: php .github/scripts/dependency-audit.php --evidence=%s", $file, $problem, $file));
+    }
 }
 
 /**

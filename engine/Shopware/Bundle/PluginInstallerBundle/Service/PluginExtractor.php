@@ -28,8 +28,8 @@
 namespace Shopware\Bundle\PluginInstallerBundle\Service;
 
 use Exception;
+use Nuevo5\Components\Filesystem\DirectorySwap;
 use Nuevo5\Components\Filesystem\ZipEntries;
-use RuntimeException;
 use Shopware\Components\Plugin\RequirementValidator;
 use Shopware\Components\ShopwareReleaseStruct;
 use Symfony\Component\Filesystem\Filesystem;
@@ -84,53 +84,21 @@ class PluginExtractor
             throw new Exception(sprintf('Destination directory "%s" is not writable', $destination));
         }
 
-        $prefix = $this->getPluginPrefix($archive);
-        $this->validatePluginZip($prefix, $archive);
+        // nuevo5: same checks and limits as for every other upload; the old files stay until the new ones are complete
+        $zipFile = $archive->filename;
+        $prefix = ZipEntries::directory($zipFile, 1);
         $this->validatePluginRequirements($prefix, $archive);
 
         $oldFile = $this->findOldFile($prefix);
-        $backupFile = $this->createBackupFile($oldFile);
+        ZipEntries::install($zipFile, $prefix, $destination);
 
-        try {
-            $archive->extractTo($destination);
-
-            if ($backupFile !== false) {
-                $this->filesystem->remove($backupFile);
-            }
-
-            unlink($archive->filename);
-        } catch (Exception $e) {
-            if ($oldFile !== false) {
-                $this->filesystem->rename($backupFile, $oldFile);
-            }
-            throw $e;
+        // The plugin was in one of the directories of the former plugin system
+        if ($oldFile !== false && realpath($oldFile) !== realpath($destination . '/' . $prefix)) {
+            is_link($oldFile) ? $this->filesystem->remove($oldFile) : (new DirectorySwap(\dirname($oldFile, 2)))->remove($oldFile);
         }
+        $this->filesystem->remove($zipFile);
 
         $this->clearOpcodeCache();
-    }
-
-    /**
-     * Iterates all files of the provided zip archive
-     * path and validates the plugin namespace, directory traversal
-     * and multiple plugin directories.
-     */
-    private function validatePluginZip(string $prefix, ZipArchive $archive): void
-    {
-        if ($prefix === '') {
-            throw new RuntimeException('The plugin zip is empty');
-        }
-
-        ZipEntries::assertDirectory($archive, $prefix);
-    }
-
-    private function getPluginPrefix(ZipArchive $archive): string
-    {
-        $entry = $archive->statIndex(0);
-        if (!\is_array($entry)) {
-            return '';
-        }
-
-        return explode('/', $entry['name'])[0];
     }
 
     /**
@@ -170,23 +138,6 @@ class PluginExtractor
         }
 
         return false;
-    }
-
-    /**
-     * @param string|false $oldFile
-     *
-     * @return false|string
-     */
-    private function createBackupFile($oldFile)
-    {
-        if ($oldFile === false) {
-            return false;
-        }
-
-        $backupFile = $oldFile . '.' . uniqid();
-        $this->filesystem->rename($oldFile, $backupFile);
-
-        return $backupFile;
     }
 
     private function validatePluginRequirements(string $prefix, ZipArchive $archive): void

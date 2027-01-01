@@ -11,7 +11,7 @@ bash build/update/package.sh 1.0.0-beta.1 /pfad/shopware-5.7.20/vendor /pfad/zur
 bash build/update/package.sh 1.0.0-beta.2 /pfad/shopware-5.7.20/vendor:/pfad/nuevo5-1.0.0-beta.1 /pfad/zur/ausgabe
 ```
 
-Der zweite Wert nennt, durch Doppelpunkte getrennt, die früheren Versionen: immer das Verzeichnis `vendor` von Shopware 5.7.20 (`composer install --no-dev` im ersten Commit dieses Repositorys), dazu jedes entpackte Paket von nuevo5, das sich aktualisieren lassen soll. Aus dem Vergleich entsteht die Liste der Dateien, die der Updater entfernt. Ohne Netz geht der Bau mit gefüllten Zwischenspeichern: `COMPOSER_DISABLE_NETWORK=1 npm_config_offline=true`.
+Der zweite Wert nennt, durch Doppelpunkte getrennt, die früheren Versionen: immer das Verzeichnis `vendor` von Shopware 5.7.20 (`composer install --no-dev` im ersten Commit dieses Repositorys), dazu jedes entpackte Paket von nuevo5, das sich aktualisieren lassen soll. Aus dem Vergleich entsteht die Liste der Dateien, die der Updater entfernt. Ohne Netz geht der Bau mit gefüllten Zwischenspeichern: `COMPOSER_DISABLE_NETWORK=1 npm_config_offline=true`, dazu den Nachweis einer vorher bestandenen Prüfung (siehe unten).
 
 Heraus kommen, für dieselbe Download-Seite:
 
@@ -22,6 +22,7 @@ Heraus kommen, für dieselbe Download-Seite:
 | `nuevo5-umstieg.php` | Umstiegs-Assistent, [Anleitung](../../docs/handbuch/umstieg-von-shopware-5.md) |
 | `nuevo5-umstiegs-check.php` | Prüfung allein, für die Konsole |
 | `composer.cdx.json`, `THIRD-PARTY-LICENSES.txt` | Bibliotheken des Pakets und ihre Lizenztexte, als Anhang des Releases |
+| `nuevo5-<Version>.audit.json` | Nachweis der Prüfung auf bekannte Schwachstellen; `sign` verlangt ihn neben dem Paket |
 | `nuevo5-<Version>.sha256` | Prüfsummen; der Assistent zeigt die des Pakets zum Vergleich an |
 
 Das Skript trägt drei Angaben ein:
@@ -35,6 +36,23 @@ Das Skript trägt drei Angaben ein:
 Dazu kommen `THIRD-PARTY-LICENSES.txt` und die Prüfsummen der Programmdateien (`Files.md5sums`), mit denen der Shop vor einem Update geänderte Dateien findet.
 
 Vor dem Bau müssen die Daten im Umstiegs-Check stimmen. Hat sich an den Regeln des Werkzeugs „Plugin anpassen“ etwas geändert, schreibt `php build/umstiegs-check/generate.php` sie neu; `UmstiegsCheckTest` meldet das. Die Prüfsummen von Shopware 5.7.20 ändern sich nicht.
+
+### Prüfung auf bekannte Schwachstellen
+
+Bevor `package.sh` etwas baut, prüft es alle Sperrdateien. Bei einem Fund oder wenn der Prüfdienst nicht antwortet, bricht es ab. Regeln und Ausnahmen: [`SECURITY.md`](../../SECURITY.md), Abschnitt 7.2. Einzeln geht es so:
+
+```bash
+php .github/scripts/dependency-audit.php            # hält auf: Code 1 Fund oder falsche Ausnahme, Code 2 nicht prüfbar, später wiederholen
+php .github/scripts/dependency-audit.php --report   # nur Bericht, wie in Pull Requests
+```
+
+Der Nachweis neben dem Paket gilt 24 Stunden. Danach im Klon mit demselben Commit erneuern, das Paket bleibt:
+
+```bash
+php .github/scripts/dependency-audit.php --evidence=/pfad/zur/ausgabe/nuevo5-1.0.0-beta.1.audit.json
+```
+
+Bau ohne Netz: den Nachweis vorher mit Netz für denselben Commit erzeugen und mit `NUEVO5_AUDIT_EVIDENCE=<Datei>` angeben. `NUEVO5_TRIAL_BUILD=1` überspringt die Prüfung für Probebauten; ein solches Paket lässt sich nicht unterschreiben.
 
 ## Vorabversionen
 
@@ -98,7 +116,7 @@ php build/update/update.php sign nuevo5-1.0.1.zip nuevo5-1.0.1.json /Volumes/SCH
 php build/update/update.php verify update.json nuevo5-1.0.1.zip <öffentlicher Schlüssel>
 ```
 
-`sign` bricht ab, wenn im Paket die minimierten Kopien der Theme-Skripte (`themes/Frontend/Responsive/javascript.min.json`) fehlen oder nicht zu den Quellen passen. Dann `npm run build` in `admin-app/` ausführen und das Paket neu packen.
+`sign` bricht ab, wenn neben dem Paket kein gültiger Nachweis der [Prüfung auf bekannte Schwachstellen](#prüfung-auf-bekannte-schwachstellen) liegt. Es bricht auch ab, wenn im Paket die minimierten Kopien der Theme-Skripte (`themes/Frontend/Responsive/javascript.min.json`) fehlen oder nicht zu den Quellen passen. Dann `npm run build` in `admin-app/` ausführen und das Paket neu packen.
 
 Größe, Prüfsumme, Zahl der Dateien und Daten ergänzt das Werkzeug. Es bricht ab, wenn das Paket unsichere Pfade, Daten von Betreibern oder eine andere Version enthält. `update.json` und das Paket kommen in dasselbe Verzeichnis; der Name des Pakets darf sich danach nicht mehr ändern.
 

@@ -21,6 +21,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Form\DateInput;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Shopware\Models\Shop\Locale;
@@ -290,8 +291,8 @@ final class CustomerOrderController
         if ($value === null || $value === '') {
             return $default;
         }
-        $date = \is_string($value) ? DateTimeImmutable::createFromFormat('!Y-m-d', $value) : false;
-        if ($date === false || $date->format('Y-m-d') !== $value) {
+        $date = DateInput::exact($value);
+        if ($date === null) {
             throw ProblemException::badRequest(sprintf('%s must be a date in the form YYYY-MM-DD.', $name));
         }
 

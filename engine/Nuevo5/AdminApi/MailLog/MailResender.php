@@ -61,8 +61,8 @@ class MailResender
             throw ProblemException::notFound('Unknown mail.');
         }
         $addresses = self::addresses($recipients);
-        if (MailContent::hasSecret($entry->getContentHtml(), $entry->getContentText())) {
-            $this->assertOriginalRecipients($entry, $addresses);
+        if (!self::mayBeSentTo($entry, $addresses)) {
+            throw self::refused('The mail has personal links. It can only be sent to its original recipients.', 'secret_links');
         }
         // The builder would send it from an invented address
         if (!MailTemplateInput::isAddress((string) $entry->getSender())) {
@@ -83,6 +83,24 @@ class MailResender
         }
 
         return $addresses;
+    }
+
+    /**
+     * A link to reset the password belongs to its recipient only. The classic module uses this rule as well.
+     *
+     * @param list<string> $addresses
+     */
+    public static function mayBeSentTo(Log $entry, array $addresses): bool
+    {
+        if (!MailContent::hasSecret($entry->getContentHtml(), $entry->getContentText())) {
+            return true;
+        }
+        $original = [];
+        foreach ($entry->getRecipients() as $contact) {
+            $original[] = mb_strtolower((string) $contact->getMailAddress());
+        }
+
+        return array_diff(array_map(mb_strtolower(...), $addresses), $original) === [];
     }
 
     /**
@@ -110,24 +128,6 @@ class MailResender
         }
 
         return array_values($addresses);
-    }
-
-    /**
-     * A link to reset the password belongs to its recipient only.
-     *
-     * @param list<string> $addresses
-     */
-    private function assertOriginalRecipients(Log $entry, array $addresses): void
-    {
-        $original = [];
-        foreach ($entry->getRecipients() as $contact) {
-            $original[] = mb_strtolower((string) $contact->getMailAddress());
-        }
-        foreach ($addresses as $address) {
-            if (!\in_array(mb_strtolower($address), $original, true)) {
-                throw self::refused('The mail has personal links. It can only be sent to its original recipients.', 'secret_links');
-            }
-        }
     }
 
     private static function refused(string $detail, string $code): ProblemException

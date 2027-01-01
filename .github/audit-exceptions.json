@@ -1,0 +1,4 @@
+{
+    "description": "Limited exceptions for known vulnerabilities in dependencies that would otherwise stop the build of a package. Checked by .github/scripts/dependency-audit.php; rules in SECURITY.md, section 7.2. Each entry: id (GHSA, CVE or PKSA number), package, reason (why the shop is not at risk, or what protects it), approvedBy (GitHub account of the person who decided), added and expires (dates, at most 30 days apart). Entries that are incomplete, expired or not needed any more stop the build.",
+    "exceptions": []
+}

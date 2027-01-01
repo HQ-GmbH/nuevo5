@@ -209,7 +209,16 @@ class Shopware_Controllers_Frontend_Address extends Enlight_Controller_Action
         $address = $this->getCustomerAddress($this->Request()->getParam('id'));
 
         if ($this->Request()->isPost()) {
-            $this->addressService->delete($address);
+            try {
+                $this->addressService->delete($address);
+            } catch (RuntimeException $exception) {
+                if (!$this->isDefaultAddress($address)) {
+                    throw $exception;
+                }
+                $this->redirect(['action' => 'index', 'error' => 'delete']);
+
+                return;
+            }
 
             $this->redirect(['action' => 'index', 'success' => 'delete']);
 
@@ -393,6 +402,13 @@ class Shopware_Controllers_Frontend_Address extends Enlight_Controller_Action
         }
     }
 
+    private function isDefaultAddress(Address $address): bool
+    {
+        $customer = $address->getCustomer();
+
+        return \in_array($address->getId(), [$customer->getDefaultShippingAddress()?->getId(), $customer->getDefaultBillingAddress()?->getId()], true);
+    }
+
     /**
      * @return array<array-key, string>
      */
@@ -442,6 +458,10 @@ class Shopware_Controllers_Frontend_Address extends Enlight_Controller_Action
             ['additional' => $address->getAdditional()],
             $form->getExtraData()
         );
+        // nuevo5: the address still has its country if none was chosen
+        if ($form->isSubmitted() && $form->has('country') && $form->get('country')->getData() === null) {
+            $formData['country'] = null;
+        }
 
         $viewData['error_flags'] = $errorFlags;
         $viewData['error_field_messages'] = $errorFieldMessages;
@@ -544,6 +564,10 @@ class Shopware_Controllers_Frontend_Address extends Enlight_Controller_Action
     {
         if (empty($address->getAdditional()['setDefaultShippingAddress']) && $address->getId() !== $address->getCustomer()->getDefaultShippingAddress()->getId()) {
             return true;
+        }
+
+        if ($address->getCountry() === null) {
+            return false;
         }
 
         $context = $this->get(ContextServiceInterface::class)->getContext();

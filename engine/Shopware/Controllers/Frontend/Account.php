@@ -35,6 +35,7 @@ use Nuevo5\Components\Form\EvenDuration;
 use Nuevo5\Components\Form\FormErrorText;
 use Nuevo5\Components\Http\AfterResponse;
 use Nuevo5\Components\Payment\PaymentTable;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\AccountBundle\Form\Account\EmailUpdateFormType;
 use Shopware\Bundle\AccountBundle\Form\Account\PasswordUpdateFormType;
 use Shopware\Bundle\AccountBundle\Form\Account\ProfileUpdateFormType;
@@ -180,7 +181,7 @@ class Shopware_Controllers_Frontend_Account extends Enlight_Controller_Action
      */
     public function ordersAction()
     {
-        $destinationPage = (int) $this->Request()->get('sPage');
+        $destinationPage = ResultLimit::page($this->Request()->get('sPage'), 10);
         $orderData = $this->admin->sGetOpenOrderData($destinationPage);
         $orderData = $this->applyTrackingUrl($orderData);
 
@@ -199,12 +200,7 @@ class Shopware_Controllers_Frontend_Account extends Enlight_Controller_Action
      */
     public function downloadsAction()
     {
-        $destinationPage = (int) $this->Request()->get('sPage');
-
-        if (empty($destinationPage)) {
-            $destinationPage = 1;
-        }
-
+        $destinationPage = ResultLimit::page($this->Request()->get('sPage'), 10);
         $orderData = $this->admin->sGetDownloads($destinationPage);
         $this->View()->assign('sDownloads', $orderData['orderData']);
         $this->View()->assign('sNumberPages', $orderData['numberOfPages']);

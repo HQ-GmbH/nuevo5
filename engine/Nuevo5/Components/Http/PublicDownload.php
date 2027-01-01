@@ -24,7 +24,8 @@ use Closure;
  * Downloads a file from an address that was given to the shop, without requests into the network of the shop:
  * - only http and https, also after a redirect;
  * - the host is resolved before every request, every address must be public, and curl connects to the checked address
- *   ({@see PublicAddress}). Exceptions only as "host:port" from the configuration;
+ *   ({@see PublicAddress}), to the port of HTTP, HTTPS or one above 1023. Exceptions only as "host:port" from the
+ *   configuration;
  * - redirects are followed by hand, each checked as above;
  * - time limits, and a size limit counted while receiving.
  */
@@ -74,8 +75,8 @@ final class PublicDownload
     }
 
     /**
-     * Downloads $url into $target. Errors: "url", "host" (not resolvable or not public, the answer does not say which),
-     * "redirects", "size", "download" (network, time limit, HTTP status without content).
+     * Downloads $url into $target. Errors: "url", "host" (not resolvable, not public or a port that is not
+     * allowed, the answer does not say which), "redirects", "size", "download" (network, time limit, HTTP status without content).
      *
      * @param int|null $maxBytes null: no limit
      *
@@ -154,7 +155,7 @@ final class PublicDownload
             }
         }
 
-        return $this->publicAddress->addresses($host);
+        return PublicAddress::isPort($port, true) ? $this->publicAddress->addresses($host) : [];
     }
 
     /**

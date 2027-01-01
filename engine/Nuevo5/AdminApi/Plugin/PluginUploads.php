@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Plugin;
 use Nuevo5\AdminApi\Http\ArchiveProblem;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Plugin\Extension\PluginPackageSource;
+use Nuevo5\Components\Filesystem\DirectorySwap;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadCheck;
 use Nuevo5\Components\Plugin\LoadCheck\PluginLoadException;
 use Nuevo5\PluginMigration\Archive\ExtractionException;
@@ -73,6 +74,7 @@ final class PluginUploads
         $directory = $workspace->create();
         try {
             (new SafeZipExtractor())->extract($zipFile, $directory . '/files');
+            DirectorySwap::makeReadable($directory . '/files');
             $package = $this->inspector->inspect($directory . '/files');
             file_put_contents($directory . '/upload.json', json_encode(['userId' => $userId], JSON_THROW_ON_ERROR));
         } catch (Throwable $exception) {

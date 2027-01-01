@@ -47,11 +47,11 @@ class Repository extends ModelRepository
      * Returns an instance of the \Doctrine\ORM\Query object which select a list of voucher
      * codes for the passed voucher id.
      *
-     * @param int|null            $voucherId
-     * @param string|null         $filter
-     * @param string|OrderBy|null $order
-     * @param int|null            $offset
-     * @param int|null            $limit
+     * @param int|null                                    $voucherId
+     * @param string|null                                 $filter
+     * @param array<array-key, mixed>|string|OrderBy|null $order
+     * @param int|null                                    $offset
+     * @param int|null                                    $limit
      *
      * @return Query<Code>
      */
@@ -70,9 +70,9 @@ class Repository extends ModelRepository
      * Helper function to create the query builder for the "getVoucherCodeListQuery" function.
      * This function can be hooked to modify the query builder of the query object.
      *
-     * @param int|null            $voucherId
-     * @param string|null         $filter
-     * @param string|OrderBy|null $order
+     * @param int|null                                    $voucherId
+     * @param string|null                                 $filter
+     * @param array<array-key, mixed>|string|OrderBy|null $order
      *
      * @return QueryBuilder
      */

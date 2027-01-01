@@ -17,7 +17,6 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Form;
 
-use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use RuntimeException;
@@ -356,9 +355,7 @@ final class ArticleInput
 
     private static function isDate(string $value): bool
     {
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-
-        return $date !== false && $date->format('Y-m-d') === $value;
+        return DateInput::exact($value) !== null;
     }
 
     /**

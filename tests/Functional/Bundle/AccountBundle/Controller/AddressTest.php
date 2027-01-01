@@ -226,12 +226,11 @@ class AddressTest extends Enlight_Components_Test_Controller_TestCase
     #[Depends('testCreation')]
     public function testDeletionOfDefaultAddressesShouldFail(): void
     {
-        $this->expectException('RuntimeException');
-        $this->expectExceptionMessage('The address is defined as default billing or shipping address and cannot be removed.');
         $this->ensureLogin();
         $addressId = self::$customer->getDefaultBillingAddress()->getId();
 
-        $this->doRequest('POST', '/address/delete/id/' . $addressId . '/', ['id' => $addressId]);
+        $crawler = $this->doRequest('POST', '/address/delete/id/' . $addressId . '/', ['id' => $addressId]);
+        static::assertEquals(1, $crawler->filter('html:contains("Die Adresse konnte nicht gelöscht werden")')->count());
     }
 
     #[Depends('testDeletionOfDefaultAddressesShouldFail')]

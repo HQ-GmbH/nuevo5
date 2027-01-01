@@ -19,10 +19,10 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Sitemap;
 
 use Closure;
-use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Form\BodyFields;
 use Nuevo5\AdminApi\Form\ChangeGuard;
+use Nuevo5\AdminApi\Form\DateInput;
 use Shopware\Bundle\SitemapBundle\Service\ConfigHandler;
 use Shopware\Models\Article\Article;
 use Shopware\Models\Article\Supplier;
@@ -342,8 +342,8 @@ final class SitemapEntries
 
     private static function time(mixed $value): ?string
     {
-        $time = \is_string($value) ? DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $value) : false;
+        $time = DateInput::read($value, DateInput::DAY_TIME);
 
-        return $time === false || (int) $time->format('Y') < 1 ? null : $time->format('Y-m-d H:i:s');
+        return $time === null || (int) $time->format('Y') < 1 ? null : $time->format('Y-m-d H:i:s');
     }
 }

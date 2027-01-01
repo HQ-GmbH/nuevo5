@@ -33,6 +33,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Exception;
 use Nuevo5\Components\Acl\ApiRights;
+use Nuevo5\Components\Acl\EntityAccess;
 use RuntimeException;
 use Shopware\Components\Api\BatchInterface;
 use Shopware\Components\Api\Exception\BatchInterfaceNotImplementedException;
@@ -391,19 +392,18 @@ abstract class Resource implements ContainerAwareInterface
     }
 
     /**
+     * @param class-string            $entity
      * @param array<array-key, mixed> $conditions filters or sortings
-     * @param list<string>            $fields
      *
-     * @throws CustomValidationException if the list is to be filtered or sorted by one of the fields
+     * @throws CustomValidationException if the list is to be filtered or sorted by a secret field, see EntityAccess
      */
-    protected static function denyFields(array $conditions, array $fields): void
+    protected static function denySecretConditions(string $entity, array $conditions): void
     {
-        $fields = array_map(strtolower(...), $fields);
         foreach ($conditions as $key => $condition) {
             $property = \is_array($condition) && isset($condition['property']) ? $condition['property'] : $key;
-            $path = explode('.', \is_scalar($property) ? (string) $property : '');
-            if (\in_array(strtolower(trim(end($path))), $fields, true)) {
-                throw new CustomValidationException(sprintf('The list cannot be filtered or sorted by "%s".', end($path)));
+            $property = \is_scalar($property) ? (string) $property : '';
+            if (EntityAccess::isSecretField($entity, $property)) {
+                throw new CustomValidationException(sprintf('The list cannot be filtered or sorted by "%s".', $property));
             }
         }
     }

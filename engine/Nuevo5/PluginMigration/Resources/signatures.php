@@ -2293,7 +2293,7 @@ return [
         'Shopware\Bundle\FormBundle\DependencyInjection\CompilerPass\AddConstraintValidatorsPass' => ['process' => '1 void'],
         'Shopware\Bundle\FormBundle\FormBundle' => ['build' => '1 void'],
         'Shopware\Bundle\MailBundle\AutocompleteResolver\ResolverInterface' => ['completer' => '2 array'],
-        'Shopware\Bundle\MailBundle\Controllers\Backend\MailLog' => ['createAction' => '0 void', 'getConfigAction' => '0 void', 'getDetailQuery' => '1 Shopware\Components\Model\QueryBuilder', 'getFiltersAction' => '0 void', 'getListQuery' => '0 Shopware\Components\Model\QueryBuilder', 'resendMailAction' => '2 void', 'saveConfigAction' => '3 void', 'updateAction' => '0 void'],
+        'Shopware\Bundle\MailBundle\Controllers\Backend\MailLog' => ['createAction' => '0 void', 'detailAction' => '0 void', 'getConfigAction' => '0 void', 'getDetailQuery' => '1 Shopware\Components\Model\QueryBuilder', 'getFiltersAction' => '0 void', 'getListQuery' => '0 Shopware\Components\Model\QueryBuilder', 'listAction' => '0 void', 'resendMailAction' => '2 void', 'saveConfigAction' => '3 void', 'updateAction' => '0 void'],
         'Shopware\Bundle\MailBundle\Controllers\Backend\MailLogContact' => ['addAclPermission' => '3 void', 'initAcl' => '0 void'],
         'Shopware\Bundle\MailBundle\DependencyInjection\EventListener\MailLogCleanupCronSubscriber' => ['mailLogCleanup' => '0 void'],
         'Shopware\Bundle\MailBundle\DependencyInjection\EventListener\MailSubscriber' => ['onSendMail' => '1 void'],

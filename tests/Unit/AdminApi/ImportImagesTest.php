@@ -64,6 +64,8 @@ class ImportImagesTest extends TestCase
     public static function addresses(): iterable
     {
         yield 'public IPv4' => ['93.184.216.34', true];
+        yield 'public IPv6 after the protocols' => ['2001:200::1', true];
+        yield 'public IPv4-mapped' => ['::ffff:93.184.216.34', true];
         yield 'public IPv6' => ['2a00:1450:4001:82a::200e', true];
         foreach ([
             'loopback' => '127.0.0.1', 'loopback 2' => '127.1.2.3', 'this network' => '0.0.0.0', 'private 10' => '10.1.2.3',
@@ -73,6 +75,9 @@ class ImportImagesTest extends TestCase
             'IPv4-mapped loopback' => '::ffff:127.0.0.1', 'IPv4-mapped private' => '::ffff:10.0.0.1', 'unique local' => 'fd00::1',
             'link-local IPv6' => 'fe80::1', 'site-local' => 'fec0::1', 'IPv6 multicast' => 'ff02::1', 'NAT64' => '64:ff9b::7f00:1',
             '6to4' => '2002:7f00:1::1', 'Teredo' => '2001:0:4136:e378::1', 'IPv6 documentation' => '2001:db8::1', 'no address' => 'bilder.example',
+            '6to4 relay' => '192.88.99.1', 'IPv6 documentation 2' => '3fff::1', 'IPv6 not assigned' => '4000::1', 'IPv6 segment routing' => '5f00::1',
+            'NAT64 of the own network' => '64:ff9b:1::a00:1', 'IPv6 benchmark' => '2001:2::1', 'IPv6 protocols' => '2001:1ff::1', 'IPv6 discard' => '100::1',
+            'IPv4-compatible' => '::7f00:1', 'IPv4-translated' => '::ffff:0:7f00:1', 'IPv6 zone' => 'fe80::1%eth0', 'IPv4 as number' => '2130706433', 'IPv4 octal' => '0177.0.0.1',
         ] as $name => $ip) {
             yield $name => [$ip, false];
         }
@@ -82,6 +87,15 @@ class ImportImagesTest extends TestCase
     public function testOnlyPublicAddresses(string $ip, bool $public): void
     {
         static::assertSame($public, PublicAddress::isPublic($ip), $ip);
+    }
+
+    public function testPorts(): void
+    {
+        foreach ([443 => true, 1024 => true, 8443 => true, 65535 => true, 80 => false, 25 => false, 22 => false, 1023 => false, 0 => false, 65536 => false] as $port => $allowed) {
+            static::assertSame($allowed, PublicAddress::isPort($port), (string) $port);
+        }
+        static::assertTrue(PublicAddress::isPort(80, true));
+        static::assertFalse(PublicAddress::isPort(21, true));
     }
 
     public function testAddressesOfAHostAllMustBePublic(): void
@@ -100,6 +114,19 @@ class ImportImagesTest extends TestCase
         static::assertSame([], $addresses->addresses('localhost'));
         static::assertSame([], $addresses->addresses('[::1]'));
         static::assertSame(['2a00:1450:4001:82a::200e'], $addresses->addresses('[2a00:1450:4001:82a::200e]'));
+    }
+
+    public function testDownloadsFromOtherPortsAreRefusedWithoutARequest(): void
+    {
+        $target = (string) tempnam(sys_get_temp_dir(), 'img');
+        $downloader = new ImageDownloader(static fn (string $host): array => static::fail('resolved ' . $host));
+        try {
+            foreach (['http://bilder.example:25/a.jpg', 'https://bilder.example:22/a.jpg', 'http://bilder.example:0/a.jpg'] as $url) {
+                static::assertSame(['error' => 'image_host'], $downloader->download($url, $target, 1000), $url);
+            }
+        } finally {
+            unlink($target);
+        }
     }
 
     public function testDownloadsOfInternalAddressesAreRefusedWithoutARequest(): void

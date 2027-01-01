@@ -142,6 +142,22 @@ class VoucherTest extends Enlight_Components_Test_Controller_TestCase
             $this->dispatch('backend/voucher/getVoucher');
             static::assertTrue($this->View()->getAssign('success'));
             static::assertEqualsCanonicalizing([$ids['a'], $ids['b']], array_map(intval(...), array_column($this->View()->getAssign('data'), 'id')));
+
+            // Only known columns are used for the sorting
+            foreach ([['description', 'DESC', ['N5 b', 'N5 a']], ['checkedIn', 'ASC', null], ['description, 1', 'DESC', null]] as [$property, $direction, $expected]) {
+                $this->reset();
+                Shopware()->Plugins()->Backend()->Auth()->setNoAuth();
+                Shopware()->Plugins()->Backend()->Auth()->setNoAcl();
+                $this->Request()->setParam('filter', [['property' => 'filter', 'value' => 'N5 ']]);
+                $this->Request()->setParam('sort', [['property' => $property, 'direction' => $direction]]);
+                $this->Request()->setParam('limit', 20);
+                $this->dispatch('backend/voucher/getVoucher');
+                $names = array_column($this->View()->getAssign('data'), 'description');
+                static::assertCount(2, $names, $property);
+                if ($expected !== null) {
+                    static::assertSame($expected, $names);
+                }
+            }
         } finally {
             $connection->rollBack();
         }

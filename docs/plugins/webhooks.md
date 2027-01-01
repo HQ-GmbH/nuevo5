@@ -37,7 +37,7 @@ webhook-signature: v1,+S5oO3XC…
 `plugin-sdk/webhook/WebhookSignature.php` (MIT) prüft Signatur und Zeit. Beispiel, Testwerte und Hinweise für andere Sprachen: [`plugin-sdk/webhook/README.md`](../../plugin-sdk/webhook/README.md).
 
 - **Schnell antworten:** Status 200 bis 299 innerhalb von 10 Sekunden. Erst ablegen, dann verarbeiten.
-- **Mehrfach und durcheinander:** Eine Nachricht kann mehrmals ankommen, dann mit derselben `webhook-id`. Die Reihenfolge ist nicht zugesagt. Entscheidend ist der Stand, den die Admin-API liefert.
+- **Mehrfach und durcheinander:** Eine Nachricht kann mehrmals ankommen, dann mit derselben `webhook-id`, auch wenn der Empfänger sie schon verarbeitet hat und nur die Antwort verloren ging. Merke dir die IDs mindestens 30 Tage; so lange lässt sich eine Nachricht im Backend erneut senden. Die Reihenfolge ist nicht zugesagt. Entscheidend ist der Stand, den die Admin-API liefert.
 - **Keine Umleitungen.** Der Shop folgt ihnen nicht.
 - `410` heißt: keine Nachrichten mehr. Der Shop schaltet den Webhook sofort ab.
 - Wiederholt wird bis zu siebenmal in rund zwei Tagen. Gleiche zusätzlich regelmäßig ab.
@@ -71,6 +71,8 @@ public function hook(Request $request, AdminApiContext $context): Response
 | `413` | größer als `maxBytes` (Vorgabe 256 kB, höchstens 10 MB) |
 | `429` | über 20 falsche Signaturen in einer Minute von derselben Adresse |
 | `200` mit `duplicate` | schon verarbeitet, die Methode läuft nicht noch einmal |
+
+Bricht die Verarbeitung ohne Antwort ab, etwa durch einen Neustart, nimmt der Shop dieselbe Nachricht nach 300 Sekunden wieder an. Die Methode muss deshalb ein zweites Mal laufen können, ohne etwas doppelt anzulegen.
 
 Antwortet die Methode mit 4xx oder 5xx oder wirft sie eine Ausnahme, darf dieselbe Nachricht wiederkommen. Eine Kopfzeile `Authorization` des Dienstes hat keine Bedeutung. Angenommene Nachrichten vermerkt der Shop mit Plugin, Route und ID im Core-Log, nie mit Inhalt. Die Stufe ist `INFO`; in der Vorgabe schreibt der Shop im Produktivbetrieb erst ab `ERROR` (`logger.level` in der `config.php`).
 

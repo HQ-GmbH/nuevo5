@@ -30,6 +30,7 @@ use Doctrine\ORM\Mapping\ManyToOneAssociationMapping;
 use Doctrine\ORM\Mapping\ToOneOwningSideMapping;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Tools\Pagination\Paginator;
+use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Model\ModelEntity;
@@ -215,7 +216,7 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
      */
     public function listAction()
     {
-        $this->View()->assign(
+        $this->assignResult(
             $this->getList(
                 $this->Request()->getParam('start', 0),
                 $this->Request()->getParam('limit', 20),
@@ -239,7 +240,7 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
      */
     public function detailAction()
     {
-        $this->View()->assign(
+        $this->assignResult(
             $this->getDetail(
                 $this->Request()->getParam('id')
             )
@@ -261,7 +262,7 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
     {
         $this->denyUnlessSaveActionAllowed('create');
 
-        $this->View()->assign(
+        $this->assignResult(
             $this->save(
                 $this->getFieldsOfRequest()
             )
@@ -283,7 +284,7 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
     {
         $this->denyUnlessSaveActionAllowed('update');
 
-        $this->View()->assign(
+        $this->assignResult(
             $this->save(
                 $this->getFieldsOfRequest()
             )
@@ -319,7 +320,7 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
      */
     public function reloadAssociationAction()
     {
-        $this->View()->assign(
+        $this->assignResult(
             $this->reloadAssociation(
                 $this->Request()->getParam('id'),
                 $this->Request()->getParam('association'),
@@ -327,7 +328,8 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
                 $this->Request()->getParam('limit', 20),
                 $this->Request()->getParam('sort', []),
                 $this->Request()->getParam('filter', [])
-            )
+            ),
+            $this->Request()->getParam('association')
         );
     }
 
@@ -349,7 +351,7 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
      */
     public function searchAssociationAction()
     {
-        $this->View()->assign(
+        $this->assignResult(
             $this->searchAssociation(
                 $this->Request()->getParam('query'),
                 $this->Request()->getParam('association'),
@@ -358,7 +360,8 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
                 $this->Request()->getParam('id'),
                 $this->Request()->getParam('filter', []),
                 $this->Request()->getParam('sort', [])
-            )
+            ),
+            $this->Request()->getParam('association')
         );
     }
 
@@ -1222,7 +1225,8 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
     protected function getModelFields($model, $alias = null)
     {
         $metaData = $this->getManager()->getClassMetadata($model);
-        $fields = $metaData->getFieldNames();
+        // Lists cannot be searched, filtered or sorted by passwords and sessions
+        $fields = array_filter($metaData->getFieldNames(), static fn (string $field): bool => !EntityAccess::isSecretField($model, $field));
         $fields = array_combine($fields, $fields);
 
         if ($alias) {
@@ -1246,7 +1250,29 @@ abstract class Shopware_Controllers_Backend_Application extends Shopware_Control
     {
         $params = $this->Request()->getParams();
 
-        return is_subclass_of((string) $this->model, ModelEntity::class) ? FieldNames::canonical($this->model, $params) : $params;
+        return is_subclass_of((string) $this->model, ModelEntity::class)
+            ? EntityAccess::withoutEmptySecrets($this->model, FieldNames::canonical($this->model, $params))
+            : $params;
+    }
+
+    /**
+     * nuevo5: assigns the answer without the passwords and sessions of core records
+     *
+     * @param array<string, mixed> $result
+     * @param mixed                $association name of the association if its records are returned
+     */
+    private function assignResult(array $result, mixed $association = null): void
+    {
+        $entity = (string) $this->model;
+        if (\is_string($association) && is_subclass_of($entity, ModelEntity::class)) {
+            $metaData = $this->getManager()->getClassMetadata($entity);
+            $entity = $metaData->hasAssociation($association) ? $metaData->getAssociationTargetClass($association) : $entity;
+        }
+        if (\is_array($result['data'] ?? null)) {
+            $result['data'] = EntityAccess::removeSecretFields($entity, $result['data']);
+        }
+
+        $this->View()->assign($result);
     }
 
     private function isSearchExpression(?string $expression): bool

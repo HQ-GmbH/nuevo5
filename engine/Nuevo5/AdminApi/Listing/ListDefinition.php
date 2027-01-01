@@ -17,12 +17,12 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Listing;
 
-use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Query\QueryBuilder;
 use InvalidArgumentException;
 use JsonException;
+use Nuevo5\AdminApi\Form\DateInput;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\PluginSdk\PluginApi;
 use Symfony\Component\HttpFoundation\Request;
@@ -467,15 +467,14 @@ final class ListDefinition
 
                 return $value === 'true' || $value === '1';
             case ListColumn::TYPE_DATETIME:
-                $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value) ?: DateTimeImmutable::createFromFormat(DATE_ATOM, $value);
-                if ($date === false) {
+                $date = DateInput::read($value, DateInput::DAY) ?? DateInput::read($value, DATE_ATOM);
+                if ($date === null) {
                     throw ProblemException::badRequest(sprintf('The filter value for "%s" must be a date (YYYY-MM-DD) or a date and time (ISO 8601).', $column->name));
                 }
 
                 return $date->format('Y-m-d H:i:s');
             case ListColumn::TYPE_DATE:
-                $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-                if ($date === false || $date->format('Y-m-d') !== $value) {
+                if (DateInput::exact($value) === null) {
                     throw ProblemException::badRequest(sprintf('The filter value for "%s" must be a date (YYYY-MM-DD).', $column->name));
                 }
 

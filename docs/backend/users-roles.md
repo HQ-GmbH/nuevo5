@@ -44,6 +44,6 @@ Fehlt die Bestätigung, antwortet die API `403` mit `code: password_required`. D
 
 - Bereiche und Rechte selbst (ACL-Ressourcen) legt man nicht mehr von Hand an oder löscht sie; das tun der Shop und die Plugins bei der Installation.
 - Die übergeordnete Rolle wird angezeigt, ist aber nicht änderbar.
-- Der API-Schlüssel wird nur beim Anlegen angezeigt.
+- Der API-Schlüssel wird nur beim Anlegen angezeigt. Das klassische Modul zeigt einen gespeicherten als `********`.
 - Die Regeln zu Rechteausweitung, letztem Administrator und Sitzungen gelten auch im klassischen Modul und in der bisherigen REST-API (`/api/users`).
 - `GET /api/users` und `GET /api/users/{id}` liefern `apiKey`, `sessionId`, `password` und `encoder` nie, auch nicht an Administratoren. Filter und Sortierung nach diesen Feldern beantwortet die REST-API mit Status 400. Setzen lassen sich API-Schlüssel und Passwort; ein beim Anlegen erzeugtes Passwort steht einmal in der Antwort.

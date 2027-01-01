@@ -144,8 +144,7 @@ final class ProfileController
     {
         $session = $context->getSession();
         if ($session !== null) {
-            $this->sessionManager->addApiCookie($request, $response, $session->getId());
-            $this->sessionManager->addLegacyBackendCookie($request, $response, $session->getId());
+            $this->sessionManager->addCookies($request, $response, $session->getId());
         }
 
         return $response;

@@ -114,13 +114,9 @@ class Shopware_Controllers_Backend_Login extends Shopware_Controllers_Backend_Ex
             $lockedUntil = $lockedUntil->toString(Zend_Date::ISO_8601);
         }
 
-        // nuevo5: one sign-in for both backends; the session cookie also for the Admin API path
+        // nuevo5: one sign-in for both backends
         if ($result->isValid()) {
-            $this->get(BackendSessionManager::class)->addApiCookie(
-                $this->Request(),
-                $this->Response(),
-                $this->get('backendsession')->getId()
-            );
+            $this->addSessionCookies();
         }
 
         $this->View()->assign([
@@ -238,8 +234,15 @@ class Shopware_Controllers_Backend_Login extends Shopware_Controllers_Backend_Ex
         // Set a flag in the backend session indicating that the password has been verified successfully
         if ($result) {
             $this->container->get('backendsession')->offsetSet('passwordVerified', true);
+            // nuevo5: the session has a new id, without the cookie the new backend would sign the user out
+            $this->addSessionCookies();
         }
 
         $this->View()->assign('success', $result);
+    }
+
+    private function addSessionCookies(): void
+    {
+        $this->get(BackendSessionManager::class)->addCookies($this->Request(), $this->Response(), $this->get('backendsession')->getId());
     }
 }

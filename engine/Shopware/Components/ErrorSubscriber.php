@@ -34,6 +34,7 @@ use Enlight_Controller_Exception;
 use Enlight_Controller_Request_Request as ShopwareRequest;
 use Enlight_Event_EventManager as EnlightEventManager;
 use Exception;
+use Nuevo5\Components\Http\ClientError;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 
@@ -122,9 +123,10 @@ class ErrorSubscriber implements SubscriberInterface
                         Enlight_Controller_Exception::Controller_Dispatcher_Controller_No_Route,
                         Enlight_Controller_Exception::NO_ROUTE,
                     ], true)
+                    && !ClientError::isNotFound($last)
                     && !\in_array(\get_class($last), $this->ignoredExceptionClasses, true) // Check for exceptions to be ignored
                 ) {
-                    if ($last instanceof CSRFTokenValidationException || $this->isBotSession($request)) {
+                    if ($last instanceof CSRFTokenValidationException || ClientError::status($last) !== null || $this->isBotSession($request)) {
                         $this->logger->warning($last->getMessage());
                     } else {
                         $this->logger->critical($last->getMessage());

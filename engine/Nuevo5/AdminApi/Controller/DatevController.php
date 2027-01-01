@@ -21,6 +21,7 @@ namespace Nuevo5\AdminApi\Controller;
 use DateTimeImmutable;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Cache\ContentRefresh;
+use Nuevo5\AdminApi\Form\DateInput;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
@@ -601,12 +602,7 @@ final class DatevController
 
     private static function date(mixed $value): ?DateTimeImmutable
     {
-        if (!\is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
-            return null;
-        }
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-
-        return $date !== false && $date->format('Y-m-d') === $value ? $date : null;
+        return DateInput::exact($value);
     }
 
     private static function intQuery(Request $request, string $name, int $default, int $min, int $max): int

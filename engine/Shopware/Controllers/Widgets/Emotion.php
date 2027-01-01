@@ -26,6 +26,7 @@
  */
 
 use Nuevo5\Components\Emotion\EmotionAutofill;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\EmotionBundle\Service\EmotionServiceInterface;
 use Shopware\Bundle\EmotionBundle\Struct\Element;
 use Shopware\Bundle\EmotionBundle\Struct\Emotion;
@@ -45,6 +46,8 @@ use Shopware\Components\ProductStream\Repository;
 
 class Shopware_Controllers_Widgets_Emotion extends Enlight_Controller_Action
 {
+    private const MAX_SLIDER_PRODUCTS = 1000;
+
     /**
      * The getEmotions function selects all emotions for the passed category id
      * and sets the result into the view variable "sEmotions".
@@ -136,17 +139,10 @@ class Shopware_Controllers_Widgets_Emotion extends Enlight_Controller_Action
             return;
         }
 
-        $limit = (int) $this->Request()->getParam('limit', 5);
+        [$offset, $limit] = $this->getSliderRange();
         $sort = $this->Request()->getParam('sort', 'newcomer');
-        $pages = (int) $this->Request()->getParam('pages');
-        $offset = (int) $this->Request()->getParam('start', $limit * ($pages - 1));
         $max = (int) $this->Request()->getParam('max');
-
-        if ($limit !== 0) {
-            $maxPages = round($max / $limit);
-        } else {
-            $maxPages = 0;
-        }
+        $maxPages = round($max / $limit);
 
         $values = $this->getProductSliderData($category, $offset, $limit, $sort);
 
@@ -197,20 +193,12 @@ class Shopware_Controllers_Widgets_Emotion extends Enlight_Controller_Action
     public function productStreamArticleSliderAction()
     {
         $this->View()->loadTemplate('frontend/_includes/product_slider_items.tpl');
-        $limit = (int) $this->Request()->getParam('limit', 5);
+        [$offset, $limit] = $this->getSliderRange();
 
         $streamId = (int) $this->Request()->getParam('streamId');
 
-        $pages = (int) $this->Request()->getParam('pages', 1);
-        $offset = (int) $this->Request()->getParam('start', $limit * ($pages - 1));
-
-        $maxPages = 0;
         $max = (int) $this->Request()->getParam('max');
-        if ($limit !== 0) {
-            $maxPages = round($max / $limit);
-        } else {
-            $limit = 0;
-        }
+        $maxPages = round($max / $limit);
 
         $values = $this->getProductStream($streamId, $offset, $limit);
 
@@ -219,6 +207,22 @@ class Shopware_Controllers_Widgets_Emotion extends Enlight_Controller_Action
         $this->View()->assign('fixedImageSize', $this->Request()->getParam('fixedImageSize', true));
         $this->View()->assign('pages', $values['pages'] > $maxPages ? $maxPages : $values['pages']);
         $this->View()->assign('sPerPage', $limit);
+    }
+
+    /**
+     * nuevo5: offset and number of products that a slider loads at once. The upper limit is far above what sliders ask
+     * for; a shop that shows more products per page may load as many here.
+     *
+     * @return array{int<0, max>, int<1, max>}
+     */
+    private function getSliderRange(): array
+    {
+        $request = $this->Request();
+        $max = max(self::MAX_SLIDER_PRODUCTS, (int) $this->get(Shopware_Components_Config::class)->get('maxStoreFrontLimit'));
+        $limit = max(1, min((int) $request->getParam('limit', 5), $max));
+        $offset = (int) $request->getParam('start', $limit * (ResultLimit::page($request->getParam('pages', 1), $limit) - 1));
+
+        return [max(0, min($offset, ResultLimit::MAX_OFFSET)), $limit];
     }
 
     /**

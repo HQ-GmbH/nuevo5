@@ -65,5 +65,8 @@
             <argument type="service" id="Nuevo5\AdminApi\Shipping\BasketColumns"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
+
+        <!-- Public for the settings of the classic backend, which check the same setting -->
+        <service id="nuevo5.admin_api.basket_columns" alias="Nuevo5\AdminApi\Shipping\BasketColumns" public="true"/>
     </services>
 </container>

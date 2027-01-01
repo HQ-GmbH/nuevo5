@@ -30,8 +30,10 @@ use Doctrine\ORM\AbstractQuery;
 use Nuevo5\Components\Acl\AclRemover;
 use Nuevo5\Components\Acl\ActionRules;
 use Nuevo5\Components\Acl\BackendAccess;
+use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Components\Acl\LastAdministratorException;
 use Nuevo5\Components\Acl\RoleRights;
+use Nuevo5\Components\Config\SecretSetting;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Password\Manager;
 use Shopware\Models\User\Privilege;
@@ -170,11 +172,13 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
             ->getUserDetailQuery($id)
             ->getOneOrNullResult(AbstractQuery::HYDRATE_ARRAY);
 
-        if ((!$this->_isAllowed('create') && !$this->_isAllowed('update')) || !$this->hasRightsOfRole((int) ($data['roleId'] ?? 0))) {
-            unset($data['apiKey']);
+        $apiKey = $data['apiKey'] ?? null;
+        $data = EntityAccess::removeSecretFields(User::class, $data ?? []);
+        if (($this->_isAllowed('create') || $this->_isAllowed('update')) && $this->hasRightsOfRole((int) ($data['roleId'] ?? 0))) {
+            // The form only needs to know whether there is a key
+            $data['apiKey'] = SecretSetting::mask($apiKey);
         }
 
-        unset($data['password'], $data['sessionId']); // Do not send password hash and session to client
         $this->View()->assign(['success' => true, 'data' => $data, 'total' => 1]);
     }
 
@@ -730,6 +734,9 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
         }
 
         $data = array_intersect_key($params, array_flip(self::USER_FIELDS));
+        if (($data['apiKey'] ?? null) === SecretSetting::MASK) {
+            unset($data['apiKey']);
+        }
         if (isset($data['roleId'])) {
             $data['roleId'] = (int) $data['roleId'];
             $this->denyUnlessHasRightsOfRole($data['roleId']);
@@ -761,8 +768,8 @@ class Shopware_Controllers_Backend_UserManager extends Shopware_Controllers_Back
             );
         }
 
-        $data = $this->modelManager->toArray($user);
-        unset($data['password'], $data['sessionId']);
+        $data = EntityAccess::removeSecretFields(User::class, $this->modelManager->toArray($user));
+        $data['apiKey'] = SecretSetting::mask($user->getApiKey());
 
         $this->View()->assign([
             'success' => true,

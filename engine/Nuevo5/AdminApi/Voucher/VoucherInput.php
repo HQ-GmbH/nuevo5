@@ -18,7 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Voucher;
 
-use DateTimeImmutable;
+use Nuevo5\AdminApi\Form\DateInput;
 
 /**
  * Checks the fields of a voucher (docs/admin-api/vouchers.md); {@see VoucherWriter} checks what needs the database:
@@ -158,8 +158,7 @@ final class VoucherInput
         foreach (['validFrom', 'validTo'] as $field) {
             if ($this->has($field)) {
                 $day = $this->body[$field];
-                $date = \is_string($day) ? DateTimeImmutable::createFromFormat('!Y-m-d', $day) : null;
-                if ($day !== null && (!$date instanceof DateTimeImmutable || $date->format('Y-m-d') !== $day)) {
+                if ($day !== null && DateInput::exact($day) === null) {
                     $this->error($field, 'type');
                 } else {
                     $this->values[$field] = $day;

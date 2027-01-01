@@ -22,6 +22,7 @@ use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Form\AttributeForm;
 use Nuevo5\AdminApi\Form\CustomerAddressInput;
+use Nuevo5\AdminApi\Form\DateInput;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Order\OrderLabels;
@@ -590,9 +591,7 @@ final class OrderDetailController
 
     private static function isDate(string $value): bool
     {
-        $date = DateTime::createFromFormat('!Y-m-d', $value);
-
-        return $date !== false && $date->format('Y-m-d') === $value;
+        return DateInput::exact($value) !== null;
     }
 
     private static function date(mixed $value): ?string

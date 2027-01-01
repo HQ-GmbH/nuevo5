@@ -28,6 +28,7 @@ use Nuevo5\AdminApi\Form\AttributeForm;
 use Nuevo5\AdminApi\Form\CustomerAddressInput;
 use Nuevo5\AdminApi\Form\CustomerPaymentInput;
 use Nuevo5\AdminApi\Form\CustomerStreamConditions;
+use Nuevo5\AdminApi\Form\DateInput;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
@@ -548,10 +549,9 @@ final class CustomerStreamController
         if (\array_key_exists('freezeUp', $body)) {
             $value = $body['freezeUp'];
             if ($value !== null) {
-                $freezeUp = \is_string($value) ? DateTimeImmutable::createFromFormat(DateTimeInterface::ATOM, $value) : false;
-                if ($freezeUp === false) {
+                $freezeUp = DateInput::read($value, DateTimeInterface::ATOM);
+                if ($freezeUp === null) {
                     $errors[] = ['field' => 'freezeUp', 'code' => 'type'];
-                    $freezeUp = null;
                 } elseif (!$static) {
                     $errors[] = ['field' => 'freezeUp', 'code' => 'static'];
                 } elseif ($freezeUp <= new DateTimeImmutable()) {

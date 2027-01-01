@@ -28,6 +28,8 @@
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\AbstractQuery;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Shipping\OwnSql;
+use Nuevo5\AdminApi\Sql\SqlTrial;
 use Nuevo5\AdminApi\Usage\UsageCheck;
 use Nuevo5\Components\Backend\InvalidRecordException;
 use Nuevo5\Components\Backend\RecordLookup;
@@ -567,8 +569,15 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
             $this->assertRange($params['bindWeightFrom'], $params['bindWeightTo'], $dispatchModel->getBindWeightFrom(), $dispatchModel->getBindWeightTo());
             $this->assertRange($params['bindPriceFrom'], $params['bindPriceTo'], $dispatchModel->getBindPriceFrom(), $dispatchModel->getBindPriceTo());
 
-            if (!$this->_isAllowed('sql_rule', 'shipping')) {
+            $mayUseSql = $this->_isAllowed('sql_rule', 'shipping');
+            if (!$mayUseSql) {
                 unset($params['calculationSql'], $params['bindSql']);
+            }
+            $sqlProblem = $this->sqlProblem($params, $isNew ? null : $dispatchModel, $mayUseSql);
+            if ($sqlProblem !== null) {
+                $this->View()->assign(['success' => false, 'errorMsg' => $sqlProblem]);
+
+                return;
             }
 
             $records->assertReference(Shop::class, $params['multiShopId'], $dispatchModel->getMultiShopId(), 'unknown_shop', 'The selected shop does not exist.');
@@ -597,6 +606,36 @@ class Shopware_Controllers_Backend_Shipping extends Shopware_Controllers_Backend
         }
 
         $this->View()->assign(['success' => true, 'data' => $params]);
+    }
+
+    /**
+     * nuevo5: own SQL goes through the same check as in the new backend; one faulty condition stops every order.
+     *
+     * @param array<string, mixed> $params
+     *
+     * @return string|null message
+     */
+    private function sqlProblem(array $params, ?Dispatch $dispatch, bool $mayUseSql): ?string
+    {
+        $stored = $dispatch === null ? [] : [
+            'bindSql' => $dispatch->getBindSql(),
+            'calculationSql' => $dispatch->getCalculationSql(),
+            'active' => $dispatch->getActive(),
+            'type' => $dispatch->getType(),
+            'calculation' => $dispatch->getCalculation(),
+        ];
+        $problems = $this->get(OwnSql::class)->problems($dispatch?->getId(), $params + $stored, $stored);
+        if ($problems === []) {
+            return null;
+        }
+        $message = $this->get('snippets')->getNamespace('backend/shipping/controller')->get('invalid_sql', 'The own SQL does not work. Nothing has been saved.');
+        // Without the privilege nothing about the SQL is told
+        $details = [];
+        foreach ($problems as $field => $problem) {
+            $details[] = $field . ', ' . SqlTrial::describe($problem);
+        }
+
+        return $message . ($mayUseSql ? ' (' . implode('; ', $details) . ')' : '');
     }
 
     /**

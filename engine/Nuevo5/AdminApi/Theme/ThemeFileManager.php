@@ -24,6 +24,7 @@ use FilesystemIterator;
 use Nuevo5\AdminApi\Form\BodyFields;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\Components\Dbal\ShopLock;
+use Nuevo5\Components\Filesystem\DirectorySwap;
 use Psr\Log\LoggerInterface;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -171,7 +172,7 @@ class ThemeFileManager
             try {
                 $this->filesystem->mkdir($work);
                 $this->archive->extract($zipFile, $work . '/new');
-                self::makeReadable($work . '/new/' . $key);
+                DirectorySwap::makeReadable($work . '/new/' . $key);
                 $result = $this->guarded(
                     fn (): array => $this->change->run(function () use ($key, $work, $old, $target, $existing): array {
                         if ($existing !== null) {
@@ -421,18 +422,6 @@ class ThemeFileManager
         } catch (Throwable $exception) {
             // The theme is in place, only a rest of the old files stays
             $this->logger->warning('A work directory of the theme manager could not be deleted.', ['directory' => basename($work), 'exception' => $exception]);
-        }
-    }
-
-    /**
-     * The extractor writes files only the owner can read; the web server may run as another user.
-     */
-    private static function makeReadable(string $directory): void
-    {
-        $umask = umask();
-        chmod($directory, 0777 & ~$umask);
-        foreach (self::files($directory) as $file) {
-            chmod($file->getPathname(), ($file->isDir() ? 0777 : 0666) & ~$umask);
         }
     }
 

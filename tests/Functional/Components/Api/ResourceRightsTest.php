@@ -38,6 +38,8 @@ class ResourceRightsTest extends Enlight_Components_Test_Controller_TestCase
     use ContainerTrait;
     use DatabaseTransactionBehaviour;
 
+    private const LOGIN_DATA = ['hashPassword', 'encoderName', 'sessionId', 'confirmationKey'];
+
     protected function tearDown(): void
     {
         $this->getContainer()->reset('acl');
@@ -84,11 +86,11 @@ class ResourceRightsTest extends Enlight_Components_Test_Controller_TestCase
         foreach ([...$list['data'], $resource->getOne(1)] as $customer) {
             static::assertIsArray($customer);
             static::assertArrayHasKey('email', $customer);
-            static::assertSame([], array_intersect(Resource\Customer::SECRET_FIELDS, array_keys($customer)));
+            static::assertSame([], array_intersect(self::LOGIN_DATA, array_keys($customer)));
         }
 
         $this->expectException(CustomValidationException::class);
-        $resource->getList(0, 2, [['property' => 'customer.' . Resource\Customer::SECRET_FIELDS[0], 'value' => 'a']]);
+        $resource->getList(0, 2, [['property' => 'customer.hashPassword', 'value' => 'a']]);
     }
 
     public function testOrdersAreReturnedWithoutLoginDataOfTheCustomer(): void
@@ -96,7 +98,22 @@ class ResourceRightsTest extends Enlight_Components_Test_Controller_TestCase
         $order = $this->resource(Resource\Order::class, ['order' => ['read']])->getOne(57);
         static::assertIsArray($order);
         static::assertArrayHasKey('customer', $order);
-        static::assertSame([], array_intersect(Resource\Customer::SECRET_FIELDS, array_keys($order['customer'])));
+        static::assertSame([], array_intersect(self::LOGIN_DATA, array_keys($order['customer'])));
+    }
+
+    public function testOwnSqlOfTheShippingMethodNeedsItsRight(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $connection->executeStatement('UPDATE s_premium_dispatch SET bind_sql = ?, calculation_sql = ? WHERE id = (SELECT dispatchID FROM s_order WHERE id = 57)', ['n5 condition', 'n5 costs']);
+        foreach ([
+            [['order' => ['read']], null, null],
+            [['order' => ['read'], 'shipping' => ['sql_rule']], 'n5 condition', 'n5 costs'],
+        ] as [$rights, $condition, $costs]) {
+            $order = $this->resource(Resource\Order::class, $rights)->getOne(57);
+            static::assertIsArray($order);
+            static::assertSame([$condition, $costs], [$order['dispatch']['bindSql'], $order['dispatch']['calculationSql']]);
+            static::assertNotEmpty($order['dispatch']['name']);
+        }
     }
 
     public function testTranslationsNeedTheRightForTheirRecords(): void

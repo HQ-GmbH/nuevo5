@@ -103,6 +103,8 @@ class SafeZipExtractorTest extends TestCase
         yield 'backslash' => [['a\\..\\..\\escaped.txt' => 'x'], 'Unzulässiger Pfad', 'path'];
         yield 'drive letter' => [['C:/escaped.txt' => 'x'], 'Unzulässiger Pfad', 'path'];
         yield 'empty segment' => [['a//b.txt' => 'x'], 'Unzulässiger Pfad', 'path'];
+        yield 'only dots' => [['a/./b.txt' => 'x'], 'Unzulässiger Pfad', 'path'];
+        yield 'control character' => [["a/b\n.txt" => 'x'], 'Unzulässiger Pfad', 'path'];
         yield 'duplicate in other case' => [['a/B.txt' => 'x', 'a/b.txt' => 'y'], 'Doppelter Eintrag', 'duplicate'];
         yield 'file and directory' => [['a/b' => 'x', 'a/b/c.txt' => 'y'], 'gleichem Namen', 'name_conflict'];
     }
@@ -164,6 +166,49 @@ class SafeZipExtractorTest extends TestCase
             }
             static::assertDirectoryDoesNotExist($this->directory . '/out');
         }
+    }
+
+    /**
+     * Content and archive directory do not agree: nothing of it stays, not even the good files before.
+     */
+    public function testDamagedEntriesLeaveNothingBehind(): void
+    {
+        $file = $this->directory . '/stored.zip';
+        $zip = new ZipArchive();
+        $zip->open($file, ZipArchive::CREATE);
+        foreach (['plugin/a.txt' => 'fine', 'plugin/b.txt' => 'original content'] as $name => $content) {
+            $zip->addFromString($name, $content);
+            $zip->setCompressionName($name, ZipArchive::CM_STORE);
+        }
+        $zip->close();
+        $content = (string) file_get_contents($file);
+        static::assertSame(1, substr_count($content, 'original content'));
+        static::assertSame(2, substr_count($content, pack('V', 16) . pack('V', 16)), 'sizes in both headers');
+        foreach ([
+            'content' => str_replace('original content', 'another  content', $content),
+            'size' => str_replace(pack('V', 16) . pack('V', 16), pack('V', 16) . pack('V', 5), $content),
+        ] as $name => $damaged) {
+            file_put_contents($file, $damaged);
+            try {
+                (new SafeZipExtractor())->extract($file, $this->directory . '/out');
+                static::fail('Damaged archive was extracted: ' . $name);
+            } catch (ExtractionException $exception) {
+                static::assertSame(ExtractionException::UNREADABLE, $exception->reason, $name);
+            }
+            static::assertDirectoryDoesNotExist($this->directory . '/out', $name);
+        }
+        file_put_contents($file, $content);
+        static::assertSame(2, (new SafeZipExtractor())->extract($file, $this->directory . '/out'));
+    }
+
+    public function testArchivesInsideAreOnlyFiles(): void
+    {
+        $inner = $this->createZip(['../escaped.txt' => 'x']);
+        $zip = $this->createZip(['plugin/inner.zip' => (string) file_get_contents($inner)]);
+
+        static::assertSame(1, (new SafeZipExtractor())->extract($zip, $this->directory . '/out'));
+        static::assertFileEquals($inner, $this->directory . '/out/plugin/inner.zip');
+        static::assertFileDoesNotExist($this->directory . '/escaped.txt');
     }
 
     public function testExistingTargetAndInvalidFileAreRejected(): void
