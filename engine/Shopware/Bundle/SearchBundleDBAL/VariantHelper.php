@@ -46,6 +46,11 @@ class VariantHelper implements VariantHelperInterface
     public const VARIANT_LISTING_PRICE_JOINED = 'variant_listing_price';
 
     /**
+     * State of a query that leaves out variants that are sold out, and its condition.
+     */
+    public const ONLY_AVAILABLE_VARIANTS = 'variant.laststock * variant.instock >= variant.laststock * variant.minpurchase';
+
+    /**
      * @var Connection
      */
     protected $connection;
@@ -235,7 +240,8 @@ class VariantHelper implements VariantHelperInterface
         $query->addSelect('listing_price.*');
         $query->leftJoin('variant', '(' . $priceTable->getSQL() . ')', 'listing_price', implode(' AND ', $variantCondition));
 
-        $query->andWhere('variant.laststock * variant.instock >= variant.laststock * variant.minpurchase');
+        $query->andWhere(self::ONLY_AVAILABLE_VARIANTS);
+        $query->addState(self::ONLY_AVAILABLE_VARIANTS);
 
         $query->andWhere('variant.active = 1');
 

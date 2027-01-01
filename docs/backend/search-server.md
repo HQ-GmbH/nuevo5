@@ -95,7 +95,9 @@ Der Test `SearchServerComparisonTest` prüft das: Er verändert die Demodaten (A
 
 ### Wie der Index die gezeigte Variante kennt
 
-Eine Liste zeigt je Eintrag die erste passende Variante, also die mit der niedrigsten ID. Jede Variante im Index trägt dafür das Feld `listing` (`ProductListing`):
+Eine Liste zeigt je Eintrag die erste passende Variante, also die mit der niedrigsten ID. In der Datenbanksuche legt das `QueryBuilderFactory::createProductQuery()` fest, für MySQL und MariaDB gleich. Filtert ein Plugin Varianten, gehört das in einen `ConditionHandler`: Eine Bedingung, die erst an die fertige Abfrage kommt, wählt keine andere Variante aus, sondern lässt den Eintrag weg.
+
+Jede Variante im Index trägt dafür das Feld `listing` (`ProductListing`):
 
 | Feld | Inhalt |
 |---|---|
@@ -121,7 +123,6 @@ Ebenfalls neu aufbauen: nach Änderungen am Variantenfilter, an „Abverkaufsart
 - **Mehrere der Filter „Sofort lieferbar“, Pseudopreis, Gewicht und Maße zugleich, ohne Auffächern; Gewicht und Maße zugleich auch mit:** In der Datenbank muss dieselbe Variante alle erfüllen, im Index genügt je Filter eine Variante des Artikels. Aus demselben Grund können die Grenzen der Schieberegler für Gewicht und Maße im Index weiter sein.
 - **Groß- und Kleinschreibung in Freitextfeldern und bei der Bedingung „Artikelnummer“:** Die Datenbank unterscheidet sie nicht, der Index schon. Das betrifft Product Streams und eigene Filter oder Sortierungen nach Freitextfeldern.
 - **Namen, die für die Datenbank gleich sind** (nur Groß- und Kleinschreibung, Akzente oder Leerzeichen am Ende verschieden): Die Reihenfolge dieser Artikel untereinander kann abweichen.
-- **Gezeigte Variante im Einzelfall:** Die Datenbank legt nicht fest, welche von mehreren passenden Varianten ein Eintrag zeigt. Fast immer ist es die mit der niedrigsten ID, wie im Index.
 - **Anzahl der Bewertungen im Filter:** Die Datenbank zählt je Variante mehrfach, der Index nicht. Der Shop zeigt die Zahl nicht an.
 - **Ohne Sortierung** ordnet der Index zuerst nach der ID des Artikels. Die Sitemap braucht das.
 - **Suchbegriffe** bewertet der Suchserver selbst. Treffer und Reihenfolge der Suche sind deshalb nicht dieselben wie mit der Datenbank.
