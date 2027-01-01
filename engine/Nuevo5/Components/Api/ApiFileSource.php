@@ -107,7 +107,7 @@ final class ApiFileSource
         if (isset($result['error'])) {
             throw new CustomValidationException(sprintf('Could not open %s for reading: %s', $url, match ($result['error']) {
                 'url' => 'no valid web address',
-                'host' => 'the host cannot be resolved or belongs to an internal network, see "nuevo5_api_files" in config.php',
+                'host' => 'the host cannot be resolved, belongs to an internal network or the port is not allowed, see "nuevo5_api_files" in config.php',
                 'redirects' => 'too many redirects',
                 default => 'the download failed',
             }));

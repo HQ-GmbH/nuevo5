@@ -81,7 +81,7 @@ final class WebhookTarget
             $ips = $this->addresses->resolve($parts['host']);
         } elseif (!$parts['https']) {
             return 'https';
-        } elseif ($parts['port'] !== 443 && $parts['port'] < 1024) {
+        } elseif (!PublicAddress::isPort($parts['port'])) {
             return 'port';
         } else {
             $ips = $this->addresses->addresses($parts['host']);
