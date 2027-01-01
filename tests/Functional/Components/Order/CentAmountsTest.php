@@ -41,8 +41,6 @@ class CentAmountsTest extends CheckoutTest
 {
     use AdminApiRequestTrait;
 
-    public bool $clearBasketOnReset = false;
-
     /**
      * Purchases with random values, the same ones in every run. More of them for a thorough check.
      */
@@ -54,6 +52,8 @@ class CentAmountsTest extends CheckoutTest
         'taxFree' => false, 'currency' => 'EUR', 'perPiece' => false, 'proportional' => false, 'automaticTax' => true, 'voucherTax' => 'default',
         'discount' => 0.0, 'surcharge' => 0.0, 'paymentPercent' => 0.0, 'shipping' => 4.9, 'dispatchPosition' => 1,
     ];
+
+    public bool $clearBasketOnReset = false;
 
     private float $paid = 0.0;
 

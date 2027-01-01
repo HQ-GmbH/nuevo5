@@ -738,6 +738,8 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             $position = new OrderDetail();
             $attribute = new OrderDetailAttribute();
             $position->setAttribute($attribute);
+            // nuevo5: the totals are calculated from the positions of the order, also from the new one
+            $order->getDetails()->add($position);
             $this->getManager()->persist($position);
         }
 

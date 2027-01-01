@@ -60,7 +60,7 @@ class FloatTaxCalculationTest extends CheckoutTest
 
         $sBasket = $this->View()->getAssign('sBasket');
 
-        $this->hasBasketItem($sBasket['content'], 'Gutschein 10 %', -10.00, -9.281, $voucherCode);
+        $this->hasBasketItem($sBasket['content'], 'Gutschein 10 %', -10.00, -9.28, $voucherCode);
     }
 
     public function testCartWithVoucherProportional(): void
@@ -75,7 +75,7 @@ class FloatTaxCalculationTest extends CheckoutTest
 
         $sBasket = $this->View()->getAssign('sBasketProportional');
 
-        $this->hasBasketItem($sBasket['content'], 'Gutschein 10 %', -10.00, -9.281, $voucherCode);
+        $this->hasBasketItem($sBasket['content'], 'Gutschein 10 %', -10.00, -9.28, $voucherCode);
 
         $this->setConfig('proportionalTaxCalculation', false);
     }

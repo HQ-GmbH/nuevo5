@@ -7,11 +7,13 @@
 ## CHANGELOG: Behoben
 - **Gutscheine, Rabatte und Zuschläge in ganzen Cent** (2027-01-01; neu `engine/Nuevo5/Math/Cents.php`; `engine/Shopware/Core/sBasket.php`, `engine/Shopware/Components/Cart/ConditionalLineItemService.php`, `BasketHelper.php`, `engine/Nuevo5/Components/Order/DividedPrices.php`): Prozentwerte und umgerechnete Währungen wurden mit Bruchteilen eines Cents gespeichert, etwa −45,606. Zahlung und Rechnung konnten dadurch um einen Cent abweichen. Jetzt rundet der Warenkorb einmal, Zahlung, Bestellung und Rechnung lesen diesen Betrag. Nettobeträge haben zwei statt drei Nachkommastellen. Bestehende Bestellungen bleiben, wie sie sind.
   *Vouchers, discounts and surcharges are rounded to whole cents once in the cart; payment, order and invoice show the same amount.*
+- **Neue Position zählt sofort zur Summe der Bestellung** (2027-01-01; `engine/Shopware/Controllers/Backend/Order.php`): Im klassischen Backend fehlte eine hinzugefügte Position im Gesamtbetrag, bis die Bestellung erneut berechnet wurde.
+  *Former backend: a position added to an order is part of the order total at once.*
 
 ## HANDBUCH: Betreiberinnen und Betreiber
 ### Beträge in ganzen Cent
 - Was: Gutscheine, Kundengruppenrabatte, Mindermengenzuschläge sowie Zu- und Abschläge für Zahlung und Versand werden im Warenkorb auf zwei Nachkommastellen gerundet, in jeder Währung. Zahlung, Bestellung und Rechnung zeigen denselben Betrag.
-- Was sich an der Kasse ändert: bei Prozentwerten und Fremdwährungen in seltenen Fällen ein Cent Steuer, bei Kunden mit Nettopreisen dadurch auch ein Cent im Gesamtbetrag. Artikelpreise und die Einstellung zur Rundung je Stück bleiben gleich.
+- Was sich an der Kasse ändert: bei Prozentwerten und Fremdwährungen in seltenen Fällen ein Cent Steuer. Der Zahlbetrag kann sich nur bei Kunden mit Nettopreisen ändern, um ein bis zwei Cent, vor allem bei Zuschlägen in Prozent oder Fremdwährung. Artikelpreise und die Einstellung zur Rundung je Stück bleiben gleich.
 - Bestellung ändern: Status, Kommentare oder Tracking-Code lassen alle Beträge stehen, in beiden Backends. Erst geänderte Artikel, Mengen, Preise, Steuersätze oder Versandkosten berechnen die Summe neu.
 - Steuersatz einer Position: Er bleibt, wie er beim Kauf war, auch wenn sich der Satz im Shop oder die Lieferadresse später ändert. Soll der heutige Satz derselben Steuer gelten, speichere die Position erst mit einer anderen Steuer und dann wieder mit der richtigen.
 - Ältere Bestellungen behalten ihre gespeicherten Beträge, bis du etwas davon änderst.
