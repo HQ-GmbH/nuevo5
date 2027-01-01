@@ -26,6 +26,7 @@
  */
 
 use Monolog\Handler\BufferHandler;
+use Nuevo5\Components\Http\ClientError;
 use Shopware\Components\CSRFTokenValidationException;
 use Shopware\Components\Log\Formatter\HtmlFormatter;
 use Shopware\Components\Log\Handler\EnlightMailHandler;
@@ -277,7 +278,7 @@ class Shopware_Plugins_Core_ErrorHandler_Bootstrap extends Shopware_Components_P
                 continue;
             }
 
-            if ($exception instanceof CSRFTokenValidationException) {
+            if ($exception instanceof CSRFTokenValidationException || ClientError::status($exception) !== null) {
                 $logger->warning((string) $exception);
                 continue;
             }

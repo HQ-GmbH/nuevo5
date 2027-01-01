@@ -17,10 +17,10 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Article;
 
-use DateTimeImmutable;
 use Nuevo5\AdminApi\Form\ArticleLegalInput;
 use Nuevo5\AdminApi\Form\ArticlePriceInput;
 use Nuevo5\AdminApi\Form\ConfigFieldMapper;
+use Nuevo5\AdminApi\Form\DateInput;
 use Nuevo5\AdminApi\Form\FieldValidator;
 
 /**
@@ -479,8 +479,6 @@ final class MassEditOperations
 
     private static function isDate(string $value, string $format): bool
     {
-        $date = DateTimeImmutable::createFromFormat('!' . $format, $value);
-
-        return $date !== false && $date->format($format) === $value;
+        return DateInput::exact($value, $format) !== null;
     }
 }

@@ -17,11 +17,11 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Controller;
 
-use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Enlight_Event_EventManager;
 use League\Flysystem\FilesystemOperator;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Form\DateInput;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
@@ -329,8 +329,7 @@ final class OrderDocumentController
         $dates = [];
         foreach (['displayDate', 'deliveryDate'] as $name) {
             $value = $body[$name] ?? null;
-            $date = \is_string($value) ? DateTimeImmutable::createFromFormat('!Y-m-d', $value) : false;
-            if ($value !== null && ($date === false || $date->format('Y-m-d') !== $value)) {
+            if ($value !== null && DateInput::exact($value) === null) {
                 $errors[] = ['field' => $name, 'code' => 'date'];
                 $value = null;
             }

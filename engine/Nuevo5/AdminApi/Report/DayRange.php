@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Report;
 
 use DateTimeImmutable;
+use Nuevo5\AdminApi\Form\DateInput;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -84,8 +85,8 @@ final class DayRange
         if ($value === null) {
             return null;
         }
-        $day = \is_string($value) ? DateTimeImmutable::createFromFormat('!Y-m-d', $value) : false;
-        if ($day === false || $day->format('Y-m-d') !== $value || $day->format('Y') < 1000) {
+        $day = DateInput::exact($value);
+        if ($day === null || $day->format('Y') < 1000) {
             throw ProblemException::badRequest(\sprintf('"%s" must be a day (YYYY-MM-DD).', $name));
         }
 

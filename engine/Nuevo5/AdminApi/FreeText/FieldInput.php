@@ -19,7 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\FreeText;
 
 use Collator;
-use DateTimeImmutable;
+use Nuevo5\AdminApi\Form\DateInput;
 use Shopware\Bundle\AttributeBundle\Service\TypeMappingInterface as Type;
 
 /**
@@ -364,12 +364,9 @@ final class FieldInput
 
     private static function isDate(mixed $value, string $format): bool
     {
-        if (!\is_string($value)) {
-            return false;
-        }
-        $date = DateTimeImmutable::createFromFormat('!' . $format, $value);
+        $date = DateInput::exact($value, $format);
 
-        return $date !== false && $date->format($format) === $value && (int) $date->format('Y') >= 1000;
+        return $date !== null && (int) $date->format('Y') >= 1000;
     }
 
     /**

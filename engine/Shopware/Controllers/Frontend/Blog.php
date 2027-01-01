@@ -29,6 +29,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Nuevo5\Components\Blog\BlogVisibility;
 use Nuevo5\Components\HttpCache\PersonalAnswer;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\MediaServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\Media;
@@ -158,8 +159,6 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
     public function indexAction()
     {
         $categoryId = (int) $this->Request()->getQuery('sCategory');
-        $page = (int) $this->request->getParam('sPage', 1);
-        $page = $page >= 1 ? $page : 1;
         $filterDate = urldecode($this->Request()->getParam('sFilterDate'));
         $filterAuthor = urldecode($this->Request()->getParam('sFilterAuthor'));
         $filterTags = urldecode($this->Request()->getParam('sFilterTags'));
@@ -173,6 +172,7 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
         }
 
         $perPage = $this->getPerPage($this->Request(), $this->container->get('session'));
+        $page = ResultLimit::page($this->request->getParam('sPage', 1), $perPage);
 
         $filter = $this->createFilter($filterDate, $filterAuthor, $filterTags);
 

@@ -206,8 +206,8 @@ final class ConfigValueFormat
         }
         $value = trim($value);
         foreach (self::READ_FORMATS as $format) {
-            $date = DateTimeImmutable::createFromFormat('!' . $format, $value);
-            if ($date !== false && $date->format($format) === $value) {
+            $date = DateInput::exact($value, $format);
+            if ($date !== null) {
                 return $date;
             }
         }
@@ -222,8 +222,8 @@ final class ConfigValueFormat
         }
         $value = trim($value);
         foreach (self::TIME_FORMATS as $format) {
-            $date = DateTimeImmutable::createFromFormat('!' . $format, $value);
-            if ($date !== false && $date->format($format) === $value) {
+            $date = DateInput::exact($value, $format);
+            if ($date !== null) {
                 return $date;
             }
         }

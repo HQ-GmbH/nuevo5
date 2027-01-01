@@ -20,12 +20,16 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2027-01-01; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Bundle\ContentTypeBundle\Controller\Frontend;
 
 use Enlight_Controller_Action;
 use Enlight_Controller_Exception;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\ContentTypeBundle\Field\TemplateProvidingFieldInterface;
 use Shopware\Bundle\ContentTypeBundle\Services\RepositoryInterface;
 use Shopware\Bundle\ContentTypeBundle\Structs\Criteria;
@@ -54,6 +58,8 @@ class ContentType extends Enlight_Controller_Action
 
     public function indexAction(int $p = 1): void
     {
+        $p = ResultLimit::page($p, self::LIMIT);
+
         $criteria = new Criteria();
         $criteria->offset = ($p - 1) * self::LIMIT;
         $criteria->limit = self::LIMIT;
@@ -82,7 +88,7 @@ class ContentType extends Enlight_Controller_Action
         $result = $this->repository->findAll($criteria);
 
         if (\count($result->items) === 0) {
-            throw new Enlight_Controller_Exception(sprintf('Cannot find element with id %d of type \'%s\'', $id, $this->type->getInternalName()));
+            throw new Enlight_Controller_Exception(sprintf('Cannot find element with id %d of type \'%s\'', $id, $this->type->getInternalName()), 404);
         }
 
         $item = current($result->items);
@@ -136,6 +142,22 @@ class ContentType extends Enlight_Controller_Action
         }
 
         return $breadCrumb;
+    }
+
+    /**
+     * nuevo5: numbers of the address as in the other lists of the shop: text that is none counts as 0. The actions
+     * themselves take integers only.
+     *
+     * @return array<mixed>
+     */
+    protected function getActionArguments(string $actionMethodName): array
+    {
+        $arguments = parent::getActionArguments($actionMethodName);
+        if (isset($arguments[0]) && \in_array($actionMethodName, ['indexAction', 'detailAction'], true)) {
+            $arguments[0] = \is_scalar($arguments[0]) ? (int) $arguments[0] : 0;
+        }
+
+        return $arguments;
     }
 
     private function getFields(): array

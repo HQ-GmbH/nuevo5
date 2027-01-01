@@ -29595,7 +29595,7 @@ parameters:
 		-
 			rawMessage: 'Cannot call method getId() on Shopware\Models\Country\Country|null.'
 			identifier: method.nonObject
-			count: 2
+			count: 1
 			path: engine/Shopware/Controllers/Frontend/Address.php
 
 		-
@@ -30526,12 +30526,6 @@ parameters:
 			rawMessage: 'Value assigned to $viewAssignments[''showListing''] is never read before being overwritten.'
 			identifier: assign.overwritten
 			count: 2
-			path: engine/Shopware/Controllers/Widgets/Emotion.php
-
-		-
-			rawMessage: Variable $limit is assigned value 0 but it already has that value.
-			identifier: assign.redundant
-			count: 1
 			path: engine/Shopware/Controllers/Widgets/Emotion.php
 
 		-

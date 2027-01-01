@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 use Doctrine\DBAL\Connection;
 use Enlight_Controller_Request_Request as Request;
+use Nuevo5\Components\Http\PostOnlyException;
 use Nuevo5\Components\Payment\EmbeddedPaymentPage;
 use Nuevo5\Components\Payment\PaymentTable;
 use Nuevo5\Math\Rounding;
@@ -2323,7 +2324,7 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
     private function validatePostMethod(): void
     {
         if (strtoupper($this->Request()->getMethod()) !== SymfonyRequest::METHOD_POST) {
-            throw new LogicException('This action only admits post requests');
+            throw new PostOnlyException();
         }
     }
 

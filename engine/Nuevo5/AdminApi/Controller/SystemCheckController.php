@@ -22,6 +22,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Form\BodyFields;
+use Nuevo5\AdminApi\Form\DateInput;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
@@ -272,8 +273,8 @@ final class SystemCheckController
 
             return null;
         }
-        $day = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-        if ($day === false || $day->format('Y-m-d') !== $value) {
+        $day = DateInput::exact($value);
+        if ($day === null) {
             $fields->error('expiresOn', 'type');
 
             return null;

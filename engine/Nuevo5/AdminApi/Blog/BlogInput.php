@@ -17,8 +17,8 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Blog;
 
-use DateTimeImmutable;
 use Nuevo5\AdminApi\Form\ArticleInput;
+use Nuevo5\AdminApi\Form\DateInput;
 use Nuevo5\AdminApi\Translation\TranslationStore;
 
 /**
@@ -252,9 +252,8 @@ final class BlogInput
             return 'invalid';
         }
         $text = $match[1] . ' ' . $match[2] . ($match[3] ?? ':00');
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $text);
 
-        return $date !== false && $date->format('Y-m-d H:i:s') === $text ? ['display_date' => $text] : 'invalid';
+        return DateInput::exact($text, DateInput::DAY_TIME) !== null ? ['display_date' => $text] : 'invalid';
     }
 
     /**

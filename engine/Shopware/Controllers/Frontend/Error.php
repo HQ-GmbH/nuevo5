@@ -25,10 +25,12 @@
  * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Http\ClientError;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\CSRFTokenValidationException;
 use Shopware\Components\CSRFWhitelistAware;
 use Shopware\Components\Theme\PathResolver;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class Shopware_Controllers_Frontend_Error extends Enlight_Controller_Action implements CSRFWhitelistAware
 {
@@ -109,7 +111,7 @@ class Shopware_Controllers_Frontend_Error extends Enlight_Controller_Action impl
                 $this->forward('genericError', null, null, ['code' => $code]);
                 break;
             default:
-                $this->forward('genericError', null, null, ['code' => 503]);
+                $this->forwardByType($error->exception);
                 break;
         }
     }
@@ -235,6 +237,27 @@ class Shopware_Controllers_Frontend_Error extends Enlight_Controller_Action impl
             'genericError',
             'service',
         ];
+    }
+
+    /**
+     * nuevo5: 503 tells search engines and monitoring that the shop is out of order. An exception that names a wrong
+     * request by its type is answered as such.
+     */
+    private function forwardByType(Throwable $exception): void
+    {
+        $status = ClientError::status($exception);
+        if ($status === 404) {
+            $this->forward('pageNotFoundError');
+
+            return;
+        }
+
+        if ($status !== null && $exception instanceof HttpExceptionInterface) {
+            foreach ($exception->getHeaders() as $name => $value) {
+                $this->Response()->headers->set($name, $value);
+            }
+        }
+        $this->forward('genericError', null, null, ['code' => $status ?? 503]);
     }
 
     /**

@@ -19,12 +19,12 @@ namespace Nuevo5\AdminApi\Controller;
 
 use Closure;
 use DateTime;
-use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Form\AttributeForm;
 use Nuevo5\AdminApi\Form\CustomerAddressInput;
 use Nuevo5\AdminApi\Form\CustomerPaymentInput;
+use Nuevo5\AdminApi\Form\DateInput;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
@@ -708,9 +708,7 @@ final class CustomerDetailController
 
     private static function isDate(string $value): bool
     {
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-
-        return $date !== false && $date->format('Y-m-d') === $value;
+        return DateInput::exact($value) !== null;
     }
 
     private static function date(mixed $value): ?string

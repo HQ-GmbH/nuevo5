@@ -483,7 +483,7 @@ class Shopware_Controllers_Frontend_Register extends Enlight_Controller_Action
         );
 
         if ($customerGroupKey && !$customerGroupId) {
-            throw new Enlight_Exception('Invalid customergroup');
+            throw new Enlight_Controller_Exception('Invalid customergroup', 404);
         }
 
         $event = Shopware()->Events()->notifyUntil(

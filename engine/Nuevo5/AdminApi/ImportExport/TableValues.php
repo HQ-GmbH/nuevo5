@@ -19,6 +19,7 @@ namespace Nuevo5\AdminApi\ImportExport;
 
 use DateTimeImmutable;
 use Nuevo5\AdminApi\Form\ArticlePriceInput;
+use Nuevo5\AdminApi\Form\DateInput;
 use PhpOffice\PhpSpreadsheet\Shared\Date as SpreadsheetDate;
 use Throwable;
 
@@ -269,11 +270,11 @@ final class TableValues
         }
         $text = trim($cell);
         $formats = $withTime
-            ? ['!Y-m-d H:i:s', '!Y-m-d H:i', '!d.m.Y H:i:s', '!d.m.Y H:i', '!Y-m-d', '!d.m.Y']
-            : ['!Y-m-d', '!d.m.Y', '!Y-m-d H:i:s', '!Y-m-d H:i'];
+            ? ['Y-m-d H:i:s', 'Y-m-d H:i', 'd.m.Y H:i:s', 'd.m.Y H:i', 'Y-m-d', 'd.m.Y']
+            : ['Y-m-d', 'd.m.Y', 'Y-m-d H:i:s', 'Y-m-d H:i'];
         foreach ($formats as $format) {
-            $date = DateTimeImmutable::createFromFormat($format, $text);
-            if ($date !== false && $date->format(substr($format, 1)) === $text && (int) $date->format('Y') >= 1000) {
+            $date = DateInput::exact($text, $format);
+            if ($date !== null && (int) $date->format('Y') >= 1000) {
                 return $date->format($withTime ? 'Y-m-d H:i:s' : 'Y-m-d');
             }
         }

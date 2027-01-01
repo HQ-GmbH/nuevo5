@@ -20,6 +20,7 @@ namespace Nuevo5\AdminApi\Controller;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Form\DateInput;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
@@ -117,11 +118,8 @@ final class IntegrationTokenController
         if ($value === null) {
             return null;
         }
-        if (!\is_string($value)) {
-            throw ProblemException::badRequest('"expiresAt" must be a date (YYYY-MM-DD) or null.');
-        }
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-        if ($date === false || $date->format('Y-m-d') !== $value) {
+        $date = DateInput::exact($value);
+        if ($date === null) {
             throw ProblemException::badRequest('"expiresAt" must be a date (YYYY-MM-DD) or null.');
         }
         $today = new DateTimeImmutable('today');

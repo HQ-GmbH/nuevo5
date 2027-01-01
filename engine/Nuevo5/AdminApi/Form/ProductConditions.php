@@ -17,7 +17,6 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Form;
 
-use DateTimeImmutable;
 use ReflectionClass;
 use Shopware\Bundle\SearchBundle\Condition as C;
 use Shopware\Bundle\SearchBundle\ConditionInterface;
@@ -399,9 +398,9 @@ final class ProductConditions
      */
     private static function storedDate(string $value): string
     {
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', \strlen($value) === 10 ? $value . ' 00:00:00' : $value);
+        $date = DateInput::read(\strlen($value) === 10 ? $value . ' 00:00:00' : $value, DateInput::DAY_TIME);
 
-        return $date !== false ? $date->format('Y-m-d\TH:i:s') : $value;
+        return $date?->format('Y-m-d\TH:i:s') ?? $value;
     }
 
     private static function normalize(string $kind, mixed $value): mixed

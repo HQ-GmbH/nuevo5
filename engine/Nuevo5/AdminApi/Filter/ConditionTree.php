@@ -17,11 +17,11 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Filter;
 
-use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Query\QueryBuilder;
 use InvalidArgumentException;
+use Nuevo5\AdminApi\Form\DateInput;
 
 /**
  * Filter builder (step C3c12, docs/BACKEND-ARCHITEKTUR.md): checks conditions sent by a client against a fixed list
@@ -288,8 +288,7 @@ final class ConditionTree
 
                     return null;
                 }
-                $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-                if ($date === false || $date->format('Y-m-d') !== $value) {
+                if (DateInput::exact($value) === null) {
                     $errors[] = ['field' => $path, 'code' => 'format'];
                 }
 

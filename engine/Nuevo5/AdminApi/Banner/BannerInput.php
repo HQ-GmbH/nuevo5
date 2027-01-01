@@ -18,8 +18,8 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Banner;
 
-use DateTimeImmutable;
 use Nuevo5\AdminApi\Form\ArticleCrossSellingInput;
+use Nuevo5\AdminApi\Form\DateInput;
 use Nuevo5\AdminApi\Form\TextInput;
 
 /**
@@ -93,8 +93,8 @@ final class BannerInput
         foreach (['validFrom', 'validTo'] as $name) {
             if (\array_key_exists($name, $body)) {
                 $time = $body[$name];
-                $date = \is_string($time) ? DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $time) : false;
-                if ($time !== null && ($date === false || $date->format('Y-m-d H:i:s') !== $time || $date->format('Y') < 1000)) {
+                $date = DateInput::exact($time, DateInput::DAY_TIME);
+                if ($time !== null && ($date === null || $date->format('Y') < 1000)) {
                     $errors[] = ['field' => $name, 'code' => 'type'];
                 } else {
                     $values[$name] = $time;
