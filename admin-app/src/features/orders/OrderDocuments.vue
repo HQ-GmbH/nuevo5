@@ -6,7 +6,7 @@
 // Documents of an order on the order page (C3b6): the tab "Documents" of the order window of the Ext JS backend. List
 // with open, download, send by mail and delete; form to create a document with the options there and a preview.
 // Accounting documents (all but delivery notes) are kept: the API neither deletes them nor creates them again (GoBD).
-import { mdiDeleteOutline, mdiDownload, mdiEmailOutline, mdiFileEyeOutline, mdiOpenInNew } from '@mdi/js';
+import { mdiCashRefund, mdiDeleteOutline, mdiDownload, mdiEmailOutline, mdiFileEyeOutline, mdiOpenInNew } from '@mdi/js';
 import { computed, inject, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ApiError } from '../../api/client';
@@ -18,6 +18,7 @@ import {
   documentBody, documentCreateError, documentMailTemplate, documentPreviewQuery, emptyDocumentForm, localDate, refersToInvoice, type DocumentForm, type DocumentNumbers,
 } from './orders';
 import { useSessionStore } from '../../stores/session';
+import OrderCorrectionDialog from './OrderCorrectionDialog.vue';
 import OrderDocumentHistory from './OrderDocumentHistory.vue';
 import OrderMailDialog from './OrderMailDialog.vue';
 
@@ -41,6 +42,10 @@ const deleteBusy = ref(false);
 const mailOpen = ref(false);
 const history = ref<InstanceType<typeof OrderDocumentHistory> | null>(null);
 const mailDocument = ref<OrderDocument | null>(null);
+const correcting = ref(false);
+const canCorrect = computed(() => session.can('order', 'update') && documents.value.some((document) => document.type.key === 'invoice'));
+/** The order has a cancellation or credit note: this form would create one over the whole invoice again. */
+const corrected = computed(() => showsReference.value && documents.value.some((document) => refersToInvoice(document.type.key)));
 
 const selectedType = computed(() => options.value?.types.find((type) => type.id === form.value.typeId) ?? null);
 const vouchers = computed(() => (options.value?.vouchers ?? []).map((voucher) => ({
@@ -145,7 +150,7 @@ async function create(overwrite = false): Promise<void> {
     emit('changed');
   } catch (error) {
     const problem = error instanceof ApiError ? error.problem : null;
-    const failure = documentCreateError(problem);
+    const failure = documentCreateError(problem, selectedType.value?.key ?? null);
     if (problem?.status === 422 && problem.errors) {
       errors.value = errorsByField(problem.errors);
     }
@@ -181,6 +186,23 @@ async function remove(): Promise<void> {
   }
 }
 
+function correctionCreated(document: OrderDocument | null, items: OrderDocument[]): void {
+  documents.value = items;
+  void loadNumbers();
+  void history.value?.refresh();
+  message.value = { type: 'success', text: t('orderDocument.created', { type: document?.type.name ?? '', number: document?.number ?? '' }) };
+  emit('changed');
+}
+
+/** What is left of an invoice, once a part of it was cancelled or credited. */
+function openText(document: OrderDocument): string | null {
+  if (document.openAmount === null || document.openAmount === document.amount) {
+    return null;
+  }
+
+  return document.openAmount === 0 ? t('orderDocument.nothingOpen') : t('orderDocument.openAmount', { amount: formatMoney(document.openAmount, props.currency, locale.value) });
+}
+
 function sendByMail(document: OrderDocument): void {
   mailDocument.value = document;
   mailOpen.value = true;
@@ -212,6 +234,7 @@ defineExpose({ reload: load });
         {{ item.type.name }}
         <v-chip v-if="item.accounting" size="x-small" variant="outlined" class="ml-1">{{ t('orderDocument.accounting') }}</v-chip>
         <div v-if="item.referenceNumber" class="text-caption text-medium-emphasis">{{ t('orderDocument.reference', { number: item.referenceNumber }) }}</div>
+        <div v-if="openText(item)" class="text-caption text-medium-emphasis">{{ openText(item) }}</div>
       </template>
       <template #[`item.amount`]="{ item }">{{ formatMoney(item.amount, currency, locale) }}</template>
       <template #[`item.actions`]="{ item }">
@@ -232,6 +255,7 @@ defineExpose({ reload: load });
       </template>
     </v-data-table>
     <p class="text-caption text-medium-emphasis mt-n3 mb-4">{{ t('orderDocument.keptNote') }}</p>
+    <v-btn v-if="canCorrect" :prepend-icon="mdiCashRefund" variant="tonal" class="mb-4" @click="correcting = true">{{ t('orderCorrection.title') }}</v-btn>
     <OrderDocumentHistory ref="history" :order-id="orderId" :documents="documents" class="mb-6" />
 
     <h3 class="mb-2">{{ t('orderDocument.createTitle') }}</h3>
@@ -298,10 +322,11 @@ defineExpose({ reload: load });
         class="mt-4"
         :error-messages="errorText(errors.comment)"
       />
-      <v-alert v-if="selectedType?.accounting" type="info" variant="tonal" density="compact" class="mt-2">{{ t('orderDocument.accountingHint') }}</v-alert>
+      <v-alert v-if="corrected" type="info" variant="tonal" density="compact" class="mt-2">{{ t('orderDocument.correctedHint') }}</v-alert>
+      <v-alert v-else-if="selectedType?.accounting" type="info" variant="tonal" density="compact" class="mt-2">{{ t('orderDocument.accountingHint') }}</v-alert>
       <div class="d-flex flex-wrap ga-2 mt-4">
         <v-btn :prepend-icon="mdiFileEyeOutline" variant="tonal" :disabled="form.typeId === null" :href="previewUrl || undefined" target="_blank" rel="noopener">{{ t('orderDocument.preview') }}</v-btn>
-        <v-btn color="primary" :loading="creating" :disabled="form.typeId === null" @click="create()">{{ t('orderDocument.create') }}</v-btn>
+        <v-btn color="primary" :loading="creating" :disabled="form.typeId === null || corrected" @click="create()">{{ t('orderDocument.create') }}</v-btn>
       </div>
     </template>
 
@@ -329,6 +354,7 @@ defineExpose({ reload: load });
       </v-card>
     </v-dialog>
 
+    <OrderCorrectionDialog v-model="correcting" :order-id="orderId" :currency="currency" @created="correctionCreated" />
     <OrderMailDialog
       v-model="mailOpen"
       :order-id="orderId"

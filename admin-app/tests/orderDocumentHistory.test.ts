@@ -26,7 +26,7 @@ const { createApp } = createRenderer<object, object>({
 });
 
 const document = (id: number, name: string, number: string): OrderDocument => ({
-  id, date: '2026-12-31', type: { id, key: 'invoice', name }, number, amount: 10, accounting: true, referenceNumber: '',
+  id, date: '2026-12-31', type: { id, key: 'invoice', name }, number, amount: 10, accounting: true, referenceNumber: '', openAmount: null,
 });
 const HISTORY: OrderDocumentHistory = {
   items: [{ id: 1, documentId: 1, number: '20001', typeId: 1, typeName: 'Rechnung', action: 'created', origin: 'user', userName: 'anna', reference: '', createdAt: '2026-12-31 10:00:00' }],

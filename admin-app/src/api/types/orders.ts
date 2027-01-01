@@ -98,6 +98,58 @@ export interface OrderDocument {
   accounting: boolean;
   /** Invoice that a credit note or cancellation refers to; empty for older documents. */
   referenceNumber: string;
+  /** What can still be cancelled or credited of an invoice; null for other types and if it is not known. */
+  openAmount: number | null;
+}
+
+/** Position of an invoice in the dialog for cancellations and credit notes. Goods count by quantity, the rest by amount. */
+export interface CorrectionPosition {
+  position: number;
+  kind: 'product' | 'discount' | 'surcharge' | 'shipping';
+  number: string;
+  name: string;
+  taxRate: number;
+  quantity: number;
+  unitPrice: number;
+  amount: number;
+  openQuantity: number;
+  openAmount: number;
+}
+
+export interface CorrectionInvoice {
+  id: number;
+  number: string;
+  date: string;
+  amount: number;
+  currency: string | null;
+  /** Amounts of the positions are net amounts. */
+  net: boolean;
+  /** Older invoice: positions taken from the order, which still has the same amount. */
+  derived: boolean;
+  /** Why only the whole invoice can be corrected. */
+  problem: 'positions_unknown' | 'positions_changed' | null;
+  open: boolean;
+  openAmount: number | null;
+  state: string;
+  corrections: Array<{ id: number; number: string; typeKey: string; date: string }>;
+  positions: CorrectionPosition[];
+}
+
+/** Answer of GET /v1/orders/{id}/corrections. */
+export interface CorrectionOverview {
+  invoices: CorrectionInvoice[];
+  /** Withdrawals that are not processed yet, with the quantities of the positions of each invoice. */
+  withdrawals: Array<{ id: number; receivedAt: string; scope: string; everything: boolean; invoices: Array<{ invoiceId: number; positions: Array<{ position: number; quantity: number }> }> }>;
+  types: Array<{ id: number; key: string; name: string; nextNumber: string | null }>;
+}
+
+/** Answer of POST /v1/orders/{id}/corrections/proposal. */
+export interface CorrectionProposal {
+  positions: Array<{ position: number; quantity: number; amount: number }>;
+  net: number;
+  gross: number;
+  taxes: Array<{ rate: number; net: number; tax: number }>;
+  left: number;
 }
 
 /** Answer of GET /v1/orders/{id}/documents/history. */

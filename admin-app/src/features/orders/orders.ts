@@ -461,13 +461,13 @@ export function documentPreviewQuery(form: DocumentForm, typeKey: string | null 
  * What to do with a failed creation: ask before overwriting a delivery note, explain that accounting documents are
  * kept, or show a message.
  */
-export function documentCreateError(problem: Problem | null): { kind: 'confirm' | 'message'; key: string; params: Record<string, string> } {
+export function documentCreateError(problem: Problem | null, typeKey: string | null = null): { kind: 'confirm' | 'message'; key: string; params: Record<string, string> } {
   const documents = (problem?.documents ?? []).join(', ');
   if (problem?.status === 409 && problem.code === 'document_exists') {
     return { kind: 'confirm', key: 'orderDocument.overwriteText', params: { documents } };
   }
   if (problem?.status === 409 && problem.code === 'accounting_document_exists') {
-    return { kind: 'message', key: 'orderDocument.accountingExists', params: { documents } };
+    return { kind: 'message', key: refersToInvoice(typeKey) ? 'orderDocument.correctionExists' : 'orderDocument.accountingExists', params: { documents } };
   }
   if (problem?.status === 403) {
     return { kind: 'message', key: 'order.forbidden', params: {} };
