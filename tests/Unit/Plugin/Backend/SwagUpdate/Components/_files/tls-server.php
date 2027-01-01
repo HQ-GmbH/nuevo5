@@ -28,7 +28,7 @@ $certificate = $request instanceof OpenSSLCertificateSigningRequest ? openssl_cs
 if ($certificate === false || !openssl_x509_export($certificate, $certificateText) || !openssl_pkey_export($key, $keyText)) {
     exit(1);
 }
-$file = $argv[1];
+$file = $_SERVER['argv'][1];
 file_put_contents($file, $certificateText . $keyText);
 $server = stream_socket_server('tls://127.0.0.1:0', $code, $message, \STREAM_SERVER_BIND | \STREAM_SERVER_LISTEN, stream_context_create(['ssl' => ['local_cert' => $file]]));
 if ($server === false) {

@@ -32,7 +32,7 @@ require __DIR__ . '/../../bootstrap.php';
  * One call of the cron with only the background processing, for BackgroundRunsAbortTest. Arguments: "memory" (the work on
  * a plugin needs more memory than allowed), "kill" (the process is killed in a step) or "work"; directory of the uploads.
  */
-[, $case, $directory] = $argv;
+[, $case, $directory] = $_SERVER['argv'];
 $container = KernelStorage::receive()->getContainer();
 $connection = $container->get('dbal_connection');
 $kill = new class() implements BackgroundRunHandler {
