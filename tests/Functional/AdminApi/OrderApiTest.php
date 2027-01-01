@@ -22,6 +22,7 @@ use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Controller\OrderDetailController;
 use Nuevo5\AdminApi\Http\AdminApiHandler;
 use Nuevo5\AdminApi\Security\BackendSessionManager;
+use Nuevo5\Components\Order\ShippingTaxStore;
 use PHPUnit\Framework\TestCase;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
@@ -257,6 +258,48 @@ class OrderApiTest extends TestCase
         static::assertSame(0, $history[0]['previousOrderStatus']['id']);
         static::assertSame(2, $history[0]['orderStatus']['id']);
         static::assertSame(12, $history[0]['paymentStatus']['id']);
+    }
+
+    public function testShippingTaxes(): void
+    {
+        $customerId = (int) $this->connection->fetchOne('SELECT id FROM s_user ORDER BY id LIMIT 1');
+        $id = $this->insertOrder($customerId, 'S', '2025-07-01 08:00:00', 108.9, 0, 17);
+        $this->connection->update('s_order', [
+            'changed' => null, 'net' => 0, 'taxfree' => 0, 'is_proportional_calculation' => 1,
+            'invoice_shipping' => 8.9, 'invoice_shipping_net' => 7.92, 'invoice_shipping_tax_rate' => 0.0,
+        ], ['id' => $id]);
+        foreach ([19.0, 7.0] as $rate) {
+            $this->insertPosition($id, $this->marker . 'TAX' . $rate, 1, 50.0);
+            $this->connection->update('s_order_details', ['tax_rate' => $rate, 'taxID' => 0, 'modus' => 0], ['articleordernumber' => $this->marker . 'TAX' . $rate]);
+        }
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+        $path = '/v1/orders/' . $id;
+
+        static::assertSame([], $this->decode($this->request('GET', $path, $cookies))['shippingTaxes'], 'order from before');
+        $this->getContainer()->get(ShippingTaxStore::class)->rebuild($id, true);
+        $lines = $this->decode($this->request('GET', $path, $cookies))['shippingTaxes'];
+        static::assertEquals([['taxRate' => 7, 'gross' => 4.69, 'net' => 4.38, 'tax' => 0.31], ['taxRate' => 19, 'gross' => 4.21, 'net' => 3.54, 'tax' => 0.67]], $lines);
+
+        $response = $this->request('PUT', $path, $cookies, $writing, ['changed' => null, 'force' => true, 'invoiceShippingNet' => 5, 'invoiceShippingTaxRate' => 7]);
+        static::assertSame([['field' => 'invoiceShippingNet', 'code' => 'readOnly'], ['field' => 'invoiceShippingTaxRate', 'code' => 'readOnly']], $this->decode($response)['errors']);
+
+        $response = $this->request('PUT', $path, $cookies, $writing, ['changed' => null, 'force' => true, 'invoiceShipping' => 4.99]);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $saved = $this->decode($response);
+        static::assertCount(2, $saved['shippingTaxes']);
+        static::assertEqualsWithDelta(4.99, array_sum(array_column($saved['shippingTaxes'], 'gross')), 0.0001);
+        static::assertEqualsWithDelta($saved['invoiceShippingNet'], array_sum(array_column($saved['shippingTaxes'], 'net')), 0.0001);
+        static::assertEquals(104.99, $saved['invoiceAmount']);
+
+        // without the product with 7 % one rate is left
+        $position = (int) $this->connection->fetchOne('SELECT id FROM s_order_details WHERE orderID = ? AND tax_rate = 7', [$id]);
+        $response = $this->request('POST', $path . '/positions/delete', $cookies, $writing, ['changed' => null, 'force' => true, 'ids' => [$position]]);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        $order = $this->decode($response)['order'];
+        static::assertEquals([['taxRate' => 19, 'gross' => 4.99, 'net' => 4.19, 'tax' => 0.8]], $order['shippingTaxes']);
+        static::assertSame([false, 4.19, 54.99, 46.21], [$order['proportionalTaxCalculation'], $order['invoiceShippingNet'], $order['invoiceAmount'], $order['invoiceAmountNet']]);
     }
 
     public function testStatusAndMail(): void

@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { listQuery } from '../src/lists';
 import type { OrderDetail } from '../src/api/types/orders';
-import { addressChanged, addressErrors, addressLines, customerName, decimalSeparator, emptyOrderFilters, mailBody, mailPreviewDocument, nextDay, orderDeleteError, orderChanges, orderAddressBody, orderAddressState, orderEditState, orderOperatorFilters, parseAmount, positionBody, positionEditState, positionMode, statusChanges } from '../src/features/orders/orders';
+import { addressChanged, addressErrors, addressLines, customerName, decimalSeparator, emptyOrderFilters, mailBody, mailPreviewDocument, nextDay, orderDeleteError, orderChanges, orderAddressBody, orderAddressState, orderEditState, orderOperatorFilters, parseAmount, positionBody, positionEditState, positionMode, statusChanges, withNewShipping } from '../src/features/orders/orders';
 
 describe('orders', () => {
   it('sends no filters for an empty panel', () => {
@@ -61,6 +61,14 @@ describe('orders', () => {
     // clearing "paid on" sends null; an unreadable amount is sent as typed, so the server names the field
     expect(orderChanges({ ...original, clearedDate: '2026-12-01' }, original)).toEqual({ clearedDate: null });
     expect(orderChanges(original, { ...original, invoiceShippingNet: 'abc' })).toEqual({ invoiceShippingNet: 'abc' });
+  });
+
+  it('takes over new shipping costs without losing what is being edited', () => {
+    const state = (shipping: string, net: string, rate: string) => ({ clearedDate: '', trackingCode: '', invoiceShipping: shipping, invoiceShippingNet: net, invoiceShippingTaxRate: rate, comment: '', customerComment: '', internalComment: '' });
+    const original = state('8.9', '7.92', '0');
+    const [nextOriginal, edited] = withNewShipping(original, { ...original, invoiceShipping: '5', comment: 'x' }, state('8.9', '7.48', '19'));
+    expect(edited).toEqual({ ...state('5', '7.48', '19'), comment: 'x' });
+    expect(orderChanges(nextOriginal, edited)).toEqual({ invoiceShipping: 5, comment: 'x' });
   });
 
   it('reads amounts with comma or point', () => {
