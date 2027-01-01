@@ -140,8 +140,20 @@ class UserManagerTest extends Enlight_Components_Test_Controller_TestCase
         $this->resetRequest()
         ->resetResponse();
 
+        $before = Shopware()->BackendSession()->getId();
         $this->Request()->setParam('password', $this->temporaryAdminUserData['password']);
         $this->dispatch('backend/Login/validatePassword');
+
+        // The id is a new one, and both backends are told
+        $id = Shopware()->BackendSession()->getId();
+        static::assertNotSame($before, $id);
+        $paths = [];
+        foreach ($this->Response()->headers->getCookies() as $cookie) {
+            if ($cookie->getValue() === $id) {
+                $paths[] = $cookie->getPath();
+            }
+        }
+        static::assertSame(['/admin-api/', '/backend/'], $paths);
 
         static::assertTrue($this->View()->getAssign('success'));
         static::assertEquals(1, Shopware()->BackendSession()->offsetGet('passwordVerified'));
