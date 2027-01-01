@@ -27,6 +27,7 @@
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Acl\EntityAccess;
 use Shopware\Bundle\AttributeBundle\Repository\CustomerRepository;
 use Shopware\Bundle\AttributeBundle\Repository\SearchCriteria;
 use Shopware\Components\Model\ModelManager;
@@ -224,8 +225,8 @@ class Shopware_Controllers_Backend_CustomerQuickView extends Shopware_Controller
         $criteria->offset = (int) $request->getParam('start', 0);
         $criteria->limit = (int) $request->getParam('limit', 30);
         $criteria->term = $request->getParam('query', null);
-        $criteria->sortings = $request->getParam('sort', []);
-        $criteria->conditions = $request->getParam('filter', []);
+        $criteria->sortings = EntityAccess::removeSecretConditions(Customer::class, $request->getParam('sort', []));
+        $criteria->conditions = EntityAccess::removeSecretConditions(Customer::class, $request->getParam('filter', []));
 
         foreach ($criteria->sortings as &$sorting) {
             switch ($sorting['property']) {

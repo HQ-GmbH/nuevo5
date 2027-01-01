@@ -92,10 +92,10 @@ class Repository extends ModelRepository
     /**
      * Receives all known addresses
      *
-     * @param array|null          $filter
-     * @param string|OrderBy|null $order
-     * @param int|null            $limit
-     * @param int|null            $offset
+     * @param array|null                                  $filter
+     * @param array<array-key, mixed>|string|OrderBy|null $order
+     * @param int|null                                    $limit
+     * @param int|null                                    $offset
      *
      * @return Query<Address>
      */
@@ -115,8 +115,8 @@ class Repository extends ModelRepository
      * Helper function to create the query builder for the "getListAddressesQuery" function.
      * This function can be hooked to modify the query builder of the query object.
      *
-     * @param array|null          $filter
-     * @param string|OrderBy|null $order
+     * @param array|null                                  $filter
+     * @param array<array-key, mixed>|string|OrderBy|null $order
      *
      * @return QueryBuilder
      */

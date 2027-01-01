@@ -29,6 +29,7 @@ namespace Shopware\Bundle\MailBundle\Controllers\Backend;
 
 use Enlight_Components_Mail;
 use Nuevo5\AdminApi\Form\MailTemplateInput;
+use Nuevo5\Components\Acl\EntityAccess;
 use Shopware\Bundle\MailBundle\Service\Filter\MailFilterInterface;
 use Shopware\Bundle\MailBundle\Service\LogEntryMailBuilder;
 use Shopware\Components\CacheManager;
@@ -250,6 +251,7 @@ class MailLog extends Shopware_Controllers_Backend_Application
      */
     protected function getFilterConditions($filters, $model, $alias, $whiteList = [])
     {
+        $filters = EntityAccess::removeSecretConditions(Log::class, $filters);
         $conditions = parent::getFilterConditions($filters, $model, $alias, $whiteList);
 
         $handledAllFilters = \count($conditions) >= \count($filters);

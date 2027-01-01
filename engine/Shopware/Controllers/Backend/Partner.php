@@ -106,7 +106,7 @@ class Shopware_Controllers_Backend_Partner extends Shopware_Controllers_Backend_
             $partnerId = (int) $this->Request()->getParam('partnerId');
 
             // Order data
-            $order = (array) $this->Request()->getParam('sort', []);
+            $order = EntityAccess::removeSecretConditions(Partner::class, (array) $this->Request()->getParam('sort', []));
 
             $fromDate = $this->getFromDate();
             $toDate = $this->getToDate();

@@ -299,10 +299,10 @@ class Repository extends ModelRepository
     /**
      * Returns an instance of the \Doctrine\ORM\Query object which .....
      *
-     * @param int         $orderId
-     * @param string|null $orderBy
-     * @param int|null    $offset
-     * @param int|null    $limit
+     * @param int                                 $orderId
+     * @param array<array-key, mixed>|string|null $orderBy
+     * @param int|null                            $offset
+     * @param int|null                            $limit
      *
      * @return Query<History>
      */
@@ -321,8 +321,8 @@ class Repository extends ModelRepository
      * Helper function to create the query builder for the "getStatusHistoryListQuery" function.
      * This function can be hooked to modify the query builder of the query object.
      *
-     * @param int    $orderId
-     * @param string $orderBy
+     * @param int                                 $orderId
+     * @param array<array-key, mixed>|string|null $orderBy
      *
      * @return QueryBuilder
      */

@@ -30,6 +30,7 @@ use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Order\CancelledOrders;
+use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Components\Dbal\RequestedSorting;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\MailBundle\Service\LogEntryBuilder;
@@ -493,7 +494,7 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
         $offset = $this->Request()->getParam('start', 0);
         $filter = $this->Request()->getParam('filter');
         $filter = $filter[0]['value'];
-        $sort = $this->Request()->getParam('sort', [['property' => 'orders.orderTime', 'direction' => 'DESC']]);
+        $sort = EntityAccess::removeSecretConditions(Order::class, $this->Request()->getParam('sort', [['property' => 'orders.orderTime', 'direction' => 'DESC']]));
 
         $startDate = $this->getStartDate();
         $endDate = $this->Request()->getParam('toDate', date('Y-m-d'));
@@ -515,9 +516,7 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
                     ->setParameter(4, $filter . '%');
         }
 
-        if ($sort !== null) {
-            $builder->addOrderBy($sort);
-        }
+        $builder->addOrderBy($sort);
 
         $builder->setFirstResult((int) $offset)
                 ->setMaxResults(ResultLimit::toNullableInt($limit));
@@ -531,7 +530,7 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
 
         // Translate payment and dispatch method names.
         $translationComponent = $this->get(Shopware_Components_Translation::class);
-        $orders = $translationComponent->translateOrders($orders);
+        $orders = EntityAccess::removeSecretFields(Order::class, $translationComponent->translateOrders($orders));
 
         $this->View()->assign([
             'success' => true,

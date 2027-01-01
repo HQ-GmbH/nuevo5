@@ -38,6 +38,8 @@ class ResourceRightsTest extends Enlight_Components_Test_Controller_TestCase
     use ContainerTrait;
     use DatabaseTransactionBehaviour;
 
+    private const LOGIN_DATA = ['hashPassword', 'encoderName', 'sessionId', 'confirmationKey'];
+
     protected function tearDown(): void
     {
         $this->getContainer()->reset('acl');
@@ -84,11 +86,11 @@ class ResourceRightsTest extends Enlight_Components_Test_Controller_TestCase
         foreach ([...$list['data'], $resource->getOne(1)] as $customer) {
             static::assertIsArray($customer);
             static::assertArrayHasKey('email', $customer);
-            static::assertSame([], array_intersect(Resource\Customer::SECRET_FIELDS, array_keys($customer)));
+            static::assertSame([], array_intersect(self::LOGIN_DATA, array_keys($customer)));
         }
 
         $this->expectException(CustomValidationException::class);
-        $resource->getList(0, 2, [['property' => 'customer.' . Resource\Customer::SECRET_FIELDS[0], 'value' => 'a']]);
+        $resource->getList(0, 2, [['property' => 'customer.hashPassword', 'value' => 'a']]);
     }
 
     public function testOrdersAreReturnedWithoutLoginDataOfTheCustomer(): void
@@ -96,7 +98,7 @@ class ResourceRightsTest extends Enlight_Components_Test_Controller_TestCase
         $order = $this->resource(Resource\Order::class, ['order' => ['read']])->getOne(57);
         static::assertIsArray($order);
         static::assertArrayHasKey('customer', $order);
-        static::assertSame([], array_intersect(Resource\Customer::SECRET_FIELDS, array_keys($order['customer'])));
+        static::assertSame([], array_intersect(self::LOGIN_DATA, array_keys($order['customer'])));
     }
 
     public function testTranslationsNeedTheRightForTheirRecords(): void

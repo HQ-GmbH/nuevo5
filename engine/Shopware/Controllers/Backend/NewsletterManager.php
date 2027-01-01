@@ -35,6 +35,7 @@ use Nuevo5\AdminApi\Form\MailTemplateInput;
 use Nuevo5\AdminApi\Newsletter\NewsletterDetails;
 use Nuevo5\AdminApi\Newsletter\NewsletterElements;
 use Nuevo5\AdminApi\Newsletter\NewsletterRuns;
+use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Components\Dbal\RequestedSorting;
 use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\Newsletter\NewsletterDeliveries;
@@ -578,7 +579,7 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
     public function listRecipientsAction()
     {
         $filter = $this->Request()->getParam('filter');
-        $sort = $this->Request()->getParam('sort');
+        $sort = EntityAccess::removeSecretConditions(Address::class, $this->Request()->getParam('sort'));
         $limit = $this->Request()->getParam('limit', 10);
         $offset = $this->Request()->getParam('start', 0);
 
@@ -589,7 +590,7 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
         // Returns the total count of the query
         $totalResult = $paginator->count();
         // Returns the customer data
-        $result = iterator_to_array($paginator);
+        $result = EntityAccess::removeSecretFields(Address::class, iterator_to_array($paginator));
 
         $this->View()->assign([
             'success' => true,

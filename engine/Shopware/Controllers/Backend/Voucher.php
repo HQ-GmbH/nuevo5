@@ -28,6 +28,7 @@
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Nuevo5\AdminApi\ImportExport\TableValues;
+use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Components\Dbal\RequestedSorting;
 use Nuevo5\Components\Model\FieldNames;
 use Shopware\Components\CSRFWhitelistAware;
@@ -155,7 +156,7 @@ class Shopware_Controllers_Backend_Voucher extends Shopware_Controllers_Backend_
     {
         $voucherId = (int) $this->Request()->getParam('voucherID');
 
-        $orderBy = $this->Request()->getParam('sort');
+        $orderBy = EntityAccess::removeSecretConditions(Code::class, $this->Request()->getParam('sort'));
         $filter = $this->Request()->getParam('filter');
         $filter = $filter[0]['value'];
         $offset = $this->Request()->getParam('start');

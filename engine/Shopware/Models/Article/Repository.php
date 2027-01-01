@@ -2304,11 +2304,11 @@ class Repository extends ModelRepository
     /**
      * Returns an instance of the \Doctrine\ORM\Query object which selects all serials by the given esdId
      *
-     * @param int   $esdId
-     * @param array $filter
-     * @param int   $offset
-     * @param int   $limit
-     * @param array $order
+     * @param int        $esdId
+     * @param array      $filter
+     * @param int        $offset
+     * @param int        $limit
+     * @param array|null $order
      *
      * @return Query<EsdSerial>
      */

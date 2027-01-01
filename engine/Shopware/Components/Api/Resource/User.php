@@ -29,6 +29,7 @@ namespace Shopware\Components\Api\Resource;
 
 use Doctrine\ORM\Query;
 use Nuevo5\Components\Acl\BackendAccess;
+use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Components\Acl\LastAdministratorException;
 use Nuevo5\Components\Acl\RoleRights;
 use Nuevo5\Components\Model\FieldNames;
@@ -51,11 +52,6 @@ use Zend_Acl_Resource_Interface;
  */
 class User extends Resource
 {
-    /**
-     * Not part of an answer, whatever rights the caller has
-     */
-    private const SECRET_FIELDS = ['apiKey', 'sessionId', 'password', 'encoder'];
-
     /**
      * @return UserRepository
      */
@@ -103,7 +99,7 @@ class User extends Resource
         }
 
         if (\is_array($user)) {
-            return self::withoutSecrets($user);
+            return $this->withoutSecretFields($user);
         }
 
         // Objects are for PHP code only: the REST API answers with arrays
@@ -133,8 +129,8 @@ class User extends Resource
     public function getList($offset = 0, $limit = 25, array $criteria = [], array $orderBy = [])
     {
         $this->checkPrivilege('read', 'usermanager');
-        self::denySecretFields($criteria);
-        self::denySecretFields($orderBy);
+        self::denySecretConditions(UserModel::class, $criteria);
+        self::denySecretConditions(UserModel::class, $orderBy);
 
         $builder = $this->getRepository()->createQueryBuilder('user')
             ->join('user.role', 'role')
@@ -153,7 +149,7 @@ class User extends Resource
         $paginator = $this->getManager()->createPaginator($query);
 
         $users = array_map(
-            static fn ($user) => \is_array($user) ? self::withoutSecrets($user) : $user,
+            fn ($user) => \is_array($user) ? $this->withoutSecretFields($user) : $user,
             iterator_to_array($paginator)
         );
 
@@ -415,36 +411,7 @@ class User extends Resource
      */
     protected function withoutSecretFields(array $data): array
     {
-        return self::withoutSecrets($data);
-    }
-
-    /**
-     * @param array<string, mixed> $user
-     *
-     * @return array<string, mixed>
-     */
-    private static function withoutSecrets(array $user): array
-    {
-        return array_diff_key($user, array_flip(self::SECRET_FIELDS));
-    }
-
-    /**
-     * Lists are filtered and sorted by fields of the answer only.
-     *
-     * @param array<array-key, mixed> $conditions filter or sorting, see \Shopware\Components\Model\QueryBuilder
-     *
-     * @throws ApiException\CustomValidationException
-     */
-    private static function denySecretFields(array $conditions): void
-    {
-        $secret = array_map(strtolower(...), self::SECRET_FIELDS);
-        foreach ($conditions as $key => $condition) {
-            $property = \is_array($condition) && isset($condition['property']) ? $condition['property'] : $key;
-            $path = explode('.', \is_scalar($property) ? (string) $property : '');
-            if (\in_array(strtolower(trim(end($path))), $secret, true)) {
-                throw new ApiException\CustomValidationException(sprintf('Users cannot be filtered or sorted by "%s".', end($path)));
-            }
-        }
+        return EntityAccess::removeSecretFields(UserModel::class, $data);
     }
 
     /**

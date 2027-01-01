@@ -18,7 +18,6 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Api;
 
-use Shopware\Components\Api\Resource\Customer;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 
 /**
@@ -60,7 +59,7 @@ class BackendRulesTest extends AbstractApiTestCase
         static::assertSame(200, $status);
         foreach ([...$list['data'], $one['data']] as $customer) {
             static::assertIsArray($customer);
-            static::assertSame([], array_intersect(Customer::SECRET_FIELDS, array_keys($customer)));
+            static::assertSame([], array_intersect(['hashPassword', 'encoderName', 'sessionId', 'confirmationKey'], array_keys($customer)));
         }
     }
 

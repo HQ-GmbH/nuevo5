@@ -32,6 +32,7 @@ use Doctrine\ORM\Exception\ORMException;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\OptimisticLockException;
 use Doctrine\ORM\TransactionRequiredException;
+use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\Model\RecordPaginator;
 use Nuevo5\Components\ResultLimit;
@@ -163,8 +164,8 @@ class Order extends Resource
     public function getList($offset = 0, $limit = 25, array $criteria = [], array $orderBy = [])
     {
         $this->checkPrivilege('read');
-        self::denyFields($criteria, Customer::SECRET_FIELDS);
-        self::denyFields($orderBy, Customer::SECRET_FIELDS);
+        self::denySecretConditions(OrderModel::class, $criteria);
+        self::denySecretConditions(OrderModel::class, $orderBy);
 
         $builder = $this->getRepository()->createQueryBuilder('orders')
             ->addSelect(['attribute'])
@@ -190,6 +191,7 @@ class Order extends Resource
                 $order['paymentStatusId'] = $order['cleared'];
                 $order['orderStatusId'] = $order['status'];
                 unset($order['cleared'], $order['status']);
+                $order = $this->withoutSecretFields($order);
             }
         }
 
@@ -695,11 +697,13 @@ class Order extends Resource
      */
     protected function withoutSecretFields(array $data): array
     {
-        if (\is_array($data['customer'] ?? null)) {
-            $data['customer'] = Customer::withoutSecrets($data['customer']);
+        $order = EntityAccess::removeSecretFields(OrderModel::class, $data);
+        // Connected programs expect the field, so it stays in the answer
+        if (\array_key_exists('temporaryId', $data)) {
+            $order['temporaryId'] = '';
         }
 
-        return $data;
+        return $order;
     }
 
     /**
