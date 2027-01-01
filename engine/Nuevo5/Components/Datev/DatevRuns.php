@@ -29,6 +29,7 @@ use Nuevo5\Components\Datev\Extf\ExtfFormat;
 use Nuevo5\Components\Datev\Extf\ExtfHeader;
 use Nuevo5\Components\Datev\Extf\ExtfWriter;
 use Nuevo5\Components\Dbal\ShopLock;
+use Nuevo5\Components\Document\DocumentLock;
 use Nuevo5\Components\Document\DocumentLog;
 use Nuevo5\Components\EInvoice\EInvoiceResult;
 use Nuevo5\Components\EInvoice\EInvoiceService;
@@ -733,34 +734,41 @@ class DatevRuns
     }
 
     /**
-     * Gaps in the numbers of the documents of a run, per document type (only numbers without letters; numbers of
+     * Gaps in the numbers of the documents of a run, per number range, which several document types may share (only numbers without letters; numbers of
      * documents outside the period cannot be seen). At most GAP_LIMIT gaps.
      *
      * @return list<array{type: string, from: int, to: int}>
      */
     private function gaps(int $runId): array
     {
+        $ranges = [];
+        $order = '';
+        foreach ($this->connection->fetchAllAssociative('SELECT id, numbers FROM s_core_documents ORDER BY id') as $row) {
+            $range = DocumentLock::numberRange((int) $row['id'], (string) $row['numbers']);
+            $ranges[$range] ??= \count($ranges) + 1;
+            $order .= sprintf(' WHEN %d THEN %d', (int) $row['id'], $ranges[$range]);
+        }
         $result = $this->connection->executeQuery(
-            'SELECT t.`key` AS type_key, CAST(i.doc_number AS UNSIGNED) AS number
+            'SELECT t.`key` AS type_key, CASE t.id WHEN 0 THEN 0' . $order . ' END AS number_range, CAST(i.doc_number AS UNSIGNED) AS number
              FROM ' . self::ITEMS . " i
              JOIN s_order_documents d ON d.id = i.document_id
              JOIN s_core_documents t ON t.id = d.type
              WHERE i.run_id = ? AND i.doc_number REGEXP '^[0-9]{1,18}$'
-             ORDER BY t.`key`, number",
+             ORDER BY number_range, number, i.document_id",
             [$runId]
         );
         $gaps = [];
-        $type = '';
+        $range = 0;
         $previous = null;
         foreach ($result->iterateAssociative() as $row) {
             $number = (int) $row['number'];
-            if ((string) $row['type_key'] !== $type || $previous === null) {
-                $type = (string) $row['type_key'];
+            if ((int) $row['number_range'] !== $range || $previous === null) {
+                $range = (int) $row['number_range'];
                 $previous = $number;
                 continue;
             }
             if ($number > $previous + 1) {
-                $gaps[] = ['type' => $type, 'from' => $previous + 1, 'to' => $number - 1];
+                $gaps[] = ['type' => (string) $row['type_key'], 'from' => $previous + 1, 'to' => $number - 1];
                 if (\count($gaps) >= self::GAP_LIMIT) {
                     break;
                 }

@@ -402,6 +402,16 @@ class DatevRunsTest extends TestCase
         $preview = $this->complete($this->runs()->create(DatevRuns::KIND_PREVIEW, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, false, null, 'Test'));
 
         static::assertSame([['type' => 'invoice', 'from' => $this->number('A') + 1, 'to' => $this->number('D') - 1]], $preview['summary']['gaps']);
+
+        // Types that share a number range fill the gaps of each other
+        $this->connection->executeStatement("UPDATE s_core_documents SET numbers = (SELECT i.numbers FROM (SELECT numbers FROM s_core_documents WHERE `key` = 'invoice') i) WHERE `key` = 'credit'");
+        $this->connection->executeStatement("UPDATE s_order_documents SET type = (SELECT id FROM s_core_documents WHERE `key` = 'credit') WHERE docID = ?", [(string) $this->number('D')]);
+        for ($number = $this->number('A') + 1; $number < $this->number('D') - 1; ++$number) {
+            $id = $this->insertInvoice('A', '2020-02-10', 11900);
+            $this->connection->update('s_order_documents', ['docID' => (string) $number], ['id' => $id]);
+        }
+        $preview = $this->complete($this->runs()->create(DatevRuns::KIND_PREVIEW, new DateTimeImmutable(self::FROM), new DateTimeImmutable(self::TO), false, false, null, 'Test'));
+        static::assertSame([['type' => 'credit', 'from' => $this->number('D') - 1, 'to' => $this->number('D') - 1]], $preview['summary']['gaps']);
     }
 
     public function testManyDocumentsWithConstantMemory(): void

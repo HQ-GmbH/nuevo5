@@ -69,6 +69,28 @@ class DocumentBookingBuilderTest extends TestCase
     }
 
     /**
+     * The tax of a document with positions of its own is the one printed on it, not calculated again for every part of an
+     * invoice: three parts add up to the invoice, also if the voucher makes a tax rate negative.
+     *
+     * @param array<string, string> $accounts
+     */
+    #[DataProvider('charts')]
+    public function testStoredPositionsOfAPart(string $chart, array $accounts): void
+    {
+        $part = static fn (float $net, float $gross, float $rate, int $modus = 0): array => ['amount' => $gross] + self::position($net, $rate, modus: $modus);
+        $result = $this->build(self::document(type: DatevDocument::TYPE_CANCELLATION, positions: [
+            $part(20.0, 21.4, 7),
+            $part(-2.21, -2.63, 19, 2),
+        ], amountCents: 1877, storedPositions: true), self::settings($chart));
+        static::assertSame([[], []], [$result->errors, $result->warnings]);
+        static::assertSame([['263', 'S', $accounts['discount19']], ['2140', 'H', $accounts['goods7']]], self::sorted($result));
+
+        // 19 % of 16.80 is 3.19; 3.20 was printed
+        $result = $this->build(self::document(type: DatevDocument::TYPE_CANCELLATION, positions: [$part(16.8, 20.0, 19)], amountCents: 2000, storedPositions: true), self::settings($chart));
+        static::assertSame([['2000', 'H', $accounts['goods19']]], self::sorted($result));
+    }
+
+    /**
      * @param array<string, string> $accounts
      */
     #[DataProvider('charts')]
@@ -278,6 +300,7 @@ class DocumentBookingBuilderTest extends TestCase
         string $customerNumber = '20001',
         string $group = 'EK',
         bool $sharesInvoiceNumber = false,
+        bool $storedPositions = false,
     ): DatevDocument {
         return new DatevDocument(
             id: 1,
@@ -300,6 +323,20 @@ class DocumentBookingBuilderTest extends TestCase
             currencyFactor: $factor,
             positions: $positions,
             sharesInvoiceNumber: $sharesInvoiceNumber,
+            storedPositions: $storedPositions,
         );
+    }
+
+    /**
+     * Amount, side and account of the bookings, smallest amount first.
+     *
+     * @return list<list<string>>
+     */
+    private static function sorted(DocumentResult $result): array
+    {
+        $rows = array_map(static fn (array $row): array => \array_slice($row, 0, 3), self::rows($result));
+        usort($rows, static fn (array $a, array $b): int => (int) $a[0] <=> (int) $b[0]);
+
+        return $rows;
     }
 }

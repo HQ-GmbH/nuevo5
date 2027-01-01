@@ -23,6 +23,9 @@ use Closure;
 use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Document\DocumentContent;
+use Nuevo5\Components\Document\DocumentPosition;
+use Nuevo5\Components\Document\DocumentPositions;
 use Nuevo5\Components\EInvoice\OrderInvoiceMapper;
 use Shopware_Models_Document_Order;
 use Throwable;
@@ -30,7 +33,8 @@ use Throwable;
 /**
  * Loads documents of the shop for the DATEV export, a block at a time. The positions come from the same model as the
  * PDF and the e-invoice (Shopware_Models_Document_Order, shipping costs as positions), so the tax rates and amounts
- * are those of the document logic of the shop. The model reads the current state of the order.
+ * are those of the document logic of the shop. The model reads the current state of the order, so it only counts for
+ * documents from before their positions were stored ({@see DocumentPositions}).
  */
 class DatevDocumentLoader
 {
@@ -42,8 +46,11 @@ class DatevDocumentLoader
     /**
      * @param (Closure(int): list<array<mixed>>)|null $positions positions of an order (for tests)
      */
-    public function __construct(private readonly Connection $connection, ?Closure $positions = null)
-    {
+    public function __construct(
+        private readonly Connection $connection,
+        ?Closure $positions = null,
+        private readonly ?DocumentPositions $stored = null,
+    ) {
         $this->positions = $positions ?? static fn (int $orderId): array => self::documentPositions($orderId);
     }
 
@@ -83,6 +90,7 @@ class DatevDocumentLoader
         $documents = [];
         $failed = [];
         $positions = [];
+        $stored = $this->stored?->find($ids) ?? [];
         foreach ($rows as $row) {
             $id = (int) $row['id'];
             if ($row['ordernumber'] === null) {
@@ -90,11 +98,18 @@ class DatevDocumentLoader
                 continue;
             }
             $orderId = (int) $row['orderID'];
-            try {
-                $positions[$orderId] ??= ($this->positions)($orderId);
-            } catch (Throwable $exception) {
-                $failed[$id] = 'Positionen der Bestellung nicht lesbar: ' . mb_substr($exception->getMessage(), 0, 200);
+            $content = $stored[$id]['content'] ?? null;
+            if ($content !== null && !$stored[$id]['intact']) {
+                $failed[$id] = 'Die gespeicherten Positionen des Belegs wurden verändert (Prüfsumme). Aus einer Datensicherung wiederherstellen.';
                 continue;
+            }
+            if ($content === null) {
+                try {
+                    $positions[$orderId] ??= ($this->positions)($orderId);
+                } catch (Throwable $exception) {
+                    $failed[$id] = 'Positionen der Bestellung nicht lesbar: ' . mb_substr($exception->getMessage(), 0, 200);
+                    continue;
+                }
             }
             $billing = strtoupper(trim((string) $row['billing_country']));
             $shipping = strtoupper(trim((string) ($row['shipping_country'] ?? '')));
@@ -116,10 +131,10 @@ class DatevDocumentLoader
                 billingCountry: $billing,
                 shippingCountry: $shipping !== '' ? $shipping : $billing,
                 vatId: (string) $row['ustid'],
-                taxFree: (bool) $row['taxfree'],
-                currency: strtoupper((string) $row['currency']),
-                currencyFactor: (float) $row['currencyFactor'],
-                positions: $positions[$orderId],
+                taxFree: $content === null ? (bool) $row['taxfree'] : $content->taxFree,
+                currency: $content === null ? strtoupper((string) $row['currency']) : $content->currency,
+                currencyFactor: $content === null ? (float) $row['currencyFactor'] : $content->currencyFactor,
+                positions: $content === null ? $positions[$orderId] : self::storedPositions($content),
                 baseCurrency: $baseCurrency !== '' ? strtoupper($baseCurrency) : 'EUR',
                 sharesInvoiceNumber: $type === DatevDocument::TYPE_CANCELLATION && (int) $row['shares_invoice_number'] > 0,
                 address: [
@@ -127,6 +142,7 @@ class DatevDocumentLoader
                     'email' => (string) $row['email'], 'company' => $company, 'firstname' => trim((string) $row['firstname']),
                     'lastname' => trim((string) $row['lastname']), 'paymentId' => (string) (int) $row['paymentID'],
                 ],
+                storedPositions: $content !== null,
             );
         }
         foreach ($ids as $id) {
@@ -198,6 +214,27 @@ class DatevDocumentLoader
         }
 
         return $result;
+    }
+
+    /**
+     * Positions as they were stored with the document.
+     *
+     * @return list<array<mixed>>
+     */
+    private static function storedPositions(DocumentContent $content): array
+    {
+        return array_map(static fn (DocumentPosition $position): array => [
+            'quantity' => $position->quantity,
+            'amount_netto' => $position->netCents / 100,
+            'amount' => $position->grossCents / 100,
+            'tax' => $position->taxRate,
+            'taxID' => $position->taxId,
+            'articleTaxID' => $position->taxId,
+            'modus' => $position->modus,
+            'articleordernumber' => $position->number,
+            'name' => $position->name,
+            'shipping' => $position->kind === DocumentPosition::SHIPPING,
+        ], $content->positions);
     }
 
     private static function date(string $value): DateTimeImmutable

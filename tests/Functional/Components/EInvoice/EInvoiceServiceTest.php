@@ -25,6 +25,8 @@ use DOMXPath;
 use Enlight_Event_EventArgs;
 use Enlight_Event_EventManager;
 use League\Flysystem\FilesystemOperator;
+use Nuevo5\Components\Document\DocumentCorrections;
+use Nuevo5\Components\Document\InvoiceBalances;
 use Nuevo5\Components\EInvoice\CiiWriter;
 use Nuevo5\Components\EInvoice\EInvoiceResult;
 use Nuevo5\Components\EInvoice\EInvoiceService;
@@ -219,6 +221,48 @@ class EInvoiceServiceTest extends TestCase
         static::assertSame($invoice['number'], $xpath->evaluate('string(//ram:InvoiceReferencedDocument/ram:IssuerAssignedID)'));
 
         $this->exportSample('order-' . self::ORDER_ID . '-cancellation.xml', $xml);
+    }
+
+    public function testPartOfAnInvoiceNamesItsInvoice(): void
+    {
+        $this->configure();
+        $this->prepareOrder('Muster GmbH');
+        // Two of the article, so that something is left after the first part
+        $detail = $this->connection()->fetchAssociative('SELECT id, price FROM s_order_details WHERE orderID = ? AND modus = 0 AND quantity = 1 ORDER BY price DESC, id LIMIT 1', [self::ORDER_ID]);
+        static::assertIsArray($detail);
+        $this->connection()->executeStatement('UPDATE s_order_details SET quantity = 2 WHERE id = ?', [$detail['id']]);
+        $this->connection()->executeStatement('UPDATE s_order SET invoice_amount = invoice_amount + ? WHERE id = ?', [$detail['price'], self::ORDER_ID]);
+        $first = $this->service()->findByHash($this->createInvoice());
+        $second = $this->service()->findByHash($this->createInvoice());
+        static::assertNotNull($first);
+        static::assertNotNull($second);
+        static::assertNotSame($first['number'], $second['number']);
+
+        $balances = $this->getContainer()->get(InvoiceBalances::class);
+        foreach ([3 => false, 4 => true] as $type => $everything) {
+            $balance = $balances->invoice(self::ORDER_ID, $first['number']);
+            static::assertNotNull($balance?->content);
+            $quantities = [];
+            foreach ($balance->content->positions as $position) {
+                if ($position->isProduct() && $position->grossCents > 0) {
+                    $quantities = [$position->position => 1];
+                    break;
+                }
+            }
+            $hash = $this->createDocument($type, [DocumentCorrections::SELECTION => [
+                'invoiceId' => $balance->invoiceId, 'state' => $balance->state(), 'everything' => $everything, 'quantities' => $quantities, 'amounts' => [],
+            ]]);
+            $eInvoice = $this->service()->findByHash($hash);
+            static::assertNotNull($eInvoice);
+            static::assertSame(EInvoiceResult::STATUS_CREATED, $eInvoice['status'], implode(' ', $eInvoice['messages']));
+            static::assertNotNull($eInvoice['file']);
+            $xml = $this->privateFiles()->read($eInvoice['file']);
+            $xpath = $this->xpath($xml);
+            static::assertSame($first['number'], $xpath->evaluate('string(//ram:InvoiceReferencedDocument/ram:IssuerAssignedID)'), 'not the newest invoice');
+            $amount = (float) $this->connection()->fetchOne('SELECT ABS(amount) FROM s_order_documents WHERE hash = ?', [$hash]);
+            static::assertSame($amount, (float) $xpath->evaluate('string(//ram:DuePayableAmount)'));
+            $this->exportSample('order-' . self::ORDER_ID . '-part-' . $type . '.xml', $xml);
+        }
     }
 
     public function testCancellationWithoutInvoiceIsReported(): void

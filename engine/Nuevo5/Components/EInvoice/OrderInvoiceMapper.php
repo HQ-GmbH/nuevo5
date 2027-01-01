@@ -40,7 +40,7 @@ use Nuevo5\Math\Rounding;
  *   "reverseChargeTaxFree". Without these settings nothing changes. usesReverseCharge() makes the same decision for
  *   the notice on the PDF.
  * - Credit notes and cancellation invoices (Stornorechnung) are credit notes (381) with positive amounts and refer to
- *   the last invoice of the order (BT-25, BT-26).
+ *   their invoice (BT-25, BT-26). They may have only parts of its positions.
  * - Orders in another currency than EUR: VAT total also in EUR (BT-6, BT-111) with the currency factor stored at the
  *   order (s_order.currencyFactor, relative to the default currency of the shop, which must be EUR).
  * - Invoices of orders with the payment status "completely paid": the total is given as paid (BT-113), the amount
@@ -72,7 +72,8 @@ class OrderInvoiceMapper
      * @param array<mixed>       $billing   billing address with "country" => ["countryiso" => ...]
      * @param array<mixed>|null  $shipping  shipping address, same structure
      * @param array<mixed>       $customer  row of s_user ("email", "customernumber")
-     * @param array<mixed>       $document  "typeKey", "number", "date" and optionally "deliveryDate", "comment",
+     * @param array<mixed>       $document  "typeKey", "number", "date" and optionally "amount" (amount of the document,
+     *                                      default: the one of the order), "deliveryDate", "comment",
      *                                      "shippingIncluded", "precedingInvoiceNumber", "precedingInvoiceDate",
      *                                      "buyerReference", "baseCurrency" (default currency of the shop, the
      *                                      reference of s_order.currencyFactor; default EUR), "paymentMeans"
@@ -147,7 +148,7 @@ class OrderInvoiceMapper
         $cancellation = ($document['typeKey'] ?? '') === 'cancellation';
         $creditNote = $cancellation || ($document['typeKey'] ?? '') === 'credit';
         $currency = strtoupper(self::text($order['currency'] ?? 'EUR'));
-        $expectedPayable = abs(self::cents((float) ($order['invoice_amount'] ?? 0)));
+        $expectedPayable = abs(self::cents((float) ($document['amount'] ?? $order['invoice_amount'] ?? 0)));
         $paid = !$creditNote && (int) ($order['cleared'] ?? 0) === self::PAYMENT_STATUS_COMPLETELY_PAID;
         $baseCurrency = strtoupper(self::text($document['baseCurrency'] ?? self::TAX_CURRENCY));
         $currencyFactor = (float) ($order['currencyFactor'] ?? 0);

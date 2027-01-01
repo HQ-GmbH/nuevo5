@@ -37,7 +37,9 @@ use Shopware\Bundle\CartBundle\CartPositionsMode;
  * - The tax is calculated per tax category and rate as EN 16931 requires (as in the e-invoice) and spread over
  *   goods, shipping costs and discounts of that rate by their share, so the bookings add up to the tax of the
  *   document. One booking per account, tax key and rate: gross amount, customer account against the account of the
- *   slot ({@see AccountSlots}). Automatic accounts get no tax key.
+ *   slot ({@see AccountSlots}). Automatic accounts get no tax key. If the document has its own positions
+ *   (DatevDocument::$storedPositions), the tax is the one of these positions, as printed on the document, so several
+ *   cancellations or credit notes of an invoice add up to it.
  * - Invoices debit the customer ("S"), credit notes and cancellation invoices credit him ("H"). Discounts and
  *   redeemed vouchers have the opposite sign. Multi-purpose vouchers (and single-purpose vouchers, whose turnover was
  *   taxed when they were sold) are a means of payment: no tax, booked against the voucher account.
@@ -99,6 +101,8 @@ final class DocumentBookingBuilder
         [$orderCategory] = $this->mapper->taxFreeCategory($document->taxFree, $document->billingCountry, $taxSettings);
         $sellerCountry = strtoupper($taxSettings->sellerCountry);
 
+        $stored = $document->storedPositions;
+
         // Net per tax category and rate (for the tax) and per booking group within it
         $taxGroups = [];
         $vouchers = [];
@@ -141,17 +145,22 @@ final class DocumentBookingBuilder
             $taxKey = $category . '|' . AccountSlots::rate($rate);
             $taxGroups[$taxKey] ??= ['category' => $category, 'rate' => $rate, 'net' => 0, 'parts' => []];
             $taxGroups[$taxKey]['net'] += $net;
+            $tax = $stored ? (int) Rounding::round((float) ($position['amount'] ?? 0) * 100) - $net : 0;
             $partKey = $purpose . '|' . $case . '|' . $country;
-            $taxGroups[$taxKey]['parts'][$partKey] ??= ['purpose' => $purpose, 'case' => $case, 'country' => $country, 'net' => 0];
+            $taxGroups[$taxKey]['parts'][$partKey] ??= ['purpose' => $purpose, 'case' => $case, 'country' => $country, 'net' => 0, 'tax' => 0];
             $taxGroups[$taxKey]['parts'][$partKey]['net'] += $net;
+            $taxGroups[$taxKey]['parts'][$partKey]['tax'] += $tax;
         }
 
         // Signed gross per booking (positive = the customer owes it on an invoice)
         $lines = [];
         $total = 0;
         foreach ($taxGroups as $group) {
-            $tax = TaxCategory::hasTax($group['category']) ? (int) Rounding::round($group['net'] * $group['rate'] / 100) : 0;
-            $shares = self::spread($tax, array_map(static fn (array $part): int => $part['net'], array_values($group['parts'])));
+            $shares = match (true) {
+                !TaxCategory::hasTax($group['category']) => array_fill(0, \count($group['parts']), 0),
+                $stored => array_column(array_values($group['parts']), 'tax'),
+                default => self::spread((int) Rounding::round($group['net'] * $group['rate'] / 100), array_map(static fn (array $part): int => $part['net'], array_values($group['parts']))),
+            };
             foreach (array_values($group['parts']) as $index => $part) {
                 $gross = $part['net'] + $shares[$index];
                 $total += $gross;
@@ -172,9 +181,11 @@ final class DocumentBookingBuilder
         }
         if (abs($difference) > self::ROUNDING_TOLERANCE_CENTS) {
             $errors[] = sprintf(
-                'Betrag des Belegs (%s) weicht von den Positionen der Bestellung (%s) ab; wurde die Bestellung nach dem Beleg geändert? Mit Stornorechnung oder Gutschrift korrigieren oder in DATEV von Hand buchen.',
+                'Betrag des Belegs (%s) weicht von den Positionen %s (%s) ab%s Mit Stornorechnung oder Gutschrift korrigieren oder in DATEV von Hand buchen.',
                 ExtfFormat::amount($document->amountCents),
-                ExtfFormat::amount($total)
+                $stored ? 'des Belegs' : 'der Bestellung',
+                ExtfFormat::amount($total),
+                $stored ? '.' : '; wurde die Bestellung nach dem Beleg geändert?'
             );
         } elseif ($difference !== 0) {
             $lines[] = ['purpose' => $difference > 0 ? 'rounding.income' : 'rounding.expense', 'case' => '', 'country' => '', 'rate' => 0.0, 'net' => $difference, 'tax' => 0, 'gross' => $difference];
