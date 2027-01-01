@@ -748,6 +748,23 @@ class DatevRuns
     }
 
     /**
+     * Code and values of the hints of a document that have them, in the order of the hints; null for the others.
+     *
+     * @param array<mixed> $messages as stored with the document of the run
+     *
+     * @return list<array<mixed>|null>
+     */
+    public static function warningCodes(array $messages): array
+    {
+        $codes = \is_array($messages['warningCodes'] ?? null) ? $messages['warningCodes'] : [];
+
+        return array_map(
+            static fn (int $index): ?array => \is_array($codes[$index] ?? null) ? $codes[$index] : null,
+            array_keys(\is_array($messages['warnings'] ?? null) ? array_values($messages['warnings']) : [])
+        );
+    }
+
+    /**
      * Protected for the tests only (ZIP files that cannot be written).
      */
     protected function zip(int $runId, string $file): ZipArchive
@@ -898,23 +915,6 @@ class DatevRuns
             'text' => sprintf('Auf dem Beleg steht das Datum %s. Für Zeitraum und Buchung gilt der Tag der Erstellung, %s.', (new DateTimeImmutable($printed))->format('d.m.Y'), (new DateTimeImmutable($stored))->format('d.m.Y')),
             'message' => ['code' => LogMessage::PRINTED_DATE, 'values' => ['printed' => $printed, 'created' => substr($stored, 0, 10)]],
         ];
-    }
-
-    /**
-     * Code and values of the hints of a document that have them, in the order of the hints; null for the others.
-     *
-     * @param array<mixed> $messages as stored with the document of the run
-     *
-     * @return list<array<mixed>|null>
-     */
-    public static function warningCodes(array $messages): array
-    {
-        $codes = \is_array($messages['warningCodes'] ?? null) ? $messages['warningCodes'] : [];
-
-        return array_map(
-            static fn (int $index): ?array => \is_array($codes[$index] ?? null) ? $codes[$index] : null,
-            array_keys(\is_array($messages['warnings'] ?? null) ? array_values($messages['warnings']) : [])
-        );
     }
 
     /**

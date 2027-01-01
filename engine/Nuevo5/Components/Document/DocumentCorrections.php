@@ -89,9 +89,9 @@ final class DocumentCorrections
      * Called when the document is saved, under the lock of the order: refuses it if more is corrected than is left, and
      * returns its positions with the invoice they belong to.
      *
-     * @param string $typeKey       type of the document ({@see self::TYPES})
-     * @param int    $amountCents   amount of the document, as on the invoice
-     * @param bool   $unlimited     a plugin adds the document (_allowMultipleDocuments)
+     * @param string $typeKey         type of the document ({@see self::TYPES})
+     * @param int    $amountCents     amount of the document, as on the invoice
+     * @param bool   $unlimited       a plugin adds the document (_allowMultipleDocuments)
      * @param bool   $changedByPlugin a plugin has changed quantities or amounts
      *
      * @throws CorrectionException

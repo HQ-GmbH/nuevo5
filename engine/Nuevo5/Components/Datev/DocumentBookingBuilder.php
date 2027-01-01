@@ -116,6 +116,109 @@ final class DocumentBookingBuilder
     }
 
     /**
+     * Customer account of a document by the settings.
+     *
+     * @param list<string> $errors
+     */
+    public function debtor(DatevDocument $document, DatevSettings $settings, array &$errors): string
+    {
+        $length = $settings->accountLength + 1;
+        if ($settings->debtorMode === DatevSettings::DEBTORS_PER_CUSTOMER) {
+            $from = (int) $settings->debtorFrom;
+            $to = (int) $settings->debtorTo;
+            $number = trim($document->customerNumber);
+            if ($settings->debtorSource === DatevSettings::DEBTOR_SOURCE_CUSTOMER_NUMBER && preg_match('/^[1-9][0-9]*$/', $number) === 1
+                && \strlen($number) === $length && (int) $number >= $from && (int) $number <= $to) {
+                return $number;
+            }
+            $account = $from + $document->customerId;
+            if ($document->customerId > 0 && $account <= $to && \strlen((string) $account) === $length) {
+                return (string) $account;
+            }
+            $errors[] = sprintf('Kein Debitorenkonto für Kunde %s: Kundennummer bzw. Kunden-ID passt nicht in den Debitorenbereich %s–%s.', $number !== '' ? $number : (string) $document->customerId, $settings->debtorFrom, $settings->debtorTo);
+
+            return '';
+        }
+
+        $account = $settings->debtorsByCountry[$document->billingCountry]
+            ?? $settings->debtorsByCustomerGroup[$document->customerGroup]
+            ?? $settings->collectiveDebtor;
+        if ($account === '') {
+            $errors[] = 'Sammeldebitor fehlt. Bitte in den DATEV-Einstellungen eintragen.';
+        }
+
+        return $account;
+    }
+
+    /**
+     * Splits $total over $weights in proportion, so that the parts add up exactly (largest remainder).
+     *
+     * @param list<int> $weights
+     *
+     * @return list<int>
+     */
+    public static function spread(int $total, array $weights): array
+    {
+        $sum = array_sum($weights);
+        if ($weights === [] || $sum === 0) {
+            return array_fill(0, \count($weights), 0);
+        }
+        $parts = [];
+        $remainders = [];
+        foreach ($weights as $index => $weight) {
+            $exact = $total * $weight / $sum;
+            $parts[$index] = (int) floor($exact);
+            $remainders[$index] = $exact - $parts[$index];
+        }
+        $left = $total - array_sum($parts);
+        arsort($remainders);
+        foreach (array_keys($remainders) as $index) {
+            if ($left <= 0) {
+                break;
+            }
+            ++$parts[$index];
+            --$left;
+        }
+
+        return array_values($parts);
+    }
+
+    /**
+     * Splits $total into whole cents next to the exact parts, so that they add up exactly: rounded down, the cents left
+     * over go to the largest remainders. $total may differ from the sum of the exact parts by some cents.
+     *
+     * @param list<float> $exact
+     *
+     * @return list<int>
+     */
+    public static function apportion(int $total, array $exact): array
+    {
+        $parts = [];
+        $remainders = [];
+        foreach ($exact as $index => $value) {
+            $value = round($value, 6);
+            $parts[$index] = (int) floor($value);
+            $remainders[$index] = $value - $parts[$index];
+        }
+        $left = $total - array_sum($parts);
+        if ($parts === [] || $left === 0) {
+            return array_values($parts);
+        }
+        // Too much (only if $total is below the exact sum): taken from the smallest remainder, there the largest amount
+        $order = array_keys($parts);
+        usort($order, static fn (int $a, int $b): int => $left > 0
+            ? [$remainders[$b], $a] <=> [$remainders[$a], $b]
+            : [$remainders[$a], abs($exact[$b]), $a] <=> [$remainders[$b], abs($exact[$a]), $b]);
+        for ($i = 0; $left !== 0; ++$i) {
+            $step = $left <=> 0;
+            $parts[$order[$i % \count($order)]] += $step;
+            $left -= $step;
+        }
+
+        return array_values($parts);
+    }
+
+    /**
      * What is left of the positions of an invoice after another document: amount and base amount in cents, signed as on
      * the invoice.
      *
@@ -377,109 +480,6 @@ final class DocumentBookingBuilder
         }
 
         return new DocumentResult($bookings, $details, array_values(array_unique($errors)), array_values(array_unique($warnings)), $positions);
-    }
-
-    /**
-     * Customer account of a document by the settings.
-     *
-     * @param list<string> $errors
-     */
-    public function debtor(DatevDocument $document, DatevSettings $settings, array &$errors): string
-    {
-        $length = $settings->accountLength + 1;
-        if ($settings->debtorMode === DatevSettings::DEBTORS_PER_CUSTOMER) {
-            $from = (int) $settings->debtorFrom;
-            $to = (int) $settings->debtorTo;
-            $number = trim($document->customerNumber);
-            if ($settings->debtorSource === DatevSettings::DEBTOR_SOURCE_CUSTOMER_NUMBER && preg_match('/^[1-9][0-9]*$/', $number) === 1
-                && \strlen($number) === $length && (int) $number >= $from && (int) $number <= $to) {
-                return $number;
-            }
-            $account = $from + $document->customerId;
-            if ($document->customerId > 0 && $account <= $to && \strlen((string) $account) === $length) {
-                return (string) $account;
-            }
-            $errors[] = sprintf('Kein Debitorenkonto für Kunde %s: Kundennummer bzw. Kunden-ID passt nicht in den Debitorenbereich %s–%s.', $number !== '' ? $number : (string) $document->customerId, $settings->debtorFrom, $settings->debtorTo);
-
-            return '';
-        }
-
-        $account = $settings->debtorsByCountry[$document->billingCountry]
-            ?? $settings->debtorsByCustomerGroup[$document->customerGroup]
-            ?? $settings->collectiveDebtor;
-        if ($account === '') {
-            $errors[] = 'Sammeldebitor fehlt. Bitte in den DATEV-Einstellungen eintragen.';
-        }
-
-        return $account;
-    }
-
-    /**
-     * Splits $total over $weights in proportion, so that the parts add up exactly (largest remainder).
-     *
-     * @param list<int> $weights
-     *
-     * @return list<int>
-     */
-    public static function spread(int $total, array $weights): array
-    {
-        $sum = array_sum($weights);
-        if ($weights === [] || $sum === 0) {
-            return array_fill(0, \count($weights), 0);
-        }
-        $parts = [];
-        $remainders = [];
-        foreach ($weights as $index => $weight) {
-            $exact = $total * $weight / $sum;
-            $parts[$index] = (int) floor($exact);
-            $remainders[$index] = $exact - $parts[$index];
-        }
-        $left = $total - array_sum($parts);
-        arsort($remainders);
-        foreach (array_keys($remainders) as $index) {
-            if ($left <= 0) {
-                break;
-            }
-            ++$parts[$index];
-            --$left;
-        }
-
-        return array_values($parts);
-    }
-
-    /**
-     * Splits $total into whole cents next to the exact parts, so that they add up exactly: rounded down, the cents left
-     * over go to the largest remainders. $total may differ from the sum of the exact parts by some cents.
-     *
-     * @param list<float> $exact
-     *
-     * @return list<int>
-     */
-    public static function apportion(int $total, array $exact): array
-    {
-        $parts = [];
-        $remainders = [];
-        foreach ($exact as $index => $value) {
-            $value = round($value, 6);
-            $parts[$index] = (int) floor($value);
-            $remainders[$index] = $value - $parts[$index];
-        }
-        $left = $total - array_sum($parts);
-        if ($parts === [] || $left === 0) {
-            return array_values($parts);
-        }
-        // Too much (only if $total is below the exact sum): taken from the smallest remainder, there the largest amount
-        $order = array_keys($parts);
-        usort($order, static fn (int $a, int $b): int => $left > 0
-            ? [$remainders[$b], $a] <=> [$remainders[$a], $b]
-            : [$remainders[$a], abs($exact[$b]), $a] <=> [$remainders[$b], abs($exact[$a]), $b]);
-        for ($i = 0; $left !== 0; ++$i) {
-            $step = $left <=> 0;
-            $parts[$order[$i % \count($order)]] += $step;
-            $left -= $step;
-        }
-
-        return array_values($parts);
     }
 
     /**
