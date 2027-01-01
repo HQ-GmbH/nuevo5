@@ -41,10 +41,10 @@ final class SqlGuard
         'table',
         // Passwords, sessions, keys, bank data and mails with links to confirm something
         's_core_auth', 's_core_auth_attributes', 's_core_auth_config', 's_core_sessions', 's_core_sessions_backend', 's_core_optin', 's_core_config_values', 's_core_licenses',
-        's_core_payment_data', 's_core_payment_instance', 's_benchmark_config', 's_mail_log', 's_nuevo5_webhook',
+        's_core_payment_data', 's_core_payment_instance', 's_benchmark_config', 's_mail_log', 's_nuevo5_webhook', 's_order_basket_signatures',
         'information_schema', 'performance_schema', 'mysql', 'sys',
-        // Columns; s_user itself is needed
-        'confirmationkey', 'hash',
+        // Columns; s_user itself is needed. Technical identifiers such as temporaryID and sUniqueID are no part of a condition
+        'confirmationkey', 'hash', 'temporaryid', 'suniqueid',
     ];
 
     /**
@@ -55,7 +55,7 @@ final class SqlGuard
     /**
      * Tables that own SQL may use, but not with "*", as they have a column with a password, key or session
      */
-    private const NOT_AS_A_WHOLE = ['s_user', 's_order_basket', 's_order_comparisons', 's_order_documents', 's_emarketing_lastarticles', 's_emotion', 's_export'];
+    private const NOT_AS_A_WHOLE = ['s_user', 's_order', 's_order_basket', 's_order_comparisons', 's_order_documents', 's_order_notes', 's_emarketing_lastarticles', 's_emotion', 's_export'];
 
     /**
      * Letters the database takes for an ASCII letter in a name

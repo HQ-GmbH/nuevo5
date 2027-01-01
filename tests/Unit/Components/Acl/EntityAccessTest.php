@@ -79,6 +79,12 @@ class EntityAccessTest extends TestCase
         );
     }
 
+    public function testTemporaryIdIsProtected(): void
+    {
+        static::assertTrue(EntityAccess::isProtectedField(Order::class, 'orders.temporaryId'));
+        static::assertSame([['id' => 9]], EntityAccess::removeProtectedFields(Order::class, [['id' => 9, 'temporaryId' => 'x']]));
+    }
+
     public function testOwnSqlOfShippingMethodsIsProtected(): void
     {
         static::assertSame([['id' => 9, 'name' => 'A']], EntityAccess::removeProtectedFields(Dispatch::class, [['id' => 9, 'name' => 'A', 'bindSql' => 'x', 'calculationSql' => null]]));
