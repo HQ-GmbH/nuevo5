@@ -92,6 +92,10 @@ jobs:
             -   name: Third-party notices complete
                 run: bash .github/scripts/check-third-party-notices.sh
 
+            # What the project makes itself is called nuevo5 (test access data, demo data, visible texts)
+            -   name: Project name
+                run: bash .github/scripts/check-project-name.sh
+
             # No source maps in the repository (they would be delivered with the release archive)
             -   name: No source maps
                 run: |

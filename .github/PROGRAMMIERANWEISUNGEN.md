@@ -130,6 +130,7 @@ Beim Verschieben von Code wandern Copyright und Lizenzhinweis mit. Beim Löschen
 
 - Keine Logos oder Gestaltungsmerkmale der shopware AG; Grafiken nur neutral (Monogramm „n5“, erzeugt mit `build/branding/generate-neutral-images.php`, geprüft durch `tests/Unit/NeutralBrandingTest.php`).
 - „Shopware“ nur beschreibend für Herkunft („auf Basis von Shopware 5“) und belegte Kompatibilität. Nie Bestandteil eigener Projekt-, Paket-, Klassen-Präfix-, Plugin- oder Versionsnamen.
+- Alles, was wir selbst machen, heißt nuevo5: Zugänge und Namen in Tests und CI, Beispieldaten, sichtbare Texte, Meldungen, erzeugte Dateien. Technische Namen, an denen Plugins oder der Umstieg hängen, Herkunfts- und Lizenzhinweise sowie Aussagen über Shopware 5 selbst bleiben (geprüft von `.github/scripts/check-project-name.sh` mit Ausnahmeliste).
 - Keine Formulierungen wie „offiziell“, „zertifiziert“, „von Shopware unterstützt“; ebenso wenig „steht in keinerlei Verbindung zu Shopware“. Keine geschäftlichen Beziehungen der HQ GmbH zur shopware AG nennen.
 - Versionsnummern dürfen nicht wie ein Upstream-Release aussehen (z. B. kein „5.8“).
 - Projektname: kein ®- oder ™-Zeichen an „nuevo5“ setzen, solange die Projektleitung das nicht ausdrücklich freigibt.
