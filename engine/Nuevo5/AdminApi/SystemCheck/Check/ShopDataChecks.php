@@ -125,6 +125,7 @@ final class ShopDataChecks implements SystemCheckProvider
         private readonly CategoryCheck $categories,
         private readonly ProductConditionCatalog $conditions,
         private readonly FallbackPayment $fallbackPayment,
+        private readonly ShopSettings $settings,
     ) {
     }
 
@@ -142,6 +143,7 @@ final class ShopDataChecks implements SystemCheckProvider
             'no_payment' => [Severity::Error, RecordLabels::SHIPPING_METHOD],
         ]);
         yield $this->sql('shipping-fixed-tax', ['shipping', 'read'], self::SHIPPING_FIXED_TAX, ['fixed_tax' => [Severity::Warning, RecordLabels::SHIPPING_METHOD]]);
+        yield new ListCheck('tax-division', SystemCheck::GROUP_DATA, [['config', 'read']], $this->acknowledgements, $this->taxDivision(...), listed: true);
         yield $this->sql('country-without-shipping', ['config', 'read'], self::COUNTRY_WITHOUT_SHIPPING, ['no_shipping' => [Severity::Warning, RecordLabels::COUNTRY]]);
         yield new ListCheck('payment-unusable', SystemCheck::GROUP_DATA, [['payment', 'read']], $this->acknowledgements, $this->payments(...), listed: true);
         yield $this->sql('shop-setup', ['config', 'read'], self::SHOP_SETUP, [
@@ -220,6 +222,24 @@ final class ShopDataChecks implements SystemCheckProvider
             if (!\in_array($id, $known, true)) {
                 yield new CheckFinding('no_fallback-' . $id, Severity::Error, 'no_fallback', label: implode(', ', $shops));
             }
+        }
+    }
+
+    /**
+     * Products with different tax rates, but the tax of the shipping costs follows the highest one.
+     *
+     * @return iterable<CheckFinding>
+     */
+    private function taxDivision(): iterable
+    {
+        if (!\in_array(false, array_map(boolval(...), $this->settings->ofActiveShops('proportionalTaxCalculation')), true)) {
+            return;
+        }
+        $rates = (int) $this->connection->fetchOne(
+            'SELECT COUNT(DISTINCT t.tax) FROM s_core_tax t WHERE t.tax > 0 AND EXISTS (SELECT 1 FROM s_articles a WHERE a.taxID = t.id AND a.active = 1)'
+        );
+        if ($rates > 1) {
+            yield CheckFinding::of('off', Severity::Hint);
         }
     }
 

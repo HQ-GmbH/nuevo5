@@ -745,6 +745,14 @@ export default {
             fixed_tax: 'Der Steuersatz ist fest gewählt. | Bei {count} Versandarten ist der Steuersatz fest gewählt.',
           },
         },
+        'tax-division': {
+          title: 'Steuer der Versandkosten aufteilen',
+          meaning: 'Der Shop hat Artikel mit verschiedenen Steuersätzen. Liegen sie zusammen im Warenkorb, gilt für den Versand zurzeit der höchste Satz. Neue Shops teilen die Steuer im Verhältnis der Artikel auf.',
+          advice: 'Kläre mit deiner Steuerberatung, ob du „Steuer von Versand, Rabatt und Zuschlag anteilig berechnen“ einschaltest. Das gilt dann für neue Bestellungen.',
+          finding: {
+            off: 'Die anteilige Berechnung ist ausgeschaltet.',
+          },
+        },
         'country-without-shipping': {
           title: 'Lieferländer mit Versandart',
           meaning: 'Kunden aus diesen Ländern können sich anmelden, aber nicht bestellen. Auf- und Abschläge zählen hier nicht als Versandart, deshalb kann die Zahl in der Länderliste abweichen.',
@@ -1608,6 +1616,14 @@ export default {
           advice: 'Ask your tax adviser about the tax rate or empty the field in the shipping method.',
           finding: {
             fixed_tax: 'The tax rate is fixed. | {count} shipping methods have a fixed tax rate.',
+          },
+        },
+        'tax-division': {
+          title: 'Divide the tax of the shipping costs',
+          meaning: 'The shop has products with different tax rates. If they are in one cart, the highest rate currently applies to the shipping costs. New shops divide the tax in proportion to the products.',
+          advice: 'Ask your tax adviser whether to switch on "Calculate the tax of shipping, discounts and surcharges proportionally". It then applies to new orders.',
+          finding: {
+            off: 'The proportional calculation is switched off.',
           },
         },
         'country-without-shipping': {

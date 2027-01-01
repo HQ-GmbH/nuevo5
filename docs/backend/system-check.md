@@ -102,6 +102,7 @@ Geprüft werden nur aktive Artikel und Varianten.
 | `category-index` | `CategoryCheck` der Wartungsläufe |
 | `category-empty` | aktiv, ohne Artikel und ohne eigenen Inhalt |
 | `stream-references` | Product Streams, deren Regeln auf Gelöschtes zeigen |
+| `tax-division` | Hinweis, wenn aktive Artikel verschiedene Steuersätze haben und `proportionalTaxCalculation` in einem aktiven Shop aus ist. Neue Shops haben es ab Werk an (Migration 3386), bestehende behalten ihren Stand |
 | `shipping-fixed-tax` | aktive Versandarten (auch die Ausweich-Versandart) mit fest gewähltem Steuersatz: Er gilt auch bei Artikeln mit anderen Steuersätzen und schaltet die anteilige Berechnung ab. Nur eine Warnung, keine steuerliche Bewertung |
 | `shipping-incomplete`, `country-without-shipping`, `payment-unusable` | was an der Kasse nie erscheint. Auf- und Abschläge zählen nicht als Versandart; die Länderliste zählt sie mit |
 | `shop-setup` | Kategorie, Währung, Sprache oder Kundengruppe fehlt; Umrechnungskurs 0 oder 1 |

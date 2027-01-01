@@ -615,6 +615,19 @@ class SystemCheckApiTest extends TestCase
         $this->connection->insert('s_articles_prices', ['pricegroup' => $group, '`from`' => $from, '`to`' => $to, 'articleID' => $article['id'], 'articledetailsID' => $article['variant'], 'price' => $price]);
     }
 
+    public function testTaxDivisionOnlyMattersWithDifferentTaxRates(): void
+    {
+        $this->connection->executeStatement('UPDATE s_articles SET taxID = 1');
+        $this->setTaxDivision(false);
+        static::assertSame([], $this->reasonsOf('tax-division', 0));
+
+        $this->connection->executeStatement('UPDATE s_articles SET taxID = 4 WHERE active = 1 ORDER BY id LIMIT 1');
+        static::assertSame(['off' => 'off'], $this->reasonsOf('tax-division', 0));
+
+        $this->setTaxDivision(true);
+        static::assertSame([], $this->reasonsOf('tax-division', 0));
+    }
+
     private function order(): int
     {
         $id = $this->insert('s_order', ['ordernumber' => 'n5-' . bin2hex(random_bytes(6)), 'status' => 0]);
@@ -643,6 +656,12 @@ class SystemCheckApiTest extends TestCase
     private function withoutFallbackShipping(): void
     {
         $this->connection->executeStatement('UPDATE s_premium_dispatch SET active = 0 WHERE type = 1');
+    }
+
+    private function setTaxDivision(bool $on): void
+    {
+        $this->connection->executeStatement("DELETE v FROM s_core_config_values v JOIN s_core_config_elements e ON e.id = v.element_id WHERE e.name = 'proportionalTaxCalculation'");
+        $this->connection->update('s_core_config_elements', ['value' => serialize($on)], ['name' => 'proportionalTaxCalculation']);
     }
 
     private function mediaId(): int

@@ -100,6 +100,7 @@ const PAGES: Record<string, PageLink> = {
   'paths-writable': { to: { name: 'system-info', query: { tab: 'paths' } }, right: ['systeminfo', 'read'] },
   'http-cache': { to: { name: 'performance-settings' }, right: ['performance', 'read'] },
   'cache-server': { to: { name: 'performance-settings' }, right: ['performance', 'read'] },
+  'tax-division': { to: { name: 'settings-form', params: { name: 'Frontend79' } }, right: ['config', 'read'] },
   'maintenance-mode': { to: { name: 'settings-form', params: { name: 'Service' } }, right: ['config', 'read'] },
   'webserver-paths': { to: { name: 'system-info' }, right: ['systeminfo', 'read'] },
   'cron-url': { to: { name: 'settings-form', params: { name: 'CronSecurity' } }, right: ['config', 'read'] },
