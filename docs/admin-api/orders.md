@@ -34,7 +34,7 @@ Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Pf
 
 ## `PUT /v1/orders/{id}/positions/{positionId}` – Position ändern
 
-Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Felder wie beim Hinzufügen, nur `changed` ist Pflicht; geändert werden nur die gesendeten Felder. `404`, wenn die Position nicht zu dieser Bestellung gehört. Lagerbestand und Beträge wie beim Hinzufügen; Antwort ohne `id`.
+Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Felder wie beim Hinzufügen, nur `changed` ist Pflicht; geändert werden nur die gesendeten Felder. Die Summe der Bestellung wird nur neu berechnet, wenn sich Artikel, Menge, Preis oder Steuersatz wirklich ändern; mit derselben `taxId` bleibt der Steuersatz vom Kauf. `404`, wenn die Position nicht zu dieser Bestellung gehört. Lagerbestand und Beträge wie beim Hinzufügen; Antwort ohne `id`.
 
 ## `POST /v1/orders/{id}/positions/delete` – Positionen löschen
 
