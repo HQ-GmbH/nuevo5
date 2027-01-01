@@ -34,17 +34,20 @@ use Shopware\Bundle\CartBundle\CartPositionsMode;
  *   (EU country of the billing address), exports (outside the EU) or exempt (country of the seller); reverse charge
  *   with the settings of the e-invoice. Taxed positions are "domestic", or "oss" if the order goes to another EU
  *   country (shipping address) for which the shop has tax rules, i.e. charges the tax of that country.
- * - The tax is calculated per tax category and rate as EN 16931 requires (as in the e-invoice) and spread over
- *   goods, shipping costs and discounts of that rate by their share, so the bookings add up to the tax of the
- *   document. One booking per account, tax key and rate: gross amount, customer account against the account of the
- *   slot ({@see AccountSlots}). Automatic accounts get no tax key.
+ * - One booking per position of the document (goods, shipping costs, discounts, surcharges, vouchers), never summed
+ *   up, also if account and rate are the same: gross amount, customer account against the account of the slot
+ *   ({@see AccountSlots}). Automatic accounts get no tax key. Positions of 0.00 cannot be booked in DATEV; they are
+ *   in DocumentResult::$positions with "booked" false.
+ * - The tax is calculated per tax category and rate as EN 16931 requires (as in the e-invoice), spread over goods,
+ *   shipping costs and discounts of that rate by their share and within these over the positions, so the bookings add
+ *   up to the tax of the document.
  * - Invoices debit the customer ("S"), credit notes and cancellation invoices credit him ("H"). Discounts and
  *   redeemed vouchers have the opposite sign. Multi-purpose vouchers (and single-purpose vouchers, whose turnover was
  *   taxed when they were sold) are a means of payment: no tax, booked against the voucher account.
  * - Differences of a few cents between the stored amount of the document and the bookings are booked to the
  *   accounts for rounding differences; larger ones are errors (the order was probably changed after the document).
  * - Foreign currency: amount in the currency of the order, rate (field 4) = currency factor of the order (1 EUR =
- *   factor units) and base amount in EUR.
+ *   factor units) and base amount in EUR, rounded per account and spread over its positions.
  */
 final class DocumentBookingBuilder
 {
@@ -52,6 +55,12 @@ final class DocumentBookingBuilder
      * Largest difference to the stored amount of the document that is booked as rounding difference.
      */
     public const ROUNDING_TOLERANCE_CENTS = 10;
+
+    /**
+     * Largest difference between the tax a part of a document gets by its share and the tax of its net amount. Larger
+     * ones only arise if goods and discounts of a rate nearly cancel each other out; see taxOfParts().
+     */
+    private const SHARE_TOLERANCE_CENTS = 2;
 
     private const PREFIX = [
         DatevDocument::TYPE_INVOICE => 'RE',
@@ -99,21 +108,21 @@ final class DocumentBookingBuilder
         [$orderCategory] = $this->mapper->taxFreeCategory($document->taxFree, $document->billingCountry, $taxSettings);
         $sellerCountry = strtoupper($taxSettings->sellerCountry);
 
-        // Net per tax category and rate (for the tax) and per booking group within it
+        // Positions of the document; net per tax category and rate (for the tax) and per part of it
+        $lines = [];
         $taxGroups = [];
-        $vouchers = [];
-        foreach ($document->positions as $position) {
-            if ((float) ($position['quantity'] ?? 1) === 0.0) {
-                continue;
-            }
-            $net = (int) Rounding::round((float) ($position['amount_netto'] ?? 0) * 100);
-            if ($net === 0) {
-                continue;
-            }
+        foreach (array_values($document->positions) as $index => $position) {
+            $quantity = (float) ($position['quantity'] ?? 1);
+            $net = $quantity === 0.0 ? 0 : (int) Rounding::round((float) ($position['amount_netto'] ?? 0) * 100);
             $rate = $orderCategory === null ? (float) ($position['tax'] ?? 0) : 0.0;
-            $category = OrderInvoiceMapper::positionCategory($orderCategory, $position, $rate, $taxSettings);
             $modus = (int) ($position['modus'] ?? CartPositionsMode::PRODUCT);
             $code = trim((string) ($position['articleordernumber'] ?? ''));
+            $line = ['purpose' => '', 'case' => '', 'country' => '', 'rate' => $rate, 'net' => $net, 'tax' => 0, 'position' => $index + 1, 'code' => $code, 'name' => self::name($position['name'] ?? ''), 'quantity' => $quantity];
+            if ($net === 0) {
+                $lines[$index] = $line;
+                continue;
+            }
+            $category = OrderInvoiceMapper::positionCategory($orderCategory, $position, $rate, $taxSettings);
 
             if ($modus === CartPositionsMode::VOUCHER) {
                 $kind = $this->voucherKind($code, $rate, $settings);
@@ -122,7 +131,7 @@ final class DocumentBookingBuilder
                     $kind = null;
                 }
                 if ($kind !== null) {
-                    $vouchers[] = ['slot' => 'voucher.' . $kind, 'net' => $net, 'code' => $code];
+                    $lines[$index] = ['purpose' => 'voucher.' . $kind, 'rate' => 0.0] + $line;
                     continue;
                 }
             }
@@ -138,34 +147,36 @@ final class DocumentBookingBuilder
                 $purpose = 'credit';
             }
 
+            $lines[$index] = ['purpose' => $purpose, 'case' => $case, 'country' => $country] + $line;
             $taxKey = $category . '|' . AccountSlots::rate($rate);
-            $taxGroups[$taxKey] ??= ['category' => $category, 'rate' => $rate, 'net' => 0, 'parts' => []];
-            $taxGroups[$taxKey]['net'] += $net;
-            $partKey = $purpose . '|' . $case . '|' . $country;
-            $taxGroups[$taxKey]['parts'][$partKey] ??= ['purpose' => $purpose, 'case' => $case, 'country' => $country, 'net' => 0];
-            $taxGroups[$taxKey]['parts'][$partKey]['net'] += $net;
+            $taxGroups[$taxKey] ??= ['category' => $category, 'rate' => $rate, 'parts' => []];
+            $taxGroups[$taxKey]['parts'][$purpose . '|' . $case . '|' . $country][$index] = $net;
         }
 
-        // Signed gross per booking (positive = the customer owes it on an invoice)
-        $lines = [];
-        $total = 0;
+        $taxes = [];
         foreach ($taxGroups as $group) {
-            $tax = TaxCategory::hasTax($group['category']) ? (int) Rounding::round($group['net'] * $group['rate'] / 100) : 0;
-            $shares = self::spread($tax, array_map(static fn (array $part): int => $part['net'], array_values($group['parts'])));
-            foreach (array_values($group['parts']) as $index => $part) {
-                $gross = $part['net'] + $shares[$index];
-                $total += $gross;
-                $lines[] = ['purpose' => $part['purpose'], 'case' => $part['case'], 'country' => $part['country'], 'rate' => $group['rate'], 'net' => $part['net'], 'tax' => $shares[$index], 'gross' => $gross];
+            if (!TaxCategory::hasTax($group['category'])) {
+                continue;
+            }
+            $parts = array_values($group['parts']);
+            foreach (self::taxOfParts(array_map(array_sum(...), $parts), $group['rate']) as $part => $tax) {
+                $nets = $parts[$part];
+                $shares = self::apportion($tax, array_map(static fn (int $net): float => $net * $group['rate'] / 100, array_values($nets)));
+                foreach (array_keys($nets) as $i => $index) {
+                    $taxes[$index] = $shares[$i];
+                }
             }
         }
-        foreach ($vouchers as $voucher) {
-            $total += $voucher['net'];
-            $lines[] = ['purpose' => $voucher['slot'], 'case' => '', 'country' => '', 'rate' => 0.0, 'net' => $voucher['net'], 'tax' => 0, 'gross' => $voucher['net']];
+        foreach ($taxes as $index => $tax) {
+            $lines[$index] = ['tax' => $tax] + $lines[$index];
         }
+        // Without an amount: nothing to book, but reported
+        $empty = $lines !== [] && $document->amountCents === 0 && array_filter($lines, static fn (array $line): bool => $line['net'] !== 0) === [];
+        $netTotal = array_sum(array_column($lines, 'net'));
+        $total = $netTotal + array_sum(array_column($lines, 'tax'));
 
         // Stored amount of the document against the bookings
         $difference = $document->amountCents - $total;
-        $netTotal = array_sum(array_map(static fn (array $line): int => $line['net'], $lines));
         if ($difference !== 0 && !$document->taxFree && $document->amountCents === $netTotal) {
             // Document stored with the net amount (setting "netto" of the document)
             $difference = 0;
@@ -177,10 +188,12 @@ final class DocumentBookingBuilder
                 ExtfFormat::amount($total)
             );
         } elseif ($difference !== 0) {
-            $lines[] = ['purpose' => $difference > 0 ? 'rounding.income' : 'rounding.expense', 'case' => '', 'country' => '', 'rate' => 0.0, 'net' => $difference, 'tax' => 0, 'gross' => $difference];
+            $lines[] = ['purpose' => $difference > 0 ? 'rounding.income' : 'rounding.expense', 'case' => '', 'country' => '', 'rate' => 0.0, 'net' => $difference, 'tax' => 0, 'position' => null, 'code' => '', 'name' => 'Rundungsdifferenz', 'quantity' => 1.0];
             $warnings[] = sprintf('Rundungsdifferenz von %s zum Betrag des Belegs gebucht.', ExtfFormat::amount(abs($difference)));
         }
-        if ($lines === []) {
+        if ($empty) {
+            $warnings[] = 'Beleg über 0,00: keine Buchung, weil DATEV keine Buchung über 0,00 annimmt.';
+        } elseif (array_filter($lines, static fn (array $line): bool => $line['net'] !== 0) === []) {
             $errors[] = 'Beleg ohne Beträge.';
         }
 
@@ -188,12 +201,15 @@ final class DocumentBookingBuilder
         $errors = array_merge($errors, $currencyErrors);
         $vatId = self::vatId($document->vatId);
         $prefix = self::PREFIX[$document->type] ?? 'RE';
-        $text = ExtfFormat::cleanText(sprintf('%s %s %s', $prefix, $document->number, $document->customerName));
 
-        // One booking per account, tax key, case, country and rate; amounts of the same account are added up
+        // Accounts of the positions; the base amount is rounded per account, tax key, case, country and rate
+        $accounts = [];
         $groups = [];
         $missing = [];
-        foreach ($lines as $line) {
+        foreach ($lines as $index => $line) {
+            if ($line['net'] + $line['tax'] === 0) {
+                continue;
+            }
             $chain = \in_array($line['purpose'], AccountSlots::SINGLE, true)
                 ? [$line['purpose']]
                 : AccountSlots::chain($line['purpose'], $line['case'], $line['rate'], $line['country']);
@@ -202,30 +218,39 @@ final class DocumentBookingBuilder
                 $missing[$chain[0]] = $this->describe($line['purpose'], $line['case'], $line['rate'], $line['country'], $chain[0]);
                 continue;
             }
-            $key = implode('|', [$account['account'], $account['taxKey'], $line['case'], $line['country'], AccountSlots::rate($line['rate'])]);
-            $groups[$key] ??= ['account' => $account, 'case' => $line['case'], 'country' => $line['country'], 'rate' => $line['rate'], 'gross' => 0, 'net' => 0, 'tax' => 0];
-            $groups[$key]['gross'] += $line['gross'];
-            $groups[$key]['net'] += $line['net'];
-            $groups[$key]['tax'] += $line['tax'];
+            $accounts[$index] = $account;
+            $groups[implode('|', [$account['account'], $account['taxKey'], $line['case'], $line['country'], AccountSlots::rate($line['rate'])])][$index] = $line['net'] + $line['tax'];
+        }
+        $baseAmounts = [];
+        if ($rate !== null) {
+            foreach ($groups as $group) {
+                $baseAmounts += array_combine(array_keys($group), self::baseAmounts(array_values($group), $rate));
+            }
         }
 
         $bookings = [];
         $details = [];
-        foreach ($groups as $group) {
-            if ($group['gross'] === 0) {
+        $positions = [];
+        foreach ($lines as $index => $line) {
+            $gross = $line['net'] + $line['tax'];
+            $account = $accounts[$index] ?? null;
+            $positions[] = [
+                'position' => $line['position'], 'code' => $line['code'], 'name' => $line['name'], 'quantity' => $line['quantity'],
+                'net' => $line['net'], 'rate' => $line['rate'], 'tax' => $line['tax'], 'gross' => $gross,
+                'account' => $account['account'] ?? '', 'booked' => $account !== null,
+            ];
+            if ($account === null) {
                 continue;
             }
-            $account = $group['account'];
             // On an invoice the customer is debited for positive amounts; credit notes are the other way round
-            $debit = ($group['gross'] > 0) !== $document->isCredit();
-            $amount = abs($group['gross']);
-            $euCountry = match ($group['case']) {
-                AccountSlots::CASE_OSS => $group['country'],
+            $debit = ($gross > 0) !== $document->isCredit();
+            $euCountry = match ($line['case']) {
+                AccountSlots::CASE_OSS => $line['country'],
                 AccountSlots::CASE_INTRA_COMMUNITY, AccountSlots::CASE_REVERSE_CHARGE_EU => $vatId,
                 default => '',
             };
             $booking = new Booking(
-                $amount,
+                abs($gross),
                 $debit ? Booking::DEBIT : Booking::CREDIT,
                 $document->currency,
                 $debtor,
@@ -233,16 +258,16 @@ final class DocumentBookingBuilder
                 $account['taxKey'],
                 $document->date,
                 $number,
-                $text,
+                ExtfFormat::cleanText(ExtfFormat::printable(implode(' ', [$prefix, $document->number, $line['code'], $line['name']]))),
                 $rate,
-                $rate !== null ? (int) Rounding::round($amount / $rate) : null,
+                $rate !== null ? abs($baseAmounts[$index]) : null,
                 $euCountry,
-                $group['case'] === AccountSlots::CASE_OSS ? $group['rate'] : null,
+                $line['case'] === AccountSlots::CASE_OSS ? $line['rate'] : null,
                 $settings->serviceDate ? $document->orderDate : null,
             );
             $bookings[] = $booking;
-            $sign = $group['gross'] > 0 ? 1 : -1;
-            $details[] = ['slot' => $account['slot'], 'case' => $group['case'], 'rate' => $group['rate'], 'net' => $sign * $group['net'], 'tax' => $sign * $group['tax']];
+            $sign = $gross > 0 ? 1 : -1;
+            $details[] = ['slot' => $account['slot'], 'case' => $line['case'], 'rate' => $line['rate'], 'net' => $sign * $line['net'], 'tax' => $sign * $line['tax'], 'position' => $line['position']];
             foreach (ExtfFormat::check($booking) as $message) {
                 $errors[] = $message;
             }
@@ -263,7 +288,12 @@ final class DocumentBookingBuilder
             $warnings[] = 'Leistungsdatum (Feld 115) gesetzt; Feld 116 „Datum Zuord. Steuerperiode“ füllt der Export nicht – vorher mit der Steuerberatung klären.';
         }
 
-        return new DocumentResult($bookings, $details, array_values(array_unique($errors)), array_values(array_unique($warnings)));
+        if ($errors !== []) {
+            // The document does not go into the export
+            $positions = array_map(static fn (array $position): array => ['booked' => false] + $position, $positions);
+        }
+
+        return new DocumentResult($bookings, $details, array_values(array_unique($errors)), array_values(array_unique($warnings)), $positions);
     }
 
     /**
@@ -332,6 +362,104 @@ final class DocumentBookingBuilder
         }
 
         return array_values($parts);
+    }
+
+    /**
+     * Splits $total into whole cents next to the exact parts, so that they add up exactly: rounded down, the cents left
+     * over go to the largest remainders. $total may differ from the sum of the exact parts by some cents.
+     *
+     * @param list<float> $exact
+     *
+     * @return list<int>
+     */
+    public static function apportion(int $total, array $exact): array
+    {
+        $parts = [];
+        $remainders = [];
+        foreach ($exact as $index => $value) {
+            $value = round($value, 6);
+            $parts[$index] = (int) floor($value);
+            $remainders[$index] = $value - $parts[$index];
+        }
+        $left = $total - array_sum($parts);
+        if ($parts === [] || $left === 0) {
+            return array_values($parts);
+        }
+        // Too much (only if $total is below the exact sum): taken from the smallest remainder, there the largest amount
+        $order = array_keys($parts);
+        usort($order, static fn (int $a, int $b): int => $left > 0
+            ? [$remainders[$b], $a] <=> [$remainders[$a], $b]
+            : [$remainders[$a], abs($exact[$b]), $a] <=> [$remainders[$b], abs($exact[$a]), $b]);
+        for ($i = 0; $left !== 0; ++$i) {
+            $step = $left <=> 0;
+            $parts[$order[$i % \count($order)]] += $step;
+            $left -= $step;
+        }
+
+        return array_values($parts);
+    }
+
+    /**
+     * Tax of the parts of a tax rate (goods, shipping costs, discounts) in cents, adding up to the tax of the rate: by
+     * the share of the net amounts. If these nearly cancel each other out (goods 100.00, voucher -100.00), the shares
+     * say nothing (or the sum is 0); then by the tax of each net amount.
+     *
+     * @param list<int> $nets
+     *
+     * @return list<int>
+     */
+    private static function taxOfParts(array $nets, float $rate): array
+    {
+        $sum = array_sum($nets);
+        $tax = (int) Rounding::round($sum * $rate / 100);
+        $exact = array_map(static fn (int $net): float => $net * $rate / 100, $nets);
+        $shares = self::spread($tax, $nets);
+        foreach ($shares as $index => $share) {
+            if ($sum === 0 || abs($share - $exact[$index]) > self::SHARE_TOLERANCE_CENTS) {
+                return self::apportion($tax, $exact);
+            }
+        }
+
+        return $shares;
+    }
+
+    /**
+     * Amounts in EUR of the positions of an account (signed cents), adding up to the rounded sum. A position never gets
+     * 0.00 as long as another one can give a cent: DATEV needs a base amount.
+     *
+     * @param list<int> $amounts
+     *
+     * @return list<int>
+     */
+    private static function baseAmounts(array $amounts, float $rate): array
+    {
+        $base = self::apportion((int) Rounding::round(array_sum($amounts) / $rate), array_map(static fn (int $amount): float => $amount / $rate, $amounts));
+        foreach ($amounts as $index => $amount) {
+            $sign = $amount <=> 0;
+            if ($base[$index] * $sign > 0) {
+                continue;
+            }
+            $missing = $sign - $base[$index];
+            $sizes = array_map(abs(...), $base);
+            $sizes[$index] = 0;
+            $donor = (int) array_search(max($sizes), $sizes, true);
+            if ($sizes[$donor] > abs($missing)) {
+                $base[$index] += $missing;
+                $base[$donor] -= $missing;
+            }
+        }
+
+        return array_values($base);
+    }
+
+    /**
+     * Name of a position as plain text, as in the e-invoice: the document model of the shop delivers HTML entities.
+     */
+    private static function name(mixed $value): string
+    {
+        $text = html_entity_decode(strip_tags(\is_scalar($value) ? (string) $value : ''), \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
+
+        return trim((string) preg_replace('/\s+/u', ' ', $text));
     }
 
     /**
