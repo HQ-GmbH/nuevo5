@@ -181,18 +181,23 @@
   - Reverse Charge: Rechnungsangabe „Steuerschuldnerschaft des Leistungsempfängers“ nach § 14a Abs. 1 (Leistungen in anderen Mitgliedstaaten) und Abs. 5 (Leistungen nach § 13b Abs. 2 UStG). Quelle: <https://www.gesetze-im-internet.de/ustg_1980/__14a.html>
   - XRechnung 3.0 gilt laut KoSIT bis mindestens 31.07.2027; XRechnung 4.0 liegt als Vorversion vor (Stand 15.09.2026). <https://xeinkauf.de/xrechnung/versionen-und-bundles/>
 - Fundstellen: `engine/Nuevo5/Components/EInvoice/` (`EInvoiceService`, `OrderInvoiceMapper`, `CiiWriter`, `InvoiceCalculator`, `InvoiceChecker`, `EInvoiceSettings`, `EInvoiceSettingsReader`, `ZugferdPdfWriter`), `engine/Shopware/Components/Document.php` (`render`, `saveDocument`: Nummer der Stornorechnung, `assignValues4x`: Reverse-Charge-Hinweis), `themes/Frontend/Bare/documents/index.tpl` (Block `document_index_info_reverse_charge`), `themes/Frontend/Bare/documents/index_sr.tpl`, `snippets/documents/index_sr.ini`, `engine/Shopware/Controllers/Backend/Order.php` (`openEInvoiceAction`, `deleteDocumentAction`, `addAttachments`), `themes/Backend/ExtJs/backend/order/view/list/document.js`, `engine/Nuevo5/AdminApi/Controller/OrderEInvoiceController.php`, `_sql/migrations/3090-e-invoice.php`, `_sql/migrations/3095-e-invoice-zugferd-reverse-charge.php`, `_sql/migrations/3165-e-invoice-payment-means.php`, `engine/Nuevo5/Components/EInvoice/PaymentMeans.php`, `engine/Nuevo5/Components/EInvoice/PaymentMeansResolver.php`, `.github/scripts/check-e-invoices.sh`, `.github/scripts/e-invoice-samples.php`, `tests/Unit/Components/EInvoice/`, `tests/Functional/Components/EInvoice/EInvoiceServiceTest.php`.
+- Nettopreise: Ist „Netto-Bestellungen konsequent auf 2 Stellen runden“ eingeschaltet, rundet die Kasse die Steuer je Stück. Die E-Rechnung hat denselben Betrag. Weicht die Steuer dadurch um 1 Euro oder mehr von der Steuer der Summe ab, etwa bei mehreren Hundert Stück, entsteht keine E-Rechnung; schalte die Einstellung dann für neue Bestellungen aus.
 
 ### DATEV-Export
 
-- Was: Rechnungen, Gutschriften und Stornorechnungen eines Zeitraums als DATEV-Buchungsstapel (EXTF, Version 700, Kategorie 21), optional mit den Debitoren im DATEV-Format „Debitoren/Kreditoren“ und den Beleg-PDFs als Belegpaket mit Beleglink je Buchung. Ausführlich: [`datev-export.md`](./datev-export.md). Stand 2026-12-20 (in Arbeit, Vorschau).
+- Was: nuevo5 ist das Vorsystem der Buchhaltung und übergibt Rechnungen, Gutschriften und Stornorechnungen eines Zeitraums als DATEV-Buchungsstapel (EXTF, Version 700, Kategorie 21), optional mit den Debitoren im DATEV-Format „Debitoren/Kreditoren“ und den Beleg-PDFs als Belegpaket mit Beleglink je Buchung. Import, Prüfung und Festschreibung der Buchungen geschehen in der Buchhaltung. Ausführlich: [`datev-export.md`](./datev-export.md). Stand 2027-01-01 (in Arbeit, Vorschau).
 - Standardmäßig aus. Einschalten im neuen Backend unter „DATEV-Einstellungen“. Rechte: Ressource `datev` mit `read`, `settings`, `preview`, `export`, `finalize`, `unlock` (Migration 3190).
 - Einstellungen: Berater- und Mandantennummer, Wirtschaftsjahr, Sachkontenlänge, Kontenrahmen SKR 03 oder SKR 04 mit Vorbelegung aus den DATEV-Kontenrahmen 2026 (alle Konten sind Vorschläge mit Quelle; Hinweis oben auf der Seite, mit der Steuerberatung abzustimmen), Debitoren (Sammeldebitor, je Land, je Kundengruppe oder je Kunde), Konten je Steuerfall für Erlöse, Versand, Rabatte und Gutschriften, Mehrzweck- und Einzweckgutscheine, Rundung. Gutschriften standardmäßig als Minderung des Erlöskontos, wahlweise eigene Konten. An jedem Feld ein Info-Symbol mit Erklärung.
-- Ablauf: Vorschau (Summen je Konto und Steuersatz, Fehler, Hinweise, Lücken in den Belegnummern), Probeexport, endgültiger Export. Alle drei laufen in Schritten in der gemeinsamen Hintergrundverarbeitung (Cronjob „Nuevo5BackgroundRuns“ oder `nuevo5:runs:work`) mit Fortschritt, Abbrechen und Hinweis, wenn kein Ausführer arbeitet; auf der Konsole ohne Zeitlimit (`nuevo5:datev:export`).
-- Festschreibung: nach dem letzten Schritt in einer Transaktion, nur ohne Fehler und ohne zwischenzeitlich geänderte Belege, nur für abgeschlossene Zeiträume. Festgeschriebene Belege lassen sich nicht neu erzeugen oder löschen (auch im klassischen Backend). Spätere Exporte enthalten nur neue Belege. Aufheben nur mit Recht `unlock` und Grund im Protokoll. Feld 21 des Kopfs (Festschreibung in DATEV) bleibt 0.
+- Ablauf: Vorschau (Summen je Konto und Steuersatz, Fehler, Hinweise, fehlende Belegnummern), Probeexport, endgültiger Export. Alle drei laufen in Schritten in der gemeinsamen Hintergrundverarbeitung (Cronjob „Nuevo5BackgroundRuns“ oder `nuevo5:runs:work`) mit Fortschritt, Abbrechen und Hinweis, wenn kein Ausführer arbeitet; auf der Konsole ohne Zeitlimit (`nuevo5:datev:export`).
+- Endgültiger Export: vermerkt die Belege als übergeben, damit sie nicht doppelt hinausgehen; in einer Transaktion, nur ohne Fehler und nur für abgeschlossene Zeiträume. Aufheben nur mit Recht `unlock` und Grund im Protokoll. Feld 21 des Kopfs (Festschreibung in DATEV) bleibt 0. Ein fertiger endgültiger Export lässt sich nicht löschen.
+- Nachweis (seit 2027-01-01): beim endgültigen Export auf „Nachweis“. Er zeigt Dateien mit Prüfsummen, den Abgleich mit dem Shop je Belegart, nicht übergebene Belege, fehlende Nummern, Hinweise, aufgehobene und erneute Exporte und wer was heruntergeladen hat. Übergabeprotokoll als PDF, alle Belege als CSV; der Stand der Übergabe ändert sich später nicht. „Jetzt prüfen“ vergleicht Exportdateien sowie Nummer, Datum und Betrag der Belege mit heute.
+- Datum auf dem Beleg: Es lässt sich beim Erstellen wählen. Für Zeitraum und Buchung gilt der Tag der Erstellung; Vorschau und Export weisen auf Abweichungen hin.
+- Importbestätigung: Trage im Nachweis ein, was die Buchhaltung nach dem Import meldet. Abweichungen zeigt der Shop.
 - OSS-Lieferschwelle (§ 3c Abs. 4 UStG): Summe aus den Belegen für Vorjahr und laufendes Jahr, einstellbare Schwelle und Warnstufe, Option „OSS freiwillig angewendet“; Warnung auf Export- und Einstellungsseite, auf der Startseite und in `nuevo5:datev:status`. Die Anzeige ändert die Steuerberechnung nicht.
 - OSS-Steuerregeln: für jedes EU-Land außer Deutschland mit dem Normalsatz vorbelegt (EU-Kommission, Stand 13.07.2026), zunächst ausgeschaltet. Schalter „OSS anwenden“ mit Rückfrage; Tabelle mit Abweichungen und „Übernehmen“; ermäßigte Sätze nur als Vorschlag („je Ware prüfen“); eigene Regeln bleiben unverändert. Konsole `nuevo5:datev:oss-rules`.
 - Keine Steuerberatung: Konten und Steuerfälle mit der Steuerberatung abstimmen.
 - E-Rechnungen (seit 2026-12-31): Mit den Beleg-PDFs kommen eigenständige XML-Dateien, z. B. XRechnungen, in `E-Rechnungen_<Zeitraum>.zip`. ZUGFeRD-PDFs enthalten die XML bereits; fehlt so ein PDF, kommt die gespeicherte XML mit. Fehlende PDFs und XML melden Vorschau und Export am Beleg. Noch nicht mit DATEV hochgeladen; die Übergabe klärst du mit der Steuerberatung.
+- Positionen (seit 2027-01-01): Jede Position eines Belegs ist eine eigene Buchung, mit Artikelnummer und Bezeichnung im Buchungstext. `Positionen_<Zeitraum>.csv` enthält alle Positionen, auch nicht gebuchte mit Betrag 0,00. Ab 90 000 Buchungen wird der Stapel zwischen zwei Belegen geteilt. Kläre mit der Steuerberatung, ob der Buchungstext ohne Kundennamen passt.
 
 ### JavaScript-Komprimierung der Themes
 
@@ -1777,9 +1782,9 @@ Später, sobald es signierte Pakete gibt (vorbereitet, noch gesperrt):
 
 ### Verfahrensdokumentation
 
-- Was: Muster für die Beschreibung, wie im Shop Belege entstehen, korrigiert, übergeben und aufbewahrt werden: [`verfahrensdokumentation-muster.md`](./verfahrensdokumentation-muster.md).
+- Was: Muster für die Beschreibung, wie im Onlineshop als Vorsystem der Buchhaltung Belege entstehen, geschützt, korrigiert, übergeben und aufbewahrt werden: [`verfahrensdokumentation-muster.md`](./verfahrensdokumentation-muster.md). Es ist kein Handbuch für die gesamte Buchführung.
 - So geht es: kopieren, Angaben in eckigen Klammern ausfüllen, Unpassendes streichen, von der Steuerberatung prüfen lassen.
-- Wichtig: Das Muster allein macht einen Betrieb nicht GoBD-konform. Belege gehören zusätzlich in ein unveränderbares Archiv.
+- Wichtig: Das Muster hat noch keine Steuerberatung geprüft, und es erfüllt die GoBD nicht von selbst. Belege gehören zusätzlich in ein unveränderbares Archiv.
 
 ### REST-API: Anmeldung
 
@@ -1802,6 +1807,10 @@ Später, sobald es signierte Pakete gibt (vorbereitet, noch gesperrt):
 - Aufbewahrung: Grundeinstellungen > Log > „Protokoll der Belege aufbewahren (Jahre)“, ab Werk 10 Jahre ab Ende des Kalenderjahres, mindestens 8, 0 = nie löschen. Stimme die Frist mit deiner Steuerberatung ab. Das Protokoll gehört ins Verzeichnis der Verarbeitungstätigkeiten.
 - Prüfsumme: Weicht die Datei eines neuen Belegs vom Original ab oder fehlt sie, warnt das Protokoll. `bin/console nuevo5:documents:verify` prüft alle Belege.
 - Grenzen: Wer Zugriff auf Datenbank oder Server hat, kann Belege weiterhin ändern. Der Shop ist kein revisionssicheres Archiv. Ob dein Betrieb die GoBD einhält, hängt auch von deinen Abläufen ab; dafür gibt es ein [Muster für die Verfahrensdokumentation](verfahrensdokumentation-muster.md).
+- Positionen: Jeder neue Beleg speichert seine Positionen mit Prüfsumme. Sie lassen sich nicht ändern; `bin/console nuevo5:documents:verify` prüft sie mit.
+- Anschriften: Jeder neue Beleg speichert Rechnungs- und Lieferanschrift. Ändert sich die Bestellung, behalten Stornorechnung und Gutschrift die der Rechnung.
+- Datenschutz: Die gespeicherten Anschriften bleiben mit dem Beleg, auch nach dem Löschen des Kundenkontos. Nenne sie im Verzeichnis der Verarbeitungstätigkeiten und im Löschkonzept.
+- „Der Beleg hätte einen Betrag unter 0“: Erstelle die Rechnung ohne „Netto (ohne Steuer)“ oder prüfe Gutscheine und Rabatte der Bestellung.
 
 ### Text für das Logo auf Belegen
 
@@ -1861,6 +1870,43 @@ Später, sobald es signierte Pakete gibt (vorbereitet, noch gesperrt):
 - Bestehende Shops: steht nach dem Update auf 0. Trage eine Frist ein, damit alte Zustelldaten verschwinden.
 - Voraussetzung: Der Cronjob „Alte Läufe aufräumen“ läuft täglich.
 - Folge: Die Auswertung bleibt gleich, spätere Öffnungen zählen nicht mehr. In der Liste der Empfänger ist „Letzter Newsletter“ leer, wenn es dieser war. Der Newsletter lässt sich nicht mehr erneut verschicken; dupliziere ihn dafür. Angehaltene und laufende Newsletter sind nie betroffen.
+
+### Versandkosten einer Bestellung
+
+<a id="versandkosten-einer-bestellung"></a>
+- Was: Brutto, netto und Steuer der Versandkosten je Steuersatz werden beim Bestellen festgehalten. Kasse, Bestellbestätigung, Rechnung, E-Rechnung und DATEV-Export zeigen dieselben Beträge.
+- Beispiel: Versand 8,90 €, im Warenkorb je 50 € mit 7 % und 19 %. Gespeichert werden 4,45 € mit 7 % (netto 4,16 €, Steuer 0,29 €) und 4,45 € mit 19 % (netto 3,74 €, Steuer 0,71 €), zusammen netto 7,90 € und 1,00 € Steuer.
+- Rechenweg: Der Nettobetrag wird nach dem Nettowert der Artikel je Steuersatz aufgeteilt, dann kommt die Steuer dazu. Zusammen ergibt das genau die Versandkosten. Gutscheine, Rabatte und Zuschläge mit festem Betrag folgen derselben Regel.
+- Unterschied zu Shopware 5: Dort wurde der Bruttobetrag nach den Nettowerten verteilt (im Beispiel 4,69 € und 4,21 €, netto 7,92 €). Neue Bestellungen können deshalb um wenige Cent Steuer abweichen.
+- Wo: Bestellseite, Karte „Bezahlung und Versand“. Die Aufteilung steht unter den Feldern, wenn es mehrere Steuersätze gibt.
+- Ändern: Du änderst den Bruttobetrag, netto und Steuer folgen. Mit nur einem Steuersatz kannst du auch netto oder den Satz ändern. Auch geänderte Positionen berechnen die Aufteilung neu.
+- Positionen mit Minuspreis, etwa eine Gutschrift, können den Anteil ihres Steuersatzes bis auf null senken. Negative Versandanteile gibt es nicht.
+- Ein von Hand gewählter Steuersatz bleibt fest, auch wenn später Artikel mit anderem Steuersatz dazukommen.
+- Ältere Bestellungen ohne gespeicherte Aufteilung rechnen wie bisher.
+
+### Beträge in ganzen Cent
+
+- Was: Gutscheine, Kundengruppenrabatte, Mindermengenzuschläge sowie Zu- und Abschläge für Zahlung und Versand werden im Warenkorb auf zwei Nachkommastellen gerundet, in jeder Währung. Zahlung, Bestellung und Rechnung zeigen denselben Betrag.
+- Was sich an der Kasse ändert: bei Prozentwerten und Fremdwährungen in seltenen Fällen ein Cent Steuer. Auch der Zahlbetrag kann sich um ein bis zwei Cent ändern: vor allem bei Kunden mit Nettopreisen und Zuschlägen in Prozent oder Fremdwährung, selten bei Bruttopreisen, wenn mehrere Prozentwerte zusammenkommen. Jeder weitere Prozentwert rechnet mit dem gerundeten Betrag davor. Artikelpreise und die Einstellung zur Rundung je Stück bleiben gleich.
+- Bestellung ändern: Status, Kommentare oder Tracking-Code lassen alle Beträge stehen, in beiden Backends. Erst geänderte Artikel, Mengen, Preise, Steuersätze oder Versandkosten berechnen die Summe neu.
+- Steuersatz einer Position: Er bleibt, wie er beim Kauf war, auch wenn sich der Satz im Shop oder die Lieferadresse später ändert. Soll der heutige Satz derselben Steuer gelten, speichere die Position erst mit einer anderen Steuer und dann wieder mit der richtigen.
+- Noch offen bei 20 % Steuer: Liegt das Netto einer Position genau auf einem halben Cent (etwa 3 × 1,15 €), kann das Netto der Bestellung um einen Cent von der Rechnung abweichen. Der Zahlbetrag stimmt.
+- Ältere Bestellungen behalten ihre gespeicherten Beträge, bis du etwas davon änderst.
+
+### Storno und Gutschrift in Teilen
+
+- Was: Kommt Ware nach und nach zurück, erstellst du zu einer Rechnung mehrere Stornorechnungen oder Gutschriften. Jede bekommt eine eigene Nummer und nennt die Rechnung.
+- Wo: Bestellseite > „Dokumente“ > „Storno oder Gutschrift“. Recht: „order“ bearbeiten.
+- So geht es: Art des Belegs wählen, bei „Jetzt“ die zurückgekommene Menge eintragen, „Vorschau (PDF)“ prüfen, „Erstellen“. „Alles noch Offene“ übernimmt den ganzen Rest.
+- Gutscheine, Rabatte und Zuschläge teilt der Shop nach dem Warenwert auf; du kannst den Betrag ändern. Versandkosten bleiben, solange du nichts einträgst.
+- Grenze: Alle Belege zusammen sind nie mehr als die Rechnung. In der Liste steht bei der Rechnung, was noch offen ist.
+- Widerruf: Hat der Kunde im Widerruf Artikel ausgewählt, sind sie schon eingetragen, ohne das, was du seitdem storniert oder gutgeschrieben hast. Prüfe, was wirklich zurückkam.
+- Bestellung nach der Rechnung geändert: Es zählen die Positionen der Rechnung.
+- Ältere Rechnungen (vor diesem Update): Stornorechnung und Gutschrift gehen nur, wenn die Bestellung noch genau den Rechnungsbetrag hat. Sonst stelle ihre Positionen wieder so her, wie sie auf der Rechnung stehen. Gibt es schon eine ältere Stornorechnung oder Gutschrift, gilt die Rechnung als erledigt.
+- Nicht automatisch: Lagerbestand, Zahlungsstatus und Erstattung ändern sich nicht. Auch die Auswertungen zählen weiter die ganze Bestellung.
+- Klassisches Backend und Stapelverarbeitung: wie bisher ein voller Beleg. Gibt es schon eine Stornorechnung oder Gutschrift, verweist die Meldung auf das neue Backend. Im Stapel geht dann keine E-Mail zum Beleg raus, wenn kein Beleg eindeutig zum Anhängen da ist.
+- Eine Stornorechnung braucht eine Rechnung. Gibt es keine, erstelle sie zuerst.
+- Ob Stornorechnung oder Gutschrift passt, klärst du mit deiner Steuerberatung.
 
 ---
 
@@ -2915,6 +2961,9 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Für Plugin-Anbieter: Dokumente entstehen wie bisher über `Shopware_Components_Document`; die Ereignisse `Shopware_Models_Order_Document_Filter_Config`, `Shopware_Components_Document_Render_FilterHtml`, `…_FilterMpdfConfig` und `Shopware_Controllers_Order_OpenPdf_FilterName` laufen auch im neuen Backend. Neu: `renderHtml()` und `renderPdf(string $html)` liefern HTML bzw. PDF ohne Ausgabe; `render()` verhält sich unverändert. Hooks auf `Shopware_Controllers_Backend_Order::createDocumentAction` oder `deleteDocumentAction` greifen im neuen Backend nicht.
 - Fundstellen im Code: `engine/Nuevo5/AdminApi/Controller/OrderDocumentController.php`, `engine/Nuevo5/AdminApi/Controller/OrderBatchController.php`, `engine/Nuevo5/AdminApi/Order/OrderDocuments.php`, `admin-app/src/features/orders/OrderDocuments.vue`, `admin-app/src/features/orders/OrderBatchDialog.vue`, `admin-app/src/features/cancelled-orders/CancelledOrdersView.vue`; erzeugt wird über `engine/Shopware/Components/Document.php`.
 - Über die Admin-API: `GET /admin-api/v1/orders` usw. Einzelheiten: `docs/admin-api/orders.md`.
+- Mehrere Stornorechnungen und Gutschriften zu einer Rechnung sind seit 01.01.2027 möglich, über „Storno oder Gutschrift“ in der Karte „Dokumente“ oder `POST /v1/orders/{id}/corrections`. Die Aussage oben, das gehe nicht, gilt nur noch für das Dokumentformular.
+- Plugins erzeugen Belege weiter mit `Shopware_Components_Document`. Stornorechnung und Gutschrift bekommen dabei die Positionen der Rechnung, außer das Plugin ändert Mengen oder Beträge über `Shopware_Models_Order_Document_Filter_Parameters` oder setzt `_allowMultipleDocuments`. Gibt es schon eine, folgt `DocumentLockedException` mit dem Grund `corrected`. Passt der Betrag nicht zur Rechnung, weil deren Positionen nicht bekannt sind, folgt `CorrectionException`, ebenso bei einer Stornorechnung ohne Rechnung.
+- Auf Rechnungen gleicht der Kern `amount`, `amount_netto`, `price` und `netto` der Versandkosten sowie Summen und Steuern an die gespeicherten Werte an, nur bei Rundungsdifferenzen. Von Plugins geänderte Werte und eigene Felder der Positionen bleiben.
 
 <a id="artikel-vorschau"></a>
 
@@ -3391,6 +3440,21 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Mails: Hängst du einen Beleg unverändert an, erkennt ihn das Protokoll an der Prüfsumme. Sonst nenne ihn mit `DocumentLog::attach($mail, $documentId)`. Nach dem Versand meldet der Shop das Ereignis `Nuevo5_Components_Mail_Sent` mit `mail`.
 - Ändere `s_order_documents` und die Dateien nicht direkt; der Shop kann das nicht verhindern, die Prüfsumme zeigt es aber an.
 
+### Steuer der Versandkosten einer Bestellung
+
+- Lesen: `Nuevo5\Components\Order\ShippingTaxStore::load($orderId)` liefert die Versandkosten je Steuersatz oder `null` bei älteren Bestellungen; im Belegmodell stehen sie unter `$Order._order.shippingTaxes`. Über die Admin-API und die REST-API: `shippingTaxes`.
+- Anlegen und Ändern über die Doctrine-Modelle (`Order`, `Detail`): Die Aufteilung entsteht beim `flush()` von selbst. `setIsProportionalCalculation(true)` teilt nach den Artikeln auf, `setInvoiceShippingTaxRate()` legt einen Satz fest.
+- Direkte SQL-Änderungen an `s_order` kennt die Aufteilung nicht. Passt sie nicht mehr zu den Versandkosten, rechnen die Belege aus den Positionen.
+- `shopware.cart.proportional_tax_calculator`: `calculate()` teilt netto nach den Nettowerten auf. Der Betrag ist mit `$isNetPrice` netto, sonst brutto; die Anteile ergeben zusammen diesen Betrag.
+- Liefert ein angebundenes System Versandkosten netto nach der Aufteilung von Shopware 5, erkennt der Shop das beim Anlegen am Nettobetrag und behält diese Aufteilung. Dafür müssen Bestellung und Positionen zusammen gespeichert werden.
+- `Shopware_Modules_Order_SaveOrder_FilterParams` kann die Versandkosten weiter ändern; die Aufteilung folgt den geänderten Werten.
+
+### Beträge in ganzen Cent
+
+- `Nuevo5\Math\Cents`: `round()` rundet einen Betrag, `net()` berechnet netto aus brutto wie die Belege, `same()` vergleicht zwei Beträge auf den Cent.
+- Legt ein Plugin eigene Positionen in `s_order_basket` an, sollten `price` und `netprice` höchstens zwei Nachkommastellen haben. Der Kern rundet nur seine eigenen Gutscheine, Rabatte und Zuschläge.
+- `CalculationServiceInterface::recalculateOrderTotals()` rechnet weiter bei jedem Aufruf. Rufe es nur auf, wenn sich an der Bestellung wirklich etwas geändert hat.
+
 ---
 
 ## 3. Entwicklung und Betrieb
@@ -3444,6 +3508,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Seit 23.12.2026: Der Job „Barrierefreiheit Storefront und Backend (axe-core)“ gehört zu „CI-Ergebnis“ und schlägt bei „critical“ und „serious“ fehl. Der Job „Webserver-Vorlagen (Apache, nginx)“ prüft auch die `.htaccess`-Dateien (`check-apache-config.sh`; gemeinsamer Dateibaum: `webserver-testtree.sh`; lokal ausführbar, braucht `apache2` und `php-cgi` oder PHP-FPM).
 - Workflow „Mindestversion der Datenbank“ (`database-minimum.yml`): dienstags und von Hand, PHP 8.3 mit MariaDB 10.6; dazu bei Pull Requests, die den Workflow oder `System.xml` ändern. Keine Pflichtprüfung. Ändert sich eine getestete Datenbankversion, auch `TESTED_MYSQL`/`TESTED_MARIADB` im Umstiegs-Check anpassen (ein Unit-Test vergleicht sie).
 - Neue Erweiterungen von PHP, die Composer verlangt, in `System.xml`, in `requiredExtensions()` des Umstiegs-Checks und in `docs/SYSTEMANFORDERUNGEN.md` eintragen; `RequirementsTest` und `UmstiegsCheckTest` prüfen das.
+- Bekannte Schwachstellen in Abhängigkeiten (seit 01.01.2027, ersetzt `dependency-audit.sh`): `php .github/scripts/dependency-audit.php` prüft alle Sperrdateien. Der CI-Job „Abhängigkeiten (Bericht)“ berichtet nur, der wöchentliche Workflow „Abhängigkeiten prüfen“ und `build/update/package.sh` enden mit einem Fehler. Regeln, Ausnahmen und Nachweis: [`SECURITY.md`](../../SECURITY.md), Abschnitt 7.2.
 
 ### Referenz-Testset
 
