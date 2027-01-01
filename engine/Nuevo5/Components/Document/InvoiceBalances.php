@@ -60,7 +60,7 @@ final class InvoiceBalances
                 'number' => (string) $row['docID'],
                 'typeKey' => (string) $row['type_key'],
                 'date' => (string) $row['date'],
-                'amount' => abs((int) round((float) $row['amount'] * 100)),
+                'amount' => (int) round((float) $row['amount'] * 100),
                 'invoiceId' => (int) $row['invoice_id'],
             ];
             if ($document['typeKey'] === 'invoice') {
@@ -129,7 +129,7 @@ final class InvoiceBalances
     /**
      * @param array{id: int, number: string, typeKey: string, date: string, amount: int, invoiceId: int}       $invoice
      * @param list<array{id: int, number: string, typeKey: string, date: string, amount: int, invoiceId: int}> $corrections
-     * @param array<int, array{content: DocumentContent, intact: bool}>                                        $contents
+     * @param array<int, array{content: DocumentContent, intact: bool, createdAt: string}>                     $contents
      */
     private function balance(int $orderId, array $invoice, array $corrections, array $contents, bool $derive): InvoiceBalance
     {
@@ -140,10 +140,10 @@ final class InvoiceBalances
             $problem = CorrectionException::POSITIONS_CHANGED;
         } elseif ($content !== null && $content->totalCents() !== $invoice['amount']) {
             // A plugin has changed the amount of the invoice, but not its positions
-            $problem = CorrectionException::POSITIONS_UNKNOWN;
+            $problem = CorrectionException::WHOLE_ONLY;
         } elseif ($content === null && $corrections === [] && $derive) {
-            $content = $this->derive($orderId, $invoice['amount']);
-            $problem = $content === null ? CorrectionException::POSITIONS_UNKNOWN : null;
+            $derived = $this->derive($orderId, $invoice['amount']);
+            [$content, $problem] = \is_string($derived) ? [null, $derived] : [$derived, null];
         } elseif ($content === null) {
             $problem = CorrectionException::POSITIONS_UNKNOWN;
         }
@@ -153,6 +153,7 @@ final class InvoiceBalances
 
         $covered = false;
         $parts = [];
+        $returned = [];
         foreach ($corrections as $correction) {
             $part = $contents[$correction['id']]['content'] ?? null;
             if ($part === null || $part->positions === [] || $content === null
@@ -160,6 +161,14 @@ final class InvoiceBalances
                 $covered = true;
             } else {
                 $parts[] = $part;
+                $quantities = [];
+                foreach ($part->positions as $position) {
+                    if ($position->isProduct()) {
+                        $number = (int) $position->invoicePosition;
+                        $quantities[$number] = ($quantities[$number] ?? 0) + $position->quantity;
+                    }
+                }
+                $returned[] = ['createdAt' => $contents[$correction['id']]['createdAt'], 'quantities' => $quantities];
             }
         }
         $left = $content === null ? [] : CorrectionCalculator::left($content, $parts);
@@ -177,13 +186,16 @@ final class InvoiceBalances
             array_map(static fn (array $correction): array => ['id' => $correction['id'], 'number' => $correction['number'], 'typeKey' => $correction['typeKey'], 'date' => $correction['date']], $corrections),
             $covered,
             $covered ? null : $problem,
+            $returned,
         );
     }
 
     /**
      * Positions of an invoice from before they were stored, if the order still has exactly its amount.
+     *
+     * @return DocumentContent|CorrectionException::WHOLE_ONLY|CorrectionException::POSITIONS_UNKNOWN
      */
-    private function derive(int $orderId, int $amountCents): ?DocumentContent
+    private function derive(int $orderId, int $amountCents): DocumentContent|string
     {
         $model = new Shopware_Models_Document_Order($orderId, ['_preview' => false, '_previewSample' => false, 'shippingCostsAsPosition' => true]);
         foreach ([false, true] as $amountIsNet) {
@@ -193,7 +205,8 @@ final class InvoiceBalances
             }
         }
 
-        return null;
+        // The order is unchanged, but its positions do not add up to its amount: the full document is right nevertheless
+        return $model->hasAmount($amountCents) ? CorrectionException::WHOLE_ONLY : CorrectionException::POSITIONS_UNKNOWN;
     }
 
     /**

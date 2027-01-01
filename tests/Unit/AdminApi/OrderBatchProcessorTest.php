@@ -103,6 +103,21 @@ class OrderBatchProcessorTest extends TestCase
         $world->documents = [['id' => 7, 'number' => '5', 'hash' => 'a'], ['id' => 8, 'number' => '6', 'hash' => 'b']];
         $item = $this->process($world, new OrderBatchOperations(type: $cancellation, overwrite: false, mail: true, attachDocument: true));
         static::assertSame(['accounting_document_exists', []], [$item->documentSkipped, $item->attachments]);
+        static::assertSame([OrderBatchItem::MAIL_NOTHING_CHANGED, []], [$item->mailState, $world->drafted], 'no mail about a document that is not attached');
+
+        // The invoice was credited, so there is no cancellation: no mail about one, attached or not
+        foreach ([true, false] as $attach) {
+            $world = new OrderBatchWorld();
+            $world->failure = 'corrected';
+            $item = $this->process($world, new OrderBatchOperations(type: $cancellation, mail: true, attachDocument: $attach, sendMail: true));
+            static::assertSame([OrderBatchItem::STATE_DONE, OrderBatchItem::MAIL_NOTHING_CHANGED, 0], [$item->state, $item->mailState, $world->mailsSent]);
+        }
+
+        // The mail of a new status is about the status
+        $world = new OrderBatchWorld();
+        $world->failure = 'corrected';
+        $item = $this->process($world, new OrderBatchOperations(orderStatusId: 4, type: $cancellation, mail: true, attachDocument: true, sendMail: true));
+        static::assertSame([OrderBatchItem::MAIL_SENT, ['sORDERSTATEMAIL4']], [$item->mailState, $world->drafted]);
     }
 
     public function testExistingDocumentsAreKept(): void

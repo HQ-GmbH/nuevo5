@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\AdminApi;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Enlight_Event_EventArgs;
 use Enlight_Event_Handler_Default;
@@ -223,6 +224,9 @@ class OrderCorrectionApiTest extends TestCase
         }
         $batch = $this->decode($this->request('POST', '/v1/orders/batch', $cookies, $writing, ['orderIds' => [$id], 'document' => ['typeId' => $this->typeId('credit')]]));
         static::assertSame('accounting_document_exists', $batch['items'][0]['documentSkipped'] ?? null, json_encode($batch, \JSON_THROW_ON_ERROR));
+        // No mail about a credit note that does not exist
+        $batch = $this->decode($this->request('POST', '/v1/orders/batch', $cookies, $writing, ['orderIds' => [$id], 'document' => ['typeId' => $this->typeId('credit')], 'mail' => true, 'attachDocument' => true]));
+        static::assertSame([true, null, 'nothing_changed', []], [$batch['items'][0]['ok'], $batch['items'][0]['mail'], $batch['items'][0]['mailSkipped'], $batch['items'][0]['attachments']]);
         static::assertSame(2, $this->documentCount($id));
     }
 
@@ -263,7 +267,7 @@ class OrderCorrectionApiTest extends TestCase
         static::assertSame([true, null, 4], [$balance['derived'], $balance['problem'], \count($balance['positions'])]);
         static::assertSame([], $this->contents([$invoice['id']]), 'reading saves nothing');
 
-        // Changed: only a full document
+        // Changed: nothing until the order has the amount of the invoice again
         $this->connection->executeStatement('UPDATE s_order_details SET price = 1 WHERE orderID = ? AND modus = 0', [$id]);
         $changed = $this->decode($this->request('GET', $path, $cookies))['invoices'][0];
         static::assertSame([false, 'positions_unknown', true, []], [$changed['derived'], $changed['problem'], $changed['open'], $changed['positions']]);
@@ -276,6 +280,123 @@ class OrderCorrectionApiTest extends TestCase
         $stored = $this->contents([$invoice['id']])[$invoice['id']];
         static::assertSame(['derived', 7627, true], [$stored['content']->source, $stored['content']->sum(false), $stored['intact']]);
         static::assertSame(1, $this->decode($this->request('GET', $path, $cookies))['invoices'][0]['positions'][1]['openQuantity']);
+    }
+
+    /**
+     * Prices of the order were raised or lowered after an invoice without stored positions: a full document would have
+     * another amount than the invoice.
+     */
+    public function testAFullDocumentAlwaysHasTheAmountOfTheInvoice(): void
+    {
+        $id = $this->insertOrder();
+        [$cookies, $writing] = $this->signIn();
+        $invoice = $this->createInvoice($id, $cookies, $writing);
+        $this->forget($invoice['id']);
+        $ranges = $this->ranges();
+        $create = fn (string $type): Response => $this->request('POST', '/v1/orders/' . $id . '/documents', $cookies, $writing, ['typeId' => $this->typeId($type)]);
+        foreach ([100.0, 1.0] as $price) {
+            $this->connection->executeStatement('UPDATE s_order_details SET price = ? WHERE orderID = ? AND modus = 0', [$price, $id]);
+            foreach (['cancellation', 'credit'] as $type) {
+                $response = $create($type);
+                static::assertSame([422, 'correction_positions_unknown'], [$response->getStatusCode(), $this->decode($response)['code']]);
+            }
+            $batch = $this->decode($this->request('POST', '/v1/orders/batch', $cookies, $writing, ['orderIds' => [$id], 'document' => ['typeId' => $this->typeId('credit')], 'mail' => true]));
+            static::assertSame(['correction_positions_unknown', null], [$batch['items'][0]['error']['code'], $batch['items'][0]['mail']]);
+        }
+        static::assertSame([1, $ranges], [$this->documentCount($id), $this->ranges()], 'nothing saved, no number taken');
+
+        $this->restorePrices($id);
+        $response = $create('cancellation');
+        static::assertSame(201, $response->getStatusCode(), (string) $response->getContent());
+        static::assertEquals(-76.27, $this->decode($response)['document']['amount']);
+        static::assertSame('derived', $this->contents([$invoice['id']])[$invoice['id']]['content']->source);
+    }
+
+    public function testNoFullDocumentForAnInvoiceWithChangedPositions(): void
+    {
+        $id = $this->insertOrder();
+        [$cookies, $writing] = $this->signIn();
+        $invoice = $this->createInvoice($id, $cookies, $writing);
+        $this->connection->executeStatement('UPDATE ' . DocumentPositions::POSITIONS . ' SET amount_gross = 1 WHERE document_id = ? AND position = 1', [$invoice['id']]);
+        $response = $this->request('POST', '/v1/orders/' . $id . '/documents', $cookies, $writing, ['typeId' => $this->typeId('cancellation')]);
+        static::assertSame([422, 'correction_positions_changed'], [$response->getStatusCode(), $this->decode($response)['code']]);
+        static::assertSame(1, $this->documentCount($id));
+        // Plugins that add documents have no limit, as before
+        $this->render($id, 'cancellation', ['_allowMultipleDocuments' => true]);
+        static::assertSame(2, $this->documentCount($id));
+    }
+
+    /**
+     * A plugin has changed the amount of the documents, but not their positions.
+     */
+    public function testAnInvoiceWithAnotherAmountThanItsPositions(): void
+    {
+        $id = $this->insertOrder();
+        [$cookies, $writing] = $this->signIn();
+        $events = $this->getContainer()->get('events');
+        $listener = new Enlight_Event_Handler_Default('Shopware_Models_Order_Document_Filter_Parameters', static function (Enlight_Event_EventArgs $args): array {
+            return ['amount' => 70.0] + $args->getReturn();
+        });
+        $events->registerListener($listener);
+        try {
+            $invoice = $this->createInvoice($id, $cookies, $writing);
+            static::assertSame('whole_only', $this->decode($this->request('GET', '/v1/orders/' . $id . '/corrections', $cookies))['invoices'][0]['problem']);
+            $this->forget($invoice['id']);
+            static::assertSame('whole_only', $this->decode($this->request('GET', '/v1/orders/' . $id . '/corrections', $cookies))['invoices'][0]['problem']);
+            $response = $this->request('POST', '/v1/orders/' . $id . '/documents', $cookies, $writing, ['typeId' => $this->typeId('cancellation')]);
+        } finally {
+            $events->removeListener($listener);
+        }
+        static::assertSame(201, $response->getStatusCode(), (string) $response->getContent());
+        static::assertNotEquals(76.27, $invoice['amount']);
+        static::assertEquals(-$invoice['amount'], $this->decode($response)['document']['amount']);
+        static::assertFalse($this->decode($this->request('GET', '/v1/orders/' . $id . '/corrections', $cookies))['invoices'][0]['open']);
+    }
+
+    /**
+     * A plugin that cancels parts of old invoices: as before, but never more than the invoice.
+     */
+    public function testAPluginChoosesPartsOfAnOldInvoice(): void
+    {
+        $id = $this->insertOrder();
+        [$cookies, $writing] = $this->signIn();
+        $invoice = $this->createInvoice($id, $cookies, $writing);
+        $this->forget($invoice['id']);
+        $this->connection->executeStatement('UPDATE s_order_details SET price = 30 WHERE orderID = ? AND modus = 0', [$id]);
+        $amount = 80.0;
+        $events = $this->getContainer()->get('events');
+        $listener = new Enlight_Event_Handler_Default('Shopware_Models_Order_Document_Filter_Parameters', static function (Enlight_Event_EventArgs $args) use (&$amount): array {
+            return ['amount' => $amount] + $args->getReturn();
+        });
+        $events->registerListener($listener);
+        try {
+            try {
+                $this->render($id, 'cancellation');
+                static::fail('More than the invoice.');
+            } catch (CorrectionException $exception) {
+                static::assertSame(CorrectionException::POSITIONS_UNKNOWN, $exception->reason);
+            }
+            $amount = 20.0;
+            $this->render($id, 'cancellation');
+        } finally {
+            $events->removeListener($listener);
+        }
+        static::assertSame(2, $this->documentCount($id));
+    }
+
+    public function testOrdersOfDeletedCustomers(): void
+    {
+        $id = $this->insertOrder(['userID' => 987654321]);
+        $this->connection->executeStatement('UPDATE s_order_billingaddress SET userID = 987654321 WHERE orderID = ?', [$id]);
+        $this->connection->executeStatement('UPDATE s_order_shippingaddress SET userID = 987654321 WHERE orderID = ?', [$id]);
+        [$cookies, $writing] = $this->signIn();
+        $invoice = $this->createInvoice($id, $cookies, $writing);
+        $this->forget($invoice['id']);
+        $response = $this->request('GET', '/v1/orders/' . $id . '/corrections', $cookies);
+        static::assertSame(200, $response->getStatusCode(), (string) $response->getContent());
+        static::assertTrue($this->decode($response)['invoices'][0]['derived']);
+        $this->createPart($id, $invoice['id'], [1 => 1]);
+        static::assertSame(2, $this->documentCount($id));
     }
 
     public function testAnOldCancellationCountsForTheWholeInvoice(): void
@@ -419,6 +540,44 @@ class OrderCorrectionApiTest extends TestCase
     }
 
     /**
+     * Goods of a withdrawal that come back in several parcels: what was corrected since counts.
+     */
+    public function testAWithdrawalIsCorrectedInParts(): void
+    {
+        $id = $this->insertOrder();
+        [$cookies, $writing] = $this->signIn();
+        $invoice = $this->createInvoice($id, $cookies, $writing);
+        $detail = (int) $this->connection->fetchOne('SELECT id FROM s_order_details WHERE orderID = ? ORDER BY id LIMIT 1', [$id]);
+        $insert = function (string $received, int $quantity) use ($id, $detail): int {
+            return $this->insertRow('s_nuevo5_withdrawal', [
+                'shop_id' => 1, 'order_id' => $id, 'order_number' => 'x', 'name' => 'Test', 'email' => 'test@example.com', 'received_at' => $received,
+                'positions' => json_encode([['id' => $detail, 'number' => 'x', 'name' => 'x', 'quantity' => $quantity]], \JSON_THROW_ON_ERROR),
+            ]);
+        };
+        // Quantities of the first article, by withdrawal, newest first
+        $proposed = fn (): array => array_map(
+            static fn (array $withdrawal): int => $withdrawal['invoices'][0]['positions'][0]['quantity'] ?? 0,
+            $this->decode($this->request('GET', '/v1/orders/' . $id . '/corrections', $cookies))['withdrawals']
+        );
+        $time = static fn (string $offset): string => (new DateTimeImmutable($offset))->format('Y-m-d H:i:s');
+
+        $first = $insert($time('-2 days'), 2);
+        static::assertSame([2], $proposed());
+        $this->createPart($id, $invoice['id'], [1 => 1]);
+        static::assertSame([1], $proposed());
+        $this->createPart($id, $invoice['id'], [1 => 1]);
+        static::assertSame([0], $proposed(), 'one is left of the invoice, but it was not withdrawn');
+
+        // Another withdrawal for the third one, sent before the cancellations: they belong to the first
+        $insert($time('-1 day'), 1);
+        static::assertSame([1, 0], $proposed());
+        $this->connection->update('s_nuevo5_withdrawal', ['processed_at' => $time('+1 minute')], ['id' => $first]);
+        static::assertSame([1], $proposed());
+        $this->createPart($id, $invoice['id'], [1 => 1]);
+        static::assertSame([0], $proposed());
+    }
+
+    /**
      * @return array{array<string, string>, array<string, string>}
      */
     private function signIn(): array
@@ -477,7 +636,7 @@ class OrderCorrectionApiTest extends TestCase
     /**
      * @param list<int> $ids
      *
-     * @return array<int, array{content: \Nuevo5\Components\Document\DocumentContent, intact: bool}>
+     * @return array<int, array{content: \Nuevo5\Components\Document\DocumentContent, intact: bool, createdAt: string}>
      */
     private function contents(array $ids): array
     {

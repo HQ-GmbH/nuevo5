@@ -104,6 +104,7 @@ describe('entries', () => {
     expect(correctionProblem({ type: '', title: '', status: 409, code: 'correction_changed' })).toBe('orderCorrection.problem.changed');
     expect(correctionProblem({ type: '', title: '', status: 403 })).toBe('order.forbidden');
     expect(correctionProblem(null)).toBe('orderCorrection.problem.failed');
+    expect(documentCreateError({ type: '', title: '', status: 422, code: 'correction_positions_unknown' }, 'credit').key).toBe('orderCorrection.problem.positionsUnknown');
     expect(documentCreateError({ type: '', title: '', status: 409, code: 'accounting_document_exists', documents: ['8'] }, 'credit').key).toBe('orderDocument.correctionExists');
   });
 });
@@ -157,8 +158,16 @@ describe('dialog', () => {
     expect(created).not.toHaveBeenCalled();
   });
 
-  it('offers only the whole of an invoice without known positions', async () => {
-    get.mockResolvedValue(overview({ invoices: [invoice({ problem: 'positions_unknown', positions: [] })] }));
+  it.each(['positions_unknown', 'positions_changed'] as const)('creates nothing for an invoice with the problem %s', async (problem) => {
+    get.mockResolvedValue(overview({ invoices: [invoice({ problem, positions: [] })] }));
+    const state = mount();
+    await wait(350);
+    expect([state.wholeOnly, state.ready]).toEqual([false, false]);
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('offers only the whole of an invoice whose positions do not add up', async () => {
+    get.mockResolvedValue(overview({ invoices: [invoice({ problem: 'whole_only', positions: [] })] }));
     const state = mount();
     await wait();
     expect([state.wholeOnly, state.ready]).toEqual([true, true]);

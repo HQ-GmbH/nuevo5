@@ -45,6 +45,8 @@ Das klassische Modul bleibt unverändert. Der Vergleich beider Module zeigt Unte
 | Bestellungen je Besucher über 100 % | wird angezeigt, z. B. 1.200 % | „–“ mit Hinweis, im Diagramm eine Lücke: Dann fehlen Besuche in der Zählung. API und Export liefern den errechneten Wert |
 | Seiten und Suchbegriffe einer Website | gesamter Bestand | gewählter Zeitraum |
 
+Stornorechnungen und Gutschriften senken den Umsatz nicht, auch nicht über Teile einer Rechnung: Die Berichte lesen die Bestellungen. Nur der Status „Storniert / Abgelehnt“ nimmt eine Bestellung heraus.
+
 Unverändert: Bestellungen mit Status „Abgebrochen“ (−1) und „Storniert / Abgelehnt“ (4) zählen nicht; Umsatz sind Rechnungsbeträge mit Versandkosten, geteilt durch den Währungsfaktor der Bestellung; Artikelumsätze enthalten keine Versandkosten, Gutscheine und Rabatte.
 
 ## Plugins: vorhandene Berichte ändern

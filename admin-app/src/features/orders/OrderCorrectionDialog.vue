@@ -46,8 +46,10 @@ let request = 0;
 const invoice = computed<CorrectionInvoice | null>(() => overview.value?.invoices.find((item) => item.id === invoiceId.value) ?? null);
 const type = computed(() => overview.value?.types.find((item) => item.id === typeId.value) ?? null);
 const currency = computed(() => invoice.value?.currency || props.currency);
-/** Older invoice: only the whole of it, without a choice of positions. */
-const wholeOnly = computed(() => invoice.value !== null && invoice.value.positions.length === 0);
+/** The positions do not add up to the amount: only the whole invoice, without a choice. */
+const wholeOnly = computed(() => invoice.value?.problem === 'whole_only');
+/** Without reliable positions nothing is possible until the cause is fixed. */
+const blocked = computed(() => invoice.value !== null && invoice.value.positions.length === 0 && !wholeOnly.value);
 const invoiceItems = computed(() => (overview.value?.invoices ?? []).map((item) => ({
   value: item.id,
   title: t('orderCorrection.invoiceItem', { number: item.number, date: formatDate(item.date, locale.value), amount: formatMoney(item.amount, item.currency ?? props.currency, locale.value) }),
@@ -59,7 +61,7 @@ const everything = computed(() => {
   const all = invoice.value === null ? {} : everythingOpen(invoice.value);
   return Object.entries(all).every(([position, value]) => Number(value) === Number((entries.value[Number(position)] ?? '').replace(',', '.') || (proposed(Number(position))?.toFixed(2) ?? '0')));
 });
-const ready = computed(() => invoice.value !== null && invoice.value.open && typeId.value !== null && (wholeOnly.value || (proposal.value !== null && !invalid.value && !calculating.value)));
+const ready = computed(() => invoice.value !== null && invoice.value.open && !blocked.value && typeId.value !== null && (wholeOnly.value || (proposal.value !== null && !invalid.value && !calculating.value)));
 
 const { changed, close, onEscape, keep } = useDialogClose(open, () => [invoiceId.value, typeId.value, entries.value, displayDate.value, comment.value], () => creating.value);
 
@@ -136,7 +138,7 @@ function takeOpen(position: CorrectionPosition): void {
 async function calculate(): Promise<void> {
   request += 1;
   const current = request;
-  if (invoice.value === null || wholeOnly.value || !invoice.value.open || invalid.value || !hasEntries(invoice.value, entries.value)) {
+  if (invoice.value === null || wholeOnly.value || blocked.value || !invoice.value.open || invalid.value || !hasEntries(invoice.value, entries.value)) {
     proposal.value = null;
     calculating.value = false;
     return;
@@ -283,9 +285,10 @@ async function create(): Promise<void> {
             {{ t('orderCorrection.existing', { numbers: invoice.corrections.map((item) => `${item.number} (${formatDate(item.date, locale)})`).join(', ') }) }}
           </p>
           <v-alert v-if="!invoice.open" type="info" variant="tonal" density="compact" class="mt-3">{{ t('orderCorrection.problem.nothingLeft') }}</v-alert>
-          <v-alert v-else-if="wholeOnly" type="info" variant="tonal" density="compact" class="mt-3">
-            {{ t(invoice.problem === 'positions_changed' ? 'orderCorrection.problem.positionsChanged' : 'orderCorrection.wholeOnly') }}
+          <v-alert v-else-if="blocked" type="warning" variant="tonal" density="compact" class="mt-3">
+            {{ t(invoice.problem === 'positions_changed' ? 'orderCorrection.problem.positionsChanged' : 'orderCorrection.problem.positionsUnknown') }}
           </v-alert>
+          <v-alert v-else-if="wholeOnly" type="info" variant="tonal" density="compact" class="mt-3">{{ t('orderCorrection.wholeOnly') }}</v-alert>
           <template v-else>
             <v-alert v-if="prefilled" type="info" variant="tonal" density="compact" class="mt-3" role="status">{{ t('orderCorrection.prefilled', { date: formatDate(prefilled, locale) }) }}</v-alert>
             <v-alert v-for="item in scopes" :key="item.id" type="info" variant="tonal" density="compact" class="mt-3 correction-scope">{{ t('orderCorrection.withdrawalText', { date: formatDate(item.receivedAt, locale), text: item.scope }) }}</v-alert>
@@ -358,7 +361,7 @@ async function create(): Promise<void> {
             </dl>
           </template>
 
-          <template v-if="invoice.open">
+          <template v-if="invoice.open && !blocked">
             <div class="correction-fields mt-4">
               <div class="correction-field">
                 <v-text-field v-model="displayDate" type="date" :label="t('orderDocument.displayDate')" hide-details="auto" aria-describedby="correction-hint-date" :disabled="creating" />

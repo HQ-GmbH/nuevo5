@@ -789,6 +789,50 @@ class OrderTest extends ControllerTestCase
         static::assertSame($before, $state());
     }
 
+    /**
+     * The credit note is refused, so the customer gets no mail about one.
+     */
+    public function testNoMailAboutADocumentThatWasNotCreated(): void
+    {
+        $insert = fn (int $type, string $number, float $amount) => $this->connection->insert('s_order_documents', [
+            'date' => '2026-12-25', 'type' => $type, 'userID' => 1, 'orderID' => self::ORDER_ID_DEMODATA_H, 'amount' => $amount, 'docID' => $number, 'hash' => bin2hex(random_bytes(16)),
+        ]);
+        $post = function (string $action, array $data): array {
+            $this->reset();
+            $authPlugin = $this->getContainer()->get('plugins')->Backend()->Auth();
+            $authPlugin->setNoAuth();
+            $authPlugin->setNoAcl();
+            $this->Request()->setMethod(Request::METHOD_POST);
+            $this->Request()->setPost($data);
+            $body = $this->dispatch('backend/Order/' . $action)->getBody();
+            static::assertIsString($body);
+            $response = json_decode($body, true);
+            static::assertIsArray($response, $body);
+
+            return $response;
+        };
+        $credit = (int) $this->connection->fetchOne("SELECT id FROM s_core_documents WHERE `key` = 'credit'");
+        $batch = ['docType' => (string) $credit, 'mode' => '2', 'autoSend' => 'true', 'addAttachments' => 'true'] + $this->getPostData();
+
+        $unknown = '/keine gespeicherten Positionen|no stored positions/';
+
+        // An invoice from before the positions were stored, with another amount than the order has now
+        $insert(1, '990001', 5.0);
+        $result = $post('createDocument', ['orderId' => self::ORDER_ID_DEMODATA_H, 'documentType' => $credit]);
+        static::assertFalse($result['success']);
+        static::assertMatchesRegularExpression($unknown, $result['message']);
+        $result = $post('batchProcess', $batch)['data'][0];
+        static::assertSame([false, null], [$result['success'], $result['mail']]);
+        static::assertMatchesRegularExpression($unknown, $result['errorMessage']);
+
+        // It is cancelled already
+        $insert(4, '990002', -5.0);
+        $result = $post('batchProcess', $batch)['data'][0];
+        static::assertSame([false, null], [$result['success'], $result['mail']]);
+        static::assertStringContainsString('990002', $result['errorMessage']);
+        static::assertSame(2, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_order_documents WHERE orderID = ?', [self::ORDER_ID_DEMODATA_H]));
+    }
+
     public function testDocumentsStayWithTheirOrder(): void
     {
         $filesystem = $this->getContainer()->get('shopware.filesystem.private');

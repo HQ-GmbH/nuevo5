@@ -35,7 +35,9 @@ use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Nuevo5\AdminApi\Http\FrameResponse;
 use Nuevo5\Components\Acl\EntityAccess;
+use Nuevo5\Components\Document\CorrectionException;
 use Nuevo5\Components\Document\DocumentBusyException;
+use Nuevo5\Components\Document\DocumentCorrections;
 use Nuevo5\Components\Document\DocumentLock;
 use Nuevo5\Components\Document\DocumentLockedException;
 use Nuevo5\Components\Document\DocumentLockMessages;
@@ -950,6 +952,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             */
             // nuevo5: the document of one order does not stop the others
             $documentError = null;
+            $documentsBefore = $this->countDocuments($order->getId(), $documentType);
             if ($documentType !== 0) {
                 try {
                     $documentError = $this->createOrderDocuments($documentType, $documentMode, $order);
@@ -969,14 +972,19 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
                 // Without the document no mail that is supposed to have it is sent
                 $this->container->get('corelogger')->error('Document could not be created: ' . $documentError->getMessage(), ['exception' => $documentError]);
                 $data['mail'] = null;
-                $data['errorMessage'] = $documentError->getMessage();
+                $data['errorMessage'] = $documentError instanceof CorrectionException ? DocumentLockMessages::translate($this->get('snippets'), $documentError) : $documentError->getMessage();
                 continue;
             }
+
+            // nuevo5: without a new document the mail gets the existing one, if it is clear which one is meant
+            $documents = $this->countDocuments($order->getId(), $documentType);
+            $attachable = $documents > $documentsBefore || $documents === 1
+                || ($documents > 1 && !DocumentCorrections::isCorrection((string) $this->get(Connection::class)->fetchOne('SELECT `key` FROM s_core_documents WHERE id = ?', [$documentType])));
 
             try {
                 // The method '$this->checkOrderStatus()' (even its name would not imply that) sends mails and can fail
                 // with an exception. Catch this exception, so the batch process does not abort.
-                $data['mail'] = $this->checkOrderStatus($order, $statusBefore, $clearedBefore, $autoSend, $documentType, $addAttachments);
+                $data['mail'] = $this->checkOrderStatus($order, $statusBefore, $clearedBefore, $autoSend, $documentType, $addAttachments && $attachable);
             } catch (Exception $e) {
                 $data['mail'] = null;
                 $data['success'] = false;
@@ -1298,7 +1306,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             $previousLocale = $this->getCurrentLocale();
             try {
                 $this->createDocument($orderId, $documentType);
-            } catch (DocumentLockedException $exception) {
+            } catch (DocumentLockedException|CorrectionException $exception) {
                 $this->restoreLocale($previousLocale);
                 $this->View()->assign([
                     'success' => false,
@@ -1879,6 +1887,11 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         }
 
         return null;
+    }
+
+    private function countDocuments(int $orderId, int $documentTypeId): int
+    {
+        return (int) $this->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM s_order_documents WHERE orderID = ? AND type = ?', [$orderId, $documentTypeId]);
     }
 
     /**

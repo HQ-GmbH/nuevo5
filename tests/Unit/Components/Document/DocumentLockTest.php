@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\Components\Document;
 
+use Nuevo5\Components\Document\CorrectionException;
 use Nuevo5\Components\Document\DocumentLock;
 use Nuevo5\Components\Document\DocumentLockedException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -61,6 +62,16 @@ class DocumentLockTest extends TestCase
         foreach ($file['en_GB'] as $text) {
             static::assertSame(1, substr_count((string) $text, '%s'));
         }
+    }
+
+    public function testTheMessagesOfCorrectionsAreTheGermanSnippets(): void
+    {
+        $file = parse_ini_file(__DIR__ . '/../../../../snippets/backend/order/document_correction.ini', true, \INI_SCANNER_RAW);
+        static::assertIsArray($file);
+        $sorted = CorrectionException::MESSAGES;
+        ksort($sorted);
+        static::assertSame($sorted, $file['de_DE']);
+        static::assertSame(array_keys($sorted), array_keys($file['en_GB']));
     }
 
     public function testTheMessageNamesTheDocuments(): void

@@ -74,6 +74,7 @@ export function correctionProblem(problem: Problem | null): string {
     correction_not_positive: 'notPositive',
     correction_positions_unknown: 'positionsUnknown',
     correction_positions_changed: 'positionsChanged',
+    correction_whole_only: 'wholeOnly',
     accounting_document_exists: 'changed',
     order_busy: 'busy',
   };

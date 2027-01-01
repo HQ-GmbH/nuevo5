@@ -191,7 +191,8 @@ final class OrderBatchProcessor
 
             return;
         }
-        if ($operations->leavesNothingToTell($item->mailTemplate, $item->documentId !== null, $item->attachments)) {
+        $exists = $operations->type !== null && $this->actions->documents($item->orderId, $operations->type['id']) !== [];
+        if ($operations->leavesNothingToTell($item->mailTemplate, $item->documentId !== null, $item->attachments, $exists)) {
             $item->mailState = OrderBatchItem::MAIL_NOTHING_CHANGED;
             $this->finish($item, OrderBatchItem::STATE_DONE);
 

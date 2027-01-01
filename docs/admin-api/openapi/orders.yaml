@@ -602,7 +602,9 @@ paths:
         order module (events Shopware_Models_Order_Document_Filter_Config and Shopware_Components_Document_* as
         before). 409 if the order has a document of this type already: always for accounting documents (code
         "accounting_document_exists"; they are kept as created, GoBD), for delivery notes unless "overwrite" is true
-        (code "document_exists"); "documents" lists their numbers.
+        (code "document_exists"); "documents" lists their numbers. A cancellation or credit note always has the amount of
+        its invoice: 422 with the code correction_positions_unknown if the positions of the invoice are not known and the
+        order has another amount now, correction_positions_changed if they do not match their checksum.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
@@ -684,9 +686,11 @@ paths:
         Needs the privilege order/read. Invoices of the order, newest first, with their positions as they were invoiced,
         what is left of each after the cancellations and credit notes, and these documents. "state" belongs to the
         amounts shown; the requests below send it back. "derived": an older invoice without stored positions, taken from
-        its order, which still has exactly the amount of the invoice. "problem": only a full document is possible (POST
-        /v1/orders/{id}/documents). "withdrawals": declarations that are not processed yet, with the quantities of the
-        positions of each invoice; words of the customer are only shown.
+        its order, which still has exactly the amount of the invoice. "problem": whole_only if only a full document is
+        possible (POST /v1/orders/{id}/documents) because the positions do not add up to the amount; positions_unknown
+        (older invoice whose order has another amount now) and positions_changed (checksum) if none is possible until
+        the cause is fixed. "withdrawals": declarations that are not processed yet, with the quantities of the positions
+        of each invoice without what was corrected since; words of the customer are only shown.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
       responses:
@@ -711,7 +715,7 @@ paths:
                         currency: {type: [string, 'null']}
                         net: {type: boolean, description: 'Amounts of the positions are net amounts (net prices or tax-free)'}
                         derived: {type: boolean}
-                        problem: {type: [string, 'null'], enum: [positions_unknown, positions_changed, null]}
+                        problem: {type: [string, 'null'], enum: [positions_unknown, positions_changed, whole_only, null]}
                         open: {type: boolean}
                         openAmount: {type: [number, 'null']}
                         state: {type: string}
@@ -790,7 +794,8 @@ paths:
         takes the rounding differences. Stock, payment status and refund do not change. 409 with the code
         correction_changed if another document was created since "state" was read (so the same request sent twice creates
         one document) and correction_nothing_left; 422 with correction_exceeds ("position" names the position),
-        correction_not_positive, correction_positions_unknown, correction_positions_changed or correction_unknown_invoice.
+        correction_not_positive, correction_positions_unknown, correction_positions_changed, correction_whole_only or
+        correction_unknown_invoice.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
       requestBody:
@@ -2066,7 +2071,7 @@ components:
             - {type: 'null'}
         documentSkipped: {type: [string, 'null'], enum: [accounting_document_exists, document_exists, null]}
         mail: {oneOf: [{$ref: '#/components/schemas/OrderMailDraft'}, {type: 'null'}]}
-        mailSkipped: {type: [string, 'null'], enum: [nothing_changed, null], description: 'The order had the status already and got no document, so there is no mail'}
+        mailSkipped: {type: [string, 'null'], enum: [nothing_changed, null], description: 'The status did not change and there is no document for the mail, so there is no mail'}
         mailError: {type: boolean}
         attachments: {type: array, items: {type: integer}}
         error:

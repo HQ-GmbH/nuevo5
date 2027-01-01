@@ -65,7 +65,7 @@ final class DocumentPositions
      *
      * @param list<int> $documentIds
      *
-     * @return array<int, array{content: DocumentContent, intact: bool}> intact: false if they do not match the checksum
+     * @return array<int, array{content: DocumentContent, intact: bool, createdAt: string}> intact: false if they do not match the checksum
      */
     public function find(array $documentIds): array
     {
@@ -78,7 +78,7 @@ final class DocumentPositions
             foreach ($this->connection->fetchAllAssociative('SELECT * FROM ' . self::CONTENTS . ' WHERE document_id IN (?) ORDER BY document_id', [$ids], [ArrayParameterType::INTEGER]) as $row) {
                 $id = (int) $row['document_id'];
                 $content = DocumentContent::fromRow($row, $positions[$id] ?? []);
-                $found[$id] = ['content' => $content, 'intact' => hash_equals((string) $row['sha256'], $content->checksum($id))];
+                $found[$id] = ['content' => $content, 'intact' => hash_equals((string) $row['sha256'], $content->checksum($id)), 'createdAt' => (string) $row['created_at']];
             }
         }
 

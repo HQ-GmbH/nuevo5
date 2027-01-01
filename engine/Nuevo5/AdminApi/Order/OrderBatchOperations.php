@@ -68,14 +68,17 @@ final class OrderBatchOperations
     }
 
     /**
-     * The order had the status before and got no document: a mail would tell the customer about something that did not
-     * happen. A batch that only sends mails, or attaches a document the order already has, is not affected.
+     * The status did not change and the order got no document: a mail would tell the customer about something that did not
+     * happen, e.g. about a credit note that is not attached. A batch that only sends mails, or attaches a document the
+     * order already has, is not affected.
      *
      * @param list<int> $attachments
+     * @param bool      $documentExists the order has a document of the type, be it an older one
      */
-    public function leavesNothingToTell(?string $statusTemplate, bool $documentCreated, array $attachments): bool
+    public function leavesNothingToTell(?string $statusTemplate, bool $documentCreated, array $attachments, bool $documentExists): bool
     {
-        return $this->changesStatus() && $statusTemplate === null && !$documentCreated && $attachments === [];
+        return $statusTemplate === null && !$documentCreated && $attachments === []
+            && ($this->changesStatus() || $this->attachDocument || ($this->type !== null && !$documentExists));
     }
 
     /**

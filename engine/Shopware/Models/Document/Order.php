@@ -392,7 +392,7 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
                 (int) $this->_shipping['country']['areaID'],
                 (int) $this->_shipping['countryID'],
                 (int) $this->_shipping['stateID'],
-                (int) $this->_user['customergroupID']
+                (int) ($this->_user['customergroupID'] ?? 0)
             );
         } else {
             $taxShipping = 0.0;
@@ -563,7 +563,7 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
                         $this->_shipping['country']['areaID'],
                         $this->_shipping['countryID'],
                         $this->_shipping['stateID'],
-                        $this->_user['customergroupID']
+                        $this->_user['customergroupID'] ?? 0
                     );
                 }
                 if ($getTax > $maxTax) {
@@ -624,7 +624,7 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
                             $this->_shipping['country']['areaID'],
                             $this->_shipping['countryID'],
                             $this->_shipping['stateID'],
-                            $this->_user['customergroupID']
+                            $this->_user['customergroupID'] ?? 0
                         );
                     } else {
                         $position['tax'] = $position['tax_rate'];
@@ -638,7 +638,7 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
                             $this->_shipping['country']['areaID'],
                             $this->_shipping['countryID'],
                             $this->_shipping['stateID'],
-                            $this->_user['customergroupID']
+                            $this->_user['customergroupID'] ?? 0
                         );
                     }
                 }
@@ -738,6 +738,14 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
     }
 
     /**
+     * nuevo5: true if a document of the order would have this gross or net amount.
+     */
+    public function hasAmount(int $cents): bool
+    {
+        return \in_array($cents, [(int) round((float) $this->_amount * 100), (int) round((float) $this->_amountNetto * 100)], true);
+    }
+
+    /**
      * nuevo5: positions as the document has or gets them, for accounting documents.
      */
     public function documentContent(bool $amountIsNet, string $source = DocumentContent::CREATED): DocumentContent
@@ -831,7 +839,7 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
              LEFT JOIN s_user u ON u.id = sub.user_id
              WHERE sob.userID = ? AND sob.orderID = ?",
             [
-                $this->_user['default_billing_address_id'],
+                $this->_user['default_billing_address_id'] ?? 0,
                 $this->_userID,
                 $this->_id,
             ]

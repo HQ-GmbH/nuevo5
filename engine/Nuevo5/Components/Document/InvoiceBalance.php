@@ -30,7 +30,8 @@ final class InvoiceBalance
      * @param list<array{id: int, number: string, typeKey: string, date: string}> $corrections cancellations and credit notes of the invoice, oldest first
      * @param bool                                                                $covered     one of them counts for the whole invoice: it is from before the positions
      *                                                                                         were stored, or a plugin created it with other positions
-     * @param key-of<CorrectionException::MESSAGES>|null                          $problem     reason of {@see CorrectionException} why only a full correction is possible
+     * @param key-of<CorrectionException::MESSAGES>|null                          $problem     reason of {@see CorrectionException} why parts are not possible
+     * @param list<array{createdAt: string, quantities: array<int, int>}>         $returned    goods of each correction by number of the position, oldest first
      */
     public function __construct(
         public readonly int $invoiceId,
@@ -42,6 +43,7 @@ final class InvoiceBalance
         public readonly array $corrections,
         public readonly bool $covered,
         public readonly ?string $problem,
+        public readonly array $returned = [],
     ) {
     }
 

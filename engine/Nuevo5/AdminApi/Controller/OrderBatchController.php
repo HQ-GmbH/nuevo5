@@ -203,7 +203,8 @@ final class OrderBatchController
                     $item['attachments'] = $newest === null ? [] : [$newest['id']];
                 }
             }
-            if ($operations->mail && $operations->leavesNothingToTell($statusTemplate, $item['document'] !== null, $item['attachments'])) {
+            $exists = $type !== null && $this->actions->documents($orderId, $type['id']) !== [];
+            if ($operations->mail && $operations->leavesNothingToTell($statusTemplate, $item['document'] !== null, $item['attachments'], $exists)) {
                 $item['mailSkipped'] = OrderBatchItem::MAIL_NOTHING_CHANGED;
             } elseif ($operations->mail) {
                 // null without template for the new status, as PUT /orders/{id}/status

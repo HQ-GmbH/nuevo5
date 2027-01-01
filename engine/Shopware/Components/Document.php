@@ -866,7 +866,7 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
         // nuevo5: what the document says is stored with it
         $content = DocumentLock::isAccounting($typeKey) ? $this->_order->documentContent($amountIsNet) : null;
         if ($content !== null && DocumentCorrections::isCorrection($typeKey)) {
-            $content = Shopware()->Container()->get(DocumentCorrections::class)->check((int) $orderId, $content, $this->correction, $unlimited);
+            $content = Shopware()->Container()->get(DocumentCorrections::class)->check((int) $orderId, $content, $this->correction, (int) round($amount * 100), $unlimited, $this->_order->isChangedByPlugin());
         }
         if ($typID == DocumentLock::CANCELLATION_ID) {
             $amount *= -1;

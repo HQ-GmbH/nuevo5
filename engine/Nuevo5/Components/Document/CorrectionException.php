@@ -45,6 +45,11 @@ final class CorrectionException extends RuntimeException
     public const POSITIONS_UNKNOWN = 'positions_unknown';
 
     /**
+     * The positions do not add up to exactly the amount of the invoice, e.g. because a plugin has changed it
+     */
+    public const WHOLE_ONLY = 'whole_only';
+
+    /**
      * The stored positions of the invoice do not match their checksum
      */
     public const POSITIONS_CHANGED = 'positions_changed';
@@ -60,7 +65,8 @@ final class CorrectionException extends RuntimeException
         self::NOTHING_LEFT => 'Die Rechnung ist bereits vollständig storniert oder gutgeschrieben.',
         self::EXCEEDS => 'Es kann nicht mehr storniert oder gutgeschrieben werden, als von der Rechnung noch offen ist.',
         self::CHANGED => 'Zur Rechnung wurde inzwischen ein weiterer Beleg erstellt. Bitte prüfe die offenen Mengen und Beträge erneut.',
-        self::POSITIONS_UNKNOWN => 'Die Rechnung hat keine gespeicherten Positionen, und die Bestellung hat nicht mehr ihren Betrag. Möglich ist nur eine vollständige Stornorechnung oder Gutschrift.',
+        self::POSITIONS_UNKNOWN => 'Die Rechnung hat keine gespeicherten Positionen, und die Bestellung hat nicht mehr ihren Betrag. Stelle die Positionen der Bestellung wieder so her, wie sie auf der Rechnung stehen, und versuche es noch einmal.',
+        self::WHOLE_ONLY => 'Die Positionen ergeben nicht genau den Betrag der Rechnung. Möglich ist nur eine vollständige Stornorechnung oder Gutschrift.',
         self::POSITIONS_CHANGED => 'Die gespeicherten Positionen der Rechnung wurden verändert. Stelle sie aus einer Datensicherung wieder her.',
         self::NOT_POSITIVE => 'Der Betrag des Belegs muss größer als 0 sein.',
         self::UNKNOWN_INVOICE => 'Die Rechnung gibt es nicht.',

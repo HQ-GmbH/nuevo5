@@ -7,14 +7,18 @@
   *Accounting documents store their positions; corrections, e-invoice and DATEV export use them.*
 
 ## CHANGELOG: Geändert
-- **Eine volle Stornorechnung oder Gutschrift je Rechnung** (2027-01-01; `engine/Shopware/Components/Document.php`, `engine/Shopware/Controllers/Backend/Order.php`, `engine/Nuevo5/AdminApi/Order/OrderBatchProcessor.php`): Dokumentformular, Stapel und klassisches Backend erstellen sie wie bisher, aber nicht mehr zusätzlich zu einer vorhandenen der anderen Art. Sie hat die Positionen der Rechnung, nicht die der geänderten Bestellung.
-  *Full corrections are refused if the invoice already has a cancellation or a credit note.*
+- **Eine volle Stornorechnung oder Gutschrift je Rechnung** (2027-01-01; `engine/Shopware/Components/Document.php`, `engine/Shopware/Controllers/Backend/Order.php`, `engine/Nuevo5/AdminApi/Order/OrderBatchProcessor.php`): Dokumentformular, Stapel und klassisches Backend erstellen sie wie bisher, aber nicht mehr zusätzlich zu einer vorhandenen der anderen Art. Sie hat die Positionen der Rechnung, nicht die der geänderten Bestellung, und immer deren Betrag: Hat eine ältere Rechnung keine gespeicherten Positionen und die Bestellung inzwischen einen anderen Betrag, wird sie abgelehnt.
+  *Full corrections are refused if the invoice already has a cancellation or a credit note, or if their amount would not be that of the invoice.*
+- **Stapel: keine E-Mail ohne Beleg** (2027-01-01; `engine/Nuevo5/AdminApi/Order/OrderBatchOperations.php`, `engine/Shopware/Controllers/Backend/Order.php`): Wurde kein Beleg erstellt und ist keiner eindeutig zum Anhängen da, geht keine E-Mail zum Beleg an den Kunden.
+  *Batch: no document e-mail if there is no document to attach.*
 - **DATEV: Lücken je Nummernkreis** (2027-01-01; `engine/Nuevo5/Components/Datev/`): Teilen sich Belegarten einen Nummernkreis, melden sie sich nicht mehr gegenseitig als Lücke.
   *DATEV: gaps are checked per number range.*
 
 ## CHANGELOG: Behoben
 - **E-Rechnung einer Gutschrift** (2027-01-01; `engine/Nuevo5/Components/EInvoice/EInvoiceService.php`): Sie nennt die gewählte Rechnung, nicht immer die neueste.
   *The e-invoice of a credit note names the chosen invoice.*
+- **Belege nach dem Löschen des Kundenkontos** (2027-01-01; `engine/Shopware/Models/Document/Order.php`): Zu Bestellungen gelöschter Kunden lassen sich wieder Belege erstellen, auch Stornorechnungen.
+  *Documents can be created for orders of deleted customers.*
 
 ## FEATURELISTE: PDF und Belege
 | Mehrere Stornorechnungen und Gutschriften zu einer Rechnung, etwa bei Rücksendungen in mehreren Paketen: Positionen und Mengen wählen, Vorschau, offener Rest | umgesetzt | Betreiber | 2027-01-01 | [Belege](docs/backend/documents.md) |
@@ -26,11 +30,11 @@
 - So geht es: Art des Belegs wählen, bei „Jetzt“ die zurückgekommene Menge eintragen, „Vorschau (PDF)“ prüfen, „Erstellen“. „Alles noch Offene“ übernimmt den ganzen Rest.
 - Gutscheine, Rabatte und Zuschläge teilt der Shop nach dem Warenwert auf; du kannst den Betrag ändern. Versandkosten bleiben, solange du nichts einträgst.
 - Grenze: Alle Belege zusammen sind nie mehr als die Rechnung. In der Liste steht bei der Rechnung, was noch offen ist.
-- Widerruf: Hat der Kunde im Widerruf Artikel ausgewählt, sind sie schon eingetragen. Prüfe, was wirklich zurückkam.
+- Widerruf: Hat der Kunde im Widerruf Artikel ausgewählt, sind sie schon eingetragen, ohne das, was du seitdem storniert oder gutgeschrieben hast. Prüfe, was wirklich zurückkam.
 - Bestellung nach der Rechnung geändert: Es zählen die Positionen der Rechnung.
-- Ältere Rechnungen (vor diesem Update): Teile gehen nur, wenn die Bestellung noch genau den Rechnungsbetrag hat, sonst nur der volle Beleg. Gibt es schon eine ältere Stornorechnung oder Gutschrift, gilt die Rechnung als erledigt.
-- Nicht automatisch: Lagerbestand, Zahlungsstatus und Erstattung ändern sich nicht.
-- Klassisches Backend und Stapelverarbeitung: wie bisher ein voller Beleg. Gibt es schon eine Stornorechnung oder Gutschrift, verweist die Meldung auf das neue Backend.
+- Ältere Rechnungen (vor diesem Update): Stornorechnung und Gutschrift gehen nur, wenn die Bestellung noch genau den Rechnungsbetrag hat. Sonst stelle ihre Positionen wieder so her, wie sie auf der Rechnung stehen. Gibt es schon eine ältere Stornorechnung oder Gutschrift, gilt die Rechnung als erledigt.
+- Nicht automatisch: Lagerbestand, Zahlungsstatus und Erstattung ändern sich nicht. Auch die Auswertungen zählen weiter die ganze Bestellung.
+- Klassisches Backend und Stapelverarbeitung: wie bisher ein voller Beleg. Gibt es schon eine Stornorechnung oder Gutschrift, verweist die Meldung auf das neue Backend. Im Stapel geht dann keine E-Mail zum Beleg raus, wenn kein Beleg eindeutig zum Anhängen da ist.
 - Ob Stornorechnung oder Gutschrift passt, klärst du mit deiner Steuerberatung.
 
 ### Belege: Schutz, Nummern und Protokoll
@@ -39,4 +43,4 @@
 ## HANDBUCH: Plugin-Anbieter
 ### Bestellungen im neuen Backend
 - Mehrere Stornorechnungen und Gutschriften zu einer Rechnung sind seit 01.01.2027 möglich, über „Storno oder Gutschrift“ in der Karte „Dokumente“ oder `POST /v1/orders/{id}/corrections`. Die Aussage oben, das gehe nicht, gilt nur noch für das Dokumentformular.
-- Plugins erzeugen Belege weiter mit `Shopware_Components_Document`. Stornorechnung und Gutschrift bekommen dabei die Positionen der Rechnung, außer das Plugin ändert Mengen oder Beträge über `Shopware_Models_Order_Document_Filter_Parameters` oder setzt `_allowMultipleDocuments`. Gibt es schon eine, folgt `DocumentLockedException` mit dem Grund `corrected`.
+- Plugins erzeugen Belege weiter mit `Shopware_Components_Document`. Stornorechnung und Gutschrift bekommen dabei die Positionen der Rechnung, außer das Plugin ändert Mengen oder Beträge über `Shopware_Models_Order_Document_Filter_Parameters` oder setzt `_allowMultipleDocuments`. Gibt es schon eine, folgt `DocumentLockedException` mit dem Grund `corrected`. Passt der Betrag nicht zur Rechnung, weil deren Positionen nicht bekannt sind, folgt `CorrectionException`.

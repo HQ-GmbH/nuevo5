@@ -24,7 +24,7 @@ final class PreparedCorrection
 {
     /**
      * @param DocumentContent|null $content positions of the document, null if they come from the order as they once did:
-     *                                      for an old invoice without stored positions, or if a plugin adds documents
+     *                                      if those of the invoice are not known, or if a plugin adds documents
      * @param bool                 $chosen  positions, quantities and amounts were chosen, or "everything that is left"
      */
     public function __construct(

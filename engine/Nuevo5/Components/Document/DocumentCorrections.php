@@ -68,12 +68,13 @@ final class DocumentCorrections
             return $this->chosen($orderId, $selection);
         }
         $number = $config['bid'] ?? '';
-        $balance = $this->balances->invoice($orderId, \is_scalar($number) ? trim((string) $number) : '');
+        // Plugins that add documents choose the positions themselves, with the events of the document
+        $unlimited = !empty($config['_allowMultipleDocuments']);
+        $balance = $this->balances->invoice($orderId, \is_scalar($number) ? trim((string) $number) : '', !$unlimited);
         if ($balance === null) {
             return null;
         }
-        // Plugins that add documents choose the positions themselves, with the events of the document
-        $content = empty($config['_allowMultipleDocuments']) ? $balance->content : null;
+        $content = $unlimited ? null : $balance->content;
 
         return new PreparedCorrection(
             $balance,
@@ -86,10 +87,14 @@ final class DocumentCorrections
      * Called when the document is saved, under the lock of the order: refuses it if more is corrected than is left, and
      * returns its positions with the invoice they belong to.
      *
+     * @param int  $amountCents     amount of the document, as on the invoice
+     * @param bool $unlimited       a plugin adds the document (_allowMultipleDocuments)
+     * @param bool $changedByPlugin a plugin has changed quantities or amounts
+     *
      * @throws CorrectionException
      * @throws DocumentLockedException if a full correction was asked for and there is one already
      */
-    public function check(int $orderId, DocumentContent $content, ?PreparedCorrection $prepared, bool $unlimited): DocumentContent
+    public function check(int $orderId, DocumentContent $content, ?PreparedCorrection $prepared, int $amountCents, bool $unlimited, bool $changedByPlugin): DocumentContent
     {
         $balance = $prepared === null ? $this->balances->invoice($orderId, '') : $this->balances->byId($orderId, $prepared->balance->invoiceId);
         if ($balance === null) {
@@ -109,7 +114,7 @@ final class DocumentCorrections
         }
         $invoice = $balance->content;
         $left = $balance->left;
-        if ($chosen && $invoice === null && $balance->corrections === []) {
+        if ($prepared?->balance->content?->source === DocumentContent::DERIVED && $balance->problem === CorrectionException::POSITIONS_UNKNOWN && $balance->corrections === []) {
             // Derived when the correction was prepared; the amount was compared with the invoice
             $invoice = $prepared->balance->content;
             $left = $prepared->balance->left;
@@ -118,6 +123,9 @@ final class DocumentCorrections
         if ($invoice === null) {
             if ($chosen) {
                 throw new CorrectionException($balance->covered ? CorrectionException::NOTHING_LEFT : ($balance->problem ?? CorrectionException::POSITIONS_UNKNOWN));
+            }
+            if (!$unlimited) {
+                $this->assertWhole($orderId, $balance, $amountCents, $changedByPlugin);
             }
 
             return $content;
@@ -170,6 +178,26 @@ final class DocumentCorrections
         }
 
         return new PreparedCorrection($balance, self::select($balance, $selection), true);
+    }
+
+    /**
+     * A full correction of an invoice whose positions are not known has those of the order, which may have changed since:
+     * it is only created with the amount of the invoice. A plugin that chooses the positions may also take less.
+     *
+     * @throws CorrectionException
+     */
+    private function assertWhole(int $orderId, InvoiceBalance $balance, int $amountCents, bool $changedByPlugin): void
+    {
+        if ($balance->problem === CorrectionException::POSITIONS_CHANGED) {
+            throw new CorrectionException(CorrectionException::POSITIONS_CHANGED);
+        }
+        if ($amountCents === $balance->amountCents) {
+            return;
+        }
+        if (!$changedByPlugin || $amountCents <= 0 || $amountCents > $balance->amountCents) {
+            throw new CorrectionException(CorrectionException::POSITIONS_UNKNOWN);
+        }
+        $this->logger->warning(sprintf('A plugin creates a cancellation or credit note with a part of invoice %s. Its positions are not known, so nothing is left of the invoice.', $balance->invoiceNumber), ['order' => $orderId]);
     }
 
     /**

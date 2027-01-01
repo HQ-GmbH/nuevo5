@@ -5,6 +5,7 @@ import type { Problem } from '../../api/client';
 import type { FieldValue } from '../../api/types/common';
 import type { OrderAddress, OrderBatchResult, OrderDetail, OrderDocument, OrderDocumentHistory, OrderPosition } from '../../api/types/orders';
 import { ADDRESS_TEXT_FIELDS, addressBody, addressState, type AddressEdit } from '../customers/customers';
+import { correctionProblem } from './corrections';
 
 export interface OrderFilterState {
   from: string;
@@ -471,6 +472,9 @@ export function documentCreateError(problem: Problem | null, typeKey: string | n
   }
   if (problem?.status === 403) {
     return { kind: 'message', key: 'order.forbidden', params: {} };
+  }
+  if (problem?.code?.startsWith('correction_')) {
+    return { kind: 'message', key: correctionProblem(problem), params: {} };
   }
   if (problem?.status === 422) {
     return { kind: 'message', key: 'order.invalid', params: {} };

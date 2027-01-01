@@ -134,7 +134,8 @@ final class OrderCorrections
                 CorrectionException::NOTHING_LEFT => 'The invoice is cancelled or credited completely.',
                 CorrectionException::CHANGED => 'Another document was created for the invoice meanwhile. Read the corrections again.',
                 CorrectionException::EXCEEDS => 'More than is left of the invoice.',
-                CorrectionException::POSITIONS_UNKNOWN => 'The invoice has no stored positions and its order does not have its amount any more. Only a full cancellation or credit note is possible.',
+                CorrectionException::POSITIONS_UNKNOWN => 'The invoice has no stored positions and its order does not have its amount any more. Set the positions of the order back to those of the invoice.',
+                CorrectionException::WHOLE_ONLY => 'The positions do not add up to the amount of the invoice. Only a full cancellation or credit note is possible.',
                 CorrectionException::POSITIONS_CHANGED => 'The stored positions of the invoice do not match their checksum.',
                 CorrectionException::NOT_POSITIVE => 'The amount of the document must be more than 0.',
                 default => 'Unknown invoice.',
@@ -192,8 +193,9 @@ final class OrderCorrections
     }
 
     /**
-     * Withdrawals that are not processed yet, with the quantities of the positions of each invoice. Without positions and
-     * without words of the customer the whole order was withdrawn; words alone are only shown.
+     * Withdrawals that are not processed yet, with the quantities of the positions of each invoice that are still to be
+     * corrected. Without positions and without words of the customer the whole order was withdrawn; words alone are only
+     * shown.
      *
      * @param list<InvoiceBalance> $balances
      *
@@ -202,10 +204,9 @@ final class OrderCorrections
     private function withdrawals(int $orderId, array $balances): array
     {
         $result = [];
-        foreach ($this->withdrawals->forOrder($orderId) as $withdrawal) {
-            if ($withdrawal['processedAt'] !== null) {
-                continue;
-            }
+        $returned = array_map(static fn (InvoiceBalance $balance): array => $balance->returned, $balances);
+        // Oldest first: what was corrected since a withdrawal counts for the oldest one it can belong to
+        foreach (array_reverse($this->withdrawals->forOrder($orderId)) as $withdrawal) {
             $quantities = [];
             foreach ($withdrawal['positions'] as $position) {
                 if (\is_array($position)) {
@@ -214,26 +215,54 @@ final class OrderCorrections
             }
             $everything = $quantities === [] && trim((string) $withdrawal['scope']) === '';
             $invoices = [];
-            foreach ($balances as $balance) {
+            foreach ($balances as $index => $balance) {
                 $positions = [];
                 foreach ($balance->content->positions ?? [] as $position) {
+                    if (!$position->isProduct()) {
+                        continue;
+                    }
                     $wanted = $everything ? $position->quantity : ($position->orderDetailId === null ? 0 : $quantities[$position->orderDetailId] ?? 0);
-                    $quantity = $position->isProduct() ? min($wanted, $balance->left[$position->position]['quantity']) : 0;
+                    $wanted = self::outstanding($wanted, $position->position, $withdrawal, $returned[$index]);
+                    $quantity = min($wanted, $balance->left[$position->position]['quantity']);
                     if ($quantity > 0) {
                         $positions[] = ['position' => $position->position, 'quantity' => $quantity];
                     }
                 }
                 $invoices[] = ['invoiceId' => $balance->invoiceId, 'positions' => $positions];
             }
-            $result[] = [
-                'id' => (int) $withdrawal['id'],
-                'receivedAt' => (string) $withdrawal['receivedAt'],
-                'scope' => (string) $withdrawal['scope'],
-                'everything' => $everything,
-                'invoices' => $invoices,
-            ];
+            if ($withdrawal['processedAt'] === null) {
+                $result[] = [
+                    'id' => (int) $withdrawal['id'],
+                    'receivedAt' => (string) $withdrawal['receivedAt'],
+                    'scope' => (string) $withdrawal['scope'],
+                    'everything' => $everything,
+                    'invoices' => $invoices,
+                ];
+            }
         }
 
-        return $result;
+        return array_reverse($result);
+    }
+
+    /**
+     * Quantity of a withdrawal without what was corrected from its receipt until it was marked as processed.
+     *
+     * @param array<string, mixed>                                        $withdrawal
+     * @param list<array{createdAt: string, quantities: array<int, int>}> $returned   what counts here is taken out
+     */
+    private static function outstanding(int $wanted, int $position, array $withdrawal, array &$returned): int
+    {
+        foreach ($returned as &$correction) {
+            if ($correction['createdAt'] < $withdrawal['receivedAt'] || ($withdrawal['processedAt'] !== null && $correction['createdAt'] > $withdrawal['processedAt'])) {
+                continue;
+            }
+            $counted = min(max(0, $wanted), $correction['quantities'][$position] ?? 0);
+            if ($counted > 0) {
+                $wanted -= $counted;
+                $correction['quantities'][$position] -= $counted;
+            }
+        }
+
+        return $wanted;
     }
 }
