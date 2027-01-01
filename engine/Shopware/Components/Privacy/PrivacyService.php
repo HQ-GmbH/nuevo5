@@ -94,6 +94,9 @@ SQL;
               AND NOT 
 SQL . DocumentLock::hasAccountingDocuments('o.`id`');
         $this->connection->executeStatement($query, ['threshold' => $threshold]);
+        $this->connection->executeStatement(
+            'DELETE t FROM s_nuevo5_order_shipping_taxes t LEFT JOIN s_order o ON o.id = t.order_id WHERE o.id IS NULL'
+        );
 
         $query = <<<'SQL'
             DELETE b FROM `s_order_basket` b

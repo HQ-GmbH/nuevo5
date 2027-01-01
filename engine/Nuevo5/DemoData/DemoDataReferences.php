@@ -121,7 +121,7 @@ class DemoDataReferences
         'example values of the last mail' => ['s_core_config_mails.context'],
         'orders, baskets and customers; ordered articles are decided on their own' => [
             's_order', 's_order_*', 's_user', 's_user_*', 's_articles_notification', 's_articles_notification_attributes', 's_customer_search_index', 's_customer_streams_mapping', 's_mail_log', 's_mail_log_*',
-            's_campaigns_logs', 's_campaigns_mailaddresses', 's_campaigns_maildata', 's_core_optin', 's_nuevo5_withdrawal', 's_nuevo5_e_invoice', 's_nuevo5_datev_*', 's_nuevo5_review_token_used',
+            's_campaigns_logs', 's_campaigns_mailaddresses', 's_campaigns_maildata', 's_core_optin', 's_nuevo5_withdrawal', 's_nuevo5_e_invoice', 's_nuevo5_datev_*', 's_nuevo5_order_shipping_taxes', 's_nuevo5_review_token_used',
         ],
         'statistics' => ['s_statistics_*', 's_emarketing_lastarticles', 's_emarketing_referer', 's_emarketing_banners_statistics', 's_emarketing_tellafriend', 's_benchmark_config', 's_nuevo5_not_found'],
         'written by the shop from the records themselves' => [

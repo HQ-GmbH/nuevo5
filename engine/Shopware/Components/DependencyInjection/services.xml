@@ -1404,6 +1404,20 @@
             <argument type="service" id="Nuevo5\Components\EInvoice\PaymentMeansResolver"/>
         </service>
 
+        <!-- nuevo5: tax of the shipping costs, stored with the order -->
+        <service id="Nuevo5\Components\Order\ShippingTaxCalculator" class="Nuevo5\Components\Order\ShippingTaxCalculator" public="true">
+            <argument type="service" id="shopware.cart.proportional_tax_calculator"/>
+        </service>
+        <service id="Nuevo5\Components\Order\ShippingTaxStore" class="Nuevo5\Components\Order\ShippingTaxStore" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Order\ShippingTaxCalculator"/>
+        </service>
+        <service id="Nuevo5\Components\Order\ShippingTaxSubscriber" class="Nuevo5\Components\Order\ShippingTaxSubscriber">
+            <argument type="service_closure" id="Nuevo5\Components\Order\ShippingTaxStore"/>
+            <argument type="service_closure" id="Nuevo5\Components\Order\ShippingTaxCalculator"/>
+            <tag name="doctrine.event_subscriber"/>
+        </service>
+
         <!-- nuevo5: protection and log of the documents of orders -->
         <service id="Nuevo5\Components\Document\DocumentLock" class="Nuevo5\Components\Document\DocumentLock" public="true">
             <argument type="service" id="dbal_connection"/>

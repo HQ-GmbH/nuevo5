@@ -26,6 +26,8 @@
  */
 
 use Nuevo5\Components\Document\DocumentLock;
+use Nuevo5\Components\Order\ShippingTaxes;
+use Nuevo5\Components\Order\ShippingTaxStore;
 use Nuevo5\Components\Partner\PartnerAttribution;
 use Nuevo5\Components\Payment\PaymentTable;
 use Nuevo5\Math\Rounding;
@@ -396,6 +398,7 @@ class sOrder implements Enlight_Hook
             DELETE FROM s_order_details
             WHERE orderID=?
             ', [$orderDelete['id']]);
+            $this->shippingTaxStore()->delete([(int) $orderDelete['id']]);
         }
     }
 
@@ -464,6 +467,8 @@ class sOrder implements Enlight_Hook
             'invoice_amount_net' => $this->sBasketData[CartKey::AMOUNT_NET_NUMERIC],
             'invoice_shipping' => $this->sShippingcostsNumeric,
             'invoice_shipping_net' => $this->sShippingcostsNumericNet,
+            'invoice_shipping_tax_rate' => isset($this->sBasketData[CheckoutKey::SHIPPING_COSTS_TAX_PROPORTIONAL]) ? 0 : ($this->sBasketData[CheckoutKey::SHIPPING_COSTS_TAX] ?? null),
+            'is_proportional_calculation' => isset($this->sBasketData[CheckoutKey::SHIPPING_COSTS_TAX_PROPORTIONAL]) ? 1 : 0,
             'ordertime' => new Zend_Db_Expr('NOW()'),
             'status' => -1,
             'paymentID' => $this->getPaymentId(),
@@ -490,6 +495,10 @@ class sOrder implements Enlight_Hook
         if (!$affectedRows || !$orderID) {
             throw new Enlight_Exception('##sOrder-sTemporaryOrder-#01: No rows affected or no order id saved', 0);
         }
+
+        // nuevo5: a cancelled order can become a real one later
+        $shippingTaxes = ShippingTaxes::fromArray($this->sBasketData[CheckoutKey::SHIPPING_TAXES] ?? null);
+        $shippingTaxesSaved = $this->shippingTaxStore()->saveFromCart((int) $orderID, $data, $shippingTaxes);
 
         // Create order attributes
         $this->attributePersister->persist($this->orderAttributes, 's_order_attributes', $orderID);
@@ -545,6 +554,10 @@ class sOrder implements Enlight_Hook
             $attributeData = $this->attributeLoader->load('s_order_basket_attributes', $basketRow['id']);
             $this->attributePersister->persist($attributeData, 's_order_details_attributes', $orderDetailId);
         } // For every product in basket
+
+        if (!$shippingTaxesSaved) {
+            $this->shippingTaxStore()->rebuild((int) $orderID, $shippingTaxes->followsProducts ?? false);
+        }
     }
 
     /**
@@ -1538,10 +1551,12 @@ EOT;
             ['subject' => $this]
         );
 
+        $shippingTaxes = ShippingTaxes::fromArray($this->sBasketData[CheckoutKey::SHIPPING_TAXES] ?? null);
         try {
             $this->db->beginTransaction();
             $affectedRows = $this->db->insert('s_order', $orderParams);
             $orderID = (int) $this->db->lastInsertId();
+            $shippingTaxesSaved = $orderID > 0 && $this->shippingTaxStore()->saveFromCart($orderID, $orderParams, $shippingTaxes);
             $this->db->commit();
         } catch (Exception $e) {
             $this->db->rollBack();
@@ -1699,6 +1714,11 @@ EOT;
             }
         } // For every product in basket
 
+        if (!$shippingTaxesSaved) {
+            // nuevo5: a plugin changed the shipping costs, or the cart is from an older version
+            $this->shippingTaxStore()->rebuild($orderID, $shippingTaxes->followsProducts ?? false);
+        }
+
         $this->eventManager->notify('Shopware_Modules_Order_SaveOrder_ProcessDetails', [
             'subject' => $this,
             'details' => $this->sBasketData[CartKey::POSITIONS],
@@ -1778,6 +1798,11 @@ EOT;
         $this->incompleteOrder = null;
 
         return $orderNumber;
+    }
+
+    private function shippingTaxStore(): ShippingTaxStore
+    {
+        return Shopware()->Container()->get(ShippingTaxStore::class);
     }
 
     /**

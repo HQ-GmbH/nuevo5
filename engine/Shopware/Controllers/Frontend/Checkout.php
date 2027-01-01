@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 use Doctrine\DBAL\Connection;
 use Enlight_Controller_Request_Request as Request;
+use Nuevo5\Components\Order\ShippingTaxCalculator;
 use Nuevo5\Components\Payment\EmbeddedPaymentPage;
 use Nuevo5\Components\Payment\PaymentTable;
 use Nuevo5\Math\Rounding;
@@ -52,7 +53,7 @@ use ShopwarePlugin\PaymentMethods\Components\BasePaymentMethod;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 
 /**
- * @phpstan-type CheckoutBasketArray array{content?: array<string, mixed>, Amount?: string, AmountNet?: string, Quantity?: int, AmountNumeric: float, AmountNetNumeric: float, AmountWithTax?: string, AmountWithTaxNumeric?: float, sCurrencyId: int, sCurrencyName: string, sCurrencyFactor: float, sShippingcosts: float, sShippingcostsTax: float|null, sShippingcostsTaxProportional?: array<\Shopware\Components\Cart\Struct\Price>, sShippingcostsNet: float, sShippingcostsWithTax: float, sShippingcostsDifference: float|null, sTaxRates: array<string, float>, sAmount: float, sAmountTax: float, sAmountWithTax?: float}
+ * @phpstan-type CheckoutBasketArray array{content?: array<string, mixed>, Amount?: string, AmountNet?: string, Quantity?: int, AmountNumeric: float, AmountNetNumeric: float, AmountWithTax?: string, AmountWithTaxNumeric?: float, sCurrencyId: int, sCurrencyName: string, sCurrencyFactor: float, sShippingcosts: float, sShippingcostsTax: float|null, sShippingcostsTaxProportional?: array<\Shopware\Components\Cart\Struct\Price>, nuevo5ShippingTaxes?: array{followsProducts: bool, lines: list<array{taxRate: float, gross: float, net: float, tax: float}>}, sShippingcostsNet: float, sShippingcostsWithTax: float, sShippingcostsDifference: float|null, sTaxRates: array<string, float>, sAmount: float, sAmountTax: float, sAmountWithTax?: float}
  *
  * @phpstan-import-type ShippingCostArray from \sAdmin
  */
@@ -1248,27 +1249,23 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
         $basket[CheckoutKey::CURRENCY_NAME] = $currency->getCurrency();
         $basket[CheckoutKey::CURRENCY_FACTOR] = $currency->getFactor();
 
-        if ($hasDifferentTaxes && empty($shippingCosts['taxMode']) && $this->get(Shopware_Components_Config::class)->get('proportionalTaxCalculation') && !$this->session->get('taxFree')) {
-            $taxProportional = $taxCalculator->calculate($shippingCosts['brutto'], $positions, false);
+        // nuevo5: the tax of the shipping costs is calculated here once, in cents; order, documents and exports read it
+        $shippingTaxCalculator = $this->container->get(ShippingTaxCalculator::class);
+        $followsProducts = empty($shippingCosts['taxMode']) && $this->get(Shopware_Components_Config::class)->get('proportionalTaxCalculation');
+        if ($this->session->get('taxFree')) {
+            $shippingTaxes = $shippingTaxCalculator->taxFree((float) $shippingCosts['netto'], $followsProducts);
+        } elseif ($hasDifferentTaxes && $followsProducts) {
+            $shippingTaxes = $shippingTaxCalculator->divide((float) $shippingCosts['brutto'], $positions, (float) $shippingCosts['tax']);
 
-            $basket[CheckoutKey::SHIPPING_COSTS_TAX_PROPORTIONAL] = $taxProportional;
-
-            $shippingNet = 0;
-
-            foreach ($taxProportional as $shippingProportional) {
-                $shippingNet += $shippingProportional->getNetPrice();
-            }
-
-            $basket[CheckoutKey::SHIPPING_COSTS_WITH_TAX] = $shippingCosts['brutto'];
-            $basket[CheckoutKey::SHIPPING_COSTS_NET] = $shippingNet;
-            $basket[CheckoutKey::SHIPPING_COSTS_TAX] = $shippingCosts['tax'];
-
-            $shippingCosts['netto'] = $shippingNet;
+            $basket[CheckoutKey::SHIPPING_COSTS_TAX_PROPORTIONAL] = $shippingTaxes->prices();
+            $shippingCosts['netto'] = $shippingTaxes->net();
         } else {
-            $basket[CheckoutKey::SHIPPING_COSTS_WITH_TAX] = $shippingCosts['brutto'];
-            $basket[CheckoutKey::SHIPPING_COSTS_NET] = $shippingCosts['netto'];
-            $basket[CheckoutKey::SHIPPING_COSTS_TAX] = $shippingCosts['tax'];
+            $shippingTaxes = $shippingTaxCalculator->single((float) $shippingCosts['brutto'], (float) $shippingCosts['tax'], (float) $shippingCosts['netto'], $followsProducts);
         }
+        $basket[CheckoutKey::SHIPPING_TAXES] = $shippingTaxes->toArray();
+        $basket[CheckoutKey::SHIPPING_COSTS_WITH_TAX] = $shippingCosts['brutto'];
+        $basket[CheckoutKey::SHIPPING_COSTS_NET] = $shippingCosts['netto'];
+        $basket[CheckoutKey::SHIPPING_COSTS_TAX] = $shippingCosts['tax'];
 
         if (!\array_key_exists(CartKey::AMOUNT_NET_NUMERIC, $basket)) {
             $basket[CartKey::AMOUNT_NET_NUMERIC] = 0.0;

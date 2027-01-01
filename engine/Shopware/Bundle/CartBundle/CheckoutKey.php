@@ -41,6 +41,11 @@ final class CheckoutKey
     public const SHIPPING_COSTS_TAX = 'sShippingcostsTax';
     public const SHIPPING_COSTS_TAX_PROPORTIONAL = 'sShippingcostsTaxProportional';
 
+    /**
+     * nuevo5: the shipping costs per tax rate as the order stores them (ShippingTaxes::toArray())
+     */
+    public const SHIPPING_TAXES = 'nuevo5ShippingTaxes';
+
     public const BASKET_PROPORTIONAL = 'sBasketProportional';
     public const TAX_RATES = 'sTaxRates';
 
