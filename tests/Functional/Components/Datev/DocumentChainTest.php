@@ -668,8 +668,11 @@ class DocumentChainTest extends TestCase
     /**
      * 3 x 19.99 (19 %), 2 x 10.70 (7 %), voucher -10.00 (19 %), a free article, shipping 4.90 (19 %) = 76.27, or the free
      * article only.
+     *
+     * @param list<array{string, int, float, int, int, int}>|null $positions suffix, quantity, price, tax rate, tax and mode
+     * @param array<string, float|int|string>                     $changes   of the order
      */
-    private function insertOrder(bool $freeOnly = false): int
+    private function insertOrder(bool $freeOnly = false, ?array $positions = null, array $changes = [], ?int $country = null): int
     {
         $order = $this->connection->fetchAssociative('SELECT * FROM s_order WHERE ordernumber IS NOT NULL AND status <> -1 ORDER BY id LIMIT 1');
         static::assertIsArray($order);

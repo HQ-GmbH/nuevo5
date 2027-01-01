@@ -591,7 +591,7 @@ class DatevRunsTest extends TestCase
         $run = $runs->present($runs->run($final));
         static::assertSame('done', $run['status'], (string) $run['message']);
         static::assertSame($zero, $run['summary']['zeroPositions']);
-        static::assertSame(['documents' => 0, 'positions' => 1], $run['summary']['notBooked']);
+        static::assertSame(['documents' => 0, 'positions' => 1, 'amounts' => []], $run['summary']['notBooked']);
         static::assertSame(['extf', 'positions'], array_column($run['files'], 'key'));
         static::assertSame('Positionen_20200201_20200229.csv', $run['files'][1]['name']);
         static::assertSame(2, (int) $this->connection->fetchOne('SELECT bookings FROM ' . DatevLock::EXPORTS . ' WHERE id = ?', [$run['exportId']]));
