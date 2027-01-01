@@ -41,6 +41,14 @@ class ProportionalTaxCalculator implements ProportionalTaxCalculatorInterface
 
         $total = array_sum($sumByTaxes);
 
+        if ((float) $total === 0.0) {
+            // Nothing to divide by, e.g. only free products: the whole amount at the highest rate, so that it is not lost
+            $taxRate = $sumByTaxes === [] ? 0.0 : max(array_map(floatval(...), array_keys($sumByTaxes)));
+            $net = $discount / ((100 + $taxRate) / 100);
+
+            return [new Price($isNetPrice ? $net : $discount, $net, $taxRate, $net * ($taxRate / 100))];
+        }
+
         $taxes = [];
 
         foreach ($sumByTaxes as $taxRate => $price) {

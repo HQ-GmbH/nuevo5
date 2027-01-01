@@ -68,6 +68,19 @@ class ProportionalTaxCalculatorTest extends Enlight_Components_Test_TestCase
         static::assertFalse($this->taxCalculator->hasDifferentTaxes($basket));
     }
 
+    public function testNothingIsLostWithoutTaxOrValue(): void
+    {
+        $sum = fn (array $prices): float => array_sum(array_map(static fn (Price $price): float => $price->getPrice(), $this->taxCalculator->calculate(5, $prices, false)));
+
+        static::assertEqualsWithDelta(5.0, $sum([new Price(30, 30, 0, 0)]), 0.001, 'products without tax');
+        static::assertEqualsWithDelta(5.0, $sum([new Price(30, 30, 0, 0), new Price(30, 25.21, 19, 4.79)]), 0.001, 'with and without tax');
+        static::assertEqualsWithDelta(5.0, $sum([]), 0.001);
+
+        $free = $this->taxCalculator->calculate(5, [new Price(0, 0, 7, 0), new Price(0, 0, 19, 0)], false);
+        static::assertCount(1, $free);
+        static::assertEqualsWithDelta([5.0, 19.0], [$free[0]->getPrice(), $free[0]->getTaxRate()], 0.001, 'free products: the highest rate');
+    }
+
     public function testAbsoluteCalculationWithOneTax(): void
     {
         $basket = [

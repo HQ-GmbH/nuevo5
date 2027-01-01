@@ -60,7 +60,7 @@ class BasketQueryHelper implements BasketQueryHelperInterface
         $query->from(self::BASKET_TABLE_NAME, self::BASKET_TABLE_ALIAS);
         $query->andWhere(self::BASKET_TABLE_ALIAS . '.modus = 0');
         $query->andWhere(self::BASKET_TABLE_ALIAS . '.sessionID = :session');
-        $query->andWhere(self::BASKET_TABLE_ALIAS . '.tax_rate != 0');
+        $query->orderBy(self::BASKET_TABLE_ALIAS . '.id', 'ASC');
         $query->setParameter('session', $discountContext->getSessionId());
 
         return $query;

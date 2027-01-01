@@ -88,6 +88,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Maintenance\CategoryCheck"/>
             <argument type="service" id="Nuevo5\AdminApi\ProductStream\ProductConditionCatalog"/>
             <argument type="service" id="Nuevo5\AdminApi\Payment\FallbackPayment"/>
+            <argument type="service" id="Nuevo5\AdminApi\SystemCheck\Check\ShopSettings"/>
             <tag name="nuevo5.system_check_provider"/>
         </service>
 
