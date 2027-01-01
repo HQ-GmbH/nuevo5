@@ -183,14 +183,23 @@ final class OrderBatchController
                         return ['documentSkipped' => 'document_exists'];
                     }
 
-                    return ['document' => $this->actions->createDocument($orderId, $type, $context)];
+                    try {
+                        return ['document' => $this->actions->createDocument($orderId, $type, $context)];
+                    } catch (ProblemException $exception) {
+                        // The invoice has a credit note or cancellation of the other type: it keeps its documents
+                        if (($exception->toArray()['code'] ?? null) !== 'accounting_document_exists') {
+                            throw $exception;
+                        }
+
+                        return ['documentSkipped' => 'accounting_document_exists'];
+                    }
                 });
                 $item = array_merge($item, $result);
                 if ($template === null && $this->actions->hasTemplate('document_' . $type['key'])) {
                     $template = 'document_' . $type['key'];
                 }
                 if ($operations->attachDocument) {
-                    $newest = $this->actions->documents($orderId, $type['id'])[0] ?? null;
+                    $newest = OrderDocuments::attachment($this->actions->documents($orderId, $type['id']), $type['key'], $item['document']['id'] ?? null);
                     $item['attachments'] = $newest === null ? [] : [$newest['id']];
                 }
             }

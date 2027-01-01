@@ -136,6 +136,9 @@ final class OrderBatchWorld implements OrderBatchActions, OrderBatchJournal
     {
         $this->point();
         $this->fail('document');
+        if ($this->failure === 'corrected') {
+            throw new ProblemException(409, 'Conflict', 'The invoice has a credit note.', extensions: ['code' => 'accounting_document_exists']);
+        }
         $id = \count($this->documents) + 100;
         $this->documents[] = ['id' => $id, 'number' => '0', 'hash' => 'h' . $id];
         $this->point();

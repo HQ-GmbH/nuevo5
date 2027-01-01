@@ -90,6 +90,21 @@ class OrderBatchProcessorTest extends TestCase
         static::assertCount(2, $states, 'both results occur');
     }
 
+    public function testAnInvoiceWithAnotherCorrectionKeepsItsDocuments(): void
+    {
+        $cancellation = ['id' => 4, 'key' => 'cancellation', 'name' => 'Stornorechnung'];
+        $world = new OrderBatchWorld();
+        $world->failure = 'corrected';
+        $item = $this->process($world, new OrderBatchOperations(type: $cancellation, overwrite: false, mail: false, attachDocument: false));
+        static::assertSame([OrderBatchItem::STATE_DONE, 'accounting_document_exists', null], [$item->state, $item->documentSkipped, $item->documentId]);
+
+        // Two cancellations over parts: nobody can say which one the mail should have
+        $world = new OrderBatchWorld();
+        $world->documents = [['id' => 7, 'number' => '5', 'hash' => 'a'], ['id' => 8, 'number' => '6', 'hash' => 'b']];
+        $item = $this->process($world, new OrderBatchOperations(type: $cancellation, overwrite: false, mail: true, attachDocument: true));
+        static::assertSame(['accounting_document_exists', []], [$item->documentSkipped, $item->attachments]);
+    }
+
     public function testExistingDocumentsAreKept(): void
     {
         $world = new OrderBatchWorld();

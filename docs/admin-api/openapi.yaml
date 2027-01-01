@@ -14728,6 +14728,226 @@ paths:
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/corrections:
+    get:
+      tags: [orders]
+      operationId: orders.corrections
+      summary: What is left of the invoices of an order
+      description: >-
+        Needs the privilege order/read. Invoices of the order, newest first, with their positions as they were invoiced,
+        what is left of each after the cancellations and credit notes, and these documents. "state" belongs to the
+        amounts shown; the requests below send it back. "derived": an older invoice without stored positions, taken from
+        its order, which still has exactly the amount of the invoice. "problem": only a full document is possible (POST
+        /v1/orders/{id}/documents). "withdrawals": declarations that are not processed yet, with the quantities of the
+        positions of each invoice; words of the customer are only shown.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Invoices, document types and withdrawals
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [invoices, withdrawals, types]
+                properties:
+                  invoices:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, number, date, amount, currency, net, derived, problem, open, openAmount, state, corrections, positions]
+                      properties:
+                        id: {type: integer}
+                        number: {type: string}
+                        date: {type: string}
+                        amount: {type: number}
+                        currency: {type: [string, 'null']}
+                        net: {type: boolean, description: 'Amounts of the positions are net amounts (net prices or tax-free)'}
+                        derived: {type: boolean}
+                        problem: {type: [string, 'null'], enum: [positions_unknown, positions_changed, null]}
+                        open: {type: boolean}
+                        openAmount: {type: [number, 'null']}
+                        state: {type: string}
+                        corrections:
+                          type: array
+                          items:
+                            type: object
+                            required: [id, number, typeKey, date]
+                            properties:
+                              id: {type: integer}
+                              number: {type: string}
+                              typeKey: {type: string, enum: [cancellation, credit]}
+                              date: {type: string}
+                        positions:
+                          type: array
+                          items:
+                            type: object
+                            required: [position, kind, number, name, taxRate, quantity, unitPrice, amount, openQuantity, openAmount]
+                            properties:
+                              position: {type: integer, description: 'Number of the position in the invoice, from 1'}
+                              kind: {type: string, enum: [product, discount, surcharge, shipping]}
+                              number: {type: string}
+                              name: {type: string}
+                              taxRate: {type: number}
+                              quantity: {type: integer}
+                              unitPrice: {type: number}
+                              amount: {type: number, description: 'Negative for discounts and vouchers'}
+                              openQuantity: {type: integer}
+                              openAmount: {type: number}
+                  withdrawals:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, receivedAt, scope, everything, invoices]
+                      properties:
+                        id: {type: integer}
+                        receivedAt: {type: string}
+                        scope: {type: string}
+                        everything: {type: boolean, description: 'The whole order was withdrawn'}
+                        invoices:
+                          type: array
+                          items:
+                            type: object
+                            required: [invoiceId, positions]
+                            properties:
+                              invoiceId: {type: integer}
+                              positions:
+                                type: array
+                                items:
+                                  type: object
+                                  required: [position, quantity]
+                                  properties:
+                                    position: {type: integer}
+                                    quantity: {type: integer}
+                  types:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, key, name, nextNumber]
+                      properties:
+                        id: {type: integer}
+                        key: {type: string, enum: [cancellation, credit]}
+                        name: {type: string}
+                        nextNumber: {type: [string, 'null']}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [orders]
+      operationId: orders.corrections.create
+      summary: Cancel or credit an invoice or parts of it
+      description: >-
+        Needs the privilege order/update. Creates a cancellation or credit note with a number of its own that names the
+        invoice, as often as something is left of it. All documents together are never more than the invoice; the last one
+        takes the rounding differences. Stock, payment status and refund do not change. 409 with the code
+        correction_changed if another document was created since "state" was read (so the same request sent twice creates
+        one document) and correction_nothing_left; 422 with correction_exceeds ("position" names the position),
+        correction_not_positive, correction_positions_unknown, correction_positions_changed or correction_unknown_invoice.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OrderCorrectionInput'}
+      responses:
+        '201':
+          description: Created; the new document and all documents of the order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [document, items]
+                properties:
+                  document: {$ref: '#/components/schemas/OrderDocument'}
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/OrderDocument'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/corrections/proposal:
+    post:
+      tags: [orders]
+      operationId: orders.corrections.proposal
+      summary: Amounts of a cancellation or credit note
+      description: >-
+        Needs the privilege order/update. Calculates the amounts of a choice and saves nothing. Discounts and surcharges
+        without an amount get a share by the value of the goods, shipping costs without an amount stay. Errors as for
+        creating.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OrderCorrectionSelection'}
+      responses:
+        '200':
+          description: Positions and sums
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [positions, net, gross, taxes, left]
+                properties:
+                  positions:
+                    type: array
+                    items:
+                      type: object
+                      required: [position, quantity, amount]
+                      properties:
+                        position: {type: integer}
+                        quantity: {type: integer}
+                        amount: {type: number}
+                  net: {type: number}
+                  gross: {type: number, description: 'Amount of the document: gross, or net if the invoice is a net document'}
+                  taxes:
+                    type: array
+                    items:
+                      type: object
+                      required: [rate, net, tax]
+                      properties:
+                        rate: {type: number}
+                        net: {type: number}
+                        tax: {type: number}
+                  left: {type: number, description: 'What is left of the invoice afterwards'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/orders/{id}/corrections/preview:
+    post:
+      tags: [orders]
+      operationId: orders.corrections.preview
+      summary: Preview of a cancellation or credit note as PDF
+      description: >-
+        Needs the privilege order/update. The same body as for creating. Nothing is saved and no number is taken.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OrderCorrectionInput'}
+      responses:
+        '200':
+          description: PDF
+          content:
+            application/pdf:
+              schema: {type: string, format: binary}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
   /v1/orders/{id}/documents/history:
     get:
       tags: [orders]
@@ -29241,7 +29461,7 @@ components:
             invoiceShippingNet: {type: number}
     OrderDocument:
       type: object
-      required: [id, date, type, number, amount, accounting, referenceNumber]
+      required: [id, date, type, number, amount, accounting, referenceNumber, openAmount]
       properties:
         id: {type: integer}
         date: {type: string, format: date}
@@ -29258,6 +29478,46 @@ components:
           type: boolean
           description: Accounting document (everything but delivery notes); kept as created, not deleted (GoBD).
         referenceNumber: {type: string, description: 'Number of the invoice that a credit note or cancellation refers to; empty for other documents and for those created before 31.12.2026'}
+        openAmount: {type: [number, 'null'], description: 'What can still be cancelled or credited of an invoice; null for other types and if it is not known'}
+    OrderCorrectionSelection:
+      type: object
+      additionalProperties: false
+      required: [invoiceId, state]
+      properties:
+        invoiceId: {type: integer, description: 'Invoice of the order'}
+        state: {type: string, description: '"state" of the invoice from GET /v1/orders/{id}/corrections'}
+        everything: {type: boolean, default: false, description: 'Everything that is left; "positions" are ignored'}
+        positions:
+          type: array
+          description: 'Goods with "quantity", discounts, surcharges and shipping costs with "amount" (signs as on the invoice)'
+          items:
+            type: object
+            required: [position]
+            properties:
+              position: {type: integer, description: 'Number of the position of the invoice'}
+              quantity: {type: integer, minimum: 0}
+              amount: {type: number, description: 'At most two decimals'}
+    OrderCorrectionInput:
+      type: object
+      additionalProperties: false
+      required: [typeId, invoiceId, state]
+      properties:
+        typeId: {type: integer, description: 'Document type with the key cancellation or credit'}
+        invoiceId: {type: integer, description: 'Invoice of the order'}
+        state: {type: string, description: '"state" of the invoice from GET /v1/orders/{id}/corrections'}
+        everything: {type: boolean, default: false, description: 'Everything that is left; "positions" are ignored'}
+        positions:
+          type: array
+          description: 'Goods with "quantity", discounts, surcharges and shipping costs with "amount" (signs as on the invoice)'
+          items:
+            type: object
+            required: [position]
+            properties:
+              position: {type: integer, description: 'Number of the position of the invoice'}
+              quantity: {type: integer, minimum: 0}
+              amount: {type: number, description: 'At most two decimals'}
+        displayDate: {type: [string, 'null'], format: date, description: 'Date on the document, default: today'}
+        comment: {type: [string, 'null'], maxLength: 5000}
     OrderDocumentInput:
       type: object
       required: [typeId]
