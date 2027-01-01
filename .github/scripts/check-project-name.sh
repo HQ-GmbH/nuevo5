@@ -82,11 +82,12 @@ report 'Demo data' "$name" 'shopware\.php' _sql/demo
 report 'Sample value' "${quote}shopware (AG|Bank|State|Demo)|@([a-z]+\.)?shopware\.|shopware\.(in|local|example)([^a-z]|$)|${name}[ 0-9.]* Demo|Shopware Order|fixtures/shopware" \
     '^$' tests recovery/tests recovery/install/data '*.dist'
 
-# 3. Texts
-report 'Text' "(^|[^a-zA-Z_./\\$-])Shopware([^a-zA-Z_\\\\.:(-]|$)" \
-    'Shopware 5|(©|&copy;) shopware AG|("|&quot;)Shopware("|&quot;) is a registered.*|^[[:space:]]*(//|/?\*|<!--|;).*|(import|export) .*' \
+# 3. Texts; "Shopware.apps" and "Shopware-Plugin:" stay names, "Shopware." and "Shopware-Shop" are texts
+after="([^a-zA-Z_\\\\.:(-]|\\.([[:space:]\"'<]|\$)|-[A-Z][a-z]|\$)"
+report 'Text' "(^|[^a-zA-Z_./\\$-])Shopware${after}" \
+    'Shopware 5|(©|&copy;) shopware AG|("|&quot;)Shopware("|&quot;) is a registered.*|^[[:space:]]*(//|/?\*|<!--|;).*|^[[:space:]]*import .*|^[[:space:]]*export .* from .*' \
     admin-app/src custom/project engine/Nuevo5/DemoData '*/Resources/snippets/*' ':(exclude)custom/project/*/plugin.xml' ':(exclude)*.md' ':(exclude)*.test.ts'
-report 'Message' "(Exception|sprintf|setDescription|setHelp|writeln|->error|->warning|->info|->success|->comment|->note)\((${quote})[^\"']*(^|[^a-zA-Z_./\\$-])Shopware [^5]" \
+report 'Message' "(Exception|sprintf|setDescription|setHelp|writeln|->error|->warning|->info|->success|->comment|->note)\(${quote}([^\"']*[^a-zA-Z_./\\$\"'-])?Shopware${after}" \
     'Shopware 5' engine/Nuevo5 engine/Shopware recovery bin custom/project ':(exclude)recovery/tests'
 
 if [ "$failed" -ne 0 ]; then
