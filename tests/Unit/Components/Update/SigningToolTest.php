@@ -18,11 +18,14 @@ declare(strict_types=1);
 namespace Shopware\Tests\Unit\Components\Update;
 
 use DateTimeImmutable;
+use Nuevo5\Build\AuditEvidence;
 use Nuevo5\Components\Update\SignedManifest;
 use Nuevo5\Components\Update\UpdateManifest;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Process\Process;
+
+require_once __DIR__ . '/../../../../build/update/AuditEvidence.php';
 
 /**
  * Tool of the release (build/update/update.php): what it signs, a shop accepts. The keys only exist during the test.
@@ -58,6 +61,11 @@ class SigningToolTest extends TestCase
             'version' => '1.2.0', 'minimumVersion' => '1.0.0', 'minimumPhp' => '8.3.0', 'minimumMysql' => '8.0', 'minimumMariadb' => '10.6',
             'security' => false, 'validDays' => 90, 'notes' => ['de' => 'Neu', 'en' => 'New'],
         ]));
+        $this->runTool(['sign', $package, $directory . '/description.json', $directory . '/first.json'], self::PASSPHRASE, 1);
+        static::assertFileDoesNotExist($directory . '/update.json', 'without the proof of the vulnerability check');
+        $this->addAudit($package, '-25 hours');
+        $this->runTool(['sign', $package, $directory . '/description.json', $directory . '/first.json'], self::PASSPHRASE, 1);
+        $this->addAudit($package);
         $this->runTool(['sign', $package, $directory . '/description.json', $directory . '/first.json'], self::PASSPHRASE);
         $signed = $directory . '/update.json';
         $this->runTool(['verify', $signed, $package, $first]);
@@ -131,6 +139,7 @@ class SigningToolTest extends TestCase
             'version' => '1.2.0', 'minimumVersion' => '1.0.0', 'minimumPhp' => '8.3.0', 'minimumMysql' => '8.0', 'minimumMariadb' => '10.6',
             'security' => false, 'validDays' => 90, 'notes' => ['de' => '', 'en' => ''],
         ]));
+        $this->addAudit($directory . '/package.zip');
         $this->runTool(['sign', $directory . '/package.zip', $directory . '/description.json', $directory . '/key.json'], self::PASSPHRASE, 1);
         static::assertFileDoesNotExist($directory . '/update.json');
     }
@@ -151,9 +160,16 @@ class SigningToolTest extends TestCase
         $copy = json_encode(['format' => 1, 'files' => ['src/js/a.js' => ['source' => hash('sha256', 'a();'), 'minified' => hash('sha256', 'a()'), 'code' => 'a()']]]);
         foreach ([[[], 1], [[$theme . 'javascript.min.json' => $copy, $theme . 'frontend/_public/src/js/a.js' => 'b();'], 1], [[$theme . 'javascript.min.json' => $copy], 0]] as [$change, $exitCode]) {
             file_put_contents($directory . '/package.zip', $this->world->zip(array_merge($files, $change)));
+            $this->addAudit($directory . '/package.zip');
             $this->runTool(['sign', $directory . '/package.zip', $directory . '/description.json', $directory . '/key.json'], self::PASSPHRASE, $exitCode);
         }
         static::assertFileExists($directory . '/update.json');
+    }
+
+    private function addAudit(string $package, string $time = 'now'): void
+    {
+        $evidence = AuditEvidence::create(str_repeat('a', 40), new DateTimeImmutable($time), [], []);
+        file_put_contents(AuditEvidence::file($package), AuditEvidence::withPackages($evidence, [basename($package) => (string) hash_file('sha256', $package)]));
     }
 
     /**

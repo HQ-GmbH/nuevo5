@@ -7,7 +7,7 @@ Jedes Release dieses Projekts bekommt einen Nachweis über die enthaltene Softwa
 ## 1. Vor dem Release
 
 - [ ] `php .github/scripts/sbom.php check` ist grün (läuft auch in der CI): Alle Laufzeit-Abhängigkeiten haben eine erlaubte Lizenz laut [`.github/license-policy.json`](../.github/license-policy.json), und `sbom/` passt zu `composer.lock`.
-- [ ] Sicherheitshinweise: Workflow „Abhängigkeiten prüfen“ ist grün; die eingebetteten Bibliotheken sind von Hand gegen neue Hinweise geprüft und [`SECURITY.md`](../SECURITY.md), Abschnitt 7.1, ist aktuell.
+- [ ] Sicherheitshinweise: `php .github/scripts/dependency-audit.php` endet ohne Fehler, auch vor Beta und Release Candidate (`package.sh` baut sonst nicht, [`SECURITY.md`](../SECURITY.md), Abschnitt 7.2); Einträge in `.github/audit-exceptions.json` sind noch begründet. Die eingebetteten Bibliotheken sind von Hand gegen neue Hinweise geprüft und [`SECURITY.md`](../SECURITY.md), Abschnitt 7.1, ist aktuell.
 - [ ] Ausnahmen in `.github/license-policy.json` sind noch gültig und begründet (derzeit keine).
 - [ ] `bash .github/scripts/check-third-party-notices.sh` ist grün: Jede eingebettete Bibliothek steht in `THIRD-PARTY-NOTICES.md`.
 - [ ] `composer.json`: `"license": "AGPL-3.0-only"`, kein `repositories`-Eintrag auf private Server, Shopware-Store oder lokale Archive, keine kommerziellen Pakete der shopware AG.
@@ -61,6 +61,7 @@ Damit Shops das Release aus dem Backend einspielen können ([`backend/software-u
 - [ ] Ebenso trägt `package.sh` in `engine/Shopware/Kernel.php` die Version ein, die Plugins prüfen (`5.7.20`, nicht die von nuevo5), dazu die Revision, und in `recovery/install/data/version` die Version von nuevo5. `bin/console --version`, Installer, Updater und die Seite „Updates“ nennen die Version von nuevo5.
 - [ ] Ab dem zweiten Paket: alle früheren Versionen als zweiter Wert an `package.sh` übergeben, auch das `vendor` von Shopware 5.7.20.
 - [ ] Das Paket enthält oben die Dateien des Shops und `update-assets/` mit `version`, `cleanup.txt` und allen Migrationen aus `_sql/migrations/` als `migrations/`, aber keine Daten von Betreibern (das Werkzeug prüft es).
+- [ ] Nachweis der Prüfung auf bekannte Schwachstellen (`nuevo5-<Version>.audit.json`) liegt neben dem Paket und ist beim Veröffentlichen höchstens 24 Stunden alt, sonst [erneuern](../build/update/README.md#prüfung-auf-bekannte-schwachstellen). Gilt auch für Pakete ohne Unterschrift.
 - [ ] `php build/update/update.php sign …` auf dem Rechner mit dem Schlüssel ausgeführt, danach `verify` mit dem öffentlichen Schlüssel aus dem Code ohne Fehler.
 - [ ] In einem Testshop mit dem Vorgänger-Release aus dem Backend aktualisiert, danach Shop und Backend geprüft.
 - [ ] Update je einmal von Shopware 5.7.20 und vom Vorgänger-Release geprüft: im Browser mit Zugangscode, aus dem Backend und auf der Konsole, je einmal mit Abbruch und Fortsetzung. Der Updater arbeitet immer in der Reihenfolge Dateien, `.htaccess`, Migrationen, Textbausteine, aufräumen und Caches, Themes, Kennwörter verschlüsseln.
@@ -76,6 +77,7 @@ Damit Shops das Release aus dem Backend einspielen können ([`backend/software-u
 
 ## 2c. Vorabversion (Beta, Release Candidate)
 
+- [ ] Das Paket ist mit `package.sh` ohne `NUEVO5_TRIAL_BUILD` gebaut; die Sperre aus [`SECURITY.md`](../SECURITY.md), Abschnitt 7.2, gilt ebenso.
 - [ ] Version mit Zusatz, z. B. `1.0.0-beta.1`; auf GitHub als „Pre-release“ gekennzeichnet, nicht als „Latest“.
 - [ ] Beschreibung (`update.json`) nur unter der Adresse für Vorabversionen, nie unter der für stabile ([Vorabversionen](../build/update/README.md#vorabversionen)). Ohne Schlüssel im Code gibt es keine Beschreibung; Tester spielen Updates von Hand ein.
 - [ ] Update von der vorigen Vorabversion geprüft.
@@ -88,6 +90,7 @@ Als Anhang des GitHub-Releases:
 
 - [ ] `sbom/composer.cdx.json` (CycloneDX 1.5, Stand des Releases)
 - [ ] `THIRD-PARTY-LICENSES.txt` (gebündelte Lizenztexte aller Laufzeit-Pakete)
+- [ ] `nuevo5-<Version>.audit.json` (Nachweis der Prüfung auf bekannte Schwachstellen mit den genutzten Ausnahmen)
 - [ ] Prüfsumme (SHA-256) des Archivs in der Release-Beschreibung
 
 ## 4. Nach dem Release

@@ -1,16 +1,14 @@
 name: Abhängigkeiten prüfen
 
 # Weekly, because new advisories also concern an unchanged main branch; the CI only runs on pushes and pull requests.
-# A failed scheduled run notifies the maintainers by e-mail. Not a required check.
+# A failed scheduled run notifies the maintainers by e-mail. Pull requests get a report from the CI (job "audit").
 on:
     schedule:
         -   cron: '23 5 * * 1'
     workflow_dispatch:
-    pull_request:
-        paths:
-            - '**/package-lock.json'
-            - '.github/scripts/dependency-audit.sh'
-            - '.github/workflows/dependency-audit.yml'
+    # A package is only built after the same check (build/update/package.sh); this is the second look
+    release:
+        types: [ published ]
 
 permissions:
     contents: read
@@ -23,7 +21,7 @@ jobs:
     audit:
         name: Composer und npm (Sicherheitshinweise)
         runs-on: ubuntu-24.04
-        timeout-minutes: 10
+        timeout-minutes: 30
         steps:
             -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -34,4 +32,4 @@ jobs:
                     tools: composer:v2
 
             -   name: Audit all lock files
-                run: bash .github/scripts/dependency-audit.sh
+                run: php .github/scripts/dependency-audit.php
