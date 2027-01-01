@@ -13,7 +13,7 @@
 ## HANDBUCH: Betreiberinnen und Betreiber
 ### Beträge in ganzen Cent
 - Was: Gutscheine, Kundengruppenrabatte, Mindermengenzuschläge sowie Zu- und Abschläge für Zahlung und Versand werden im Warenkorb auf zwei Nachkommastellen gerundet, in jeder Währung. Zahlung, Bestellung und Rechnung zeigen denselben Betrag.
-- Was sich an der Kasse ändert: bei Prozentwerten und Fremdwährungen in seltenen Fällen ein Cent Steuer. Der Zahlbetrag kann sich nur bei Kunden mit Nettopreisen ändern, um ein bis zwei Cent, vor allem bei Zuschlägen in Prozent oder Fremdwährung. Artikelpreise und die Einstellung zur Rundung je Stück bleiben gleich.
+- Was sich an der Kasse ändert: bei Prozentwerten und Fremdwährungen in seltenen Fällen ein Cent Steuer. Auch der Zahlbetrag kann sich um ein bis zwei Cent ändern: vor allem bei Kunden mit Nettopreisen und Zuschlägen in Prozent oder Fremdwährung, selten bei Bruttopreisen, wenn mehrere Prozentwerte zusammenkommen. Jeder weitere Prozentwert rechnet mit dem gerundeten Betrag davor. Artikelpreise und die Einstellung zur Rundung je Stück bleiben gleich.
 - Bestellung ändern: Status, Kommentare oder Tracking-Code lassen alle Beträge stehen, in beiden Backends. Erst geänderte Artikel, Mengen, Preise, Steuersätze oder Versandkosten berechnen die Summe neu.
 - Steuersatz einer Position: Er bleibt, wie er beim Kauf war, auch wenn sich der Satz im Shop oder die Lieferadresse später ändert. Soll der heutige Satz derselben Steuer gelten, speichere die Position erst mit einer anderen Steuer und dann wieder mit der richtigen.
 - Ältere Bestellungen behalten ihre gespeicherten Beträge, bis du etwas davon änderst.
