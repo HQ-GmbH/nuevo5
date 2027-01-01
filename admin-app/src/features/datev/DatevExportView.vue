@@ -13,10 +13,11 @@ import { useI18n } from 'vue-i18n';
 import { ApiError } from '../../api/client';
 import { POLL_MS, sleep } from '../../backgroundRuns';
 import BackgroundRunsHint from '../../components/BackgroundRunsHint.vue';
+import DatevLogTable from './DatevLogTable.vue';
 import DatevOssPanel from './DatevOssPanel.vue';
 import InfoHint from '../../components/InfoHint.vue';
 import { apiUrl, type AdminConfig } from '../../config';
-import { type DatevExport, type DatevRun, type DatevSettingsPayload, type DatevStatus, euro, fullSlotLabel, previousMonth, progress, type RunItem, type RunKind } from './datev';
+import { type DatevExport, type DatevLogEntry, type DatevRun, type DatevSettingsPayload, type DatevStatus, euro, fullSlotLabel, previousMonth, progress, type RunItem, type RunKind } from './datev';
 import { formatDate, formatDateRange, formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
 
@@ -34,6 +35,8 @@ const problems = ref<RunItem[]>([]);
 const problemsTotal = ref(0);
 const runs = ref<DatevRun[]>([]);
 const exportsList = ref<DatevExport[]>([]);
+const log = ref<DatevLogEntry[]>([]);
+const logTotal = ref(0);
 const error = ref<string | null>(null);
 const busy = ref(false);
 const stopRequested = ref(false);
@@ -42,6 +45,7 @@ const unlockDialog = ref<DatevExport | null>(null);
 const unlockReason = ref('');
 const notice = ref<string | null>(null);
 let alive = true;
+const LOG_STEP = 10;
 
 const numberLocale = computed(() => (locale.value === 'en' ? 'en-GB' : 'de-DE'));
 const percent = computed(() => (run.value ? progress(run.value) : 0));
@@ -62,12 +66,24 @@ function problemText(problem: unknown): string {
   return t('datev.export.error.generic');
 }
 
+/** More entries of the protocol, up to 200 */
+async function moreLog(): Promise<void> {
+  try {
+    log.value = (await session.api().get<{ data: DatevLogEntry[] }>(`/datev/log?limit=${Math.min(200, log.value.length + 5 * LOG_STEP)}`)).data;
+  } catch (problem) {
+    error.value = problemText(problem);
+  }
+}
+
 async function loadLists(): Promise<void> {
   const api = session.api();
-  const [runList, exportList] = await Promise.all([
+  const [runList, exportList, logList] = await Promise.all([
     api.get<{ data: DatevRun[] }>('/datev/runs?limit=10'),
     api.get<{ data: DatevExport[] }>('/datev/exports?limit=20'),
+    api.get<{ data: DatevLogEntry[]; total: number }>(`/datev/log?limit=${LOG_STEP}`),
   ]);
+  log.value = logList.data;
+  logTotal.value = logList.total;
   runs.value = runList.data;
   exportsList.value = exportList.data;
 }
@@ -395,7 +411,7 @@ onBeforeUnmount(() => {
               <td>{{ item.userName }}</td>
               <td class="text-right">
                 <v-btn variant="text" size="small" @click="show(item)">{{ t('datev.export.show') }}</v-btn>
-                <v-btn :icon="mdiDelete" variant="text" size="small" :aria-label="`${t('datev.export.delete')} ${item.id}`" @click="remove(item)" />
+                <v-btn v-if="item.kind !== 'final' || item.status !== 'done'" :icon="mdiDelete" variant="text" size="small" :aria-label="`${t('datev.export.delete')} ${item.id}`" @click="remove(item)" />
               </td>
             </tr>
           </tbody>
@@ -424,12 +440,21 @@ onBeforeUnmount(() => {
               <td>{{ item.documents }}</td>
               <td><span class="text-caption">{{ item.fileName }}<br />SHA-256 {{ item.sha256.slice(0, 16) }}…</span></td>
               <td class="text-right">
+                <v-btn variant="text" size="small" :to="{ name: 'datev-export-detail', params: { id: item.id } }" :aria-label="t('datev.proof.title', { id: item.id })">{{ t('datev.proof.open') }}</v-btn>
                 <span v-if="item.unlockedAt" class="text-caption">{{ t('datev.export.unlocked', { date: formatDateTime(item.unlockedAt, locale) }) }}</span>
                 <v-btn v-else variant="text" size="small" color="warning" @click="unlockDialog = item">{{ t('datev.export.unlock') }}</v-btn>
               </td>
             </tr>
           </tbody>
         </v-table>
+      </v-card-text>
+    </v-card>
+
+    <v-card class="mb-8" variant="outlined">
+      <v-card-title tag="h2">{{ t('datev.proof.log') }}</v-card-title>
+      <v-card-text>
+        <DatevLogTable :entries="log" links />
+        <v-btn v-if="log.length < Math.min(200, logTotal)" variant="text" @click="moreLog">{{ t('datev.proof.logMore') }}</v-btn>
       </v-card-text>
     </v-card>
   </template>

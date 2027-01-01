@@ -8,6 +8,7 @@ export default {
   routes: [
     { path: '/datev', name: 'datev-export', component: () => import('./DatevExportView.vue') },
     { path: '/datev/settings', name: 'datev-settings', component: () => import('./DatevSettingsView.vue') },
+    { path: '/datev/exports/:id(\\d+)', name: 'datev-export-detail', props: true, component: () => import('./DatevExportDetailView.vue') },
   ],
   navPages: [
     { route: 'datev-export', area: 'orders', order: 60, rights: [['datev', 'read']] },

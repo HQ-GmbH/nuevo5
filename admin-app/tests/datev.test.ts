@@ -4,12 +4,15 @@ import { describe, expect, it } from 'vitest';
 import {
   applyChart,
   caseLabel,
+  centsOf,
   checkField,
   type DatevSettings,
   type DefaultAccount,
   errorsByField,
   fullSlotLabel,
   lines,
+  missingNumbers,
+  type NumberRange,
   ossColor,
   ossNeedsHint,
   ownAccounts,
@@ -18,6 +21,7 @@ import {
   progress,
   slotsFor,
   switchChart,
+  uncheckedNumbers,
   ossRuleRows,
   type DatevOssRules,
 } from '../src/features/datev/datev';
@@ -145,6 +149,25 @@ describe('datev export helpers', () => {
 
   it('splits lists', () => {
     expect(lines('GS1\n GS2 ,GS1\r\n\n')).toEqual(['GS1', 'GS2']);
+  });
+});
+
+describe('proof of a final export', () => {
+  it('reads amounts as people type them', () => {
+    expect(['1.234,50', '1234.5', '1,234.50', '-12,05 €', '1234', '1.234', '0', '−5'].map(centsOf)).toEqual([123450, 123450, 123450, -1205, 123400, 123400, 0, -500]);
+    expect(['', 'abc', '1,2,3', '1.23.4'].map(centsOf)).toEqual([null, null, null, null]);
+  });
+
+  it('names missing numbers and counts those it cannot check', () => {
+    const range = (values: Partial<NumberRange>): NumberRange => ({ range: 'doc_0', types: ['invoice'], checkable: true, documents: 5, unreadable: 0, previous: null, first: 1, last: 9, missing: 0, gaps: [], ...values });
+    expect(missingNumbers([range({ missing: 3, gaps: [{ from: 2, to: 2 }, { from: 4, to: 5 }] }), range({ types: ['credit'], missing: 1, gaps: [{ from: 7, to: 7 }] })], (type) => type)).toEqual({ list: 'invoice 2, 4–5; credit 7', missing: 4, complete: true });
+    expect(missingNumbers([range({ missing: 9, gaps: [{ from: 2, to: 2 }] })], String).complete).toBe(false);
+    expect(uncheckedNumbers([range({ unreadable: 2 }), range({ checkable: false })])).toBe(7);
+  });
+
+  it('calls only the accounting side "festgeschrieben"', () => {
+    expect(JSON.stringify(texts.de.datev.export)).not.toMatch(/festgeschrieben|Festschreibung/);
+    expect(texts.de.datev.intro).toContain('Die Buchungen schreibt deine Buchhaltung fest.');
   });
 });
 
