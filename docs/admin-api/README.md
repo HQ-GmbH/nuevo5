@@ -104,7 +104,7 @@ Fehler kommen als `application/problem+json` nach RFC 9457:
 | 405 | Methode nicht erlaubt (Kopfzeile `Allow` nennt die erlaubten) |
 | 413 | Inhalt zu groß (mehr als 1 MB JSON) |
 | 415 | Inhalt nicht als `application/json` gesendet |
-| 422 | Werte passen nicht zur Feldbeschreibung; `errors` nennt je Feld `field` und `code` |
+| 422 | Werte passen nicht zur Feldbeschreibung, oder ein Query-Parameter ist eine Liste statt eines Textes; `errors` nennt je Feld `field` und `code` |
 | 500 | interner Fehler; Einzelheiten stehen nur im Log des Shops |
 
 Fehlerantworten enthalten keine Pfade, SQL-Befehle oder Stacktraces.
@@ -121,7 +121,18 @@ Jeder Endpunkt nimmt nur die Query-Parameter an, die er kennt; sie stehen in `op
 
 Hinweis für Anbindungen und Skripte (seit 21.12.2026): Parameter, die bisher stillschweigend übergangen wurden, führen jetzt zu `400`. Dazu gehören auch Cache-Brecher wie `_=` oder `t=`; die Antworten der API werden ohnehin nicht zwischengespeichert (`Cache-Control: no-store`). Für Plugin-Endpunkte gilt dieselbe Regel; ihre Parameter deklariert das Plugin ([`plugins.md`](./plugins.md)).
 
-Bei `422` steht in `errors` je Feld ein Code: `unknown` (Feld gibt es nicht), `unsupported` (nur im Ext-JS-Backend bearbeitbar), `scope` (Feld gilt für alle Shops und ist nur mit Shop 1 schreibbar), `type` (falscher JSON-Typ), `required`, `length`, `min`, `max`, `option` (keine der Auswahlmöglichkeiten). Gespeichert wird dann nichts.
+### Liste statt Text
+
+Liest ein Endpunkt einen Query-Parameter als Text und die Anfrage enthält eine Liste (`limit[]=5`), antwortet er mit `422`, dem Namen des Parameters und dem Code `type`. Endpunkte, die den Wert selbst prüfen, antworten mit ihrem eigenen Fehler, meist `400`. Beides gilt für alle Endpunkte, auch für die von Plugins, und steht deshalb nicht bei jedem einzeln in `openapi.yaml`.
+
+```json
+{"type": "about:blank", "title": "Unprocessable Content", "status": 422, "detail": "Some values are not valid.",
+ "errors": [{"field": "limit", "code": "type"}]}
+```
+
+### Codes je Feld
+
+Bei `422` steht in `errors` je Feld ein Code: `unknown` (Feld gibt es nicht), `unsupported` (nur im Ext-JS-Backend bearbeitbar), `scope` (Feld gilt für alle Shops und ist nur mit Shop 1 schreibbar), `type` (falscher JSON-Typ, oder eine Liste statt eines Textes in der Adresse), `required`, `length`, `min`, `max`, `option` (keine der Auswahlmöglichkeiten). Gespeichert wird dann nichts.
 
 ```json
 {"type": "about:blank", "title": "Unprocessable Content", "status": 422, "detail": "Some values are not valid.",

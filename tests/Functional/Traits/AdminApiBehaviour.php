@@ -288,7 +288,7 @@ trait AdminApiBehaviour
         return (string) preg_replace_callback('/\{(\w+)\}/', static function (array $match) use ($route, $routeName, $values): string {
             $requirement = $route->getRequirement($match[1]) ?? '[^/]+';
             // Number, word, hash or the first of several fixed words
-            foreach ([$values[$match[1]] ?? '1', 'a', str_repeat('0', 32), explode('|', $requirement)[0]] as $value) {
+            foreach ([$values[$match[1]] ?? '1', '1', 'a', str_repeat('0', 32), explode('|', $requirement)[0]] as $value) {
                 if (preg_match('~^(?:' . str_replace('~', '\~', $requirement) . ')$~D', $value) === 1) {
                     return $value;
                 }
