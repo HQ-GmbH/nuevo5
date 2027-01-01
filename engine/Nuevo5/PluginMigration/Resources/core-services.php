@@ -515,6 +515,7 @@ return [
         'Nuevo5\AdminApi\Shipping\BasketColumns',
         'Nuevo5\AdminApi\Shipping\Coverage',
         'Nuevo5\AdminApi\Shipping\Holidays',
+        'Nuevo5\AdminApi\Shipping\OwnSql',
         'Nuevo5\AdminApi\Shipping\ShippingMethodDetails',
         'Nuevo5\AdminApi\Shipping\ShippingMethodUsages',
         'Nuevo5\AdminApi\Shipping\ShippingMethodWriter',
