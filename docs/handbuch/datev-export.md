@@ -1,6 +1,6 @@
 # DATEV-Export
 
-Der DATEV-Export gibt Rechnungen, Gutschriften und Stornorechnungen eines Zeitraums als **Buchungsstapel im DATEV-Format** (Datei „EXTF“) aus. Die Datei geht an die Steuerberatung oder wird in DATEV importiert. Auf Wunsch kommen die Debitoren im DATEV-Format „Debitoren/Kreditoren“ und die Beleg-PDFs als Belegpaket für die XML-Schnittstelle von DATEV dazu; jede Buchung trägt dann den Link auf ihr Belegbild. E-Rechnungen, die nicht im PDF stecken, liegen als XML in einer eigenen ZIP-Datei.
+Der DATEV-Export gibt Rechnungen, Gutschriften und Stornorechnungen eines Zeitraums als **Buchungsstapel im DATEV-Format** (Datei „EXTF“) aus. Die Datei geht an die Steuerberatung oder wird in DATEV importiert. Auf Wunsch kommen die Debitoren im DATEV-Format „Debitoren/Kreditoren“ und die Beleg-PDFs als Belegpaket für die XML-Schnittstelle von DATEV dazu; jede Buchung trägt dann den Link auf ihr Belegbild. **Jede Position eines Belegs ist eine eigene Buchung.** Eine lesbare Datei mit allen Positionen liegt jedem Export bei. E-Rechnungen, die nicht im PDF stecken, liegen als XML in einer eigenen ZIP-Datei.
 
 **Alle Konten sind Vorschläge:** Die Vorbelegung folgt dem DATEV-Standardkontenrahmen 2026. Bitte stimme die Konten mit deiner Buchhaltung bzw. Steuerberatung ab; die Einstellungsseite weist oben darauf hin. Keine Steuerberatung.
 
@@ -112,20 +112,53 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
   - Ein Beleg gilt als OSS-Fall, wenn das Lieferland in der EU liegt, nicht das Land des Verkäufers ist und der Shop für dieses Land eine aktive Steuerregel hat.
   - Ohne Steuerregel rechnet der Shop mit dem eigenen Steuersatz. Dann gilt der Beleg als Inland, und die OSS-Anzeige weist auf die fehlende Regel hin.
 - **Buchungen je Beleg:**
-  - Eine Buchung je Gegenkonto, BU-Schlüssel, Steuerfall, Land und Steuersatz.
+  - **Eine Buchung je Position:** Artikel, Versandkosten, Rabatte, Zuschläge und Gutscheine, auch wenn Konto und Steuersatz gleich sind. Der Export fasst nichts zusammen; das lässt sich nicht umstellen.
+  - Eine Rundungsdifferenz zum Betrag des Belegs ist eine eigene Buchung.
   - Der Betrag ist brutto. Das Konto ist der Debitor; Soll bei Rechnungen, Haben bei Gutschriften und Stornos.
   - **Beleglink (Feld 20):** `BEDI "<GUID>"`, wenn das Belegpaket dabei ist. Die GUID bleibt je Beleg gleich, auch in späteren Exporten.
-  - Die Steuer wird je Steuersatz aus den Positionen gerechnet und auf die Buchungen verteilt; die Summe stimmt auf den Cent.
+  - Belegnummer, Belegdatum, Debitor und Beleglink stehen in jeder Buchung des Belegs.
+  - **Steuer:** je Steuersatz aus der Summe der Positionen gerechnet und auf die Positionen verteilt; die Summe stimmt auf den Cent. Übrige Cents bekommt die Position mit dem größten Rest hinter dem Komma. Eine Position kann deshalb um einen Cent, selten um mehr, von ihrer Anzeige auf dem Beleg abweichen.
+  - **Rabatt fast so hoch wie die Ware:** Heben sich Ware und Rabatt eines Steuersatzes (fast) auf, bekommt jede Position die Steuer ihres eigenen Betrags. Beispiel: 100,00 Ware und 100,00 Gutschein netto werden mit 119,00 und 119,00 gebucht.
+- **Positionen mit Betrag 0,00** (z. B. Gratisartikel): DATEV nimmt keine Buchung über 0,00 an. Sie werden nicht gebucht, stehen aber in der Datei „Positionen“ mit „nein“. Die Seite und die Konsole zeigen ihre Anzahl und die ersten 50. Ein Beleg nur mit solchen Positionen bekommt einen Hinweis und hält den Export nicht auf.
 - **Belegfeld 1:**
   - Enthält die Belegnummer mit den von DATEV erlaubten Zeichen, höchstens 36.
   - Eine ältere Stornorechnung ohne eigene Nummer trägt die Rechnungsnummer, mit Hinweis.
-- **Buchungstext:** „RE“, „GS“ oder „SR“, Nummer und Kundenname, höchstens 60 Zeichen.
+- **Buchungstext:** „RE“, „GS“ oder „SR“, Belegnummer, Artikelnummer und Bezeichnung, höchstens 60 Zeichen; der Rest wird abgeschnitten. Zeichen, die das Format nicht kennt, ersetzt der Export durch ähnliche oder „?“. Der Kundenname steht nicht mehr im Text.
+- **Menge und volle Bezeichnung:** stehen in der Datei „Positionen“, nicht im Buchungsstapel (siehe „Grenzen und offene Fragen“).
 - **OSS-Felder:** OSS-Buchungen tragen in Feld 40 das Land und in Feld 41 den Steuersatz des Bestimmungslandes. Innergemeinschaftliche Lieferungen und Reverse Charge EU tragen in Feld 40 die USt-IdNr. des Kunden.
 - **Fremdwährung:**
   - Betrag und Währung des Belegs; Feld 4 Kurs, Feld 5 Basisumsatz in Euro, Feld 6 „EUR“.
   - Der Kurs ist der Währungsfaktor der Bestellung (`s_order.currencyFactor`), also der Kurs, mit dem der Kunde bezahlt hat; nicht der Tageskurs der EZB. Entschieden am 20.12.2026.
   - DATEV nimmt nur Kurse von 1 bis unter 10000 je Euro an. Bei einem Kurs unter 1 (z. B. Pfund) meldet die Vorschau den Beleg mit einem klaren Hinweis; er geht nicht in den Export und wird in DATEV von Hand gebucht.
 - **Festschreibungskennzeichen (Kopf, Feld 21) = 0:** Die Datei setzt das Kennzeichen nicht. Festgeschrieben wird im Shop. In DATEV legt die Steuerberatung fest, wann die Buchungen festgeschrieben werden.
+
+### Beispiel
+
+Rechnung 1001 vom 10.02.2026 mit zwei Artikeln, einem Gratisartikel, Versand und Rabatt, alles 19 %, SKR 03, Sammeldebitor 10000. Auszug aus den Feldern 1, 2, 7, 8, 10, 11 und 14:
+
+| Umsatz | S/H | Konto | Gegenkonto | Datum | Belegfeld 1 | Buchungstext |
+|---|---|---|---|---|---|---|
+| 119,00 | S | 10000 | 8400 | 1002 | 1001 | RE 1001 SW10001 Regal |
+| 23,80 | S | 10000 | 8400 | 1002 | 1001 | RE 1001 SW10002 Halterung |
+| 5,00 | S | 10000 | 8400 | 1002 | 1001 | RE 1001 Versandkosten |
+| 11,90 | H | 10000 | 8790 | 1002 | 1001 | RE 1001 RABATT10 Gutschein |
+
+Der Gratisartikel fehlt hier und steht in der Datei „Positionen“ mit „nein“.
+
+## Datei mit allen Positionen
+
+- **Name:** `Positionen_<Zeitraum>.csv`, bei jedem Probeexport und endgültigen Export dabei. Sie ist zum Lesen und Abstimmen da und wird nicht in DATEV importiert.
+- **Spalten:** Belegart, Belegnummer, Datum, Bestellnummer, Position, Artikelnummer, Bezeichnung, Menge, Netto, Steuersatz, Steuer, Brutto, Währung, Konto (Gegenkonto der Buchung), gebucht (ja/nein).
+- **Inhalt:** alle Positionen aller lesbaren Belege des Laufs, auch mit Betrag 0,00. „nein“ steht außerdem bei allen Positionen eines Belegs mit Fehlern, weil der Beleg nicht im Buchungsstapel ist. Rundungsdifferenzen haben eine Zeile ohne Positionsnummer. Die Zeilen mit „ja“ entsprechen damit genau den Buchungen.
+- **Beträge:** in der Währung des Belegs und mit dem Vorzeichen des Belegs; bei Gutschriften und Stornorechnungen also nicht umgedreht.
+- **Format:** UTF-8, Semikolon, Dezimalkomma. Texte, die ein Tabellenprogramm als Formel lesen würde, beginnen mit einem Apostroph.
+
+## Große Exporte
+
+- Nach höchstens 90 000 Buchungen beginnt eine neue Datei (`…_Teil1.csv`, `…_Teil2.csv`). Jede Teil-Datei ist ein eigener Buchungsstapel mit eigenem Kopf; ab der zweiten endet die Bezeichnung mit „Teil 2“ usw. Importiere alle Teile.
+- Geteilt wird nur zwischen Belegen, nie mitten in einem Beleg.
+- Die 90 000 sind eine eigene, vorsichtige Grenze von nuevo5. Die hier genannten DATEV-Quellen enthalten keine geprüfte Obergrenze; kläre sie mit der Steuerberatung, wenn du so große Stapel hast.
+- Das Protokoll „Endgültige Exporte“ zeigt Name und SHA-256 der ersten Datei. Der Eintrag im DATEV-Protokoll nennt alle Teile.
 
 ## Debitoren
 
@@ -166,7 +199,7 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
 
 - **Wann:** Der endgültige Export schreibt nach dem letzten Schritt **in einer Transaktion** fest. Das passiert nur, wenn kein Beleg einen Fehler hat und keiner während des Laufs geändert oder gelöscht wurde (Nummer, Datum, Betrag). Sonst endet der Lauf mit „fehlgeschlagen“ und nichts ist festgeschrieben.
 - **Schreibfehler und Abbruch:** Lässt sich eine Datei nicht vollständig schreiben (z. B. kein Speicherplatz), schlägt der Lauf fehl; starte ihn danach neu. Die Dateien eines fehlgeschlagenen oder abgebrochenen Laufs löscht der Shop sofort, seine Belege und Meldungen bleiben sichtbar. Bricht ein Schritt mittendrin ab (z. B. Neustart des Servers), wird er beim Fortsetzen vollständig wiederholt.
-- **Protokoll:** Zeitpunkt, Benutzer, Zeitraum, Anzahl der Belege und Buchungen, Dateiname und SHA-256 der EXTF-Datei. Siehe „Endgültige Exporte“ auf der Exportseite und `bin/console nuevo5:datev:unlock`.
+- **Protokoll:** Zeitpunkt, Benutzer, Zeitraum, Anzahl der Belege und Buchungen, Dateiname und SHA-256 der EXTF-Datei. Bei mehreren Dateien siehe „Große Exporte“. Siehe „Endgültige Exporte“ auf der Exportseite und `bin/console nuevo5:datev:unlock`.
 - **Wirkung:** Festgeschriebene Belege gehen in keinen weiteren endgültigen Export ein.
 - **Schutz der Belege:** Rechnungen, Gutschriften, Stornorechnungen und eigene Belegarten lassen sich schon ab dem Erstellen weder löschen noch neu erzeugen, im klassischen Backend ebenso wenig wie im neuen. Eine Bestellung mit solchen Belegen lässt sich nicht löschen. Korrekturen gehen nur mit Gutschrift oder Stornorechnung. Der Schutz hängt nicht vom DATEV-Export ab.
 - **Nur abgeschlossene Zeiträume:** Neue Belege bekommen im Shop immer das heutige Datum. Deshalb kann in einem abgeschlossenen Zeitraum kein neuer Beleg mehr entstehen.
@@ -184,7 +217,7 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
 - **Gleichzeitigkeit:** An einem Lauf arbeitet immer nur ein Schritt zugleich (Seite, Konsole oder Hintergrund). Es gibt höchstens einen offenen endgültigen Export.
 - **Aufräumen:** Vorschauen, Probeexporte, abgebrochene und fehlgeschlagene Läufe werden nach der Aufbewahrungszeit gelöscht, durch den Cronjob „DATEV export: delete old runs“ oder `nuevo5:datev:cleanup`. Endgültige Exporte bleiben mit ihren Dateien.
 - **Dateien:** Die Dateien liegen unter `var/datev/runs/<Lauf>/`.
-- **Speicher:** gemessen mit 20 000 Belegen (Buchungen bilden und EXTF schreiben in Blöcken zu 500): 1,0 s, Spitze 10,9 MB, ohne Anstieg nach dem ersten Block.
+- **Speicher und Laufzeit:** gemessen am 01.01.2027 mit 20 000 Belegen zu je 8 Positionen (160 000 Buchungen bilden, Buchungsstapel und Datei „Positionen“ schreiben, ohne Datenbank): 6,1 s, Spitze 9,5 MB. Der Buchungsstapel war 31 MB groß, die Datei „Positionen“ 17 MB. Mit einer Position je Beleg: 1,3 s, 9,6 MB. Der Speicher wächst nicht mit der Zahl der Belege.
 
 ## Konsole
 
@@ -260,12 +293,15 @@ Der Shop rechnet nicht von selbst mit den Sätzen anderer Länder. Die Steuerreg
 
 ## Grenzen und offene Fragen
 
+- **Zusatzfelder:** Menge, Artikelnummer und volle Bezeichnung stehen nicht in eigenen Feldern des Buchungsstapels. Namen und Plätze der Felder „Zusatzinformation“ und „Stück“ sind bekannt, ihre Längen und Regeln aber nicht belegt; ein falscher Wert könnte den Import verhindern.
+- **Fremdwährung mit kleinem Wert:** Ist eine Buchung umgerechnet weniger als einen halben Cent wert und steht sie allein auf ihrem Konto (z. B. eine Rundungsdifferenz von 0,01 CZK), meldet die Vorschau den Beleg als Fehler, weil DATEV einen Basisumsatz über 0 braucht.
 - **Nicht enthalten:** keine Finanzbuchhaltung im Shop; keine direkte Übertragung an DATEV; Zahlungen und Verrechnung mit Zahlungsanbietern sind nicht enthalten.
 - **Belegpaket:** gegen das XML-Schema geprüft, aber noch nicht mit DATEV Belegtransfer hochgeladen; bitte den ersten Upload mit der Steuerberatung testen.
 - **E-Rechnungen (XML):** eigene ZIP-Datei; noch nicht mit DATEV hochgeladen. Ob eine XRechnung im Belegpaket angenommen, angezeigt und mit der Buchung verknüpft wird, ist offen.
 - **OSS-Steuerregeln:** nur der Normalsatz ist vorbelegt; ermäßigte Sätze, regionale Sätze und Satzänderungen pflegt der Betreiber.
 - **Mit der Steuerberatung abzustimmen:**
   - die Konten (alle sind Vorschläge), besonders Einzweckgutscheine und Reverse Charge Inland, falls sie vorkommen;
+  - ob eine Buchung je Position und der Buchungstext ohne Kundennamen so passen;
   - ob Gutschriften auf das Erlöskonto (Standard) oder auf eigene Konten gehen;
   - steuerfreie Umsätze im Inland;
   - das Leistungsdatum (Standard aus, dann gilt das Belegdatum);
