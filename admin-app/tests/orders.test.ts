@@ -65,7 +65,7 @@ describe('orders', () => {
 
   it('takes over new shipping costs without losing what is being edited', () => {
     const state = (shipping: string, net: string, rate: string) => ({ clearedDate: '', trackingCode: '', invoiceShipping: shipping, invoiceShippingNet: net, invoiceShippingTaxRate: rate, comment: '', customerComment: '', internalComment: '' });
-    const original = state('8.9', '7.92', '0');
+    const original = state('8.9', '7.9', '0');
     const [nextOriginal, edited] = withNewShipping(original, { ...original, invoiceShipping: '5', comment: 'x' }, state('8.9', '7.48', '19'));
     expect(edited).toEqual({ ...state('5', '7.48', '19'), comment: 'x' });
     expect(orderChanges(nextOriginal, edited)).toEqual({ invoiceShipping: 5, comment: 'x' });

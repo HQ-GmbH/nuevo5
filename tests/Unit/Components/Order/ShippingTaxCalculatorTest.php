@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Unit\Components\Order;
 
 use Nuevo5\Components\Order\DividedPrices;
+use Nuevo5\Components\Order\FormerTaxDivision;
 use Nuevo5\Components\Order\ShippingTaxCalculator;
 use Nuevo5\Components\Order\ShippingTaxes;
 use PHPUnit\Framework\TestCase;
@@ -39,10 +40,10 @@ class ShippingTaxCalculatorTest extends TestCase
         $taxes = $this->calculator->divide(4.9, [self::net(100.0, 19.0), self::net(50.0, 7.0)], 19.0);
 
         static::assertSame([
-            ['taxRate' => 7.0, 'gross' => 1.63, 'net' => 1.52, 'tax' => 0.11],
-            ['taxRate' => 19.0, 'gross' => 3.27, 'net' => 2.75, 'tax' => 0.52],
+            ['taxRate' => 7.0, 'gross' => 1.52, 'net' => 1.42, 'tax' => 0.1],
+            ['taxRate' => 19.0, 'gross' => 3.38, 'net' => 2.84, 'tax' => 0.54],
         ], $taxes->lines());
-        static::assertSame([4.9, 4.27], [$taxes->gross(), $taxes->net()]);
+        static::assertSame([4.9, 4.26], [$taxes->gross(), $taxes->net()]);
         static::assertTrue($taxes->isDivided());
         static::assertTrue($taxes->followsProducts);
     }
@@ -89,15 +90,15 @@ class ShippingTaxCalculatorTest extends TestCase
 
         // less than the products of the same rate: only their share gets smaller
         $less = $this->calculator->divide(10.0, [self::net(50.0, 7.0), self::net(60.0, 19.0), self::net(-10.0, 19.0)], 19.0);
-        static::assertSame([5.0, 5.0], array_column($less->lines(), 'gross'));
+        static::assertSame([4.73, 5.27], array_column($less->lines(), 'gross'));
 
         // the other rates are divided as without it
         $others = $this->calculator->divide(4.9, [self::net(100.0, 19.0), self::net(50.0, 7.0), self::net(-20.0, 0.0)], 19.0);
-        static::assertSame([1.63, 3.27], array_column($others->lines(), 'gross'));
+        static::assertSame([1.52, 3.38], array_column($others->lines(), 'gross'));
 
         // nothing positive, only credits
         $credits = $this->calculator->divide(10.0, [self::net(-50.0, 7.0), self::net(-50.0, 19.0)], 19.0);
-        static::assertSame([5.0, 5.0], array_column($credits->lines(), 'gross'));
+        static::assertSame([4.73, 5.27], array_column($credits->lines(), 'gross'));
     }
 
     public function testNetAmountIsKeptIfItFitsToTheRate(): void
@@ -113,7 +114,7 @@ class ShippingTaxCalculatorTest extends TestCase
 
         static::assertSame(19.0, $this->calculator->fromAmounts(4.9, 4.12, $products, [])?->lines[0]->taxRate);
         static::assertSame(7.0, $this->calculator->fromAmounts(4.9, 4.58, $products, [])?->lines[0]->taxRate);
-        static::assertTrue($this->calculator->fromAmounts(4.9, 4.27, $products, [])?->isDivided());
+        static::assertTrue($this->calculator->fromAmounts(4.9, 4.26, $products, [])?->isDivided());
         static::assertSame(20.0, $this->calculator->fromAmounts(12.0, 10.0, $products, [7.0, 19.0, 20.0])?->lines[0]->taxRate);
         static::assertSame(0.0, $this->calculator->fromAmounts(4.9, 4.9, $products, [19.0])?->lines[0]->taxRate);
         static::assertNull($this->calculator->fromAmounts(4.9, 2.0, $products, [7.0, 19.0]), 'nothing is guessed');
@@ -151,11 +152,52 @@ class ShippingTaxCalculatorTest extends TestCase
         $products = [self::net(100.0, 19.0), self::net(100.0, 7.0)];
         $shares = DividedPrices::inCents((new ProportionalTaxCalculator())->calculate(-5.01, $products, false), -5.01, false);
 
-        static::assertEquals([-2.51, -2.5], array_map(static fn (Price $price): float => $price->getPrice(), $shares));
-        static::assertEqualsWithDelta(-2.51 / 1.19, $shares[0]->getNetPrice(), 0.000001);
+        static::assertEquals([-2.64, -2.37], array_map(static fn (Price $price): float => $price->getPrice(), $shares));
+        static::assertEqualsWithDelta(-2.64 / 1.19, $shares[0]->getNetPrice(), 0.000001);
 
         $net = DividedPrices::inCents((new ProportionalTaxCalculator())->calculate(-5.01, $products, true), -5.01, true);
-        static::assertEquals([-2.11, -2.34], array_map(static fn (Price $price): float => $price->getPrice(), $net));
+        static::assertEquals([-2.51, -2.5], array_map(static fn (Price $price): float => $price->getPrice(), $net), 'a net amount is divided completely');
+        static::assertEquals([-2.51, -2.5], array_map(static fn (Price $price): float => $price->getNetPrice(), $net));
+    }
+
+    public function testFormerDivisionOfOtherSystemsIsRecognised(): void
+    {
+        $products = [self::gross(50.0, 7.0), self::gross(50.0, 19.0)];
+        $former = [
+            ['taxRate' => 7.0, 'gross' => 4.69, 'net' => 4.38, 'tax' => 0.31],
+            ['taxRate' => 19.0, 'gross' => 4.21, 'net' => 3.54, 'tax' => 0.67],
+        ];
+        $now = [
+            ['taxRate' => 7.0, 'gross' => 4.45, 'net' => 4.16, 'tax' => 0.29],
+            ['taxRate' => 19.0, 'gross' => 4.45, 'net' => 3.74, 'tax' => 0.71],
+        ];
+
+        static::assertSame($now, $this->calculator->divide(8.9, $products, 19.0)->lines());
+        static::assertSame($now, $this->calculator->divideGiven(8.9, 7.90, $products, 19.0)->lines());
+        static::assertSame($now, $this->calculator->divideGiven(8.9, 5.0, $products, 19.0)->lines(), 'fits to neither');
+        static::assertSame($former, $this->calculator->divideGiven(8.9, 7.92, $products, 19.0)->lines());
+        static::assertSame($now, $this->calculator->fromAmounts(8.9, 7.90, $products, [])?->lines());
+        static::assertSame($former, $this->calculator->fromAmounts(8.9, 7.92, $products, [])?->lines());
+        // only one cent between both: the closer one
+        static::assertSame([3.46, 3.47], [$this->calculator->divideGiven(3.9, 3.46, $products, 19.0)->net(), $this->calculator->divideGiven(3.9, 3.47, $products, 19.0)->net()]);
+    }
+
+    public function testFormerDivision(): void
+    {
+        $shares = FormerTaxDivision::divide(10.0, [new Price(30, 25.21, 19, 4.79), new Price(30, 28.04, 7, 1.96)]);
+
+        static::assertEqualsWithDelta([4.734272300469484, 5.265727699530516], array_map(static fn (Price $price): float => $price->getPrice(), $shares), 1e-9);
+        static::assertEqualsWithDelta([3.978380084428138, 4.921240840682725], array_map(static fn (Price $price): float => $price->getNetPrice(), $shares), 1e-9);
+        static::assertEqualsWithDelta([0.7558922160413462, 0.3444868588477908], array_map(static fn (Price $price): float => $price->getTax(), $shares), 1e-9);
+
+        $free = FormerTaxDivision::divide(5.0, [self::net(0.0, 7.0), self::net(0.0, 19.0)]);
+        static::assertCount(1, $free);
+        static::assertEqualsWithDelta([5.0, 19.0], [$free[0]->getPrice(), $free[0]->getTaxRate()], 1e-9);
+    }
+
+    private static function gross(float $gross, float $taxRate): Price
+    {
+        return new Price($gross, $gross / (100 + $taxRate) * 100, $taxRate, null);
     }
 
     private static function net(float $net, float $taxRate): Price

@@ -99,6 +99,10 @@ class ShippingTaxesTest extends CheckoutTest
         yield 'foreign currency' => [[[33.33, 19.0], [12.35, 7.0]], 4.99, ['currency' => 'USD']];
         yield 'fixed tax of the dispatch method' => [[[33.33, 19.0], [12.35, 7.0]], 4.99, ['fixed' => 19.0]];
         yield 'voucher in all tax rates' => [[[33.33, 19.0], [12.35, 7.0]], 4.99, ['voucher' => 5.01]];
+        yield 'voucher with net prices' => [[[33.33, 19.0], [12.35, 7.0]], 4.99, ['group' => 'H', 'voucher' => 5.01]];
+        yield 'surcharges' => [[[33.33, 19.0], [12.35, 7.0]], 4.99, ['surcharge' => 5.01]];
+        yield 'surcharges with net prices' => [[[33.33, 19.0], [12.35, 7.0]], 4.99, ['group' => 'H', 'surcharge' => 5.01]];
+        yield 'voucher and surcharges in foreign currency' => [[[33.33, 19.0], [12.35, 7.0]], 4.99, ['currency' => 'USD', 'voucher' => 5.01, 'surcharge' => 5.01]];
         yield 'without the setting' => [[[33.33, 19.0], [12.35, 7.0]], 4.99, ['off' => true]];
     }
 
@@ -206,12 +210,28 @@ class ShippingTaxesTest extends CheckoutTest
         [$orderId] = $this->order([[50.0, 19.0], [50.0, 7.0]], 8.9);
 
         static::assertSame([
-            ['taxRate' => 7.0, 'gross' => 4.69, 'net' => 4.38, 'tax' => 0.31],
-            ['taxRate' => 19.0, 'gross' => 4.21, 'net' => 3.54, 'tax' => 0.67],
+            ['taxRate' => 7.0, 'gross' => 4.45, 'net' => 4.16, 'tax' => 0.29],
+            ['taxRate' => 19.0, 'gross' => 4.45, 'net' => 3.74, 'tax' => 0.71],
         ], $this->store->load($orderId)?->lines());
         $order = $this->row($orderId);
         static::assertEqualsWithDelta(108.9, (float) $order['invoice_amount'], 0.0001);
-        static::assertEqualsWithDelta(7.92, (float) $order['invoice_shipping_net'], 0.0001);
+        static::assertEqualsWithDelta(7.9, (float) $order['invoice_shipping_net'], 0.0001);
+    }
+
+    /**
+     * Voucher, surcharge of the payment method and surcharge for small orders follow the same rule; with net prices the
+     * amount is net.
+     */
+    public function testVoucherAndSurchargesAreDividedTheSameWay(): void
+    {
+        foreach (['EK' => [[50.0, 19.0], [50.0, 7.0]], 'H' => [[59.5, 19.0], [53.5, 7.0]]] as $group => $products) {
+            [$orderId] = $this->order($products, 8.9, ['group' => $group, 'voucher' => 10.0, 'surcharge' => 10.0]);
+            $positions = $this->connection->fetchAllAssociative('SELECT modus, tax_rate, price FROM s_order_details WHERE orderID = ? AND modus <> 0 ORDER BY modus, id', [$orderId]);
+            static::assertCount(6, $positions, $group);
+            foreach ($positions as $position) {
+                static::assertEqualsWithDelta((int) $position['modus'] === 2 ? -5.0 : 5.0, (float) $position['price'], 0.0001, $group . ' ' . $position['tax_rate']);
+            }
+        }
     }
 
     public function testVoucherIsStoredInWholeCents(): void
@@ -372,8 +392,8 @@ class ShippingTaxesTest extends CheckoutTest
             'taxId' => (int) $this->connection->fetchOne('SELECT id FROM s_core_tax WHERE tax = 7 ORDER BY id LIMIT 1'),
         ]);
         $divided = $this->store->load($orderId);
-        static::assertSame([4.69, 4.21], array_column($divided?->lines() ?? [], 'gross'));
-        static::assertSame([8.9, 7.92, 0.0, true], [$answer['invoiceShipping'], $answer['invoiceShippingNet'], $answer['invoiceShippingTaxRate'], $answer['isProportionalCalculation']]);
+        static::assertSame([4.45, 4.45], array_column($divided?->lines() ?? [], 'gross'));
+        static::assertSame([8.9, 7.9, 0.0, true], [$answer['invoiceShipping'], $answer['invoiceShippingNet'], $answer['invoiceShippingTaxRate'], $answer['isProportionalCalculation']]);
         $before = $this->row($orderId);
 
         // only the tracking code is new, everything else is from before
@@ -437,6 +457,9 @@ class ShippingTaxesTest extends CheckoutTest
         $this->connection->update('s_order', ['invoice_shipping' => 5.0], ['id' => $orderId]);
 
         static::assertNull($this->store->load($orderId));
+        $document = new Shopware_Models_Document_Order($orderId, ['_preview' => false, '_previewSample' => false, 'shippingCostsAsPosition' => true]);
+        $shipping = array_values(array_filter(self::rows($document->__get('positions')), static fn (array $position): bool => !isset($position['id'])));
+        static::assertEqualsWithDelta([2.5, 2.5], array_column($shipping, 'amount'), 0.001, 'an order of today, not the former calculation');
     }
 
     /**
@@ -466,6 +489,8 @@ class ShippingTaxesTest extends CheckoutTest
         if (isset($options['fixed'])) {
             $this->connection->executeStatement('UPDATE s_premium_dispatch SET tax_calculation = (SELECT id FROM s_core_tax WHERE tax = ? ORDER BY id LIMIT 1)', [$options['fixed']]);
         }
+        $this->setPaymentSurcharge($options['surcharge'] ?? 0.0);
+        $this->setCustomerGroupSurcharge(isset($options['surcharge']) ? 1000.0 : 0.0, $options['surcharge'] ?? 0.0);
         if (isset($options['taxFree'])) {
             $this->connection->executeStatement('UPDATE s_core_countries SET taxfree = 1');
         }

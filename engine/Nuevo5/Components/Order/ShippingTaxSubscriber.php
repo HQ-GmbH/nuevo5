@@ -174,7 +174,7 @@ final class ShippingTaxSubscriber implements EventSubscriber
 
         return match (true) {
             (bool) $order->getTaxFree() => $calculator->taxFree($gross),
-            (bool) $order->isProportionalCalculation() => $calculator->divide($gross, self::products($order, $unit), (float) $rate),
+            (bool) $order->isProportionalCalculation() => $calculator->divideGiven($gross, $net, self::products($order, $unit), (float) $rate),
             $rate === null => $calculator->fromAmounts($gross, $net, self::products($order, $unit), ($this->store)()->taxRates()),
             default => $calculator->single($gross, (float) $rate, $net),
         };

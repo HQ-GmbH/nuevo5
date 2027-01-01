@@ -46,33 +46,21 @@ final class ShippingTaxCalculator
      */
     public function divide(float $gross, array $products, float $otherwise): ShippingTaxes
     {
-        $products = self::withoutNegativeRates($products);
-        $rates = self::rates($products);
-        if (\count($rates) < 2) {
-            return $this->single($gross, $rates[0] ?? $otherwise, null, true);
-        }
-        $highest = max($rates);
-
-        $shares = [];
-        $net = array_sum(array_map(static fn (Price $price): float => (float) $price->getNetPrice(), $products));
-        if (abs($net) < 1e-9) {
-            // only products without a price: nothing to divide by
-            return $this->single($gross, $highest, null, true);
-        }
         // one unit is enough to get the shares, also with free shipping
-        foreach ($this->calculator->calculate(100.0, $products, false) as $price) {
-            $rate = number_format((float) $price->getTaxRate(), 2, '.', '');
-            $shares[$rate] = ($shares[$rate] ?? 0.0) + (float) $price->getPrice();
-        }
-        ksort($shares, SORT_NUMERIC);
+        return $products === []
+            ? $this->single($gross, $otherwise, null, true)
+            : $this->inCents($gross, $this->calculator->calculate(100.0, $products, false));
+    }
 
-        $lines = [];
-        $rates = array_keys($shares);
-        foreach (CentSplit::divide($gross, array_values($shares)) as $index => $part) {
-            $lines[] = self::line($part, (float) $rates[$index]);
-        }
-
-        return $lines === [] ? $this->single($gross, $highest, null, true) : new ShippingTaxes($lines, true);
+    /**
+     * As divide(), for orders that come with a net amount: if it was calculated with the former division, as connected
+     * systems still may do, the lines are divided in that way, so that they add up to the net amount of the order.
+     *
+     * @param Price[] $products
+     */
+    public function divideGiven(float $gross, float $net, array $products, float $otherwise): ShippingTaxes
+    {
+        return $this->fittingDivision($gross, $net, $products) ?? $this->divide($gross, $products, $otherwise);
     }
 
     /**
@@ -100,15 +88,59 @@ final class ShippingTaxCalculator
     {
         $rates = self::rates($products);
         $rate = self::fitting($gross, $net, $rates);
-        if ($rate === null && \count($rates) > 1) {
-            $divided = $this->divide($gross, $products, 0.0);
-            if (abs($divided->net() - $net) < self::TOLERANCE) {
+        if ($rate === null) {
+            $divided = $this->fittingDivision($gross, $net, $products);
+            if ($divided !== null) {
                 return $divided;
             }
         }
         $rate ??= self::fitting($gross, $net, [...$otherRates, 0.0]);
 
         return $rate === null ? null : $this->single($gross, $rate, $net);
+    }
+
+    /**
+     * The division whose net amount is closest to the given one, null if none fits.
+     *
+     * @param Price[] $products
+     */
+    private function fittingDivision(float $gross, float $net, array $products): ?ShippingTaxes
+    {
+        $found = null;
+        $best = self::TOLERANCE;
+        foreach ([$this->divide($gross, $products, 0.0), $this->inCents($gross, FormerTaxDivision::divide(100.0, $products))] as $taxes) {
+            $deviation = Rounding::round(abs($taxes->net() - $net), 6);
+            if ($taxes->isDivided() && $deviation < $best && min(array_column($taxes->lines(), 'gross')) >= 0.0) {
+                $best = $deviation;
+                $found = $taxes;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * @param Price[] $prices shares per tax rate, not rounded
+     */
+    private function inCents(float $gross, array $prices): ShippingTaxes
+    {
+        $shares = [];
+        foreach ($prices as $price) {
+            $rate = number_format((float) $price->getTaxRate(), 2, '.', '');
+            $shares[$rate] = ($shares[$rate] ?? 0.0) + (float) $price->getPrice();
+        }
+        ksort($shares, SORT_NUMERIC);
+        $rates = array_keys($shares);
+        if (\count($rates) < 2) {
+            return $this->single($gross, (float) ($rates[0] ?? 0.0), null, true);
+        }
+
+        $lines = [];
+        foreach (CentSplit::divide($gross, array_values($shares)) as $index => $part) {
+            $lines[] = self::line($part, (float) $rates[$index]);
+        }
+
+        return new ShippingTaxes($lines, true);
     }
 
     /**
@@ -139,27 +171,6 @@ final class ShippingTaxCalculator
         $net = Rounding::round($net, 2);
 
         return new ShippingTaxLine($rate, $gross, $net, Rounding::round($gross - $net, 2));
-    }
-
-    /**
-     * Leaves out the tax rates whose products are negative in total, unless no rate is positive.
-     *
-     * @param Price[] $products
-     *
-     * @return Price[]
-     */
-    private static function withoutNegativeRates(array $products): array
-    {
-        $sums = [];
-        foreach ($products as $price) {
-            $rate = (string) $price->getTaxRate();
-            $sums[$rate] = ($sums[$rate] ?? 0.0) + (float) $price->getNetPrice();
-        }
-        if ($sums === [] || max($sums) < 1e-9) {
-            return $products;
-        }
-
-        return array_filter($products, static fn (Price $price): bool => $sums[(string) $price->getTaxRate()] > -1e-9);
     }
 
     /**

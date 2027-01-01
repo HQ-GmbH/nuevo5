@@ -266,7 +266,7 @@ class OrderApiTest extends TestCase
         $id = $this->insertOrder($customerId, 'S', '2025-07-01 08:00:00', 108.9, 0, 17);
         $this->connection->update('s_order', [
             'changed' => null, 'net' => 0, 'taxfree' => 0, 'is_proportional_calculation' => 1,
-            'invoice_shipping' => 8.9, 'invoice_shipping_net' => 7.92, 'invoice_shipping_tax_rate' => 0.0,
+            'invoice_shipping' => 8.9, 'invoice_shipping_net' => 7.9, 'invoice_shipping_tax_rate' => 0.0,
         ], ['id' => $id]);
         foreach ([19.0, 7.0] as $rate) {
             $this->insertPosition($id, $this->marker . 'TAX' . $rate, 1, 50.0);
@@ -280,7 +280,7 @@ class OrderApiTest extends TestCase
         static::assertSame([], $this->decode($this->request('GET', $path, $cookies))['shippingTaxes'], 'order from before');
         $this->getContainer()->get(ShippingTaxStore::class)->rebuild($id, true);
         $lines = $this->decode($this->request('GET', $path, $cookies))['shippingTaxes'];
-        static::assertEquals([['taxRate' => 7, 'gross' => 4.69, 'net' => 4.38, 'tax' => 0.31], ['taxRate' => 19, 'gross' => 4.21, 'net' => 3.54, 'tax' => 0.67]], $lines);
+        static::assertEquals([['taxRate' => 7, 'gross' => 4.45, 'net' => 4.16, 'tax' => 0.29], ['taxRate' => 19, 'gross' => 4.45, 'net' => 3.74, 'tax' => 0.71]], $lines);
 
         $response = $this->request('PUT', $path, $cookies, $writing, ['changed' => null, 'force' => true, 'invoiceShippingNet' => 5, 'invoiceShippingTaxRate' => 7]);
         static::assertSame([['field' => 'invoiceShippingNet', 'code' => 'readOnly'], ['field' => 'invoiceShippingTaxRate', 'code' => 'readOnly']], $this->decode($response)['errors']);

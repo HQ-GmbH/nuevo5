@@ -591,9 +591,13 @@ class OrderTest extends TestCase
 
             return array_map(static fn (array $line): array => [$line['taxRate'], $line['net']], $stored['shippingTaxes']);
         };
+        // 7.92 is the former division, as connected systems still may send it
         $divided = [[7.0, 4.38], [19.0, 3.54]];
         static::assertSame($divided, $shippingTaxes(['isProportionalCalculation' => true, 'invoiceShippingTaxRate' => 0]));
         static::assertSame($divided, $shippingTaxes(['isProportionalCalculation' => false, 'invoiceShippingTaxRate' => null]), 'found by the amounts');
+        $now = [[7.0, 4.16], [19.0, 3.74]];
+        static::assertSame($now, $shippingTaxes(['isProportionalCalculation' => true, 'invoiceShippingTaxRate' => 0, 'invoiceShippingNet' => 7.9]));
+        static::assertSame($now, $shippingTaxes(['isProportionalCalculation' => false, 'invoiceShippingTaxRate' => null, 'invoiceShippingNet' => 7.9]));
         static::assertSame([[19.0, 7.48]], $shippingTaxes(['isProportionalCalculation' => false, 'invoiceShippingTaxRate' => 19.0, 'invoiceShippingNet' => 7.48]));
         static::assertSame([[7.0, 8.32]], $shippingTaxes(['isProportionalCalculation' => false, 'invoiceShippingTaxRate' => null, 'invoiceShippingNet' => 8.32]));
         static::assertSame([], $shippingTaxes(['isProportionalCalculation' => false, 'invoiceShippingTaxRate' => null, 'invoiceShippingNet' => 1.0]), 'nothing is guessed');

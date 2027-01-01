@@ -25,6 +25,7 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Order\FormerTaxDivision;
 use Nuevo5\Components\Order\ShippingTaxStore;
 use Nuevo5\Components\Payment\PaymentTable;
 use Nuevo5\Math\Rounding;
@@ -418,7 +419,11 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
                 $this->_amountNetto += $this->_order['invoice_shipping'];
             } else {
                 if ($this->_order['is_proportional_calculation']) {
-                    $taxes = Shopware()->Container()->get('shopware.cart.proportional_tax_calculator')->calculate($this->_order['invoice_shipping'], $this->getPricePositions(), false);
+                    $shippingCosts = (float) $this->_order['invoice_shipping'];
+                    // the values of the purchase; only if the stored lines no longer fit it is an order of today
+                    $taxes = Shopware()->Container()->get(ShippingTaxStore::class)->hasLines((int) $this->_id)
+                        ? Shopware()->Container()->get('shopware.cart.proportional_tax_calculator')->calculate($shippingCosts, $this->getPricePositions(), false)
+                        : FormerTaxDivision::divide($shippingCosts, $this->getPricePositions());
                     $taxNet = 0;
 
                     foreach ($taxes as $tax) {

@@ -7,6 +7,8 @@
   *Order page and APIs show the shipping costs per tax rate; gross shipping costs can be changed with proportional tax, too.*
 
 ## CHANGELOG: Geändert
+- **Versand, feste Rabatte, Gutscheine und Zuschläge werden netto auf die Steuersätze aufgeteilt** (2027-01-01; `engine/Shopware/Components/Cart/ProportionalTaxCalculator.php`, `ConditionalLineItemService.php`; neu `engine/Nuevo5/Components/Order/FormerTaxDivision.php`): Der Nettobetrag folgt dem Nettowert der Artikel, die Steuer kommt danach dazu. Shopware 5 verteilte den Bruttobetrag nach den Nettowerten, dadurch ändern sich die Anteile leicht: Aus 8,90 € Versand bei je 50 € Ware mit 7 % und 19 % werden 7,90 € netto statt 7,92 €. Bei Kundengruppen mit Nettopreisen wird der feste Betrag jetzt ganz als Nettobetrag aufgeteilt, auch beim Zuschlag der Zahlungsart. Bestehende Bestellungen und ihre Belege bleiben unverändert.
+  *Shipping costs and fixed discounts, vouchers and surcharges are divided by their net amount; the tax is added afterwards. Existing orders are not changed.*
 - **Feste Rabatte, Gutscheine und Zuschläge werden in ganzen Cent aufgeteilt** (2027-01-01; neu `engine/Nuevo5/Math/CentSplit.php`, `engine/Nuevo5/Components/Order/DividedPrices.php`; `engine/Shopware/Components/Cart/BasketHelper.php`, `engine/Shopware/Core/sBasket.php`): gilt bei Artikeln mit verschiedenen Steuersätzen. Die Positionen ergeben zusammen genau den Betrag.
   *Fixed discounts, vouchers and surcharges are divided by tax rate in whole cents.*
 
@@ -21,7 +23,9 @@
 ### Versandkosten einer Bestellung
 <a id="versandkosten-einer-bestellung"></a>
 - Was: Brutto, netto und Steuer der Versandkosten je Steuersatz werden beim Bestellen festgehalten. Kasse, Bestellbestätigung, Rechnung, E-Rechnung und DATEV-Export zeigen dieselben Beträge.
-- Beispiel: Versand 8,90 €, im Warenkorb je 50 € mit 7 % und 19 %. Gespeichert werden 4,69 € mit 7 % (netto 4,38 €) und 4,21 € mit 19 % (netto 3,54 €), zusammen netto 7,92 €.
+- Beispiel: Versand 8,90 €, im Warenkorb je 50 € mit 7 % und 19 %. Gespeichert werden 4,45 € mit 7 % (netto 4,16 €, Steuer 0,29 €) und 4,45 € mit 19 % (netto 3,74 €, Steuer 0,71 €), zusammen netto 7,90 € und 1,00 € Steuer.
+- Rechenweg: Der Nettobetrag wird nach dem Nettowert der Artikel je Steuersatz aufgeteilt, dann kommt die Steuer dazu. Zusammen ergibt das genau die Versandkosten. Gutscheine, Rabatte und Zuschläge mit festem Betrag folgen derselben Regel.
+- Unterschied zu Shopware 5: Dort wurde der Bruttobetrag nach den Nettowerten verteilt (im Beispiel 4,69 € und 4,21 €, netto 7,92 €). Neue Bestellungen können deshalb um wenige Cent Steuer abweichen.
 - Wo: Bestellseite, Karte „Bezahlung und Versand“. Die Aufteilung steht unter den Feldern, wenn es mehrere Steuersätze gibt.
 - Ändern: Du änderst den Bruttobetrag, netto und Steuer folgen. Mit nur einem Steuersatz kannst du auch netto oder den Satz ändern. Auch geänderte Positionen berechnen die Aufteilung neu.
 - Positionen mit Minuspreis, etwa eine Gutschrift, können den Anteil ihres Steuersatzes bis auf null senken. Negative Versandanteile gibt es nicht.
@@ -32,5 +36,7 @@
 ### Steuer der Versandkosten einer Bestellung
 - Lesen: `Nuevo5\Components\Order\ShippingTaxStore::load($orderId)` liefert die Versandkosten je Steuersatz oder `null` bei älteren Bestellungen; im Belegmodell stehen sie unter `$Order._order.shippingTaxes`. Über die Admin-API und die REST-API: `shippingTaxes`.
 - Anlegen und Ändern über die Doctrine-Modelle (`Order`, `Detail`): Die Aufteilung entsteht beim `flush()` von selbst. `setIsProportionalCalculation(true)` teilt nach den Artikeln auf, `setInvoiceShippingTaxRate()` legt einen Satz fest.
-- Direkte SQL-Änderungen an `s_order` kennt die Aufteilung nicht. Passt sie nicht mehr zu den Versandkosten, rechnen die Belege wie früher aus den Positionen.
+- Direkte SQL-Änderungen an `s_order` kennt die Aufteilung nicht. Passt sie nicht mehr zu den Versandkosten, rechnen die Belege aus den Positionen.
+- `shopware.cart.proportional_tax_calculator`: `calculate()` teilt netto nach den Nettowerten auf. Der Betrag ist mit `$isNetPrice` netto, sonst brutto; die Anteile ergeben zusammen diesen Betrag.
+- Liefert ein angebundenes System Versandkosten netto nach der Aufteilung von Shopware 5, erkennt der Shop das beim Anlegen am Nettobetrag und behält diese Aufteilung.
 - `Shopware_Modules_Order_SaveOrder_FilterParams` kann die Versandkosten weiter ändern; die Aufteilung folgt den geänderten Werten.

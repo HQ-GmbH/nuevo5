@@ -106,7 +106,7 @@ final class ShippingTaxStore
         $rate = $order['invoice_shipping_tax_rate'];
         $taxes = match (true) {
             (int) $order['taxfree'] === 1 => $this->calculator->taxFree($gross, $followsProducts),
-            (int) $order['is_proportional_calculation'] === 1 => $this->calculator->divide($gross, $this->products($orderId, (int) $order['net'] === 1), 0.0),
+            (int) $order['is_proportional_calculation'] === 1 => $this->calculator->divideGiven($gross, $net, $this->products($orderId, (int) $order['net'] === 1), 0.0),
             $rate === null => $this->calculator->fromAmounts($gross, $net, $this->products($orderId, (int) $order['net'] === 1), $this->taxRates()),
             default => $this->calculator->single($gross, (float) $rate, $net, $followsProducts),
         };
@@ -117,6 +117,15 @@ final class ShippingTaxStore
             $this->connection->update('s_order', ['is_proportional_calculation' => 1], ['id' => $orderId]);
         }
         $this->save($orderId, $taxes);
+    }
+
+    /**
+     * Whether lines were stored for the order, even if they no longer belong to its shipping costs. Orders from before
+     * the table have none.
+     */
+    public function hasLines(int $orderId): bool
+    {
+        return $this->connection->fetchOne('SELECT 1 FROM ' . self::TABLE . ' WHERE order_id = ? LIMIT 1', [$orderId]) !== false;
     }
 
     /**
