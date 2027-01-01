@@ -18,6 +18,7 @@ import ConvertDialog from '../src/features/cancelled-orders/ConvertDialog.vue';
 import module from '../src/features/cancelled-orders/module';
 import { i18n, loadModuleMessages, loadSharedMessages } from '../src/i18n';
 import { useSessionStore } from '../src/stores/session';
+import { withoutComments } from './withoutComments';
 
 const ask = vi.hoisted(() => vi.fn());
 vi.mock('../src/composables/confirm', () => ({ useConfirm: () => ask }));
@@ -66,7 +67,7 @@ async function page(path: string, content: () => VNode = () => h(RouterView)): P
   // Closed dialogs show nothing
   app.component('VDialog', defineComponent({ props: { modelValue: Boolean }, setup: (props, { slots }) => () => (props.modelValue ? h('aside', slots.default?.()) : null) }));
   app.config.warnHandler = () => undefined;
-  return (await renderToString(app.use(i18n).use(pages))).replace(/<!--.*?-->/g, '').replace(/ data-v-\w+(="")?/g, '').replace(/[\u00a0\u202f]/g, ' ');
+  return withoutComments(await renderToString(app.use(i18n).use(pages))).replace(/ data-v-\w+(="")?/g, '').replace(/[\u00a0\u202f]/g, ' ');
 }
 
 const order = (changes: Partial<CancelledOrderDetail> = {}): CancelledOrderDetail => ({

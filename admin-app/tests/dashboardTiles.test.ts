@@ -18,6 +18,7 @@ import SetupTile from '../src/features/dashboard/tiles/SetupTile.vue';
 import TodoTile from '../src/features/dashboard/tiles/TodoTile.vue';
 import { i18n, loadModuleMessages } from '../src/i18n';
 import { pageRoutes } from '../src/router';
+import { withoutComments } from './withoutComments';
 
 const xs = ref(false);
 vi.mock('vuetify', () => ({ useDisplay: () => ({ xs }) }));
@@ -35,7 +36,7 @@ async function render(component: Component, props: Record<string, unknown>): Pro
   app.config.warnHandler = (message) => {
     throw new Error(message);
   };
-  return (await renderToString(app)).replace(/<!--.*?-->/g, '').replace(/ data-v-\w+(="")?/g, '').replace(/[\u00a0\u202f]/g, ' ');
+  return withoutComments(await renderToString(app)).replace(/ data-v-\w+(="")?/g, '').replace(/[\u00a0\u202f]/g, ' ');
 }
 
 const day = { turnover: 1234.56, orders: 3, newCustomers: 1, visitors: 20 };

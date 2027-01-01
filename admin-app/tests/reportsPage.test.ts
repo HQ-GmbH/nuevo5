@@ -11,6 +11,7 @@ import type { ReportColumn, ReportData, ReportEntry, ReportRow } from '../src/ap
 import module from '../src/features/reports/module';
 import { i18n, loadModuleMessages, loadSharedMessages } from '../src/i18n';
 import { useSessionStore } from '../src/stores/session';
+import { withoutComments } from './withoutComments';
 
 const entry = (changes: Partial<ReportEntry> = {}): ReportEntry => ({
   name: 'month', plugin: null, label: 'Umsatz nach Monat', hint: 'Bestellungen je Monat', note: 'Ohne Storno.', group: 'turnover', shops: true, amounts: true, maxDays: 3660, listed: true, ...changes,
@@ -74,7 +75,7 @@ async function page(path: string): Promise<string> {
   };
   const html = await renderToString(app.use(i18n).use(router));
 
-  return html.replace(/<!--.*?-->/g, '').replace(/ data-v-\w+(="")?/g, '').replace(/[\u00a0\u202f]/g, ' ');
+  return withoutComments(html).replace(/ data-v-\w+(="")?/g, '').replace(/[\u00a0\u202f]/g, ' ');
 }
 
 describe('reports', () => {

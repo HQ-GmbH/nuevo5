@@ -15,6 +15,7 @@ import OrderWithdrawals from '../src/features/orders/OrderWithdrawals.vue';
 import { assignProblem } from '../src/features/orders/withdrawals';
 import { i18n, loadModuleMessages, loadSharedMessages } from '../src/i18n';
 import { useSessionStore } from '../src/stores/session';
+import { withoutComments } from './withoutComments';
 
 const ask = vi.hoisted(() => vi.fn());
 vi.mock('../src/composables/confirm', () => ({ useConfirm: () => ask }));
@@ -62,7 +63,7 @@ async function page(path: string): Promise<string> {
   // Closed dialogs show nothing
   app.component('VDialog', defineComponent({ props: { modelValue: Boolean }, setup: (props, { slots }) => () => (props.modelValue ? h('aside', slots.default?.()) : null) }));
   app.config.warnHandler = () => undefined;
-  return (await renderToString(app.use(i18n).use(pages))).replace(/<!--.*?-->/g, '').replace(/ data-v-\w+(="")?/g, '');
+  return withoutComments(await renderToString(app.use(i18n).use(pages))).replace(/ data-v-\w+(="")?/g, '');
 }
 
 const withdrawal = (changes: Partial<UnassignedWithdrawal> = {}): UnassignedWithdrawal => ({
