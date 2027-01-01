@@ -98,3 +98,29 @@ try {
 ## 3. Von außen
 
 Andere Systeme ändern den Status mit `PUT /v1/orders/{id}/status` ([Bestellungen](../admin-api/orders.md)) und den Bestand mit `POST /v1/articles/stock` ([Varianten](../admin-api/article-variants.md)), auf Wunsch auch mit `bookingKey`.
+
+## 4. Bestellen mit eigener Zahlungsseite
+
+Hat Deine Zahlungsart eine eigene Zahlungsseite (`action` oder `embedIFrame`), führt das Bestellformular immer dorthin, auch wenn ein Theme es an `checkout/finish` schickt. AGB, Bestand, Gutschein und Adressen prüft der Shop vorher. Die Bestellung legt Dein Zahlungs-Controller mit `saveOrder()` an und leitet dann nach `checkout/finish` mit `sUniqueID` weiter (GET).
+
+Soll der Shop die Bestellung in bestimmten Fällen ohne Zahlungsseite anlegen, etwa weil die Zahlung schon auf der Bestellseite abgeschlossen wurde, gib im Filter-Ereignis `Nuevo5_Checkout_OrderWithoutPaymentPage` `true` zurück:
+
+```php
+public static function getSubscribedEvents(): array
+{
+    return ['Nuevo5_Checkout_OrderWithoutPaymentPage' => 'onOrderWithoutPaymentPage'];
+}
+
+public function onOrderWithoutPaymentPage(\Enlight_Event_EventArgs $args): bool
+{
+    $payment = $args->get('payment');
+
+    return ($payment['name'] ?? '') === 'acme_pay' && $this->payments->isCompleted()
+        ? true
+        : $args->getReturn();
+}
+```
+
+- Argumente: `payment` (Zahlungsart der Bestellung), `request` und `subject` (der Controller).
+- Prüfe die Zahlung auf dem Server, nicht anhand der Angaben im Formular, und nur für Deine eigene Zahlungsart. Sonst gib den bisherigen Wert zurück.
+- Zahlungsarten ohne `action` und ohne `embedIFrame` legt der Shop wie bisher direkt an; das Ereignis kommt dort nicht.

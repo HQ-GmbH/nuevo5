@@ -358,6 +358,7 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
      * Called from confirmAction View
      * Customers requests to finish current order
      * Check if all conditions match and save order
+     * Payment methods with an own payment page get there first
      *
      * @return void
      */
@@ -434,7 +435,7 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
             return;
         }
 
-        if (!empty($this->View()->getAssign('sUserData')['additional']['payment']['embediframe'])) {
+        if ($this->Request()->isGet() && !empty($this->View()->getAssign('sUserData')['additional']['payment']['embediframe'])) {
             return;
         }
 
@@ -495,9 +496,16 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
             return;
         }
 
+        // nuevo5: the payment page comes first, as in confirm.tpl; the payment method creates the order afterwards
+        if (!$this->Request()->isGet() && $this->hasPaymentPage() && !$this->isOrderWithoutPaymentPageAllowed()) {
+            $this->forward('payment');
+
+            return;
+        }
+
         $this->updateNewsletter();
 
-        if ($this->Request()->isGet()) {
+        if ($this->Request()->isGet() || $this->Request()->isHead()) {
             $this->forward('confirm');
 
             return;
@@ -2279,6 +2287,37 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
         }
 
         return (bool) $countryTranslations[$countryId]['allow_shipping'];
+    }
+
+    /**
+     * Same rule as in confirm.tpl and paymentAction(). The order takes the payment method from the customer data.
+     */
+    private function hasPaymentPage(): bool
+    {
+        $payments = [
+            $this->View()->getAssign('sPayment'),
+            $this->View()->getAssign('sUserData')['additional']['payment'] ?? null,
+        ];
+
+        foreach ($payments as $payment) {
+            if (!empty($payment['embediframe']) || !empty($payment['action'])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * For plugins whose payment method has a payment page, but creates some orders with the order form itself.
+     */
+    private function isOrderWithoutPaymentPageAllowed(): bool
+    {
+        return $this->get('events')->filter('Nuevo5_Checkout_OrderWithoutPaymentPage', false, [
+            'subject' => $this,
+            'request' => $this->Request(),
+            'payment' => $this->View()->getAssign('sUserData')['additional']['payment'] ?? $this->View()->getAssign('sPayment'),
+        ]) === true;
     }
 
     private function validatePostMethod(): void
