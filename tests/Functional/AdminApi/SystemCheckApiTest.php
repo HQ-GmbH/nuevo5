@@ -558,6 +558,19 @@ class SystemCheckApiTest extends TestCase
         static::assertArrayHasKey('article-price', $results);
     }
 
+    public function testTaxDivisionOnlyMattersWithDifferentTaxRates(): void
+    {
+        $this->connection->executeStatement('UPDATE s_articles SET taxID = 1');
+        $this->setTaxDivision(false);
+        static::assertSame([], $this->reasonsOf('tax-division', 0));
+
+        $this->connection->executeStatement('UPDATE s_articles SET taxID = 4 WHERE active = 1 ORDER BY id LIMIT 1');
+        static::assertSame(['off' => 'off'], $this->reasonsOf('tax-division', 0));
+
+        $this->setTaxDivision(true);
+        static::assertSame([], $this->reasonsOf('tax-division', 0));
+    }
+
     private function ownCheck(callable $find): ListCheck
     {
         return new ListCheck('n5-test', SystemCheck::GROUP_DATA, [['systeminfo', 'read']], $this->getContainer()->get(Acknowledgements::class), $find(...));
@@ -613,19 +626,6 @@ class SystemCheckApiTest extends TestCase
     private function price(array $article, string $group, int $from, string $to, float $price): void
     {
         $this->connection->insert('s_articles_prices', ['pricegroup' => $group, '`from`' => $from, '`to`' => $to, 'articleID' => $article['id'], 'articledetailsID' => $article['variant'], 'price' => $price]);
-    }
-
-    public function testTaxDivisionOnlyMattersWithDifferentTaxRates(): void
-    {
-        $this->connection->executeStatement('UPDATE s_articles SET taxID = 1');
-        $this->setTaxDivision(false);
-        static::assertSame([], $this->reasonsOf('tax-division', 0));
-
-        $this->connection->executeStatement('UPDATE s_articles SET taxID = 4 WHERE active = 1 ORDER BY id LIMIT 1');
-        static::assertSame(['off' => 'off'], $this->reasonsOf('tax-division', 0));
-
-        $this->setTaxDivision(true);
-        static::assertSame([], $this->reasonsOf('tax-division', 0));
     }
 
     private function order(): int

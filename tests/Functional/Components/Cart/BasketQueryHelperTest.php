@@ -59,7 +59,7 @@ class BasketQueryHelperTest extends TestCase
         $discountContext = $this->getDiscountContext();
         $result = $this->queryHelper->getPositionPricesQuery($discountContext);
 
-        $expectedSql = 'SELECT basket.price as end_price, basket.netprice as net_price, basket.tax_rate, basket.quantity FROM s_order_basket basket WHERE (basket.modus = 0) AND (basket.sessionID = :session) AND (basket.tax_rate != 0)';
+        $expectedSql = 'SELECT basket.price as end_price, basket.netprice as net_price, basket.tax_rate, basket.quantity FROM s_order_basket basket WHERE (basket.modus = 0) AND (basket.sessionID = :session) ORDER BY basket.id ASC';
 
         static::assertInstanceOf(QueryBuilder::class, $result);
         static::assertSame($expectedSql, $result->getSQL());
