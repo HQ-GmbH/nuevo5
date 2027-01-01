@@ -25,6 +25,7 @@ use Enlight_Components_Mail;
 use Enlight_Components_Test_Controller_TestCase;
 use Enlight_View_Default;
 use Nuevo5\AdminApi\MailLog\MailContent;
+use Nuevo5\AdminApi\MailLog\MailResender;
 use Nuevo5\Components\Config\SecretSetting;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Bundle\MailBundle\Controllers\Backend\MailLog;
@@ -198,7 +199,7 @@ class SecretFieldsTest extends Enlight_Components_Test_Controller_TestCase
         static::assertStringNotContainsString('n5content', (string) json_encode($found));
     }
 
-    public function testMailsWithPersonalLinksAreOnlySentToTheirRecipients(): void
+    public function testMailsAreOnlySentAgainToAllowedRecipients(): void
     {
         $sent = new ArrayObject();
         $builder = static::createStub(LogEntryMailBuilder::class);
@@ -212,21 +213,30 @@ class SecretFieldsTest extends Enlight_Components_Test_Controller_TestCase
 
             return $mail;
         });
-        $resend = function (int $id, string $address) use ($builder): bool {
+        $resend = function (int $id, array $addresses) use ($builder): array {
             $container = $this->getContainer();
             $controller = new MailLog($builder, $container->get('config'), $container->get('config_writer'), $container->get('shopware.cache_manager'), $container->get('snippets'), new ArrayIterator());
             $controller->setContainer($container);
             $controller->setView(new Enlight_View_Default(clone $container->get('template')));
-            $controller->resendMailAction($id, [['mailAddress' => $address]]);
+            $controller->resendMailAction($id, array_map(static fn (string $address): array => ['mailAddress' => $address], $addresses));
 
-            return $controller->View()->getAssign('success');
+            return $controller->View()->getAssign();
         };
 
-        static::assertFalse($resend(self::MAIL_LOG, 'n5other@example.com'));
+        $many = array_map(static fn (int $number): string => 'n5' . $number . '@example.com', range(1, MailResender::MAX_RECIPIENTS + 1));
+        // Personal links only go to the original recipients
+        static::assertFalse($resend(self::MAIL_LOG, ['n5other@example.com'])['success']);
+        // The same rules as in the new backend (MailLogApiTest)
+        $tooMany = $resend(self::SECOND_MAIL_LOG, $many);
+        static::assertFalse($tooMany['success']);
+        static::assertStringContainsString((string) MailResender::MAX_RECIPIENTS, $tooMany['message']);
+        static::assertFalse($resend(self::SECOND_MAIL_LOG, [])['success']);
+        static::assertFalse($resend(self::SECOND_MAIL_LOG, ['n5other@example.com', 'n5'])['success']);
         static::assertCount(0, $sent);
-        static::assertTrue($resend(self::MAIL_LOG, 'N5one@example.com'));
-        static::assertTrue($resend(self::SECOND_MAIL_LOG, 'n5other@example.com'));
-        static::assertSame([['N5one@example.com'], ['n5other@example.com']], $sent->getArrayCopy());
+
+        static::assertTrue($resend(self::MAIL_LOG, ['N5one@example.com'])['success']);
+        static::assertTrue($resend(self::SECOND_MAIL_LOG, \array_slice($many, 1))['success']);
+        static::assertSame([['N5one@example.com'], \array_slice($many, 1)], $sent->getArrayCopy());
     }
 
     /**

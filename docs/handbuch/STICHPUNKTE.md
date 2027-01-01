@@ -1302,7 +1302,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Wo: Menüeintrag „E-Mail-Log“ im neuen Backend; das klassische Modul öffnet der Link in der Kopfzeile.
 - Links in E-Mails sind nicht anklickbar, geheime Teile stehen als Punkte da. Wer das Protokoll lesen darf, könnte sonst fremde Passwörter zurücksetzen.
 - Bilder anderer Server lädt die Seite erst nach „Bilder laden“.
-- Erneut senden: Die Rückfrage nennt die Empfänger, andere Adressen sind möglich. E-Mails mit persönlichen Links gehen nur an ihre ursprünglichen Empfänger. Anhänge der Vorlage sind die von heute.
+- Erneut senden: Die Rückfrage nennt die Empfänger, andere Adressen sind möglich, höchstens 10 je E-Mail. Das gilt auch im klassischen Modul. E-Mails mit persönlichen Links gehen nur an ihre ursprünglichen Empfänger. Anhänge der Vorlage sind die von heute.
 - Datenschutz: Das Protokoll enthält personenbezogene Daten. Aufbewahrung in Tagen festlegen und das automatische Löschen einschalten; die Frist gehört ins Verzeichnis der Verarbeitungstätigkeiten.
 - Rechte: Ressource `maillog` mit `read`, `resend` und `manage` (löschen, Einstellungen).
 

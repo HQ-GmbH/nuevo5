@@ -112,6 +112,8 @@ class MailLogApiTest extends TestCase
         static::assertSame([['field' => 'recipients.1', 'code' => 'address']], $problem['errors']);
         $this->requestJson(422, 'POST', '/v1/mail-log/' . $plain . '/resend', ['recipients' => ["n5a@example.org\r\nBcc: x@example.org"]]);
         $this->requestJson(422, 'POST', '/v1/mail-log/' . $plain . '/resend', ['recipients' => ['n5a@example.org'], 'subject' => 'x']);
+        $many = array_map(static fn (int $number): string => 'n5' . $number . '@example.org', range(1, MailResender::MAX_RECIPIENTS + 1));
+        static::assertSame([['field' => 'recipients', 'code' => 'too_many']], $this->requestJson(422, 'POST', '/v1/mail-log/' . $plain . '/resend', ['recipients' => $many])['errors']);
         static::assertSame('secret_links', $this->requestJson(409, 'POST', '/v1/mail-log/' . $secret . '/resend', ['recipients' => ['n5a@example.org', 'n5x@example.org']])['code']);
         static::assertSame([], $this->transport->sent);
 
