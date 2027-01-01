@@ -47,6 +47,7 @@ use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\Order\ShippingTaxStore;
 use Nuevo5\Components\Pdf\DocumentComment;
 use Nuevo5\Components\ResultLimit;
+use Nuevo5\Math\Cents;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Internal\ChangeReports;
 use setasign\Fpdi\Fpdi;
@@ -585,7 +586,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             unset($data['orderTime']);
         }
 
-        $order->fromArray($this->withoutStaleShippingTax($data, $order));
+        $order->fromArray($this->withStoredShippingCosts($this->withoutStaleShippingTax($data, $order), $order));
 
         // Check if the invoice shipping has been changed
         $invoiceShippingChanged = $invoiceShippingBefore !== $order->getInvoiceShipping();
@@ -737,6 +738,8 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             $position = new OrderDetail();
             $attribute = new OrderDetailAttribute();
             $position->setAttribute($attribute);
+            // nuevo5: the totals are calculated from the positions of the order, also from the new one
+            $order->getDetails()->add($position);
             $this->getManager()->persist($position);
         }
 
@@ -744,6 +747,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
         $data['number'] = $order->getNumber();
 
         $data = $this->getPositionAssociatedData($data, $order);
+        $data = $this->withStoredPositionAmounts($data, $position);
 
         $position->fromArray($data);
         $position->setOrder($order);
@@ -1860,6 +1864,59 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             $this->get('snippets')->setLocale($locale);
             $this->get('snippets')->resetShop();
         }
+    }
+
+    /**
+     * The order window sends all amounts, rounded and partly as text. Those that are still the same stay as they are
+     * stored, so that saving without a change does not calculate the order again.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    private function withStoredShippingCosts(array $data, Order $order): array
+    {
+        $stored = [
+            'invoiceShipping' => $order->getInvoiceShipping(),
+            'invoiceShippingNet' => $order->getInvoiceShippingNet(),
+            'invoiceShippingTaxRate' => $order->getInvoiceShippingTaxRate(),
+        ];
+        foreach ($stored as $field => $value) {
+            if (\array_key_exists($field, $data) && Cents::same($value, $data[$field])) {
+                $data[$field] = $value;
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * The same for a position. Its tax rate stays as it was when the customer bought, unless another tax or product is
+     * chosen.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    private function withStoredPositionAmounts(array $data, OrderDetail $position): array
+    {
+        if ($position->getId() === null) {
+            return $data;
+        }
+        if (Cents::same($position->getPrice(), $data['price'] ?? null)) {
+            $data['price'] = $position->getPrice();
+        }
+        if (Cents::same($position->getQuantity(), $data['quantity'] ?? null)) {
+            $data['quantity'] = $position->getQuantity();
+        }
+        $rate = $position->getTaxRate();
+        $sameProduct = ($data['articleNumber'] ?? null) === $position->getArticleNumber();
+        $sameTax = !empty($data['taxId']) && $position->getTax()?->getId() === (int) $data['taxId'];
+        if ($rate !== null && (($sameProduct && $sameTax) || Cents::same($rate, $data['taxRate'] ?? null))) {
+            $data['taxRate'] = $rate;
+        }
+
+        return $data;
     }
 
     /**

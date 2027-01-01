@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\Components\Order;
 
+use Nuevo5\Math\Cents;
 use Nuevo5\Math\CentSplit;
 use Shopware\Components\Cart\Struct\Price;
 
@@ -40,9 +41,26 @@ final class DividedPrices
         $shares = CentSplit::divide($amount, array_map(static fn (Price $price): float => (float) $price->getPrice(), $prices));
 
         return array_map(static function (Price $price, float $share) use ($isNetPrice): Price {
-            $net = $isNetPrice ? $share : $share / (100 + $price->getTaxRate()) * 100;
+            $net = $isNetPrice ? $share : Cents::net($share, (float) $price->getTaxRate());
 
             return new Price($share, $net, $price->getTaxRate(), $net * $price->getTaxRate() / 100);
         }, $prices, $shares);
+    }
+
+    /**
+     * Sums of amounts that are already rounded, without the differences of floating point numbers.
+     *
+     * @param Price[] $prices from ProportionalTaxCalculatorInterface::recalculatePercentageDiscount()
+     *
+     * @return Price[]
+     */
+    public static function rounded(array $prices): array
+    {
+        return array_map(static fn (Price $price): Price => new Price(
+            Cents::round((float) $price->getPrice()),
+            Cents::round((float) $price->getNetPrice()),
+            $price->getTaxRate(),
+            $price->getTax()
+        ), $prices);
     }
 }

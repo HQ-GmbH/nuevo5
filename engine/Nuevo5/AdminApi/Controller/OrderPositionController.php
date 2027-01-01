@@ -26,6 +26,7 @@ use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\Components\Order\ShippingTaxStore;
+use Nuevo5\Math\Cents;
 use Nuevo5\Math\Rounding;
 use Shopware\Bundle\OrderBundle\Service\CalculationServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\Core\ShopContextFactoryInterface;
@@ -252,9 +253,11 @@ final class OrderPositionController
         if (isset($checked['values']['statusId'])) {
             $position->setStatus($this->reference(DetailStatus::class, $checked['values']['statusId']));
         }
+        $calculated = static fn (): array => [$position->getArticleNumber(), $position->getQuantity(), $position->getPrice(), $position->getTaxRate()];
+        $before = $calculated();
         $this->apply($position, $order, $checked['values']);
 
-        $this->save($order, static fn (): int => $positionId, $checked['attributes']);
+        $this->save($order, static fn (): int => $positionId, $checked['attributes'], $before !== $calculated());
 
         return $this->answer($id, $context);
     }
@@ -422,10 +425,14 @@ final class OrderPositionController
         if (isset($values['quantity'])) {
             $position->setQuantity($values['quantity']);
         }
-        if (isset($values['price'])) {
+        // the answer shows stored prices rounded: the same price sent again is no change
+        if (isset($values['price']) && ($position->getId() === null || !Cents::same($position->getPrice(), $values['price']))) {
             $position->setPrice($values['price']);
         }
-        if (isset($values['taxId'])) {
+        // the rate stays as it was when the customer bought, unless another tax or product is chosen
+        $sameProduct = !isset($values['articleNumber']) || $values['articleNumber'] === $position->getArticleNumber();
+        $sameTax = $sameProduct && $position->getTaxRate() !== null && isset($values['taxId']) && $position->getTax()?->getId() === $values['taxId'];
+        if (isset($values['taxId']) && !$sameTax) {
             $tax = $this->reference(Tax::class, $values['taxId']);
             $position->setTax($tax);
             $rule = $this->shopContext($order, $this->customerGroup($order)?->getKey() ?? self::DEFAULT_CUSTOMER_GROUP)->getTaxRule($values['taxId']);
@@ -499,16 +506,20 @@ final class OrderPositionController
      * are recalculated once more afterwards with the complete list of positions. Free text fields of the position in
      * the same transaction.
      *
-     * @param callable(): int      $positionId id of the position, known after the first flush
+     * @param callable(): int      $positionId  id of the position, known after the first flush
      * @param array<string, mixed> $attributes
+     * @param bool                 $recalculate false if neither amount, quantity, tax rate nor product has changed: the
+     *                                          stored totals stay
      */
-    private function save(Order $order, callable $positionId, array $attributes): int
+    private function save(Order $order, callable $positionId, array $attributes, bool $recalculate = true): int
     {
         $this->connection->beginTransaction();
         try {
             $this->models->flush();
-            $this->calculation->recalculateOrderTotals($order);
-            $this->models->flush();
+            if ($recalculate) {
+                $this->calculation->recalculateOrderTotals($order);
+                $this->models->flush();
+            }
             $id = $positionId();
             if ($attributes !== [] && $id > 0) {
                 $this->attributeForm->persist(self::ATTRIBUTE_TABLE, $id, $attributes);

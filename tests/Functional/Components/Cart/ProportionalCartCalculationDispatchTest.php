@@ -138,7 +138,7 @@ class ProportionalCartCalculationDispatchTest extends CheckoutTest
 
         static::assertCount(2, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], 'Warenkorbrabatt', -2, -1.6806722689076, 'SHIPPINGDISCOUNT');
+        $this->hasBasketItem($sBasket['content'], 'Warenkorbrabatt', -2, -1.68, 'SHIPPINGDISCOUNT');
     }
 
     public function testBasketDiscountIntroducedByDispatchMultipleTaxes(): void
@@ -169,7 +169,7 @@ class ProportionalCartCalculationDispatchTest extends CheckoutTest
 
         static::assertCount(4, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], 'Warenkorbrabatt (19%)', -1, -0.84033613445378, 'SHIPPINGDISCOUNT');
-        $this->hasBasketItem($sBasket['content'], 'Warenkorbrabatt (7%)', -1, -0.93457943925234, 'SHIPPINGDISCOUNT');
+        $this->hasBasketItem($sBasket['content'], 'Warenkorbrabatt (19%)', -1, -0.84, 'SHIPPINGDISCOUNT');
+        $this->hasBasketItem($sBasket['content'], 'Warenkorbrabatt (7%)', -1, -0.93, 'SHIPPINGDISCOUNT');
     }
 }

@@ -82,7 +82,7 @@ class ProportionalCartCalculationCustomerGroupTest extends CheckoutTest
 
         static::assertCount(2, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], 'Mindermengenzuschlag', 5, 4.2016806722689, 'sw-surcharge');
+        $this->hasBasketItem($sBasket['content'], 'Mindermengenzuschlag', 5, 4.2, 'sw-surcharge');
     }
 
     public function testCustomerGroupWithMinimumOrderTaxes()
@@ -110,8 +110,8 @@ class ProportionalCartCalculationCustomerGroupTest extends CheckoutTest
 
         static::assertCount(4, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], 'Mindermengenzuschlag (7%)', 1.87, 1.7476635514019, 'sw-surcharge');
-        $this->hasBasketItem($sBasket['content'], 'Mindermengenzuschlag (19%)', 3.13, 2.6302521008403, 'sw-surcharge');
+        $this->hasBasketItem($sBasket['content'], 'Mindermengenzuschlag (7%)', 1.87, 1.75, 'sw-surcharge');
+        $this->hasBasketItem($sBasket['content'], 'Mindermengenzuschlag (19%)', 3.13, 2.63, 'sw-surcharge');
     }
 
     public function testCustomerGroupDiscountNormal()
@@ -140,7 +140,7 @@ class ProportionalCartCalculationCustomerGroupTest extends CheckoutTest
 
         static::assertCount(2, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], '-10 % Warenkorbrabatt', -50, -42.016806722689, 'sw-discount');
+        $this->hasBasketItem($sBasket['content'], '-10 % Warenkorbrabatt', -50, -42.02, 'sw-discount');
     }
 
     public function testCustomerGroupDiscountNormalMultipleTaxes()
@@ -170,7 +170,7 @@ class ProportionalCartCalculationCustomerGroupTest extends CheckoutTest
 
         static::assertCount(4, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], '-10 % Warenkorbrabatt (19%)', -50, -42.016806722689, 'sw-discount');
-        $this->hasBasketItem($sBasket['content'], '-10 % Warenkorbrabatt (7%)', -50, -46.728971962617, 'sw-discount');
+        $this->hasBasketItem($sBasket['content'], '-10 % Warenkorbrabatt (19%)', -50, -42.02, 'sw-discount');
+        $this->hasBasketItem($sBasket['content'], '-10 % Warenkorbrabatt (7%)', -50, -46.73, 'sw-discount');
     }
 }

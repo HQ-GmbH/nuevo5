@@ -153,7 +153,7 @@ class ShippingTaxCalculatorTest extends TestCase
         $shares = DividedPrices::inCents((new ProportionalTaxCalculator())->calculate(-5.01, $products, false), -5.01, false);
 
         static::assertEquals([-2.64, -2.37], array_map(static fn (Price $price): float => $price->getPrice(), $shares));
-        static::assertEqualsWithDelta(-2.64 / 1.19, $shares[0]->getNetPrice(), 0.000001);
+        static::assertEqualsWithDelta(-2.22, $shares[0]->getNetPrice(), 0.000001);
 
         $net = DividedPrices::inCents((new ProportionalTaxCalculator())->calculate(-5.01, $products, true), -5.01, true);
         static::assertEquals([-2.51, -2.5], array_map(static fn (Price $price): float => $price->getPrice(), $net), 'a net amount is divided completely');

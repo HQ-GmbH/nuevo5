@@ -28,6 +28,7 @@ use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Order\OrderLabels;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\Components\Order\ShippingTaxStore;
+use Nuevo5\Math\Cents;
 use Shopware\Bundle\OrderBundle\Service\CalculationServiceInterface;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Country\Country;
@@ -184,10 +185,11 @@ final class OrderDetailController
             $order->setInternalComment($values['internalComment']);
         }
         $shippingBefore = [$order->getInvoiceShipping(), $order->getInvoiceShippingNet()];
-        if (\array_key_exists('invoiceShipping', $values)) {
+        // the answer shows stored amounts rounded: the same amount sent again is no change
+        if (\array_key_exists('invoiceShipping', $values) && !Cents::same($order->getInvoiceShipping(), $values['invoiceShipping'])) {
             $order->setInvoiceShipping($values['invoiceShipping']);
         }
-        if (\array_key_exists('invoiceShippingNet', $values)) {
+        if (\array_key_exists('invoiceShippingNet', $values) && !Cents::same($order->getInvoiceShippingNet(), $values['invoiceShippingNet'])) {
             $order->setInvoiceShippingNet($values['invoiceShippingNet']);
         }
         if (\array_key_exists('invoiceShippingTaxRate', $values)) {

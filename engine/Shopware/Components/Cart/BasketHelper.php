@@ -70,11 +70,11 @@ class BasketHelper implements BasketHelperInterface
                 (bool) $discountContext->isNetPrice()
             );
         } else {
-            $discounts = $this->calculator->recalculatePercentageDiscount(
+            $discounts = DividedPrices::rounded($this->calculator->recalculatePercentageDiscount(
                 $discountContext->getDiscountValue(),
                 $prices,
                 $discountContext->isNetPrice()
-            );
+            ));
         }
 
         $discountBaseName = $discountContext->getDiscountName();

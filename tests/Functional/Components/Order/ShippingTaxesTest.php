@@ -452,6 +452,7 @@ class ShippingTaxesTest extends CheckoutTest
         static::assertSame([4.45, 4.45], array_column($divided?->lines() ?? [], 'gross'));
         static::assertSame([8.9, 7.9, 0.0, true], [$answer['invoiceShipping'], $answer['invoiceShippingNet'], $answer['invoiceShippingTaxRate'], $answer['isProportionalCalculation']]);
         $before = $this->row($orderId);
+        static::assertEqualsWithDelta(108.9, (float) $before['invoice_amount'], 0.0001);
 
         // only the tracking code is new, everything else is from before
         $this->backend('save', ['trackingCode' => 'n5-1', 'changed' => $before['changed']] + $opened);

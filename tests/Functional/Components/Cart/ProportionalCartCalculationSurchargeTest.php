@@ -131,8 +131,8 @@ class ProportionalCartCalculationSurchargeTest extends CheckoutTest
 
         static::assertCount(4, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], 'Zuschlag für Zahlungsart (19%)', 5.0, 4.2016806722689, 'sw-payment-absolute');
-        $this->hasBasketItem($sBasket['content'], 'Zuschlag für Zahlungsart (7%)', 5.0, 4.6728971962617, 'sw-payment-absolute');
+        $this->hasBasketItem($sBasket['content'], 'Zuschlag für Zahlungsart (19%)', 5.0, 4.2, 'sw-payment-absolute');
+        $this->hasBasketItem($sBasket['content'], 'Zuschlag für Zahlungsart (7%)', 5.0, 4.67, 'sw-payment-absolute');
 
         $this->reset();
     }
@@ -166,8 +166,8 @@ class ProportionalCartCalculationSurchargeTest extends CheckoutTest
 
         static::assertCount(4, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], 'Zuschlag für Zahlungsart (19%)', 1.0, 0.84033613445378, 'sw-payment');
-        $this->hasBasketItem($sBasket['content'], 'Zuschlag für Zahlungsart (7%)', 1.0, 0.93457943925234, 'sw-payment');
+        $this->hasBasketItem($sBasket['content'], 'Zuschlag für Zahlungsart (19%)', 1.0, 0.84, 'sw-payment');
+        $this->hasBasketItem($sBasket['content'], 'Zuschlag für Zahlungsart (7%)', 1.0, 0.93, 'sw-payment');
 
         $this->reset();
     }
@@ -201,8 +201,8 @@ class ProportionalCartCalculationSurchargeTest extends CheckoutTest
 
         static::assertCount(4, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], 'Zuschlag für Zahlungsart (19%)', 5.0, 4.2016806722689, 'sw-payment-absolute');
-        $this->hasBasketItem($sBasket['content'], 'Zuschlag für Zahlungsart (7%)', 5.0, 4.6728971962617, 'sw-payment-absolute');
+        $this->hasBasketItem($sBasket['content'], 'Zuschlag für Zahlungsart (19%)', 5.0, 4.2, 'sw-payment-absolute');
+        $this->hasBasketItem($sBasket['content'], 'Zuschlag für Zahlungsart (7%)', 5.0, 4.67, 'sw-payment-absolute');
 
         $this->reset();
     }
@@ -236,8 +236,8 @@ class ProportionalCartCalculationSurchargeTest extends CheckoutTest
 
         static::assertCount(4, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], 'Abschlag für Zahlungsart (19%)', -5.0, -4.2016806722689, 'sw-payment-absolute');
-        $this->hasBasketItem($sBasket['content'], 'Abschlag für Zahlungsart (7%)', -5.0, -4.6728971962617, 'sw-payment-absolute');
+        $this->hasBasketItem($sBasket['content'], 'Abschlag für Zahlungsart (19%)', -5.0, -4.2, 'sw-payment-absolute');
+        $this->hasBasketItem($sBasket['content'], 'Abschlag für Zahlungsart (7%)', -5.0, -4.67, 'sw-payment-absolute');
 
         $this->reset();
     }
@@ -271,8 +271,8 @@ class ProportionalCartCalculationSurchargeTest extends CheckoutTest
 
         static::assertCount(4, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], 'Abschlag für Zahlungsart (19%)', -1.0, -0.84033613445378, 'sw-payment');
-        $this->hasBasketItem($sBasket['content'], 'Abschlag für Zahlungsart (7%)', -1.0, -0.93457943925234, 'sw-payment');
+        $this->hasBasketItem($sBasket['content'], 'Abschlag für Zahlungsart (19%)', -1.0, -0.84, 'sw-payment');
+        $this->hasBasketItem($sBasket['content'], 'Abschlag für Zahlungsart (7%)', -1.0, -0.93, 'sw-payment');
 
         $this->reset();
     }
@@ -306,8 +306,8 @@ class ProportionalCartCalculationSurchargeTest extends CheckoutTest
 
         static::assertCount(4, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], 'Abschlag für Zahlungsart (19%)', -5.0, -4.2016806722689, 'sw-payment-absolute');
-        $this->hasBasketItem($sBasket['content'], 'Abschlag für Zahlungsart (7%)', -5.0, -4.6728971962617, 'sw-payment-absolute');
+        $this->hasBasketItem($sBasket['content'], 'Abschlag für Zahlungsart (19%)', -5.0, -4.2, 'sw-payment-absolute');
+        $this->hasBasketItem($sBasket['content'], 'Abschlag für Zahlungsart (7%)', -5.0, -4.67, 'sw-payment-absolute');
 
         $this->reset();
     }

@@ -32,6 +32,7 @@ use Doctrine\DBAL\ParameterType;
 use Nuevo5\Components\Dbal\GroupedResult;
 use Nuevo5\Components\Order\DividedPrices;
 use Nuevo5\Components\Template\StorefrontTexts;
+use Nuevo5\Math\Cents;
 use Nuevo5\Math\Rounding;
 use Shopware\Bundle\CartBundle\CartKey;
 use Shopware\Bundle\CartBundle\CartPositionsMode;
@@ -448,7 +449,7 @@ class sBasket implements \Enlight_Hook
         if (!$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id']) {
             $discountNet = $discount;
         } else {
-            $discountNet = Rounding::round($discount / (100 + $tax) * 100, 3);
+            $discountNet = Cents::net($discount, (float) $tax);
         }
 
         $this->sSYSTEM->sUSERGROUPDATA['basketdiscount'] = $basketDiscount;
@@ -930,6 +931,9 @@ class sBasket implements \Enlight_Hook
             $voucherDetails['value'] = ($amount['totalAmount'] / 100) * (float) $voucherValue;
         }
 
+        // nuevo5: percentages and currency factors give fractions of a cent; payment, order and documents need one amount
+        $voucherDetails['value'] = Cents::round((float) $voucherDetails['value']);
+
         // Tax calculation for vouchers
         [$taxRate, $tax, $voucherDetails, $freeShipping] = $this->calculateVoucherValues($voucherDetails);
 
@@ -950,7 +954,7 @@ class sBasket implements \Enlight_Hook
             $hasMultipleTaxes = $taxCalculator->hasDifferentTaxes($prices);
 
             if ($voucherDetails['percental']) {
-                $voucherPrices = $taxCalculator->recalculatePercentageDiscount(-$voucherValue, $prices, !$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id']);
+                $voucherPrices = DividedPrices::rounded($taxCalculator->recalculatePercentageDiscount(-$voucherValue, $prices, !$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id']));
             } else {
                 $isNetPrice = !$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id'];
                 $voucherPrices = DividedPrices::inCents(
@@ -1180,20 +1184,13 @@ class sBasket implements \Enlight_Hook
             $tax = 19;
         }
 
+        $surcharge = Cents::round($minimumOrderSurcharge * ($this->sSYSTEM->sCurrency['factor'] ?: 1));
         if (!$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id']) {
-            $discountNet = $minimumOrderSurcharge;
+            $discountNet = $surcharge;
         } else {
-            $discountNet = Rounding::round($minimumOrderSurcharge / (100 + $tax) * 100, 3);
+            $discountNet = Cents::net($surcharge, (float) $tax);
         }
 
-        if ($this->sSYSTEM->sCurrency['factor']) {
-            $factor = $this->sSYSTEM->sCurrency['factor'];
-            $discountNet *= $factor;
-        } else {
-            $factor = 1;
-        }
-
-        $surcharge = $minimumOrderSurcharge * $factor;
         $surchargeName = $this->snippetManager
             ->getNamespace('backend/static/discounts_surcharges')
             ->get('surcharge_name');
@@ -1305,7 +1302,7 @@ class sBasket implements \Enlight_Hook
                 ->get('payment_surcharge_dev');
         }
 
-        $surcharge = $amount['totalAmount'] / 100 * $percent;
+        $surcharge = Cents::round($amount['totalAmount'] / 100 * $percent);
 
         $taxAutoMode = $this->config->get('sTAXAUTOMODE');
         if (!empty($taxAutoMode)) {
@@ -1321,7 +1318,7 @@ class sBasket implements \Enlight_Hook
         if (!$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id']) {
             $discountNet = $surcharge;
         } else {
-            $discountNet = Rounding::round($surcharge / (100 + $tax) * 100, 3);
+            $discountNet = Cents::net($surcharge, (float) $tax);
         }
 
         $params = [
@@ -2565,14 +2562,14 @@ class sBasket implements \Enlight_Hook
             }
         } else {
             if ($voucherDetails['taxconfig'] === 'default' || empty($voucherDetails['taxconfig'])) {
-                $tax = Rounding::round($voucherDetails['value'] / (100 + $this->config->get('sVOUCHERTAX')) * 100, 3) * -1;
+                $tax = Cents::net((float) $voucherDetails['value'], (float) $this->config->get('sVOUCHERTAX')) * -1;
                 $taxRate = $this->config->get('sVOUCHERTAX');
             // Pre 3.5.4 behaviour
             } elseif ($voucherDetails['taxconfig'] === 'auto') {
                 // Check max. used tax-rate from basket
                 $tax = $this->getMaxTax();
                 $taxRate = $tax;
-                $tax = Rounding::round($voucherDetails['value'] / (100 + $tax) * 100, 3) * -1;
+                $tax = Cents::net((float) $voucherDetails['value'], (float) $tax) * -1;
             } elseif ((int) $voucherDetails['taxconfig']) {
                 // Fix defined tax
                 $temporaryTax = $voucherDetails['taxconfig'];
@@ -2581,7 +2578,7 @@ class sBasket implements \Enlight_Hook
                     [$temporaryTax]
                 );
                 $taxRate = $getTaxRate;
-                $tax = Rounding::round($voucherDetails['value'] / (100 + ((float) $getTaxRate)) * 100, 3) * -1;
+                $tax = Cents::net((float) $voucherDetails['value'], (float) $getTaxRate) * -1;
             } else {
                 // No tax
                 $tax = $voucherDetails['value'] * -1;

@@ -29,7 +29,7 @@ namespace Shopware\Components\Cart;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Session_Namespace as Session;
-use Nuevo5\Math\Rounding;
+use Nuevo5\Math\Cents;
 use Shopware\Components\Cart\Struct\DiscountContext;
 use Shopware_Components_Config as Config;
 use sSystem as System;
@@ -77,10 +77,12 @@ class ConditionalLineItemService implements ConditionalLineItemServiceInterface
         $isNetPrice = empty($this->system->sUSERGROUPDATA['tax']) && !empty($this->system->sUSERGROUPDATA['id']);
         $sessionId = $this->session->get('sessionId');
 
+        // nuevo5: percentages and currency factors give fractions of a cent
+        $price = Cents::round($price);
         if ($isNetPrice) {
             $netPrice = $price;
         } else {
-            $netPrice = Rounding::round($price / (100 + $tax) * 100, 2);
+            $netPrice = Cents::net($price, $tax);
         }
 
         // nuevo5: also for customer groups with net prices, as vouchers and surcharges in sBasket

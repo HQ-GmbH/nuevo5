@@ -26,6 +26,7 @@ namespace Shopware\Bundle\OrderBundle\Subscriber;
 
 use Enlight\Event\SubscriberInterface;
 use Enlight_Event_EventArgs;
+use Nuevo5\Math\Cents;
 use Shopware\Bundle\OrderBundle\Service\CalculationServiceInterface;
 use Shopware\Models\Order\Detail;
 use Shopware\Models\Order\Order;
@@ -66,9 +67,9 @@ class OrderRecalculationSubscriber implements SubscriberInterface
         $changeSet = $arguments->get('entityManager')->getUnitOfWork()->getEntityChangeSet($orderDetail);
 
         $productChange = \array_key_exists('articleNumber', $changeSet) && $changeSet['articleNumber'][0] !== $changeSet['articleNumber'][1];
-        $quantityChange = \array_key_exists('quantity', $changeSet) && $changeSet['quantity'][0] !== $changeSet['quantity'][1];
-        $priceChanged = \array_key_exists('price', $changeSet) && $changeSet['price'][0] !== $changeSet['price'][1];
-        $taxChanged = \array_key_exists('taxRate', $changeSet) && $changeSet['taxRate'][0] !== $changeSet['taxRate'][1];
+        $quantityChange = \array_key_exists('quantity', $changeSet) && (int) $changeSet['quantity'][0] !== (int) $changeSet['quantity'][1];
+        $priceChanged = \array_key_exists('price', $changeSet) && !Cents::same($changeSet['price'][0], $changeSet['price'][1]);
+        $taxChanged = \array_key_exists('taxRate', $changeSet) && !Cents::same($changeSet['taxRate'][0], $changeSet['taxRate'][1]);
 
         // If anything in the order position has been changed, we must recalculate the totals of the order
         if ($quantityChange || $productChange || $priceChanged || $taxChanged) {
