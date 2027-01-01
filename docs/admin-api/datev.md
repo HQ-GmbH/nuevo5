@@ -34,11 +34,31 @@ Mit `X-CSRF-Token`, Recht `datev` / `settings`. `applied: true` legt fehlende vo
 
 ## `GET /v1/datev/exports` – Protokoll der endgültigen Exporte
 
-Angemeldet, Recht `datev` / `read`. Zeitraum, Benutzer, Anzahl Belege und Buchungen, Dateiname, SHA-256, festgeschriebene Belege und gegebenenfalls Aufhebung.
+Angemeldet, Recht `datev` / `read`. Zeitraum, Benutzer, Anzahl Belege und Buchungen, Dateiname, SHA-256, als übergeben vermerkte Belege (`lockedDocuments`) und gegebenenfalls Aufhebung.
 
-## `POST /v1/datev/exports/{id}/unlock` – Festschreibung aufheben
+## `POST /v1/datev/exports/{id}/unlock` – endgültigen Export aufheben
 
-Mit `X-CSRF-Token`, Recht `datev` / `unlock`. Pflichtfeld `reason`. Die Belege sind danach wieder änderbar und gehen mit dem nächsten Export erneut hinaus; die Steuerberatung muss Bescheid wissen. `409` mit `unlock`, wenn der Export unbekannt oder schon aufgehoben ist.
+Mit `X-CSRF-Token`, Recht `datev` / `unlock`. Pflichtfeld `reason`. Die Belege gehen mit dem nächsten Export erneut hinaus; ändern oder löschen lassen sie sich weiterhin nicht. Die Steuerberatung muss Bescheid wissen. `409` mit `unlock`, wenn der Export unbekannt oder schon aufgehoben ist.
+
+## `GET /v1/datev/exports/{id}` – Nachweis eines endgültigen Exports
+
+Angemeldet, Recht `datev` / `read`. `evidence` ist der mit dem Export gespeicherte Stand: Einstellungen, Dateien mit Größe und SHA-256, Abgleich je Belegart und Währung (`comparison`), Salden, Nummernkreise mit Lücken, Zähler der Hinweise und fehlenden Dateien. `evidenceIntact` sagt, ob er zu seiner Prüfsumme passt. Dazu `previousExports` und `laterExports` mit denselben Belegen, `log` und `confirmations`. Bei Exporten von vor dem Nachweis ist `evidence` `null`, und `missing` nennt, was nicht bekannt ist (`documents`, `files`, `checksums`, `comparison`, `downloads`).
+
+## `GET /v1/datev/exports/{id}/check` – Export mit dem heutigen Stand vergleichen
+
+Angemeldet, Recht `datev` / `read`. `ok` und `findings` mit `code` und `name`: `no_evidence`, `evidence_changed`, `run_missing`, `list_changed`, `file_changed`, `file_missing`, `document_missing`, `document_changed`, `document_new`. Höchstens 50 Funde, `more` zählt die übrigen.
+
+## `GET /v1/datev/exports/{id}/protocol` – Übergabeprotokoll herunterladen
+
+Angemeldet, Recht `datev` / `export`. `format=pdf` (Standard) mit `lang=de` oder `en`, oder `format=csv` mit allen Belegen (immer deutsch). `404` bei der CSV, wenn die Liste der Belege eines älteren Exports gelöscht ist.
+
+## `POST /v1/datev/exports/{id}/confirmations` – Import bestätigen
+
+Mit `X-CSRF-Token`, Recht `datev` / `export`. Pflicht sind `confirmedOn` (ab dem Tag des Exports bis heute), `confirmedBy` und mindestens `count` oder `sumCents`. `countKind` ist `documents` (Standard) oder `bookings`, `sumKind` `balance` (Standard), `debit` oder `credit`, `note` frei. Antwort `201` mit dem Nachweis; die Abweichungen stehen in `confirmations` (`countDifference`, `sumDifferenceCents`: gemeldet minus übergeben). Einträge lassen sich nicht ändern.
+
+## `GET /v1/datev/log` – Protokoll
+
+Angemeldet, Recht `datev` / `read`. `page`, `limit` (1–200). Neueste zuerst; `action` ist `settings`, `finalize`, `failed`, `cancelled`, `unlock`, `download` oder `confirmation`.
 
 ## `GET /v1/datev/runs` – Läufe
 
@@ -46,7 +66,7 @@ Angemeldet, Recht `datev` / `read`. Die letzten Läufe, neueste zuerst.
 
 ## `POST /v1/datev/runs` – Lauf anlegen
 
-Mit `X-CSRF-Token`. `kind` ist `preview` (Recht `preview`), `trial` (Probeexport, Recht `export`) oder `final` (endgültiger Export mit Festschreibung, Recht `finalize`); dazu `from`, `to` und optional `pdfs` (Belegpaket und eigenständige E-Rechnungen; in der Vorschau nur die Prüfung, ob die Dateien da sind), `debtors` und `background`. Der Lauf legt seine Belege fest. Mit `background` (Standard `true`) setzt ihn der gemeinsame Hintergrund-Ausführer fort (Cronjob `Nuevo5BackgroundRuns`, Konsole `nuevo5:runs:work`); `GET …/runs/{id}` zeigt den Fortschritt, `GET /v1/background-runs/status`, ob ein Ausführer arbeitet. Mit `false` ruft das Skript `POST …/step` auf, bis `status` nicht mehr `open` ist. `409` mit `inactive`, `period`, `fiscal_year`, `settings_incomplete`, `period_open` (endgültig nur für abgeschlossene Zeiträume), `final_open`, `busy` oder `no_documents`.
+Mit `X-CSRF-Token`. `kind` ist `preview` (Recht `preview`), `trial` (Probeexport, Recht `export`) oder `final` (endgültiger Export, Recht `finalize`); dazu `from`, `to` und optional `pdfs` (Belegpaket und eigenständige E-Rechnungen; in der Vorschau nur die Prüfung, ob die Dateien da sind), `debtors` und `background`. Der Lauf legt seine Belege fest. Mit `background` (Standard `true`) setzt ihn der gemeinsame Hintergrund-Ausführer fort (Cronjob `Nuevo5BackgroundRuns`, Konsole `nuevo5:runs:work`); `GET …/runs/{id}` zeigt den Fortschritt, `GET /v1/background-runs/status`, ob ein Ausführer arbeitet. Mit `false` ruft das Skript `POST …/step` auf, bis `status` nicht mehr `open` ist. `409` mit `inactive`, `period`, `fiscal_year`, `settings_incomplete`, `period_open` (endgültig nur für abgeschlossene Zeiträume), `final_open`, `busy` oder `no_documents`.
 
 ## `GET /v1/datev/runs/{id}` – Lauf
 
@@ -54,20 +74,20 @@ Angemeldet, Recht `datev` / `read`. Fortschritt (`total`, `processed`), Summen j
 
 ## `POST /v1/datev/runs/{id}/step` – nächsten Schritt ausführen
 
-Mit `X-CSRF-Token`, Recht der Art des Laufs. `limit` 1–500 (Standard 100). Stattdessen `{"background": true}` übergibt den Lauf (wieder) dem Ausführer, `false` nimmt ihn heraus; dann ohne Schritt. Nach dem letzten Schritt schreibt ein endgültiger Export seine Belege in einer Transaktion fest, aber nur, wenn kein Beleg einen Fehler hat und keiner während des Laufs geändert wurde; sonst `status` `failed` und nichts ist festgeschrieben. `409` mit `closed` oder `busy`.
+Mit `X-CSRF-Token`, Recht der Art des Laufs. `limit` 1–500 (Standard 100). Stattdessen `{"background": true}` übergibt den Lauf (wieder) dem Ausführer, `false` nimmt ihn heraus; dann ohne Schritt. Nach dem letzten Schritt vermerkt ein endgültiger Export seine Belege in einer Transaktion als übergeben und speichert den Nachweis, aber nur, wenn kein Beleg einen Fehler hat und keiner während des Laufs geändert wurde; sonst `status` `failed` und kein Beleg gilt als übergeben. `409` mit `closed` oder `busy`.
 
 ## `POST /v1/datev/runs/{id}/cancel` – Lauf abbrechen
 
-Mit `X-CSRF-Token`, Recht der Art des Laufs. Dateien werden gelöscht, nichts wird festgeschrieben.
+Mit `X-CSRF-Token`, Recht der Art des Laufs. Dateien werden gelöscht, kein Beleg gilt als übergeben. Der Abbruch eines endgültigen Exports steht im Protokoll.
 
 ## `GET /v1/datev/runs/{id}/items` – Belege eines Laufs
 
-Angemeldet, Recht `datev` / `read`. `state` (kommagetrennt aus `open`, `ok`, `warning`, `error`, `exported`), `page`, `limit`. Je Beleg Buchungen, Fehler und Warnungen.
+Angemeldet, Recht `datev` / `read`. `state` (kommagetrennt aus `open`, `ok`, `warning`, `error`, `exported`, `left`; `left` sind Belege des Zeitraums, die ein endgültiger Export nicht enthält, mit `leftReason`, und stehen nur auf Anfrage in der Liste), `page`, `limit`. Je Beleg Buchungen, Fehler und Warnungen.
 
 ## `GET /v1/datev/runs/{id}/download/{file}` – Datei herunterladen
 
-Angemeldet, Recht `datev` / `export`. `extf` (EXTF-Buchungsstapel), `pdfs` (Belegpaket: ZIP mit den Beleg-PDFs und der `document.xml`; weitere Pakete `pdfs_2`, `pdfs_3`, …), `xmls` (ZIP mit den E-Rechnungen, die nicht im PDF stecken; weitere `xmls_2`, …) oder `debtors` (EXTF „Debitoren/Kreditoren“). `404`, solange der Lauf nicht fertig ist.
+Angemeldet, Recht `datev` / `export`. `extf` (EXTF-Buchungsstapel), `pdfs` (Belegpaket: ZIP mit den Beleg-PDFs und der `document.xml`; weitere Pakete `pdfs_2`, `pdfs_3`, …), `xmls` (ZIP mit den E-Rechnungen, die nicht im PDF stecken; weitere `xmls_2`, …) oder `debtors` (EXTF „Debitoren/Kreditoren“). `404`, solange der Lauf nicht fertig ist. Downloads endgültiger Exporte stehen im Protokoll.
 
 ## `DELETE /v1/datev/runs/{id}` – Lauf löschen
 
-Mit `X-CSRF-Token`, Recht `datev` / `export`. Protokoll und Festschreibung eines endgültigen Exports bleiben.
+Mit `X-CSRF-Token`, Recht `datev` / `export`. `409` mit `final_kept` für einen fertigen endgültigen Export, `busy`, solange ein Schritt läuft.
