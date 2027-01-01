@@ -27,5 +27,6 @@
 ## HANDBUCH: Betreiberinnen und Betreiber
 ### DATEV-Export
 - Positionen (seit 2027-01-01): Jede Position eines Belegs ist eine eigene Buchung, mit Artikelnummer und Bezeichnung im Buchungstext. `Positionen_<Zeitraum>.csv` enthält alle Positionen, auch nicht gebuchte mit Betrag 0,00. Ab 90 000 Buchungen wird der Stapel zwischen zwei Belegen geteilt. Kläre mit der Steuerberatung, ob der Buchungstext ohne Kundennamen passt.
+
 ### E-Rechnung nach EN 16931
 - Nettopreise: Ist „Netto-Bestellungen konsequent auf 2 Stellen runden“ eingeschaltet, rundet die Kasse die Steuer je Stück. Die E-Rechnung hat denselben Betrag. Weicht die Steuer dadurch um 1 Euro oder mehr von der Steuer der Summe ab, etwa bei mehreren Hundert Stück, entsteht keine E-Rechnung; schalte die Einstellung dann für neue Bestellungen aus.
