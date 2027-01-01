@@ -31,6 +31,7 @@ namespace Shopware\Tests\Functional\Core;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Template_Manager;
+use Nuevo5\AdminApi\ProductExport\ExportEngine;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use sExport;
@@ -96,6 +97,25 @@ class ExportTest extends TestCase
             $this->testDir . $fileName,
             $this->cacheDir . $fileName
         );
+    }
+
+    public function testNumbersOfTheSettingsAreNumbersInTheQuery(): void
+    {
+        $settings = ['instock_filter' => '3 pieces (or more', 'price_filter' => '9.5 euro', 'categoryID' => '3 shoes'] + ExportEngine::defaults();
+        $this->export->initSettingsOf(['feedID' => 99] + $settings);
+        $sql = $this->export->sCreateSql();
+
+        static::assertStringContainsString('d.instock>=3)', $sql);
+        static::assertStringContainsString(',2)>=9.5', $sql);
+        static::assertMatchesRegularExpression('/act\.categoryID = 3\s+INNER/', $sql);
+        static::assertStringContainsString('feedID=99', $sql);
+        foreach (['pieces', 'euro', 'shoes'] as $text) {
+            static::assertStringNotContainsString($text, $sql);
+        }
+        $this->connection->executeQuery($sql);
+
+        $this->export->initSettingsOf(['feedID' => 99, 'instock_filter' => 'many', 'price_filter' => '0.00'] + $settings);
+        static::assertStringNotContainsString('d.instock>=0', $this->export->sCreateSql());
     }
 
     public function testMetaTitleTranslation(): void

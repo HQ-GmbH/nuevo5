@@ -211,9 +211,11 @@ class ProductFeedTest extends Enlight_Components_Test_Controller_TestCase
         static::assertFalse($save(['ownFilter' => 'a.id IN (SELECT id FROM s_core_auth)'])['success']);
         static::assertSame($count, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM s_export'));
 
-        $answer = $save(['ownFilter' => 'a.id > 1', 'active' => '0']);
-        static::assertTrue($answer['success']);
+        // Text in the fields for numbers counts as the number the table stores
+        $answer = $save(['ownFilter' => 'a.id > 1', 'active' => '0', 'instockFilter' => '3 pieces (or more', 'priceFilter' => '9.5 euro', 'categoryId' => '3 shoes', 'countFilter' => 'all']);
+        static::assertTrue($answer['success'], (string) ($answer['message'] ?? ''));
         $id = (int) $answer['data']['id'];
+        static::assertEquals([3, 9.5, 3, 0], $this->connection()->fetchNumeric('SELECT instock_filter, price_filter, categoryID, count_filter FROM s_export WHERE id = ?', [$id]));
         try {
             static::assertFalse($save(['id' => $id, 'ownFilter' => 'n5_no_such_column = 1', 'active' => '0'])['success']);
             static::assertSame('a.id > 1', $this->connection()->fetchOne('SELECT own_filter FROM s_export WHERE id = ?', [$id]));

@@ -28,6 +28,7 @@
 use Doctrine\Common\Collections\ArrayCollection;
 use Nuevo5\AdminApi\ProductExport\ExportDetails;
 use Nuevo5\AdminApi\ProductExport\ExportEngine;
+use Nuevo5\AdminApi\Sql\SqlTrial;
 use Nuevo5\Components\Model\FieldNames;
 use Shopware\Models\Article\Article;
 use Shopware\Models\Article\Supplier;
@@ -345,10 +346,17 @@ class Shopware_Controllers_Backend_ProductFeed extends Shopware_Controllers_Back
         if (trim($filter) === '' || ($filter === $stored && !$isActivated)) {
             return null;
         }
-        $row = $feed !== null ? $this->get(ExportDetails::class)->row((int) $feed->getId()) : ExportEngine::defaults();
+        $details = $this->get(ExportDetails::class);
+        $row = $feed !== null ? $details->row((int) $feed->getId()) : ExportEngine::defaults();
         foreach (ExportDetails::FIELDS as [$column, $property]) {
             if (\is_scalar($params[$property] ?? null)) {
                 $row[$column] = $params[$property];
+            }
+        }
+        // The values of the form with the types the table has
+        foreach ($details->fields($row) as $field => $value) {
+            if (isset(ExportDetails::FIELDS[$field])) {
+                $row[ExportDetails::FIELDS[$field][0]] = ExportDetails::toDatabase($field, $value);
             }
         }
         $problem = $this->get(ExportEngine::class)->tryFilter(['own_filter' => $filter] + $row)['problem'];
@@ -359,7 +367,7 @@ class Shopware_Controllers_Backend_ProductFeed extends Shopware_Controllers_Back
         $message = $this->get('snippets')->getNamespace('backend/product_feed/view/feed')->get('invalid_own_filter', 'The own filter does not work. Nothing has been saved.');
         $mayUseSql = $this->_isAllowed('sqli', 'productfeed');
 
-        return $message . ($mayUseSql ? ' (' . $problem['code'] . ($problem['term'] !== null ? ': ' . $problem['term'] : '') . ')' : '');
+        return $message . ($mayUseSql ? ' (' . SqlTrial::describe($problem) . ')' : '');
     }
 
     /**
