@@ -98,15 +98,15 @@
         progressConfig = [
         {
             requestUrl: 'importDatabase',
-            counterText: shopwareTranslations.counterTextMigrations
+            counterText: installerTranslations.counterTextMigrations
         },
         {
             requestUrl: 'applyMigrations',
-            counterText: shopwareTranslations.counterTextMigrations
+            counterText: installerTranslations.counterTextMigrations
         },
         {
             requestUrl: 'importSnippets',
-            counterText: shopwareTranslations.counterTextSnippets,
+            counterText: installerTranslations.counterTextSnippets,
             finalFcnt: function () {
                 $('.btn-primary, .counter-content').removeClass('is--hidden');
                 $('#back').removeClass('disabled');
@@ -114,7 +114,7 @@
                 $('.progress .progress-bar, .install-buttons').width("100%");
                 $('#start-ajax, .counter-numbers').hide();
                 $(window).unbind('beforeunload');
-                refreshCounterText(configLen, shopwareTranslations.updateSuccess, false);
+                refreshCounterText(configLen, installerTranslations.updateSuccess, false);
                 backButtonBlocked = false;
             }
         }
@@ -143,10 +143,10 @@
     var showError = function (message, details) {
         $(window).unbind('beforeunload');
         $('.alert-error').show().empty()
-            .append($('<h2>').text(shopwareTranslations.errorTitle))
+            .append($('<h2>').text(installerTranslations.errorTitle))
             .append($('<p>').text(message || ''))
-            .append($('<p>').text(shopwareTranslations.errorHint))
-            .append($('<h3>').text(shopwareTranslations.errorDetails))
+            .append($('<p>').text(installerTranslations.errorHint))
+            .append($('<h3>').text(installerTranslations.errorDetails))
             .append($('<pre>').text(details));
     };
 
@@ -225,7 +225,7 @@
             $('.counter-container').removeClass('is--hidden').next('.progress-text').addClass('is--hidden');
 
             $(window).bind('beforeunload', function () {
-                return shopwareTranslations.leaveWarning;
+                return installerTranslations.leaveWarning;
             });
         });
 

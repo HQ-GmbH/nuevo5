@@ -4,15 +4,15 @@
     var progressConfig = [
         {
             requestUrl: 'unpack',
-            counterText: shopwareTranslations.counterTextUnpack
+            counterText: installerTranslations.counterTextUnpack
         },
         {
             requestUrl: 'applyMigrations',
-            counterText: shopwareTranslations.counterTextMigrations
+            counterText: installerTranslations.counterTextMigrations
         },
         {
             requestUrl: 'importSnippets',
-            counterText: shopwareTranslations.counterTextSnippets,
+            counterText: installerTranslations.counterTextSnippets,
             finalFcnt: function() {
                 $('.primary').removeClass('invisible');
 
@@ -21,7 +21,7 @@
 
                 $('.progress').removeClass('progress-info').addClass('progress-success').removeClass('active');
                 $(window).unbind('beforeunload');
-                refreshCounterText(2, shopwareTranslations.updateSuccess, false);
+                refreshCounterText(2, installerTranslations.updateSuccess, false);
 
                 $('#forward-button').trigger('click');
             }
@@ -51,10 +51,10 @@
     var showError = function(message, details) {
         $(window).unbind('beforeunload');
         $('.alert-error').show().empty()
-            .append($('<h2>').text(shopwareTranslations.errorTitle))
+            .append($('<h2>').text(installerTranslations.errorTitle))
             .append($('<p>').text(message || ''))
-            .append($('<p>').text(shopwareTranslations.errorHint))
-            .append($('<h3>').text(shopwareTranslations.errorDetails))
+            .append($('<p>').text(installerTranslations.errorHint))
+            .append($('<h3>').text(installerTranslations.errorDetails))
             .append($('<pre>').text(details));
     };
 
@@ -127,7 +127,7 @@
             $('.counter-text').removeClass('hidden').next('.progress-text').addClass('hidden');
 
             $(window).bind('beforeunload', function() {
-                return shopwareTranslations.leaveWarning;
+                return installerTranslations.leaveWarning;
             });
         });
 

@@ -15,7 +15,7 @@
     <link rel="stylesheet" type="text/css" href="<?= $baseUrl; ?>../common/assets/styles/style.css?<?= $version; ?>" media="all"/>
 
     <script>
-        var shopwareTranslations = <?= json_encode([
+        var installerTranslations = <?= json_encode([
             'counterTextUnpack' => $language['migration_counter_text_unpack'],
             'counterTextMigrations' => $language['migration_counter_text_migrations'],
             'counterTextSnippets' => $language['migration_counter_text_snippets'],
@@ -34,7 +34,7 @@
     <!-- Header -->
     <header class="header--main">
         <img src="<?= $baseUrl; ?>assets/images/logo.png" alt="nuevo5-Updater">
-        <img src="<?= $baseUrl; ?>../common/assets/images/logo-sw5.png" alt="nuevo5" class="header-shopware5-logo is--right">
+        <img src="<?= $baseUrl; ?>../common/assets/images/logo-sw5.png" alt="nuevo5" class="header-nuevo5-logo is--right">
 
         <div class="version--notice">
             <?= $version; ?>

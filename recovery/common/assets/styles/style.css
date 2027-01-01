@@ -725,7 +725,7 @@ table .error {
     display: inline-block;
     width: 70px;
 }
-.header-shopware5-logo {
+.header-nuevo5-logo {
     display: none;
 }
 .navigation--list {
@@ -926,7 +926,7 @@ table .error {
     }
 }
 @media screen and (min-width: 420px) {
-    .header-shopware5-logo {
+    .header-nuevo5-logo {
         margin-top: -5px;
         display: inline;
     }

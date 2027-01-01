@@ -22,7 +22,7 @@
     <link rel="stylesheet" type="text/css" href="<?= $baseUrl; ?>../common/assets/styles/style.css" media="all"/>
 
     <script>
-        var shopwareTranslations = <?= json_encode([
+        var installerTranslations = <?= json_encode([
             'counterTextMigrations' => $t->t('migration_counter_text_migrations'),
             'counterTextSnippets' => $t->t('migration_counter_text_snippets'),
             'updateSuccess' => $t->t('migration_update_success'),
@@ -40,7 +40,7 @@
     <!-- Header -->
     <header class="header--main">
         <img class="header-logo" src="<?= $baseUrl; ?>assets/images/logo.png" alt="nuevo5 Installer" data-small="<?= $baseUrl; ?>assets/images/logo-small.png" data-normal="<?= $baseUrl; ?>assets/images/logo.png">
-        <img src="<?= $baseUrl; ?>../common/assets/images/logo-sw5.png" alt="nuevo5" class="header-shopware5-logo is--right">
+        <img src="<?= $baseUrl; ?>../common/assets/images/logo-sw5.png" alt="nuevo5" class="header-nuevo5-logo is--right">
 
         <div class="version--notice">
             <?= $t->t('version_text'); ?> <?= $version; ?>
