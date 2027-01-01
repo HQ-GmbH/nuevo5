@@ -8,7 +8,7 @@ Alle Endpunkte: angemeldet, Recht `systeminfo` / `read`.
 
 ## `GET /v1/system/requirements` – Anforderungen an den Server
 
-`checks` nennt je Prüfung Gruppe (`core`, `extension`, `config`, `other`), geforderten und vorhandenen Wert und `status` (`ok`, `warning`, `error`). `maxVersion` ist die neueste unterstützte Version. `opcache.jit` steht auf `warning`, wenn der JIT läuft. `summary` zählt die Ergebnisse. `time.differenceMinutes` ist die Uhr der Datenbank minus die Uhr von PHP.
+`checks` nennt je Prüfung Gruppe (`core`, `extension`, `config`, `other`), geforderten und vorhandenen Wert und `status` (`ok`, `warning`, `error`). `maxVersion` ist die neueste unterstützte Version. `opcache.jit` steht auf `warning`, wenn der JIT läuft. `summary` zählt die Ergebnisse. `time.differenceMinutes` ist die Uhr der Datenbank in der Verbindung des Shops minus die Uhr von PHP. Der Shop gleicht die Zeitzone selbst an; ein Unterschied kommt also von `db.timezone` oder `db.session` in der `config.php`, einer eigenen `db.factory` oder falsch gehenden Uhren zweier Server.
 
 ## `POST /v1/system/webserver/check` – gesperrte Pfade prüfen
 

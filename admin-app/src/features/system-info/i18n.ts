@@ -25,7 +25,7 @@ export default {
       resultCounts: 'In Ordnung: {ok}, Warnungen: {warning}, Fehler: {error}',
       time: {
         title: 'Die Uhren gehen verschieden',
-        text: 'PHP ({php}) und Datenbank ({database}) weichen um {minutes} Minuten voneinander ab. Zeiten von Bestellungen, Cronjobs und Aktionspreisen können dadurch falsch sein. Bitte lass den Hoster beide auf dieselbe Zeitzone stellen.',
+        text: 'PHP ({php}) und Datenbank ({database}) weichen um {minutes} Minuten voneinander ab. Zeiten von Bestellungen, Cronjobs und Aktionspreisen können dadurch falsch sein. Prüfe die Zeitzone der Datenbank in der config.php (db.timezone). Steht dort keine, gehen die Uhren der Server verschieden: Bitte deinen Hoster, sie zu stellen.',
       },
       serverTitle: 'Anforderungen an den Server',
       column: {
@@ -609,7 +609,7 @@ export default {
       resultCounts: 'Fine: {ok}, warnings: {warning}, errors: {error}',
       time: {
         title: 'The clocks differ',
-        text: 'PHP ({php}) and the database ({database}) differ by {minutes} minutes. Times of orders, cron jobs and special prices may be wrong. Please have your host set both to the same time zone.',
+        text: 'PHP ({php}) and the database ({database}) differ by {minutes} minutes. Times of orders, cron jobs and special prices may be wrong. Check the time zone of the database in config.php (db.timezone). If none is set there, the clocks of the servers differ: ask your hosting provider to set them.',
       },
       serverTitle: 'Server requirements',
       column: {
