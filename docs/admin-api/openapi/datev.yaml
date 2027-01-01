@@ -222,10 +222,10 @@ paths:
     post:
       tags: [datev]
       operationId: datev.exports.unlock
-      summary: Lift the lock of a final export
+      summary: Reverse a final export
       description: >-
         Needs the privilege datev/unlock. The documents of the export still cannot be changed, but are exported again with
-        the next export; the reason is logged. 409 with code unlock if the export is unknown or already unlocked.
+        the next export; the reason is logged. 409 with code unlock if the export is unknown or already reversed.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
@@ -252,6 +252,145 @@ paths:
         '403': {$ref: '#/components/responses/Problem'}
         '409': {$ref: '#/components/responses/Problem'}
         '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/datev/exports/{id}:
+    get:
+      tags: [datev]
+      operationId: datev.exports.detail
+      summary: Proof of the handover of a final export
+      description: >-
+        Needs the privilege datev/read. "evidence" is what was stored with the export and never changes; null for exports
+        made before the proof existed, "missing" then names what is not known.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Export with its proof
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DatevExportDetails'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/datev/exports/{id}/check:
+    get:
+      tags: [datev]
+      operationId: datev.exports.check
+      summary: Compare a final export with its files and the documents of today
+      description: Needs the privilege datev/read.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  checkedAt: {type: string}
+                  ok: {type: boolean}
+                  documents: {type: integer}
+                  files: {type: integer}
+                  findings:
+                    type: array
+                    description: at most 50
+                    items:
+                      type: object
+                      properties:
+                        code: {type: string, enum: [no_evidence, evidence_changed, run_missing, list_changed, file_changed, file_missing, document_missing, document_changed, document_new]}
+                        name: {type: string, description: name of the file or number of the document}
+                  more: {type: integer, description: further findings}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+  /v1/datev/exports/{id}/protocol:
+    get:
+      tags: [datev]
+      operationId: datev.exports.protocol
+      summary: Download the handover protocol of a final export
+      description: >-
+        Needs the privilege datev/export. pdf is the protocol, csv the list of all documents with their checksums (always
+        German). 404 for csv if the list of an older export was deleted.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+        - {name: format, in: query, schema: {type: string, enum: [pdf, csv], default: pdf}}
+        - {name: lang, in: query, description: language of the PDF, schema: {type: string, enum: [de, en], default: de}}
+      responses:
+        '200':
+          description: The file as attachment
+          content:
+            application/pdf: {schema: {type: string, format: binary}}
+            text/csv: {schema: {type: string, format: binary}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/datev/exports/{id}/confirmations:
+    post:
+      tags: [datev]
+      operationId: datev.exports.confirm
+      summary: Enter what the accounting reported after the import
+      description: >-
+        Needs the privilege datev/export. At least one of count and sumCents is required. Entries cannot be changed; a
+        correction is a new entry.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirmedOn, confirmedBy]
+              properties:
+                confirmedOn: {type: string, format: date, description: from the day of the export until today}
+                confirmedBy: {type: string}
+                countKind: {type: string, enum: [documents, bookings], default: documents}
+                count: {type: [integer, 'null'], minimum: 0}
+                sumKind: {type: string, enum: [balance, debit, credit], default: balance}
+                sumCents: {type: [integer, 'null']}
+                note: {type: string}
+      responses:
+        '201':
+          description: Export with its proof
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DatevExportDetails'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '415': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/datev/log:
+    get:
+      tags: [datev]
+      operationId: datev.log
+      summary: Protocol of the DATEV export, newest first
+      description: Needs the privilege datev/read.
+      parameters:
+        - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 20}}
+      responses:
+        '200':
+          description: Entries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: {type: array, items: {$ref: '#/components/schemas/DatevLogEntry'}}
+                  total: {type: integer}
+                  page: {type: integer}
+                  limit: {type: integer}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
   /v1/datev/runs:
     get:
@@ -336,7 +475,7 @@ paths:
       tags: [datev]
       operationId: datev.runs.delete
       summary: Delete a run with its files
-      description: Needs the privilege datev/export. The protocol and the lock of a final export stay. 409 with code busy.
+      description: Needs the privilege datev/export. 409 with code final_kept for a finished final export, busy while a step is running.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
@@ -414,7 +553,7 @@ paths:
         not booked.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
-        - {name: state, in: query, description: 'comma-separated: open, ok, warning, error, exported', schema: {type: string}}
+        - {name: state, in: query, description: 'comma-separated: open, ok, warning, error, exported, left (documents of the period that a final export does not contain; only on request)', schema: {type: string}}
         - {name: page, in: query, schema: {type: integer, minimum: 1, default: 1}}
         - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 500, default: 50}}
       responses:
@@ -445,6 +584,7 @@ paths:
         document), positions a CSV file for reading (UTF-8) with every position of the documents, booked or not, pdfs the DATEV document package (ZIP with the document PDFs and the document.xml; further packages pdfs_2,
         pdfs_3, …), xmls a ZIP file with the e-invoices that are not embedded into the PDF (further ones xmls_2, …),
         debtors the EXTF file "Debitoren/Kreditoren". 404 while the run is not finished or after it was deleted.
+        Downloads of a final export are noted in the protocol.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {name: file, in: path, required: true, schema: {type: string, pattern: '^((extf|pdfs|xmls)(_[1-9][0-9]{0,3})?|positions|debtors)$'}}
@@ -579,6 +719,83 @@ components:
         unlockedAt: {type: [string, 'null']}
         unlockedBy: {type: [string, 'null']}
         unlockReason: {type: [string, 'null']}
+    DatevLogEntry:
+      type: object
+      properties:
+        id: {type: integer}
+        createdAt: {type: string}
+        userName: {type: string}
+        action: {type: string, description: 'settings, finalize, failed, cancelled, unlock, download or confirmation'}
+        details: {type: string}
+        exportId: {type: [integer, 'null']}
+    DatevExportDetails:
+      type: object
+      properties:
+        export: {$ref: '#/components/schemas/DatevExport'}
+        evidence:
+          type: [object, 'null']
+          description: stored with the export
+          additionalProperties: true
+          properties:
+            files: {type: array, items: {type: object, additionalProperties: true, properties: {key: {type: string}, name: {type: string}, size: {type: integer}, sha256: {type: string}}}}
+            withMessages: {type: integer}
+            missingPdfs: {type: [integer, 'null']}
+            missingEInvoices: {type: [integer, 'null']}
+            comparison:
+              type: array
+              description: shop = earlier + exported + rest, per document type and currency; amounts without sign
+              items:
+                type: object
+                properties:
+                  type: {type: string}
+                  name: {type: string}
+                  currency: {type: string}
+                  shop: {type: object, properties: {count: {type: integer}, cents: {type: integer}}}
+                  earlier: {type: object, properties: {count: {type: integer}, cents: {type: integer}}}
+                  exported: {type: object, properties: {count: {type: integer}, cents: {type: integer}}}
+                  rest: {type: object, properties: {count: {type: integer}, cents: {type: integer}}}
+                  balanced: {type: boolean}
+            numberRanges: {type: array, items: {type: object, additionalProperties: true}}
+        evidenceSha256: {type: [string, 'null']}
+        evidenceIntact: {type: [boolean, 'null']}
+        missing: {type: array, items: {type: string, enum: [documents, files, checksums, comparison, downloads]}}
+        loggedDocuments: {type: [integer, 'null'], description: documents by their own log if the list was deleted}
+        files: {type: array, items: {type: object, additionalProperties: true, properties: {key: {type: string}, name: {type: string}, size: {type: integer}, sha256: {type: string}}}}
+        withMessages: {type: [integer, 'null']}
+        totals:
+          type: object
+          properties:
+            documents: {type: integer}
+            bookings: {type: integer}
+            debitCents: {type: [integer, 'null']}
+            creditCents: {type: [integer, 'null']}
+        previousExports: {type: array, items: {type: object, properties: {id: {type: integer}, createdAt: {type: string}, documents: {type: integer}, reversed: {type: boolean}}}}
+        laterExports: {type: array, items: {type: object, properties: {id: {type: integer}, createdAt: {type: string}, documents: {type: integer}, reversed: {type: boolean}}}}
+        uncertainExports:
+          type: array
+          description: exports of an overlapping period whose documents, or those of this export, are not completely known any more
+          items: {type: object, properties: {id: {type: integer}, createdAt: {type: string}, from: {type: string, format: date}, to: {type: string, format: date}, reversed: {type: boolean}}}
+        log: {type: array, description: 'newest first; all entries, but at most the latest 200 downloads', items: {$ref: '#/components/schemas/DatevLogEntry'}}
+        logTotal: {type: integer}
+        confirmations:
+          type: array
+          items:
+            type: object
+            properties:
+              id: {type: integer}
+              confirmedOn: {type: string, format: date}
+              confirmedBy: {type: string}
+              countKind: {type: [string, 'null']}
+              count: {type: [integer, 'null']}
+              expectedCount: {type: [integer, 'null']}
+              countDifference: {type: [integer, 'null'], description: reported minus handed over}
+              sumKind: {type: [string, 'null']}
+              sumCents: {type: [integer, 'null']}
+              expectedSumCents: {type: [integer, 'null']}
+              sumDifferenceCents: {type: [integer, 'null'], description: reported minus handed over}
+              note: {type: [string, 'null']}
+              createdAt: {type: string}
+              userName: {type: string}
     DatevRun:
       type: object
       properties:
@@ -631,7 +848,7 @@ components:
                       quantity: {type: number}
             gaps:
               type: array
-              description: gaps in the numbers of the documents of the period, per document type (at most 50)
+              description: missing document numbers, checked from the last number before the period (at most 50)
               items:
                 type: object
                 properties:

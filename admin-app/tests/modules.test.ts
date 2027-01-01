@@ -52,13 +52,14 @@ const EXISTING: ReadonlyArray<[name: string, path: string, address: string, modu
   ['gpsr', '/legal/gpsr', '/legal/gpsr', 'gpsr'],
   ['datev-export', '/datev', '/datev', 'datev'],
   ['datev-settings', '/datev/settings', '/datev/settings', 'datev'],
+  ['datev-export-detail', '/datev/exports/:id(\\d+)', '/datev/exports/5', 'datev'],
   ['hq-enterprise-search', '/hq-enterprise-search', '/hq-enterprise-search', 'enterprise-search'],
   ['hq-synonym-group-new', '/hq-enterprise-search/synonym-groups/new', '/hq-enterprise-search/synonym-groups/new', 'enterprise-search'],
   ['hq-synonym-group', '/hq-enterprise-search/synonym-groups/:id(\\d+)', '/hq-enterprise-search/synonym-groups/5', 'enterprise-search'],
 ];
 
 /** Pages that take the parameters of their path as props */
-const WITH_PROPS = ['legacy', 'plugin', 'plugin-config', 'plugin-migration', 'customer', 'customer-stream', 'order', 'cancelled-order', 'article', 'hq-synonym-group', 'manufacturer', 'premium'];
+const WITH_PROPS = ['legacy', 'plugin', 'plugin-config', 'plugin-migration', 'customer', 'customer-stream', 'order', 'cancelled-order', 'article', 'hq-synonym-group', 'manufacturer', 'premium', 'datev-export-detail'];
 
 function duplicates(values: readonly string[]): string[] {
   return values.filter((value, index) => values.indexOf(value) !== index);

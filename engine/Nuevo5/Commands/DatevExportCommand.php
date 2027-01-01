@@ -23,6 +23,7 @@ use Nuevo5\AdminApi\Runs\BackgroundRuns;
 use Nuevo5\Components\Datev\DatevException;
 use Nuevo5\Components\Datev\DatevRuns;
 use Nuevo5\Components\Datev\DatevSettingsStore;
+use Nuevo5\Components\Datev\ExportDetails;
 use Shopware\Commands\ShopwareCommand;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Helper\Table;
@@ -43,12 +44,12 @@ class DatevExportCommand extends ShopwareCommand
     {
         $this
             ->setName('nuevo5:datev:export')
-            ->setDescription('DATEV export of a period: preview (--preview), trial export (default) or final export with lock (--final).')
+            ->setDescription('DATEV export of a period: preview (--preview), trial export (default) or final export (--final).')
             ->addOption('from', null, InputOption::VALUE_REQUIRED, 'First day (YYYY-MM-DD)')
             ->addOption('to', null, InputOption::VALUE_REQUIRED, 'Last day (YYYY-MM-DD)')
             ->addOption('month', null, InputOption::VALUE_REQUIRED, 'Month instead of --from/--to (YYYY-MM)')
             ->addOption('preview', null, InputOption::VALUE_NONE, 'Only check and total the bookings, no files')
-            ->addOption('final', null, InputOption::VALUE_NONE, 'Final export: locks the documents after the last step')
+            ->addOption('final', null, InputOption::VALUE_NONE, 'Final export: marks the documents as handed over after the last step')
             ->addOption('pdfs', null, InputOption::VALUE_REQUIRED, 'PDFs as DATEV document package, separate e-invoices (XML) in their own ZIP file (1/0, default from the settings)')
             ->addOption('debtors', null, InputOption::VALUE_REQUIRED, 'Customer master data in the DATEV format "Debitoren/Kreditoren" (1/0, default from the settings)')
             ->addOption('no-wait', null, InputOption::VALUE_NONE, 'Only create the run; the background worker (cron job or nuevo5:runs:work) finishes it')
@@ -174,7 +175,12 @@ class DatevExportCommand extends ShopwareCommand
             }
             foreach ($present['files'] as $file) {
                 $source = $runs->file($runId, $file['key']);
-                copy($source['path'], rtrim($copyTo, '/') . '/' . $source['name']);
+                if (!copy($source['path'], rtrim($copyTo, '/') . '/' . $source['name'])) {
+                    $output->writeln('<error>--copy-to: ' . $source['name'] . ' could not be written.</error>');
+
+                    return self::FAILURE;
+                }
+                $this->container->get(ExportDetails::class)->downloaded($runId, $file['key'], 'Konsole');
             }
         }
 

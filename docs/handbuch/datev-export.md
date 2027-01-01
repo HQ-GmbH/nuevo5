@@ -2,6 +2,8 @@
 
 Der DATEV-Export gibt Rechnungen, Gutschriften und Stornorechnungen eines Zeitraums als **Buchungsstapel im DATEV-Format** (Datei „EXTF“) aus. Die Datei geht an die Steuerberatung oder wird in DATEV importiert. Auf Wunsch kommen die Debitoren im DATEV-Format „Debitoren/Kreditoren“ und die Beleg-PDFs als Belegpaket für die XML-Schnittstelle von DATEV dazu; jede Buchung trägt dann den Link auf ihr Belegbild. **Jede Position eines Belegs ist eine eigene Buchung.** Eine lesbare Datei mit allen Positionen liegt jedem Export bei. E-Rechnungen, die nicht im PDF stecken, liegen als XML in einer eigenen ZIP-Datei.
 
+**Vorsystem, keine Buchhaltung:** nuevo5 erstellt die Belege und übergibt sie. Import, Prüfung, Zuordnung und Festschreibung der Buchungen geschehen in der Buchhaltung. Der Shop hält fest, was er übergeben hat (siehe „Nachweis der Übergabe“).
+
 **Alle Konten sind Vorschläge:** Die Vorbelegung folgt dem DATEV-Standardkontenrahmen 2026. Bitte stimme die Konten mit deiner Buchhaltung bzw. Steuerberatung ab; die Einstellungsseite weist oben darauf hin. Keine Steuerberatung.
 
 Ein Muster für die Beschreibung deiner Abläufe: [Verfahrensdokumentation](./verfahrensdokumentation-muster.md).
@@ -10,10 +12,11 @@ Ein Muster für die Beschreibung deiner Abläufe: [Verfahrensdokumentation](./ve
 
 1. **Einschalten:** Neues Backend → „DATEV-Einstellungen“ → Allgemein → „DATEV-Export eingeschaltet“. Standard ist aus.
 2. **Einstellungen:** Beraternummer, Mandantennummer und Kontenrahmen (SKR 03 oder SKR 04) eintragen. Die üblichen Konten werden dann vorbelegt. Mit der Steuerberatung prüfen.
-3. **Vorschau:** „DATEV-Export“ → Zeitraum wählen → „Vorschau“. Du siehst die Summen je Konto, Steuerfall und Steuersatz, Belege mit Fehlern und Hinweisen sowie Lücken in den Belegnummern.
-4. **Probeexport:** erzeugt die Dateien, schreibt aber nichts fest. Er ist gut zum Abstimmen mit der Steuerberatung.
-5. **Endgültig exportieren:** erzeugt die Dateien und schreibt die Belege fest (siehe unten). Das geht nur für abgeschlossene Zeiträume, also mit Ende vor heute.
-6. **Später:** Ein weiterer Export desselben Zeitraums enthält nur die Belege, die noch nicht endgültig exportiert sind, z. B. eine Gutschrift nach einer Rücksendung.
+3. **Vorschau:** „DATEV-Export“ → Zeitraum wählen → „Vorschau“. Du siehst die Summen je Konto, Steuerfall und Steuersatz, Belege mit Fehlern und Hinweisen sowie fehlende Belegnummern.
+4. **Probeexport:** erzeugt die Dateien, vermerkt aber keinen Beleg als übergeben. Er ist gut zum Abstimmen mit der Steuerberatung.
+5. **Endgültig exportieren:** erzeugt die Dateien und vermerkt die Belege als übergeben (siehe „Endgültiger Export“). Das geht nur für abgeschlossene Zeiträume, also mit Ende vor heute.
+6. **Später:** Ein weiterer Export desselben Zeitraums enthält nur die Belege, die noch nicht endgültig exportiert sind. Eine Gutschrift oder Stornorechnung nach einer Rücksendung trägt das Datum, an dem sie entsteht. Sie gehört also in den Export dieses Zeitraums, nicht in den der Rechnung.
+7. **Nachweis:** Öffne beim endgültigen Export „Nachweis“, prüfe den Abgleich und gib das Übergabeprotokoll mit den Dateien weiter. Nach dem Import trägst du die Bestätigung der Buchhaltung ein.
 
 ## Rechte
 
@@ -21,12 +24,12 @@ Die Ressource heißt „datev“ (Migration 3190). Administratoren haben alle Re
 
 | Recht | erlaubt |
 |---|---|
-| `read` | Einstellungen, Läufe, Protokoll und OSS-Stand ansehen |
+| `read` | Einstellungen, Läufe, Nachweis, Protokoll und OSS-Stand ansehen |
 | `settings` | Einstellungen ändern |
 | `preview` | Vorschau starten |
-| `export` | Probeexport starten, Dateien herunterladen, Läufe löschen |
-| `finalize` | endgültig exportieren (festschreiben) |
-| `unlock` | Festschreibung eines Exports aufheben |
+| `export` | Probeexport starten, Dateien und Übergabeprotokoll herunterladen, Import bestätigen, Läufe löschen (fertige endgültige Exporte nicht) |
+| `finalize` | endgültig exportieren |
+| `unlock` | endgültigen Export aufheben |
 
 ## Einstellungen
 
@@ -131,7 +134,7 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
   - Betrag und Währung des Belegs; Feld 4 Kurs, Feld 5 Basisumsatz in Euro, Feld 6 „EUR“.
   - Der Kurs ist der Währungsfaktor der Bestellung (`s_order.currencyFactor`), also der Kurs, mit dem der Kunde bezahlt hat; nicht der Tageskurs der EZB. Entschieden am 20.12.2026.
   - DATEV nimmt nur Kurse von 1 bis unter 10000 je Euro an. Bei einem Kurs unter 1 (z. B. Pfund) meldet die Vorschau den Beleg mit einem klaren Hinweis; er geht nicht in den Export und wird in DATEV von Hand gebucht.
-- **Festschreibungskennzeichen (Kopf, Feld 21) = 0:** Die Datei setzt das Kennzeichen nicht. Festgeschrieben wird im Shop. In DATEV legt die Steuerberatung fest, wann die Buchungen festgeschrieben werden.
+- **Festschreibungskennzeichen (Kopf, Feld 21) = 0:** Die Datei setzt das Kennzeichen nicht. Der Shop vermerkt nur, was er übergeben hat. Wann die Buchungen in DATEV festgeschrieben werden, legt die Steuerberatung fest.
 
 ### Beispiel
 
@@ -159,7 +162,7 @@ Der Gratisartikel fehlt hier und steht in der Datei „Positionen“ mit „nein
 - Nach höchstens 90 000 Buchungen beginnt eine neue Datei (`…_Teil1.csv`, `…_Teil2.csv`). Jede Teil-Datei ist ein eigener Buchungsstapel mit eigenem Kopf; ab der zweiten endet die Bezeichnung mit „Teil 2“ usw. Importiere alle Teile.
 - Geteilt wird nur zwischen Belegen, nie mitten in einem Beleg.
 - Die 90 000 sind eine eigene, vorsichtige Grenze von nuevo5. Die hier genannten DATEV-Quellen enthalten keine geprüfte Obergrenze; kläre sie mit der Steuerberatung, wenn du so große Stapel hast.
-- Das Protokoll „Endgültige Exporte“ zeigt Name und SHA-256 der ersten Datei. Der Eintrag im DATEV-Protokoll nennt alle Teile.
+- Nachweis, Übergabeprotokoll und DATEV-Protokoll nennen alle Teile und die Datei mit allen Positionen mit Größe und SHA-256. „Jetzt prüfen“ vergleicht sie alle.
 
 ## Debitoren
 
@@ -169,7 +172,7 @@ Der Gratisartikel fehlt hier und steht in der Datei „Positionen“ mit „nein
   - Je Kunde: Firma (Adressatentyp 2) oder Name und Vorname (Typ 1), Kurzbezeichnung, Anschrift der Rechnung (Straße, PLZ, Ort, Land), USt-IdNr. getrennt in Land und Nummer, E-Mail, Kundennummer.
   - Sammelkonten tragen nur eine Bezeichnung („Sammeldebitor“, „Sammeldebitor AT“, „Sammeldebitor Kundengruppe H“), keine personenbezogenen Daten.
   - Bankverbindung (IBAN, BIC) nur mit der Einstellung „Bankverbindung der Debitoren“ (Standard aus), nur bei Konten je Kunde und nur, wenn die Zahlungsart der Bestellung eine gültige IBAN hat.
-- **Welche Debitoren:** die Debitoren der Belege des Laufs. Mit „Nur neue oder geänderte Debitoren“ (Standard an) fehlen Debitoren, deren Daten seit dem letzten endgültigen Export gleich sind. Gemerkt wird das erst mit dem endgültigen Export.
+- **Welche Debitoren:** die Debitoren der Belege des Laufs. Mit „Nur neue oder geänderte Debitoren“ (Standard an) fehlen Debitoren, deren Daten seit dem letzten endgültigen Export gleich sind. Gemerkt wird das erst mit dem endgültigen Export. Wird er aufgehoben, liefert der nächste Export seine Debitoren wieder.
 - **Prüfungen:** Feldlängen nach der Formatbeschreibung; zu lange Angaben werden gekürzt und als Hinweis „Debitor: …“ gemeldet. Eine PLZ mit Buchstaben steht vor dem Ort, weil das Feld nur Ziffern erlaubt.
 - **Quelle:** DATEV Developer Portal, DATEV-Format, Seiten „Header“, „Debitoren/Kreditoren“ und „Anhang > Format-Kategorie“ (developer.datev.de, gelesen am 20.12.2026).
 
@@ -196,15 +199,43 @@ Der Gratisartikel fehlt hier und steht in der Datei „Positionen“ mit „nein
 - **Übergabe:** Kläre mit der Steuerberatung, wie sie die XML-Dateien bekommt, und archiviere sie selbst.
 - **Schon exportierte Belege:** Endgültige Exporte von früher bekommen die XML nicht nachträglich. Lade sie bei Bedarf einzeln aus dem Shop herunter.
 
-## Festschreibung
+## Endgültiger Export
 
-- **Wann:** Der endgültige Export schreibt nach dem letzten Schritt **in einer Transaktion** fest. Das passiert nur, wenn kein Beleg einen Fehler hat und keiner während des Laufs geändert oder gelöscht wurde (Nummer, Datum, Betrag). Sonst endet der Lauf mit „fehlgeschlagen“ und nichts ist festgeschrieben.
-- **Schreibfehler und Abbruch:** Lässt sich eine Datei nicht vollständig schreiben (z. B. kein Speicherplatz), schlägt der Lauf fehl; starte ihn danach neu. Die Dateien eines fehlgeschlagenen oder abgebrochenen Laufs löscht der Shop sofort, seine Belege und Meldungen bleiben sichtbar. Bricht ein Schritt mittendrin ab (z. B. Neustart des Servers), wird er beim Fortsetzen vollständig wiederholt.
-- **Protokoll:** Zeitpunkt, Benutzer, Zeitraum, Anzahl der Belege und Buchungen, Dateiname und SHA-256 der EXTF-Datei. Bei mehreren Dateien siehe „Große Exporte“. Siehe „Endgültige Exporte“ auf der Exportseite und `bin/console nuevo5:datev:unlock`.
-- **Wirkung:** Festgeschriebene Belege gehen in keinen weiteren endgültigen Export ein.
+Der endgültige Export hält im Shop fest, dass Belege übergeben sind, damit sie nicht doppelt hinausgehen. Die Festschreibung der Buchungen geschieht in der Buchhaltung.
+
+- **Wann:** Der Vermerk entsteht nach dem letzten Schritt **in einer Transaktion**, zusammen mit dem Nachweis. Das passiert nur, wenn kein Beleg einen Fehler hat und keiner während des Laufs geändert oder gelöscht wurde (Nummer, Datum, Betrag). Sonst endet der Lauf mit „fehlgeschlagen“ und kein Beleg gilt als übergeben.
+- **Schreibfehler und Abbruch:** Lässt sich eine Datei nicht vollständig schreiben (z. B. kein Speicherplatz), schlägt der Lauf fehl; starte ihn danach neu. Das gilt auch für einen endgültigen Export, der vor dem Update auf den Nachweis begonnen wurde. Die Dateien eines fehlgeschlagenen oder abgebrochenen Laufs löscht der Shop sofort. Bricht ein Schritt mittendrin ab (z. B. Neustart des Servers), wird er beim Fortsetzen vollständig wiederholt.
+- **Wirkung:** Übergebene Belege gehen in keinen weiteren endgültigen Export ein.
 - **Schutz der Belege:** Rechnungen, Gutschriften, Stornorechnungen und eigene Belegarten lassen sich schon ab dem Erstellen weder löschen noch neu erzeugen, im klassischen Backend ebenso wenig wie im neuen. Eine Bestellung mit solchen Belegen lässt sich nicht löschen. Korrekturen gehen nur mit Gutschrift oder Stornorechnung. Der Schutz hängt nicht vom DATEV-Export ab.
-- **Nur abgeschlossene Zeiträume:** Neue Belege bekommen im Shop immer das heutige Datum. Deshalb kann in einem abgeschlossenen Zeitraum kein neuer Beleg mehr entstehen.
-- **Aufheben:** nur mit dem Recht `unlock` und einem Grund, der protokolliert wird. Die Belege gehen mit dem nächsten Export erneut hinaus; ändern oder löschen lassen sie sich weiterhin nicht. Die Steuerberatung muss davon wissen, sonst wird doppelt gebucht.
+- **Nur abgeschlossene Zeiträume:** Der Shop speichert zu jedem Beleg den Tag der Erstellung. Deshalb kommt in einem abgeschlossenen Zeitraum normalerweise kein Beleg dazu.
+- **Datum auf dem Beleg:** Beim Erstellen lässt sich ein anderes Datum wählen. Es steht auf dem PDF und in der E-Rechnung. Für Zeitraum, Buchung und Nachweis gilt trotzdem der Tag der Erstellung: Eine im Januar mit Datum 31.12. erstellte Rechnung geht in den Export für Januar. Vorschau und Export weisen bei jedem solchen Beleg darauf hin, und die Liste der Belege (CSV) nennt beide Daten. Kläre mit der Steuerberatung, ob und wann ihr ein abweichendes Datum nutzt. Bei Belegen, die vor diesem Update erstellt wurden, kennt der Shop das Datum auf dem Beleg nicht; die CSV sagt dann „unbekannt“.
+- **Aufheben:** nur mit dem Recht `unlock` und einem Grund, der protokolliert wird. Die Belege gehen mit dem nächsten Export erneut hinaus; ändern oder löschen lassen sie sich weiterhin nicht. Die Buchhaltung muss davon wissen, sonst wird doppelt gebucht.
+- **Löschen:** Ein fertiger endgültiger Export lässt sich nicht löschen, auch kein aufgehobener.
+
+## Nachweis der Übergabe
+
+„DATEV-Export“ → „Endgültige Exporte“ → „Nachweis“.
+
+| Frage | Antwort auf der Seite |
+|---|---|
+| Was wurde wann übergeben, für welchen Zeitraum? | Zeitraum, Zeitpunkt, Benutzer, Anzahl der Belege und Buchungen, Soll, Haben und Saldo. Jeder Beleg mit Nummer, Datum, Betrag und Prüfsumme steht in der Liste der Belege (CSV). |
+| Welche Dateien wurden erzeugt? | Name, Größe und SHA-256 jeder Datei |
+| Ist alles dabei? | je Belegart und Währung mit Anzahl und Summe: im Shop vorhanden = dieser Export + früher übergeben + nicht übergeben. Was nicht übergeben wurde, steht mit Nummer und Grund darunter, dazu fehlende Belegnummern. |
+| Gab es Hinweise oder fehlende Dateien? | Anzahl und Meldungen je Beleg, fehlende PDF und E-Rechnungen |
+| Wurde der Export wiederholt oder aufgehoben? | Grund der Aufhebung, Verweis auf den vorigen und den erneuten Export. Fehlt bei einem älteren Export die Liste der Belege, steht dort „nicht feststellbar“. |
+| Passt noch alles zusammen? | „Jetzt prüfen“ vergleicht die Exportdateien sowie Nummer, Datum und Betrag der Belege mit dem Stand der Übergabe. Die PDF und XML der Belege im Shop prüft `nuevo5:documents:verify`. |
+| Ist der Import bestätigt? | was die Buchhaltung gemeldet hat, mit Abweichung |
+
+- **Übergabeprotokoll (PDF):** Teil A zeigt den Stand der Übergabe. Er stammt nur aus dem gespeicherten Nachweis und bleibt gleich, egal wann du das PDF abrufst. Teil B zeigt mit Datum, was seither geschah: Downloads, Aufhebung, erneuter Export, Importbestätigung. Im PDF stehen höchstens 500 Belege, alle stehen in der CSV. Namen von Kunden enthält es nicht.
+- **Liste der Belege (CSV):** immer deutsch, Trennzeichen Semikolon, UTF-8. Ihre Prüfsumme steht im Protokoll. Auch nicht übergebene Belege stehen darin, gekennzeichnet mit „nein“.
+- **Belegbetrag und Buchung:** Trägt ein Beleg den Nettobetrag (Kundengruppe mit Nettopreisen), weicht die Buchung davon ab, weil sie brutto ist. Der Nachweis zählt solche Belege.
+- **Belegnummern:** geprüft ab der letzten Nummer vor dem Zeitraum bis zur höchsten im Zeitraum. Als vorhanden gilt eine Nummer auch mit Datum außerhalb. Nummern mit Buchstaben und Nummernkreise, die auch Bestellungen, Kunden oder Artikel nutzen, lassen sich nicht prüfen; die Seite nennt ihre Anzahl. Eine Lücke hält den Export nicht auf.
+- **Eigene Belegarten** (z. B. Anzahlungsrechnungen) enthält der Export nicht. Der Nachweis nennt sie unter „Nicht übergeben“.
+- **Geändertes PDF:** Weicht die Datei eines Belegs beim Export von der Prüfsumme beim Erstellen ab, steht ein Hinweis beim Beleg. Übergeben wird die vorhandene Datei.
+- **Importbestätigung:** Datum und Name, dazu Anzahl (Belege oder Buchungen) oder Summe (Saldo, Soll oder Haben) und eine Bemerkung. Einträge lassen sich nicht ändern; zum Berichtigen trägst du einen neuen ein.
+- **Protokoll:** geänderte Einstellungen, endgültige, fehlgeschlagene, abgebrochene und vor dem Ende gelöschte Exporte, Downloads (auch Übergabeprotokoll und Liste der Belege), Aufhebungen und Importbestätigungen mit Zeit und Benutzer. Es steht unten auf der Seite „DATEV-Export“, je Export auch im Nachweis; dort und im PDF stehen höchstens die neuesten 200 Downloads, mit Hinweis. „Heruntergeladen“ heißt, dass der Download begonnen hat; ob die Datei angekommen ist, weiß der Shop nicht. Probeexporte werden nicht protokolliert.
+- **Ältere Exporte:** Für endgültige Exporte von vor dem 01.01.2027 gibt es keinen gespeicherten Abgleich und keine Prüfsummen je Beleg. Seite und Protokoll zeigen, was noch da ist, und sagen, was fehlt.
+- **Grenze:** Wer direkten Zugriff auf Datenbank oder Server hat, kann auch den Nachweis ändern. „Jetzt prüfen“ erkennt einzelne Änderungen, ist aber kein Ersatz für ein Archiv. Lege das Übergabeprotokoll deshalb außerhalb des Shops ab.
 
 ## Hintergrundläufe
 
@@ -227,10 +258,12 @@ bin/console nuevo5:datev:settings                      # Einstellungen als JSON
 bin/console nuevo5:datev:settings --chart SKR04 --set active=true --set consultantNumber=1234567 --set clientNumber=10001
 bin/console nuevo5:datev:export --month 2026-11 --preview -v --show-errors
 bin/console nuevo5:datev:export --month 2026-11 --copy-to /pfad   # Probeexport
-bin/console nuevo5:datev:export --month 2026-11 --final           # endgültig, mit Festschreibung
+bin/console nuevo5:datev:export --month 2026-11 --final           # endgültig
 bin/console nuevo5:datev:status [--json]               # Stand und OSS; Exit-Code 2 ab der Warnstufe
 bin/console nuevo5:datev:unlock                        # Liste der endgültigen Exporte
-bin/console nuevo5:datev:unlock 12 --reason "…"        # Festschreibung aufheben
+bin/console nuevo5:datev:unlock 12 --reason "…"        # endgültigen Export aufheben
+bin/console nuevo5:datev:protocol 12 --copy-to /pfad [--lang en]   # Übergabeprotokoll (PDF) und Liste der Belege (CSV)
+bin/console nuevo5:datev:protocol 12 --check           # Dateien und Belege vergleichen; Exit-Code 2 bei Abweichung
 bin/console nuevo5:datev:cleanup [--days N] [--force]
 bin/console nuevo5:datev:oss-rules [--json]            # Steuerregeln je EU-Land mit dem mitgelieferten Stand vergleichen
 bin/console nuevo5:datev:oss-rules --apply standard    # Normalsatz für alle Länder übernehmen (nur vorbelegte Regeln)

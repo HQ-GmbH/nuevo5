@@ -148,6 +148,102 @@ export interface DatevExport {
   unlockReason: string | null;
 }
 
+export interface DatevLogEntry {
+  id: number;
+  createdAt: string;
+  userName: string;
+  action: string;
+  details: string;
+  exportId: number | null;
+}
+
+export interface CountAndSum {
+  count: number;
+  cents: number;
+}
+
+export interface NumberRange {
+  range: string;
+  types: string[];
+  checkable: boolean;
+  documents: number;
+  unreadable: number;
+  previous: number | null;
+  first: number | null;
+  last: number | null;
+  missing: number;
+  gaps: { from: number; to: number }[];
+}
+
+/** What a final export handed over, as stored with it. */
+export interface ExportEvidence {
+  settings: { consultantNumber: string; clientNumber: string; chart: string };
+  files: { key: string; name: string; size: number; sha256: string }[];
+  withMessages: number;
+  missingPdfs: number | null;
+  missingEInvoices: number | null;
+  comparison: { type: string; name: string; currency: string; shop: CountAndSum; exported: CountAndSum; earlier: CountAndSum; rest: CountAndSum; balanced: boolean }[];
+  numberRanges: NumberRange[];
+}
+
+export type CountKind = 'documents' | 'bookings';
+export type SumKind = 'balance' | 'debit' | 'credit';
+
+export interface ExportConfirmation {
+  id: number;
+  confirmedOn: string;
+  confirmedBy: string;
+  countKind: CountKind | null;
+  count: number | null;
+  countDifference: number | null;
+  sumKind: SumKind | null;
+  sumCents: number | null;
+  sumDifferenceCents: number | null;
+  note: string | null;
+  userName: string;
+}
+
+export interface RelatedExport {
+  id: number;
+  createdAt: string;
+  documents: number;
+  reversed: boolean;
+}
+
+/** GET /v1/datev/exports/{id} */
+export interface DatevExportDetails {
+  export: DatevExport;
+  evidence: ExportEvidence | null;
+  evidenceIntact: boolean | null;
+  missing: string[];
+  loggedDocuments: number | null;
+  files: { key: string; name: string; size: number; sha256: string }[];
+  withMessages: number | null;
+  totals: { documents: number; bookings: number; debitCents: number | null; creditCents: number | null };
+  previousExports: RelatedExport[];
+  laterExports: RelatedExport[];
+  /** Nobody can say whether they had the same documents: their list is gone */
+  uncertainExports: { id: number; createdAt: string; reversed: boolean }[];
+  log: DatevLogEntry[];
+  logTotal: number;
+  confirmations: ExportConfirmation[];
+}
+
+/** Files of an export; if its run was deleted, the booking batch is still known by name and checksum. */
+export function exportFiles(details: Pick<DatevExportDetails, 'export' | 'evidence' | 'files'>): { key: string; name: string; size: number | null; sha256: string }[] {
+  const files = details.evidence?.files ?? details.files;
+  return files.length > 0 || details.export.fileName === '' ? files : [{ key: 'extf', name: details.export.fileName, size: null, sha256: details.export.sha256 }];
+}
+
+/** GET /v1/datev/exports/{id}/check */
+export interface ExportCheck {
+  ok: boolean;
+  documents: number;
+  files: number;
+  findings: { code: string; name: string }[];
+  more: number;
+}
+
 export type RunKind = 'preview' | 'trial' | 'final';
 
 export interface RunAccount {
@@ -202,6 +298,10 @@ export interface RunItem {
   orderId: number | null;
   orderNumber: string | null;
   state: string;
+  typeName?: string | null;
+  amountCents?: number | null;
+  currency?: string | null;
+  leftReason?: 'type' | 'late' | null;
   bookings: Record<string, unknown>[];
   errors: string[];
   warnings: string[];
@@ -389,6 +489,38 @@ export function checkField(field: string, value: string, settings: Pick<DatevSet
 /** Euro amount from cents, German format. */
 export function euro(cents: number, locale = 'de-DE'): string {
   return new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }).format(cents / 100);
+}
+
+/**
+ * Cents of an amount as people type it: "1.234,50", "1234.50", "-12,5 €"; the last separator with one or two digits
+ * after it is the decimal one. Null if it is no amount.
+ */
+export function centsOf(text: string): number | null {
+  const match = /^([+-]?)(\d{1,3}(?:[.,' ]\d{3})+|\d+)(?:[.,](\d{1,2}))?$/.exec(text.replace(/€|EUR/g, '').replace(/[\u00a0\u202f]/g, ' ').replace(/^[−–]/, '-').trim());
+  if (!match) {
+    return null;
+  }
+  const cents = Number(match[2]!.replace(/\D/g, '')) * 100 + Number((match[3] ?? '').padEnd(2, '0'));
+  return match[1] === '-' && cents !== 0 ? -cents : cents;
+}
+
+/** Missing numbers of all ranges as text with the name of the document type, and how many there are if not all are named. */
+export function missingNumbers(ranges: readonly NumberRange[], typeName: (type: string) => string): { list: string; missing: number; complete: boolean } {
+  const gaps = ranges.flatMap((range) => range.gaps);
+  const missing = ranges.reduce((sum, range) => sum + range.missing, 0);
+  return {
+    list: ranges
+      .filter((range) => range.gaps.length > 0)
+      .map((range) => `${range.types.map(typeName).join('/')} ${range.gaps.map((gap) => (gap.from === gap.to ? String(gap.from) : `${gap.from}–${gap.to}`)).join(', ')}`)
+      .join('; '),
+    missing,
+    complete: gaps.reduce((sum, gap) => sum + gap.to - gap.from + 1, 0) >= missing,
+  };
+}
+
+/** Numbers that could not be checked: with letters, or from ranges that other things share. */
+export function uncheckedNumbers(ranges: readonly NumberRange[]): number {
+  return ranges.reduce((sum, range) => sum + (range.checkable ? range.unreadable : range.documents), 0);
 }
 
 /** Colour of the OSS bar. */
