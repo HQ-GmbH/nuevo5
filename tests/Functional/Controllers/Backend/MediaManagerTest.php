@@ -28,12 +28,18 @@
 namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Enlight_Controller_Request_RequestTestCase;
+use Enlight_Controller_Response_ResponseTestCase;
 use Enlight_Template_Manager;
 use Enlight_View_Default;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Shopware\Bundle\MediaBundle\Exception\MediaFileExtensionNotAllowedException;
+use Shopware\Models\Media\Media;
+use Shopware\Models\Shop\Locale;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware_Controllers_Backend_MediaManager;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 class MediaManagerTest extends TestCase
 {
@@ -175,6 +181,50 @@ class MediaManagerTest extends TestCase
         static::assertTrue($results['success']);
         static::assertEmpty($results['data']);
         static::assertSame(0, $results['total']);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function getRefusedFiles(): iterable
+    {
+        yield 'upload, unknown type' => ['upload', 'fileId', 'n5x'];
+        yield 'upload, blocked type' => ['upload', 'fileId', 'php'];
+        yield 'replace' => ['singleReplace', 'file', 'n5x'];
+    }
+
+    #[DataProvider('getRefusedFiles')]
+    public function testRefusedFileTypesAreExplainedInTheLanguageOfTheUser(string $action, string $field, string $extension): void
+    {
+        $snippets = $this->getContainer()->get('snippets');
+        $locales = $this->getContainer()->get('models')->getRepository(Locale::class);
+        $connection = $this->getContainer()->get('dbal_connection');
+        $mediaId = (int) $connection->fetchOne('SELECT MIN(id) FROM s_media');
+        // Replacing checks the kind of file first
+        $connection->executeStatement('UPDATE s_media SET type = ? WHERE id = ?', [Media::TYPE_UNKNOWN, $mediaId]);
+        $this->getContainer()->get('models')->clear();
+        try {
+            foreach (['de_DE' => 'Diese Dateiendung ist nicht erlaubt.', 'en_GB' => 'This file extension is not allowed.'] as $locale => $message) {
+                $language = $locales->findOneBy(['locale' => $locale]);
+                static::assertInstanceOf(Locale::class, $language);
+                $snippets->setLocale($language);
+                $path = (string) tempnam(sys_get_temp_dir(), 'n5');
+                file_put_contents($path, 'text');
+                $request = new Enlight_Controller_Request_RequestTestCase();
+                $request->setParams(['mediaId' => $mediaId]);
+                $request->files->set($field, new UploadedFile($path, 'test.' . $extension, 'text/plain', null, true));
+                $controller = $this->getController();
+                $controller->setRequest($request);
+                $controller->setResponse(new Enlight_Controller_Response_ResponseTestCase());
+                $controller->{$action . 'Action'}();
+
+                $result = $controller->View()->getAssign();
+                static::assertFalse($result['success']);
+                static::assertSame([$message, MediaFileExtensionNotAllowedException::class], [$result['message'], $result['exception']['_class']]);
+            }
+        } finally {
+            $snippets->setShop($this->getContainer()->get('shop'));
+        }
     }
 
     public function getController(): Shopware_Controllers_Backend_MediaManager

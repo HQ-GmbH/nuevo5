@@ -35,6 +35,8 @@ use Nuevo5\AdminApi\Media\SvgCheck;
 use Nuevo5\Components\Http\FileUpload;
 use Nuevo5\Components\Http\FileUploadException;
 use Nuevo5\Components\Model\FieldNames;
+use Shopware\Bundle\MediaBundle\Exception\MediaFileExtensionIsBlacklistedException;
+use Shopware\Bundle\MediaBundle\Exception\MediaFileExtensionNotAllowedException;
 use Shopware\Bundle\MediaBundle\MediaReplaceServiceInterface;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Components\CSRFWhitelistAware;
@@ -452,7 +454,7 @@ class Shopware_Controllers_Backend_MediaManager extends Shopware_Controllers_Bac
         } catch (Exception $e) {
             unlink($file->getPathname());
 
-            $this->View()->assign(['success' => false, 'message' => $e->getMessage(), 'exception' => $this->parseExceptionForResponse($e)]);
+            $this->View()->assign(['success' => false, 'message' => $this->getUploadMessage($e), 'exception' => $this->parseExceptionForResponse($e)]);
         }
     }
 
@@ -651,7 +653,7 @@ class Shopware_Controllers_Backend_MediaManager extends Shopware_Controllers_Bac
             unlink($file->getPathname());
             $this->View()->assign([
                 'success' => false,
-                'message' => $exception->getMessage(),
+                'message' => $this->getUploadMessage($exception),
                 'exception' => $this->parseExceptionForResponse($exception),
             ]);
 
@@ -1167,6 +1169,19 @@ class Shopware_Controllers_Backend_MediaManager extends Shopware_Controllers_Bac
             ->setParameter('albumId', $albumId);
 
         return $builder->getQuery()->getResult();
+    }
+
+    /**
+     * File types that are not allowed, in the language of the user and with the words of the new backend. The REST API
+     * keeps the message of the exception.
+     */
+    private function getUploadMessage(Exception $exception): string
+    {
+        if ($exception instanceof MediaFileExtensionNotAllowedException || $exception instanceof MediaFileExtensionIsBlacklistedException) {
+            return (string) $this->get('snippets')->getNamespace('backend/media_manager/problem')->get('extension', $exception->getMessage());
+        }
+
+        return $exception->getMessage();
     }
 
     /**
