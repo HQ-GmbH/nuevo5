@@ -454,6 +454,11 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
             $this->_documentBid = $this->newestInvoice((int) $this->_order->id);
         }
 
+        // nuevo5: an invoice shows the amounts that are stored with it, a cancellation or credit note has them already
+        if (!$this->isSample() && !empty($this->_order->id) && DocumentLock::isAccounting((string) ($this->_document['key'] ?? ''))) {
+            $this->_order->alignAmounts();
+        }
+
         if (!$this->_preview) {
             $this->saveDocument();
         }
@@ -866,7 +871,7 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
         // nuevo5: what the document says is stored with it
         $content = DocumentLock::isAccounting($typeKey) ? $this->_order->documentContent($amountIsNet) : null;
         if ($content !== null && DocumentCorrections::isCorrection($typeKey)) {
-            $content = Shopware()->Container()->get(DocumentCorrections::class)->check((int) $orderId, $content, $this->correction, (int) round($amount * 100), $unlimited, $this->_order->isChangedByPlugin());
+            $content = Shopware()->Container()->get(DocumentCorrections::class)->check((int) $orderId, $typeKey, $content, $this->correction, (int) round($amount * 100), $unlimited, $this->_order->isChangedByPlugin());
         }
         if ($typID == DocumentLock::CANCELLATION_ID) {
             $amount *= -1;

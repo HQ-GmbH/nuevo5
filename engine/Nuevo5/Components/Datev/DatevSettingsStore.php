@@ -59,11 +59,16 @@ class DatevSettingsStore
             ['data' => json_encode($after, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), 'now' => $now, 'user' => mb_substr($userName, 0, 255)]
         );
         if ($changed !== []) {
-            $this->log('settings', $userName, null, 'Geändert: ' . implode(', ', $changed));
+            $this->log('settings', $userName, null, 'Geändert: ' . implode(', ', $changed), LogMessage::SETTINGS, ['fields' => implode(', ', $changed)]);
         }
     }
 
-    public function log(string $action, string $userName, ?int $exportId, string $details): void
+    /**
+     * @param string                     $details German text
+     * @param string                     $code    the same as code ({@see LogMessage}) and values, for other languages
+     * @param array<string, scalar|null> $values  dates as Y-m-d
+     */
+    public function log(string $action, string $userName, ?int $exportId, string $details, string $code = '', array $values = []): void
     {
         $this->connection->insert(self::LOG, [
             'created_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s'),
@@ -71,13 +76,14 @@ class DatevSettingsStore
             'action' => $action,
             'export_id' => $exportId,
             'details' => mb_substr($details, 0, 60000),
+            'message' => $code === '' ? null : json_encode(['code' => $code, 'values' => array_map(static fn (mixed $value): mixed => \is_string($value) ? mb_substr($value, 0, 15000) : $value, $values)], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR),
         ]);
     }
 
     /**
      * Entries of the protocol, newest first. Entries are never changed or deleted.
      *
-     * @return array{data: list<array{id: int, createdAt: string, userName: string, action: string, exportId: int|null, details: string}>, total: int}
+     * @return array{data: list<array{id: int, createdAt: string, userName: string, action: string, exportId: int|null, details: string, message: array{code: string, values: array<string, scalar|null>}|null}>, total: int}
      */
     public function entries(int $page, int $limit): array
     {
@@ -93,7 +99,7 @@ class DatevSettingsStore
      * Entries of one export, newest first. Many downloads must not hide the other entries: only older downloads are left
      * out.
      *
-     * @return array{data: list<array{id: int, createdAt: string, userName: string, action: string, exportId: int|null, details: string}>, total: int}
+     * @return array{data: list<array{id: int, createdAt: string, userName: string, action: string, exportId: int|null, details: string, message: array{code: string, values: array<string, scalar|null>}|null}>, total: int}
      */
     public function entriesOfExport(int $exportId, int $downloads): array
     {
@@ -108,10 +114,12 @@ class DatevSettingsStore
     /**
      * @param array<string, mixed> $row
      *
-     * @return array{id: int, createdAt: string, userName: string, action: string, exportId: int|null, details: string}
+     * @return array{id: int, createdAt: string, userName: string, action: string, exportId: int|null, details: string, message: array{code: string, values: array<string, scalar|null>}|null}
      */
     private static function entry(array $row): array
     {
+        $message = \is_string($row['message'] ?? null) ? json_decode($row['message'], true) : null;
+
         return [
             'id' => (int) $row['id'],
             'createdAt' => (string) $row['created_at'],
@@ -119,6 +127,7 @@ class DatevSettingsStore
             'action' => (string) $row['action'],
             'exportId' => $row['export_id'] !== null ? (int) $row['export_id'] : null,
             'details' => (string) $row['details'],
+            'message' => \is_array($message) && \is_string($message['code'] ?? null) && \is_array($message['values'] ?? null) ? ['code' => $message['code'], 'values' => $message['values']] : null,
         ];
     }
 }

@@ -21,6 +21,7 @@ namespace Nuevo5\Commands;
 use JsonException;
 use Nuevo5\Components\Datev\DatevSettings;
 use Nuevo5\Components\Datev\DatevSettingsStore;
+use Nuevo5\Components\Datev\LogMessage;
 use Shopware\Commands\ShopwareCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -81,7 +82,7 @@ class DatevSettingsCommand extends ShopwareCommand
         if ($chart !== null && $settings->chart !== '') {
             $settings = $settings->withChart($settings->chart, (bool) $input->getOption('replace-accounts'));
         }
-        $store->save($settings, 'Konsole');
+        $store->save($settings, LogMessage::USER_CONSOLE);
         $output->writeln('Saved.');
 
         return self::SUCCESS;

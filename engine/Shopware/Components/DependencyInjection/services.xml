@@ -1428,6 +1428,10 @@
         <service id="Nuevo5\Components\Document\DocumentPositions" class="Nuevo5\Components\Document\DocumentPositions" public="true">
             <argument type="service" id="dbal_connection"/>
         </service>
+        <service id="Nuevo5\Components\Document\DocumentPartyReader" class="Nuevo5\Components\Document\DocumentPartyReader" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\EInvoice\EInvoiceSettingsReader"/>
+        </service>
         <service id="Nuevo5\Components\Document\InvoiceBalances" class="Nuevo5\Components\Document\InvoiceBalances" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="Nuevo5\Components\Document\DocumentPositions"/>

@@ -137,6 +137,8 @@ final class OrderCorrections
                 CorrectionException::POSITIONS_UNKNOWN => 'The invoice has no stored positions and its order does not have its amount any more. Set the positions of the order back to those of the invoice.',
                 CorrectionException::WHOLE_ONLY => 'The positions do not add up to the amount of the invoice. Only a full cancellation or credit note is possible.',
                 CorrectionException::POSITIONS_CHANGED => 'The stored positions of the invoice do not match their checksum.',
+                CorrectionException::CORRECTIONS_CHANGED => 'The stored positions of a cancellation or credit note of the invoice do not match their checksum.',
+                CorrectionException::INVOICE_MISSING => 'The order has no invoice to cancel. Create the invoice first.',
                 CorrectionException::NOT_POSITIVE => 'The amount of the document must be more than 0.',
                 default => 'Unknown invoice.',
             },

@@ -45,6 +45,7 @@ final class DocumentContent
      * @param bool                   $taxFree         s_order.taxfree; the positions have no tax then
      * @param bool                   $proportionalTax discounts are split by tax rate (s_order.is_proportional_calculation)
      * @param list<DocumentPosition> $positions
+     * @param DocumentParties|null   $parties         null for documents from before they were stored
      */
     public function __construct(
         public readonly array $positions,
@@ -56,6 +57,7 @@ final class DocumentContent
         public readonly bool $proportionalTax = false,
         public readonly string $currency = 'EUR',
         public readonly float $currencyFactor = 1.0,
+        public readonly ?DocumentParties $parties = null,
     ) {
     }
 
@@ -67,7 +69,7 @@ final class DocumentContent
      * @param float              $net       net sum of the document
      * @param float              $gross     gross sum of the document
      */
-    public static function capture(array $positions, array $order, float $net, float $gross, bool $amountIsNet, string $source = self::CREATED): self
+    public static function capture(array $positions, array $order, float $net, float $gross, bool $amountIsNet, string $source = self::CREATED, ?DocumentParties $parties = null): self
     {
         $taxFree = !empty($order['taxfree']);
         $rows = [];
@@ -105,15 +107,21 @@ final class DocumentContent
                 $taxId > 0 ? $taxId : (int) ($position['articleTaxID'] ?? 0),
             );
         }
-        // Shipping costs are split by tax rate without rounding; the cent that is left over belongs to the last part
+        // Older orders have unrounded shipping costs per tax rate. The cent that is left over belongs to a part with tax:
+        // without tax, net and gross are the same
         if ($shipping !== []) {
-            $last = $shipping[array_key_last($shipping)];
-            $netRest = self::cents($net) - array_sum(array_column($cents, 'net'));
-            $grossRest = self::cents($taxFree ? $net : $gross) - array_sum(array_column($cents, 'gross'));
-            $cents[$last] = [
-                'net' => $cents[$last]['net'] + (abs($netRest) <= \count($shipping) ? $netRest : 0),
-                'gross' => $cents[$last]['gross'] + (abs($grossRest) <= \count($shipping) ? $grossRest : 0),
+            $taxed = array_values(array_filter($shipping, static fn (int $index): bool => $rows[$index]->taxRate > 0));
+            $last = $taxed !== [] ? $taxed[array_key_last($taxed)] : $shipping[array_key_last($shipping)];
+            $rest = [
+                'net' => self::cents($net) - array_sum(array_column($cents, 'net')),
+                'gross' => self::cents($taxFree ? $net : $gross) - array_sum(array_column($cents, 'gross')),
             ];
+            if ($taxed === [] && $rest['net'] !== $rest['gross']) {
+                $rest = ['net' => 0, 'gross' => 0];
+            }
+            foreach ($rest as $key => $value) {
+                $cents[$last][$key] += abs($value) <= \count($shipping) ? $value : 0;
+            }
         }
 
         return new self(
@@ -126,12 +134,18 @@ final class DocumentContent
             !empty($order['is_proportional_calculation']),
             strtoupper((string) ($order['currency'] ?? '')),
             (float) ($order['currencyFactor'] ?? 0),
+            $parties,
         );
     }
 
-    public function withInvoice(?int $invoiceId): self
+    /**
+     * For a cancellation or credit note: with the invoice it belongs to, and with the countries and the VAT ID of it.
+     *
+     * @param DocumentParties|null $parties null if they are not stored with the invoice: both are then read from the order
+     */
+    public function withInvoice(?int $invoiceId, ?DocumentParties $parties): self
     {
-        return new self($this->positions, $this->source, $invoiceId, $this->amountIsNet, $this->netPrices, $this->taxFree, $this->proportionalTax, $this->currency, $this->currencyFactor);
+        return new self($this->positions, $this->source, $invoiceId, $this->amountIsNet, $this->netPrices, $this->taxFree, $this->proportionalTax, $this->currency, $this->currencyFactor, $parties);
     }
 
     /**
@@ -139,11 +153,11 @@ final class DocumentContent
      */
     public function withPositions(array $positions, string $source = self::CREATED): self
     {
-        return new self($positions, $source, $this->invoiceId, $this->amountIsNet, $this->netPrices, $this->taxFree, $this->proportionalTax, $this->currency, $this->currencyFactor);
+        return new self($positions, $source, $this->invoiceId, $this->amountIsNet, $this->netPrices, $this->taxFree, $this->proportionalTax, $this->currency, $this->currencyFactor, $this->parties);
     }
 
     /**
-     * True if amounts are entered and compared as net amounts, as the document shows them.
+     * True if the amounts of positions are entered and compared as net amounts, as the document shows them.
      */
     public function countsNet(): bool
     {
@@ -161,6 +175,17 @@ final class DocumentContent
     public function totalCents(): int
     {
         return $this->sum($this->amountIsNet);
+    }
+
+    /**
+     * Key of the sum that the amount of the document is, for the sums of {@see CorrectionCalculator}: no more than this
+     * is cancelled or credited. The other sum may be negative, e.g. with a large voucher without tax.
+     *
+     * @return 'net'|'gross'
+     */
+    public function totalKey(): string
+    {
+        return $this->amountIsNet ? 'net' : 'gross';
     }
 
     public function position(int $number): ?DocumentPosition
@@ -209,7 +234,7 @@ final class DocumentContent
             'proportional_tax' => (int) $this->proportionalTax,
             'currency' => $this->currency,
             'currency_factor' => sprintf('%.8F', $this->currencyFactor),
-        ];
+        ] + ($this->parties?->toRow() ?? []);
     }
 
     /**
@@ -228,6 +253,7 @@ final class DocumentContent
             (bool) $row['proportional_tax'],
             (string) $row['currency'],
             (float) $row['currency_factor'],
+            DocumentParties::fromRow($row),
         );
     }
 

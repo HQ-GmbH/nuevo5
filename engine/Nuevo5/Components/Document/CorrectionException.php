@@ -55,11 +55,21 @@ final class CorrectionException extends RuntimeException
     public const POSITIONS_CHANGED = 'positions_changed';
 
     /**
+     * The stored positions of a cancellation or credit note of the invoice do not match their checksum
+     */
+    public const CORRECTIONS_CHANGED = 'corrections_changed';
+
+    /**
      * Nothing chosen, or the discounts are as high as the goods
      */
     public const NOT_POSITIVE = 'not_positive';
 
     public const UNKNOWN_INVOICE = 'unknown_invoice';
+
+    /**
+     * A cancellation invoice for an order without an invoice
+     */
+    public const INVOICE_MISSING = 'invoice_missing';
 
     public const MESSAGES = [
         self::NOTHING_LEFT => 'Die Rechnung ist bereits vollständig storniert oder gutgeschrieben.',
@@ -68,8 +78,10 @@ final class CorrectionException extends RuntimeException
         self::POSITIONS_UNKNOWN => 'Die Rechnung hat keine gespeicherten Positionen, und die Bestellung hat nicht mehr ihren Betrag. Stelle die Positionen der Bestellung wieder so her, wie sie auf der Rechnung stehen, und versuche es noch einmal.',
         self::WHOLE_ONLY => 'Die Positionen ergeben nicht genau den Betrag der Rechnung. Möglich ist nur eine vollständige Stornorechnung oder Gutschrift.',
         self::POSITIONS_CHANGED => 'Die gespeicherten Positionen der Rechnung wurden verändert. Stelle sie aus einer Datensicherung wieder her.',
+        self::CORRECTIONS_CHANGED => 'Die gespeicherten Positionen einer Stornorechnung oder Gutschrift zu dieser Rechnung wurden verändert. Was noch offen ist, lässt sich deshalb nicht bestimmen. Stelle sie aus einer Datensicherung wieder her.',
         self::NOT_POSITIVE => 'Der Betrag des Belegs muss größer als 0 sein.',
         self::UNKNOWN_INVOICE => 'Die Rechnung gibt es nicht.',
+        self::INVOICE_MISSING => 'Die Bestellung hat keine Rechnung, die storniert werden kann. Erstelle zuerst die Rechnung.',
     ];
 
     /**

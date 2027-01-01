@@ -32,6 +32,7 @@ final class InvoiceBalance
      *                                                                                         were stored, or a plugin created it with other positions
      * @param key-of<CorrectionException::MESSAGES>|null                          $problem     reason of {@see CorrectionException} why parts are not possible
      * @param list<array{createdAt: string, quantities: array<int, int>}>         $returned    goods of each correction by number of the position, oldest first
+     * @param DocumentParties|null                                                $parties     countries and VAT ID of the invoice, null if they are not known
      */
     public function __construct(
         public readonly int $invoiceId,
@@ -44,6 +45,7 @@ final class InvoiceBalance
         public readonly bool $covered,
         public readonly ?string $problem,
         public readonly array $returned = [],
+        public readonly ?DocumentParties $parties = null,
     ) {
     }
 
@@ -67,7 +69,7 @@ final class InvoiceBalance
             return $this->corrections === [];
         }
 
-        return $this->leftSum()[$this->content->countsNet() ? 'net' : 'gross'] > 0;
+        return $this->leftSum()[$this->content->totalKey()] > 0;
     }
 
     /**

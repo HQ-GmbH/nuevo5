@@ -135,7 +135,7 @@ export interface CorrectionInvoice {
   /** Older invoice: positions taken from the order, which still has the same amount. */
   derived: boolean;
   /** Why only the whole invoice can be corrected. */
-  problem: 'positions_unknown' | 'positions_changed' | 'whole_only' | null;
+  problem: 'positions_unknown' | 'positions_changed' | 'corrections_changed' | 'whole_only' | null;
   open: boolean;
   openAmount: number | null;
   state: string;

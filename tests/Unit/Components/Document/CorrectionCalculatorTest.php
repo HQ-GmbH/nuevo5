@@ -132,6 +132,30 @@ class CorrectionCalculatorTest extends TestCase
         static::assertSame([667, 667, 667], [$part->sum(true), $part->sum(false), $part->totalCents()]);
     }
 
+    /**
+     * 3 x 39.97 at 19 % with a voucher of 110.00 without tax: 9.91 to pay, but -9.24 net. Only the amount to pay limits the
+     * corrections.
+     */
+    public function testLargeVoucherWithoutTax(): void
+    {
+        $invoice = new DocumentContent([
+            self::position(1, DocumentPosition::PRODUCT, 3, 11991, 19.0),
+            self::position(2, DocumentPosition::DISCOUNT, 1, -11000, 0.0),
+        ]);
+        static::assertSame([991, -923], [$invoice->sum(false), $invoice->sum(true)]);
+        $first = CorrectionCalculator::part($invoice, CorrectionCalculator::left($invoice, []), [1 => 1], []);
+        static::assertSame([[1, 1, 3997], [2, 1, -3667]], self::gross($first));
+        $second = CorrectionCalculator::part($invoice, CorrectionCalculator::left($invoice, [$first]), [1 => 1], []);
+        $third = CorrectionCalculator::everything($invoice, CorrectionCalculator::left($invoice, [$first, $second]));
+        static::assertSame(991, $first->sum(false) + $second->sum(false) + $third->sum(false));
+        static::assertSame(-923, $first->sum(true) + $second->sum(true) + $third->sum(true));
+
+        $left = CorrectionCalculator::left($invoice, [$first]);
+        // Without its share of the voucher it would be more than is left to pay
+        $this->assertReason(CorrectionException::EXCEEDS, static fn () => CorrectionCalculator::part($invoice, $left, [1 => 1], [2 => 0]));
+        $this->assertReason(CorrectionException::NOTHING_LEFT, static fn () => CorrectionCalculator::everything($invoice, CorrectionCalculator::left($invoice, [$first, $second, $third])));
+    }
+
     public function testGoodsWithoutPriceCount(): void
     {
         $invoice = new DocumentContent([
@@ -148,7 +172,7 @@ class CorrectionCalculatorTest extends TestCase
         mt_srand(3390);
         for ($case = 0; $case < 1000; ++$case) {
             $invoice = self::random();
-            if ($invoice->sum($invoice->countsNet()) <= 0) {
+            if ($invoice->totalCents() <= 0) {
                 continue;
             }
             $corrections = [];
@@ -172,7 +196,7 @@ class CorrectionCalculatorTest extends TestCase
                 static::assertSame(CorrectionException::NOTHING_LEFT, $exception->reason);
             }
             $sums = CorrectionCalculator::sum(CorrectionCalculator::left($invoice, $corrections));
-            static::assertSame(0, $sums[$invoice->countsNet() ? 'net' : 'gross'], 'case ' . $case);
+            static::assertSame(0, $sums[$invoice->totalKey()], 'case ' . $case);
             static::assertSame($invoice->sum(false), $sums['gross'] + array_sum(array_map(static fn (DocumentContent $part): int => $part->sum(false), $corrections)));
             static::assertSame($invoice->sum(true), $sums['net'] + array_sum(array_map(static fn (DocumentContent $part): int => $part->sum(true), $corrections)));
         }
@@ -203,7 +227,7 @@ class CorrectionCalculatorTest extends TestCase
         }
         $value = array_sum(array_map(static fn (DocumentPosition $position): int => $position->grossCents, $positions));
         if (mt_rand(0, 1) === 1) {
-            $positions[] = self::position(\count($positions) + 1, DocumentPosition::DISCOUNT, 1, -mt_rand(0, $value), 19.0);
+            $positions[] = self::position(\count($positions) + 1, DocumentPosition::DISCOUNT, 1, -mt_rand(0, $value), [19.0, 0.0][mt_rand(0, 1)]);
         }
         if (mt_rand(0, 2) === 0) {
             $positions[] = self::position(\count($positions) + 1, DocumentPosition::SURCHARGE, 1, mt_rand(1, 999), 19.0);

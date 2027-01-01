@@ -65,6 +65,11 @@ export function withdrawalEntries(overview: CorrectionOverview, invoiceId: numbe
   return null;
 }
 
+/** Why nothing can be corrected at all, as key of the text. */
+export function blockedProblem(problem: CorrectionInvoice['problem']): string {
+  return `orderCorrection.problem.${problem === 'positions_changed' ? 'positionsChanged' : problem === 'corrections_changed' ? 'correctionsChanged' : 'positionsUnknown'}`;
+}
+
 /** Key of the text for a refused request. */
 export function correctionProblem(problem: Problem | null): string {
   const known: Record<string, string> = {
@@ -74,6 +79,8 @@ export function correctionProblem(problem: Problem | null): string {
     correction_not_positive: 'notPositive',
     correction_positions_unknown: 'positionsUnknown',
     correction_positions_changed: 'positionsChanged',
+    correction_corrections_changed: 'correctionsChanged',
+    correction_invoice_missing: 'invoiceMissing',
     correction_whole_only: 'wholeOnly',
     accounting_document_exists: 'changed',
     order_busy: 'busy',

@@ -23,36 +23,34 @@ use Closure;
 use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Document\DerivedContent;
 use Nuevo5\Components\Document\DocumentContent;
 use Nuevo5\Components\Document\DocumentLog;
+use Nuevo5\Components\Document\DocumentPartyReader;
 use Nuevo5\Components\Document\DocumentPosition;
 use Nuevo5\Components\Document\DocumentPositions;
-use Nuevo5\Components\EInvoice\OrderInvoiceMapper;
 use Shopware_Models_Document_Order;
 use Throwable;
 
 /**
  * Loads documents of the shop for the DATEV export, a block at a time. The positions come from the same model as the
  * PDF and the e-invoice (Shopware_Models_Document_Order, shipping costs as positions), so the tax rates and amounts
- * are those of the document logic of the shop. The model reads the current state of the order, so it only counts for
- * documents from before their positions were stored ({@see DocumentPositions}).
+ * are those of the document logic of the shop. Countries and VAT ID are the ones stored with the document.
+ *
+ * Only documents from before their positions were stored ({@see DocumentPositions}) are read from the current order: if
+ * it still has the amount of the document, with the same positions a cancellation gets ({@see DerivedContent}), so that
+ * invoice and cancellation cancel each other out on every account.
  */
 class DatevDocumentLoader
 {
-    /**
-     * @var Closure(int): list<array<mixed>>
-     */
-    private Closure $positions;
-
     /**
      * @param (Closure(int): list<array<mixed>>)|null $positions positions of an order (for tests)
      */
     public function __construct(
         private readonly Connection $connection,
-        ?Closure $positions = null,
+        private readonly ?Closure $positions = null,
         private readonly ?DocumentPositions $stored = null,
     ) {
-        $this->positions = $positions ?? static fn (int $orderId): array => self::documentPositions($orderId);
     }
 
     /**
@@ -63,6 +61,66 @@ class DatevDocumentLoader
      * @return array{documents: array<int, DatevDocument>, failed: array<int, string>}
      */
     public function load(array $ids): array
+    {
+        $stored = $ids === [] ? [] : ($this->stored?->find($ids) ?? []);
+
+        return $this->read($ids, $stored, $this->preceding($stored));
+    }
+
+    /**
+     * Invoice and earlier corrections of each correction in a foreign currency.
+     *
+     * @param array<int, array{content: DocumentContent, intact: bool, createdAt: string}> $stored
+     *
+     * @return array<int, list<DatevDocument>>
+     */
+    private function preceding(array $stored): array
+    {
+        $invoices = [];
+        foreach ($stored as $id => $row) {
+            if ($row['content']->invoiceId !== null && $row['content']->currency !== 'EUR') {
+                $invoices[$id] = $row['content']->invoiceId;
+            }
+        }
+        if ($invoices === []) {
+            return [];
+        }
+        $corrections = [];
+        foreach ($this->connection->fetchAllAssociative(
+            'SELECT document_id, invoice_document_id FROM ' . DocumentPositions::CONTENTS . ' WHERE invoice_document_id IN (?) ORDER BY document_id',
+            [array_values(array_unique($invoices))],
+            [ArrayParameterType::INTEGER]
+        ) as $row) {
+            $corrections[(int) $row['invoice_document_id']][] = (int) $row['document_id'];
+        }
+        $needed = array_values(array_unique([...array_values($invoices), ...array_merge(...array_values($corrections))]));
+        $contents = $this->stored?->find($needed) ?? [];
+        $documents = $this->read($needed, $contents, [])['documents'];
+        $result = [];
+        foreach ($invoices as $id => $invoiceId) {
+            $chain = [$invoiceId, ...array_filter($corrections[$invoiceId] ?? [], static fn (int $other): bool => $other < $id)];
+            $list = [];
+            foreach ($chain as $other) {
+                // All of them or none: with a gap nobody knows what is left
+                if (!isset($documents[$other]) || !$documents[$other]->storedPositions) {
+                    continue 2;
+                }
+                $list[] = $documents[$other];
+            }
+            $result[$id] = $list;
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param list<int>                                                                    $ids
+     * @param array<int, array{content: DocumentContent, intact: bool, createdAt: string}> $stored
+     * @param array<int, list<DatevDocument>>                                              $preceding
+     *
+     * @return array{documents: array<int, DatevDocument>, failed: array<int, string>}
+     */
+    private function read(array $ids, array $stored, array $preceding): array
     {
         if ($ids === []) {
             return ['documents' => [], 'failed' => []];
@@ -91,8 +149,7 @@ class DatevDocumentLoader
 
         $documents = [];
         $failed = [];
-        $positions = [];
-        $stored = $this->stored?->find($ids) ?? [];
+        $models = [];
         foreach ($rows as $row) {
             $id = (int) $row['id'];
             if ($row['ordernumber'] === null) {
@@ -105,16 +162,25 @@ class DatevDocumentLoader
                 $failed[$id] = 'Die gespeicherten Positionen des Belegs wurden verändert (Prüfsumme). Aus einer Datensicherung wiederherstellen.';
                 continue;
             }
+            $parties = $content?->parties;
+            $amountCents = abs((int) round((float) $row['amount'] * 100));
+            $positions = [];
             if ($content === null) {
                 try {
-                    $positions[$orderId] ??= ($this->positions)($orderId);
+                    if ($this->positions !== null) {
+                        $positions = ($this->positions)($orderId);
+                    } else {
+                        $models[$orderId] ??= DerivedContent::model($orderId);
+                        $content = DerivedContent::of($models[$orderId], $amountCents)?->content;
+                        $positions = $content === null ? self::documentPositions($models[$orderId]) : [];
+                    }
                 } catch (Throwable $exception) {
                     $failed[$id] = 'Positionen der Bestellung nicht lesbar: ' . mb_substr($exception->getMessage(), 0, 200);
                     continue;
                 }
             }
-            $billing = strtoupper(trim((string) $row['billing_country']));
-            $shipping = strtoupper(trim((string) ($row['shipping_country'] ?? '')));
+            $billing = $parties !== null ? $parties->billingCountry : strtoupper(trim((string) $row['billing_country']));
+            $shipping = $parties !== null ? $parties->shippingCountry : strtoupper(trim((string) ($row['shipping_country'] ?? '')));
             $company = trim((string) $row['company']);
             $type = (string) $row['type_key'];
             $documents[$id] = new DatevDocument(
@@ -122,7 +188,7 @@ class DatevDocumentLoader
                 type: $type,
                 number: trim((string) $row['docID']),
                 date: self::date((string) $row['date']),
-                amountCents: abs((int) round((float) $row['amount'] * 100)),
+                amountCents: $amountCents,
                 orderId: $orderId,
                 orderNumber: (string) $row['ordernumber'],
                 orderDate: self::date((string) $row['ordertime']),
@@ -132,11 +198,11 @@ class DatevDocumentLoader
                 customerName: $company !== '' ? $company : trim($row['firstname'] . ' ' . $row['lastname']),
                 billingCountry: $billing,
                 shippingCountry: $shipping !== '' ? $shipping : $billing,
-                vatId: (string) $row['ustid'],
+                vatId: $parties !== null ? $parties->vatId : (string) $row['ustid'],
                 taxFree: $content === null ? (bool) $row['taxfree'] : $content->taxFree,
                 currency: $content === null ? strtoupper((string) $row['currency']) : $content->currency,
                 currencyFactor: $content === null ? (float) $row['currencyFactor'] : $content->currencyFactor,
-                positions: $content === null ? $positions[$orderId] : self::storedPositions($content),
+                positions: $content === null ? $positions : self::storedPositions($content),
                 baseCurrency: $baseCurrency !== '' ? strtoupper($baseCurrency) : 'EUR',
                 sharesInvoiceNumber: $type === DatevDocument::TYPE_CANCELLATION && (int) $row['shares_invoice_number'] > 0,
                 address: [
@@ -146,6 +212,8 @@ class DatevDocumentLoader
                 ],
                 storedPositions: $content !== null,
                 referenceNumber: $type === DatevDocument::TYPE_INVOICE ? '' : trim((string) $row['reference_number']),
+                taxCountry: $parties?->taxCountry,
+                preceding: $preceding[$id] ?? [],
             );
         }
         foreach ($ids as $id) {
@@ -190,22 +258,14 @@ class DatevDocumentLoader
      */
     public function ossCountries(string $sellerCountry): array
     {
-        $countries = $this->connection->fetchFirstColumn(
-            'SELECT DISTINCT c.countryiso FROM s_core_tax_rules r JOIN s_core_countries c ON c.id = r.countryID WHERE r.active = 1'
-        );
-
-        return array_values(array_filter(
-            array_map(static fn (mixed $iso): string => strtoupper((string) $iso), $countries),
-            static fn (string $iso): bool => $iso !== strtoupper($sellerCountry) && \in_array($iso, OrderInvoiceMapper::EU_COUNTRIES, true)
-        ));
+        return DocumentPartyReader::countriesWithTaxRules($this->connection, $sellerCountry);
     }
 
     /**
      * @return list<array<mixed>>
      */
-    private static function documentPositions(int $orderId): array
+    private static function documentPositions(Shopware_Models_Document_Order $order): array
     {
-        $order = new Shopware_Models_Document_Order($orderId, ['_preview' => false, '_previewSample' => false, 'shippingCostsAsPosition' => true]);
         $positions = $order->__get('positions');
         $list = $positions instanceof ArrayObject ? $positions->getArrayCopy() : (\is_array($positions) ? $positions : []);
         $result = [];

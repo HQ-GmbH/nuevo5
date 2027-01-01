@@ -3,6 +3,8 @@
 // DATEV export (docs/handbuch/datev-export.md): types of the Admin API (/v1/datev/…) and helpers of the settings page
 // and the export page.
 
+import { formatDate } from '../../format';
+
 export type Chart = '' | 'SKR03' | 'SKR04';
 
 export interface AccountEntry {
@@ -148,12 +150,20 @@ export interface DatevExport {
   unlockReason: string | null;
 }
 
+/** A text as code and values, for other languages than the stored German */
+export interface DatevMessage {
+  code: string;
+  values: Record<string, string | number | null>;
+}
+
 export interface DatevLogEntry {
   id: number;
   createdAt: string;
   userName: string;
   action: string;
   details: string;
+  /** null for entries from before it was stored */
+  message?: DatevMessage | null;
   exportId: number | null;
 }
 
@@ -180,7 +190,7 @@ export interface ExportEvidence {
   settings: { consultantNumber: string; clientNumber: string; chart: string };
   files: { key: string; name: string; size: number; sha256: string }[];
   withMessages: number;
-  notBooked?: { documents: number; positions: number };
+  notBooked?: { documents: number; positions: number; amounts?: { currency: string; cents: number }[] };
   missingPdfs: number | null;
   missingEInvoices: number | null;
   comparison: { type: string; name: string; currency: string; shop: CountAndSum; exported: CountAndSum; earlier: CountAndSum; rest: CountAndSum; balanced: boolean }[];
@@ -306,6 +316,8 @@ export interface RunItem {
   bookings: Record<string, unknown>[];
   errors: string[];
   warnings: string[];
+  /** In the order of warnings, null for those without code */
+  warningCodes?: (DatevMessage | null)[];
 }
 
 /** Purposes and cases of the account slots, in the order of the settings page. */
@@ -342,6 +354,33 @@ export function parseSlot(slot: string): SlotInfo | null {
 }
 
 type Translate = (key: string, values: Record<string, string>) => string;
+
+/** Text of an entry or hint in the language of the user; without a known code the stored German one. */
+export function messageText(message: DatevMessage | null | undefined, stored: string, locale: string, t: Translate, te: (key: string) => boolean): string {
+  const key = `datev.message.${message?.code ?? ''}`;
+  if (!message || !te(key)) {
+    return stored;
+  }
+  const values = Object.fromEntries(Object.entries(message.values).map(([name, value]) => [
+    name,
+    typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? formatDate(value, locale) : typeof value === 'number' ? value.toLocaleString(locale, { useGrouping: false }) : (value ?? ''),
+  ]));
+  if (message.code === 'confirmation') {
+    const { count, countKind, sumCents, sumKind } = message.values;
+    values.reported = [
+      count === null || count === undefined ? '' : `${count} ${t(`datev.proof.kind.${countKind}`, {})}`,
+      typeof sumCents === 'number' ? `${t(`datev.proof.kind.${sumKind}`, {})} ${euro(sumCents, locale)}` : '',
+    ].filter(Boolean).join(', ');
+  }
+  return t(key, values);
+}
+
+/** Names the shop itself has as user of an entry */
+const SYSTEM_USERS: Record<string, string> = { Konsole: 'datev.user.console', 'Automatisches Aufräumen': 'datev.user.cleanup' };
+
+export function userLabel(name: string, t: Translate): string {
+  return SYSTEM_USERS[name] ? t(SYSTEM_USERS[name]!, {}) : name;
+}
 
 /** Tax case of an account slot as text, without its purpose: "Domestic 19 %". */
 export function caseLabel(slot: string, t: Translate): string {

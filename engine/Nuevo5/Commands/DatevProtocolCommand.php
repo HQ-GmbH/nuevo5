@@ -21,6 +21,7 @@ namespace Nuevo5\Commands;
 use Nuevo5\Components\Datev\DatevException;
 use Nuevo5\Components\Datev\ExportDetails;
 use Nuevo5\Components\Datev\ExportProtocol;
+use Nuevo5\Components\Datev\LogMessage;
 use Shopware\Commands\ShopwareCommand;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;
@@ -74,8 +75,8 @@ class DatevProtocolCommand extends ShopwareCommand
                     return self::FAILURE;
                 }
                 $details = $this->container->get(ExportDetails::class);
-                $details->noteDownload((int) $export, $pdf['name'], hash('sha256', $pdf['content']), 'Konsole');
-                $details->noteDownload((int) $export, $csv['name'], $hash, 'Konsole');
+                $details->noteDownload((int) $export, $pdf['name'], hash('sha256', $pdf['content']), LogMessage::USER_CONSOLE);
+                $details->noteDownload((int) $export, $csv['name'], $hash, LogMessage::USER_CONSOLE);
                 $output->writeln(\sprintf('Written: %s, %s', $pdf['name'], $csv['name']));
             }
             if (!$check) {

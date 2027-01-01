@@ -37,7 +37,8 @@ use Nuevo5\Components\EInvoice\OrderInvoiceMapper;
  *
  * Measured from the documents of the shop: invoices minus credit notes and cancellation invoices of taxed orders
  * (not tax-free) shipped to another EU country, net, in euro (with the currency factor of the order); the net amount is
- * the one of the stored positions, for older documents the share of the order. Orders of
+ * the one of the stored positions and the country the one stored with the document, for older documents both come from
+ * the order. Orders of
  * companies without a VAT ID count as well, since the shop cannot tell them apart. Electronic services are not
  * separated from goods.
  */
@@ -123,24 +124,26 @@ class OssThreshold
     {
         $countries = array_values(array_diff(OrderInvoiceMapper::EU_COUNTRIES, [strtoupper($sellerCountry)]));
         $rows = $this->connection->fetchAllAssociative(
-            "SELECT YEAR(d.date) AS year, c.countryiso AS country,
+            "SELECT YEAR(d.date) AS year, COALESCE(stored.shipping_country, c.countryiso) AS country,
                     SUM(
                         IF(t.`key` = 'invoice', 1, -1) * COALESCE(content.net, ABS(d.amount)
                         * IF(o.invoice_amount > 0 AND o.invoice_amount_net > 0 AND ABS(ABS(d.amount) - o.invoice_amount_net) >= 0.005, o.invoice_amount_net / o.invoice_amount, 1))
-                        / IF(o.currencyFactor > 0, o.currencyFactor, 1)
+                        / COALESCE(NULLIF(stored.currency_factor, 0), IF(o.currencyFactor > 0, o.currencyFactor, 1))
                     ) AS total
              FROM s_order_documents d
              JOIN s_core_documents t ON t.id = d.type AND t.`key` IN ('invoice', 'credit', 'cancellation')
-             JOIN s_order o ON o.id = d.orderID AND o.taxfree = 0
-             JOIN s_order_shippingaddress s ON s.orderID = o.id
-             JOIN s_core_countries c ON c.id = s.countryID
+             JOIN s_order o ON o.id = d.orderID
+             LEFT JOIN s_order_shippingaddress s ON s.orderID = o.id
+             LEFT JOIN s_core_countries c ON c.id = s.countryID
+             LEFT JOIN " . DocumentPositions::CONTENTS . ' stored ON stored.document_id = d.id
              LEFT JOIN (
-                 SELECT p.document_id, SUM(p.amount_net) AS net FROM " . DocumentPositions::POSITIONS . ' p
+                 SELECT p.document_id, SUM(p.amount_net) AS net FROM ' . DocumentPositions::POSITIONS . ' p
                  JOIN s_order_documents pd ON pd.id = p.document_id AND pd.date >= :from AND pd.date < :to
                  GROUP BY p.document_id
              ) content ON content.document_id = d.id
-             WHERE d.date >= :from AND d.date < :to AND c.countryiso IN (:countries)
-             GROUP BY YEAR(d.date), c.countryiso',
+             WHERE d.date >= :from AND d.date < :to AND COALESCE(stored.tax_free, o.taxfree) = 0
+               AND COALESCE(stored.shipping_country, c.countryiso) IN (:countries)
+             GROUP BY YEAR(d.date), COALESCE(stored.shipping_country, c.countryiso)',
             ['from' => sprintf('%04d-01-01', $fromYear), 'to' => sprintf('%04d-01-01', $toYear + 1), 'countries' => $countries],
             ['countries' => ArrayParameterType::STRING]
         );

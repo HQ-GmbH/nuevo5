@@ -76,7 +76,7 @@ class DatevLock
                 'unlocked_by' => mb_substr($userName, 0, 255),
                 'unlock_reason' => mb_substr($reason, 0, 2000),
             ], ['id' => $exportId]);
-            $store->log('unlock', $userName, $exportId, sprintf('%d Belege freigegeben. Grund: %s', $count, $reason));
+            $store->log('unlock', $userName, $exportId, sprintf('%d Belege freigegeben. Grund: %s', $count, $reason), LogMessage::UNLOCK, ['count' => $count, 'reason' => $reason]);
             $this->connection->commit();
         } catch (Throwable $exception) {
             $this->connection->rollBack();

@@ -65,7 +65,9 @@ final class ExportConfirmations
             if ($sumCents !== null) {
                 $parts[] = ['balance' => 'Saldo', 'debit' => 'Soll', 'credit' => 'Haben'][$sumKind] . ' ' . number_format($sumCents / 100, 2, ',', '.') . ' EUR';
             }
-            $this->store->log('confirmation', $userName, $exportId, sprintf('Import am %s bestätigt von %s: %s', $confirmedOn->format('d.m.Y'), $confirmedBy, implode(', ', $parts)));
+            $this->store->log('confirmation', $userName, $exportId, sprintf('Import am %s bestätigt von %s: %s', $confirmedOn->format('d.m.Y'), $confirmedBy, implode(', ', $parts)), LogMessage::CONFIRMATION, [
+                'on' => $confirmedOn->format('Y-m-d'), 'by' => $confirmedBy, 'countKind' => $countKind, 'count' => $count, 'sumKind' => $sumKind, 'sumCents' => $sumCents,
+            ]);
         });
     }
 

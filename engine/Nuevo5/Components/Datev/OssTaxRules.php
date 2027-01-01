@@ -161,7 +161,7 @@ class OssTaxRules
                     ++$result['updated'];
                 }
             }
-            $this->store->log('oss_rules', $userName, null, sprintf('%s, Steuergruppe %d: %s %% übernommen (%d neu, %d geändert, %d eigene unverändert)', $country, $taxGroupId, number_format($rate, 2, ',', ''), $result['created'], $result['updated'], $result['own']));
+            $this->store->log('oss_rules', $userName, null, sprintf('%s, Steuergruppe %d: %s %% übernommen (%d neu, %d geändert, %d eigene unverändert)', $country, $taxGroupId, number_format($rate, 2, ',', ''), $result['created'], $result['updated'], $result['own']), LogMessage::OSS_RATE, ['country' => $country, 'taxGroup' => $taxGroupId, 'rate' => $rate] + $result);
             $this->connection->commit();
         } catch (Throwable $exception) {
             $this->connection->rollBack();
@@ -213,7 +213,7 @@ class OssTaxRules
             'UPDATE s_core_tax_rules r JOIN ' . self::TABLE . ' o ON ' . self::MATCH . ' SET r.active = ? WHERE r.active <> ?',
             [$applied ? 1 : 0, $applied ? 1 : 0]
         );
-        $this->store->log('oss_rules', $userName, null, $applied ? sprintf('OSS anwenden: %d vorbelegte Steuerregeln eingeschaltet', $count) : sprintf('OSS nicht mehr anwenden: %d vorbelegte Steuerregeln ausgeschaltet', $count));
+        $this->store->log('oss_rules', $userName, null, $applied ? sprintf('OSS anwenden: %d vorbelegte Steuerregeln eingeschaltet', $count) : sprintf('OSS nicht mehr anwenden: %d vorbelegte Steuerregeln ausgeschaltet', $count), $applied ? LogMessage::OSS_ON : LogMessage::OSS_OFF, ['count' => $count]);
 
         return $count;
     }
@@ -246,7 +246,7 @@ class OssTaxRules
             $this->track((int) $this->connection->lastInsertId(), (string) $template['country'], (int) $template['country_id'], (int) $template['group_id'], $customerGroupId, (string) $template['kind']);
         }
         if ($templates !== []) {
-            $this->store->log('oss_rules', $userName, null, sprintf('Neue Kundengruppe %d: %d vorbelegte Steuerregeln angelegt', $customerGroupId, \count($templates)));
+            $this->store->log('oss_rules', $userName, null, sprintf('Neue Kundengruppe %d: %d vorbelegte Steuerregeln angelegt', $customerGroupId, \count($templates)), LogMessage::OSS_CUSTOMER_GROUP, ['group' => $customerGroupId, 'count' => \count($templates)]);
         }
 
         return \count($templates);

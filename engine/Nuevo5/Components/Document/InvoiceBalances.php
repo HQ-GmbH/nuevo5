@@ -18,7 +18,6 @@ declare(strict_types=1);
 namespace Nuevo5\Components\Document;
 
 use Doctrine\DBAL\Connection;
-use Shopware_Models_Document_Order;
 
 /**
  * Finds the invoices of an order with their cancellations and credit notes and what is left of them.
@@ -147,6 +146,12 @@ final class InvoiceBalances
         } elseif ($content === null) {
             $problem = CorrectionException::POSITIONS_UNKNOWN;
         }
+        foreach ($corrections as $correction) {
+            if ($problem !== CorrectionException::POSITIONS_CHANGED && !($contents[$correction['id']]['intact'] ?? true)) {
+                $problem = CorrectionException::CORRECTIONS_CHANGED;
+            }
+        }
+        $changed = \in_array($problem, [CorrectionException::POSITIONS_CHANGED, CorrectionException::CORRECTIONS_CHANGED], true);
         if ($problem !== null) {
             $content = null;
         }
@@ -171,6 +176,11 @@ final class InvoiceBalances
                 $returned[] = ['createdAt' => $contents[$correction['id']]['createdAt'], 'quantities' => $quantities];
             }
         }
+        if ($changed) {
+            // Nobody knows what is left: this is the reason, not that nothing is left
+            $covered = false;
+            $returned = [];
+        }
         $left = $content === null ? [] : CorrectionCalculator::left($content, $parts);
         if ($covered) {
             $left = array_map(static fn (): array => ['quantity' => 0, 'net' => 0, 'gross' => 0], $left);
@@ -187,6 +197,7 @@ final class InvoiceBalances
             $covered,
             $covered ? null : $problem,
             $returned,
+            $problem === CorrectionException::POSITIONS_CHANGED ? null : ($content ?? $contents[$id]['content'] ?? null)?->parties,
         );
     }
 
@@ -197,16 +208,14 @@ final class InvoiceBalances
      */
     private function derive(int $orderId, int $amountCents): DocumentContent|string
     {
-        $model = new Shopware_Models_Document_Order($orderId, ['_preview' => false, '_previewSample' => false, 'shippingCostsAsPosition' => true]);
-        foreach ([false, true] as $amountIsNet) {
-            $content = $model->documentContent($amountIsNet, DocumentContent::DERIVED);
-            if ($content->positions !== [] && $content->totalCents() === $amountCents) {
-                return $content;
-            }
-        }
+        $derived = DerivedContent::of(DerivedContent::model($orderId), $amountCents);
 
-        // The order is unchanged, but its positions do not add up to its amount: the full document is right nevertheless
-        return $model->hasAmount($amountCents) ? CorrectionException::WHOLE_ONLY : CorrectionException::POSITIONS_UNKNOWN;
+        return match (true) {
+            $derived === null => CorrectionException::POSITIONS_UNKNOWN,
+            // The order is unchanged, but its positions do not add up to its amount: the full document is right nevertheless
+            !$derived->exact => CorrectionException::WHOLE_ONLY,
+            default => $derived->content,
+        };
     }
 
     /**

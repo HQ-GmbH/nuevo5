@@ -17,11 +17,11 @@ import DatevLogTable from './DatevLogTable.vue';
 import DatevOssPanel from './DatevOssPanel.vue';
 import InfoHint from '../../components/InfoHint.vue';
 import { apiUrl, type AdminConfig } from '../../config';
-import { type DatevExport, type DatevLogEntry, type DatevRun, type DatevSettingsPayload, type DatevStatus, euro, fullSlotLabel, previousMonth, progress, type RunItem, type RunKind } from './datev';
+import { type DatevExport, type DatevLogEntry, type DatevRun, type DatevSettingsPayload, type DatevStatus, euro, fullSlotLabel, messageText, previousMonth, progress, type RunItem, type RunKind, userLabel } from './datev';
 import { formatDate, formatDateRange, formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
 
-const { t, locale } = useI18n();
+const { t, te, locale } = useI18n();
 const session = useSessionStore();
 const config = inject<AdminConfig>('config')!;
 
@@ -391,7 +391,7 @@ onBeforeUnmount(() => {
                 </td>
                 <td>
                   <div v-for="(text, index) in item.errors" :key="`e${index}`" class="text-error">{{ text }}</div>
-                  <div v-for="(text, index) in item.warnings" :key="`w${index}`">{{ text }}</div>
+                  <div v-for="(text, index) in item.warnings" :key="`w${index}`">{{ messageText(item.warningCodes?.[index], text, locale, t, te) }}</div>
                 </td>
               </tr>
             </tbody>
@@ -422,7 +422,7 @@ onBeforeUnmount(() => {
               <td>{{ t(`datev.export.kind.${item.kind}`) }}</td>
               <td>{{ formatDateRange(item.from, item.to, locale) }}</td>
               <td>{{ t(`datev.export.status.${item.status}`) }}</td>
-              <td>{{ item.userName }}</td>
+              <td>{{ userLabel(item.userName, t) }}</td>
               <td class="text-right">
                 <v-btn variant="text" size="small" @click="show(item)">{{ t('datev.export.show') }}</v-btn>
                 <v-btn v-if="item.kind !== 'final' || item.status !== 'done'" :icon="mdiDelete" variant="text" size="small" :aria-label="`${t('datev.export.delete')} ${item.id}`" @click="remove(item)" />
@@ -450,7 +450,7 @@ onBeforeUnmount(() => {
           <tbody>
             <tr v-for="item in exportsList" :key="item.id">
               <td>{{ item.id }}</td>
-              <td>{{ formatDateRange(item.from, item.to, locale) }}<br /><span class="text-caption">{{ formatDateTime(item.createdAt, locale) }} · {{ item.userName }}</span></td>
+              <td>{{ formatDateRange(item.from, item.to, locale) }}<br /><span class="text-caption">{{ formatDateTime(item.createdAt, locale) }} · {{ userLabel(item.userName, t) }}</span></td>
               <td>{{ item.documents }}</td>
               <td><span class="text-caption">{{ item.fileName }}<br />SHA-256 {{ item.sha256.slice(0, 16) }}…</span></td>
               <td class="text-right">

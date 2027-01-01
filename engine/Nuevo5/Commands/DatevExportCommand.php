@@ -24,6 +24,7 @@ use Nuevo5\Components\Datev\DatevException;
 use Nuevo5\Components\Datev\DatevRuns;
 use Nuevo5\Components\Datev\DatevSettingsStore;
 use Nuevo5\Components\Datev\ExportDetails;
+use Nuevo5\Components\Datev\LogMessage;
 use Shopware\Commands\ShopwareCommand;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Helper\Table;
@@ -79,7 +80,7 @@ class DatevExportCommand extends ShopwareCommand
         $debtors = self::flag($input->getOption('debtors'), $settings->includeDebtors);
 
         try {
-            $runId = $runs->create($kind, $period[0], $period[1], $pdfs, $debtors, null, 'Konsole', null, true);
+            $runId = $runs->create($kind, $period[0], $period[1], $pdfs, $debtors, null, LogMessage::USER_CONSOLE, null, true);
             $run = $runs->run($runId);
             $output->writeln(\sprintf('Run %d (%s), %s to %s: %d documents.', $runId, $kind, $period[0]->format('Y-m-d'), $period[1]->format('Y-m-d'), (int) $run['total']));
             if ($input->getOption('no-wait')) {
@@ -180,7 +181,7 @@ class DatevExportCommand extends ShopwareCommand
 
                     return self::FAILURE;
                 }
-                $this->container->get(ExportDetails::class)->downloaded($runId, $file['key'], 'Konsole');
+                $this->container->get(ExportDetails::class)->downloaded($runId, $file['key'], LogMessage::USER_CONSOLE);
             }
         }
 

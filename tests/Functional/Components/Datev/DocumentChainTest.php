@@ -22,6 +22,8 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use DOMDocument;
 use DOMXPath;
+use Enlight_Event_EventArgs;
+use Enlight_Event_Handler_Default;
 use League\Flysystem\FilesystemOperator;
 use Nuevo5\Components\Datev\DatevDocumentLoader;
 use Nuevo5\Components\Datev\DatevRuns;
@@ -29,11 +31,16 @@ use Nuevo5\Components\Datev\DatevSettings;
 use Nuevo5\Components\Datev\DatevSettingsStore;
 use Nuevo5\Components\Datev\DatevStatus;
 use Nuevo5\Components\Datev\DocumentBookingBuilder;
+use Nuevo5\Components\Datev\DocumentResult;
 use Nuevo5\Components\Datev\ExportConfirmations;
 use Nuevo5\Components\Datev\ExportDetails;
 use Nuevo5\Components\Datev\ExportDocumentList;
 use Nuevo5\Components\Datev\ExportEvidence;
 use Nuevo5\Components\Datev\ExportProtocol;
+use Nuevo5\Components\Datev\Extf\Booking;
+use Nuevo5\Components\Datev\LogMessage;
+use Nuevo5\Components\Datev\OssThreshold;
+use Nuevo5\Components\Document\CorrectionException;
 use Nuevo5\Components\Document\DocumentCorrections;
 use Nuevo5\Components\Document\DocumentLog;
 use Nuevo5\Components\Document\DocumentPosition;
@@ -42,6 +49,7 @@ use Nuevo5\Components\Document\InvoiceBalances;
 use Nuevo5\Components\EInvoice\CiiWriter;
 use Nuevo5\Components\EInvoice\EInvoiceResult;
 use Nuevo5\Components\EInvoice\EInvoiceService;
+use Nuevo5\Components\EInvoice\EInvoiceSettings;
 use Nuevo5\Components\EInvoice\EInvoiceSettingsReader;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
@@ -72,6 +80,13 @@ class DocumentChainTest extends TestCase
      * @var list<string>
      */
     private array $hashes = [];
+
+    /**
+     * What the template of the last document has got, in cents
+     *
+     * @var array{net: int, gross: int, taxes: array<string, int>, positions: list<array{int, int}>}
+     */
+    private array $shown = ['net' => 0, 'gross' => 0, 'taxes' => [], 'positions' => []];
 
     protected function setUp(): void
     {
@@ -181,7 +196,7 @@ class DocumentChainTest extends TestCase
         static::assertSame([['currency' => 'EUR', 'documentCents' => 0, 'bookedCents' => 0, 'differing' => 0]], $evidence['balances']);
         $amounts = array_merge(...array_values($bookings));
         static::assertSame([$evidence['debitCents'], $evidence['creditCents']], [array_sum(array_filter($amounts, static fn (int $amount): bool => $amount > 0)), -array_sum(array_filter($amounts, static fn (int $amount): bool => $amount < 0))]);
-        static::assertSame(['documents' => 0, 'positions' => 2], $evidence['notBooked']);
+        static::assertSame(['documents' => 0, 'positions' => 2, 'amounts' => []], $evidence['notBooked']);
         static::assertSame([['invoice', 1, 7627, true], ['cancellation', 3, 7627, true]], array_map(
             static fn (array $row): array => [$row['type'], $row['exported']['count'], $row['exported']['cents'], $row['balanced']],
             $evidence['comparison']
@@ -210,11 +225,292 @@ class DocumentChainTest extends TestCase
         [$runId, $exportId] = $this->export();
 
         $evidence = $this->details()->of($exportId)['evidence'];
-        static::assertSame(['documents' => 1, 'positions' => 1], $evidence['notBooked']);
+        static::assertSame(['documents' => 1, 'positions' => 1, 'amounts' => []], $evidence['notBooked']);
         static::assertSame([['currency' => 'EUR', 'documentCents' => 0, 'bookedCents' => 0, 'differing' => 0]], $evidence['balances']);
         $row = $evidence['comparison'][0];
         static::assertSame([['count' => 1, 'cents' => 0], ['count' => 1, 'cents' => 0], ['count' => 0, 'cents' => 0], true], [$row['shop'], $row['exported'], $row['rest'], $row['balanced']]);
         static::assertStringContainsString('keine Buchung', implode(' ', $this->runs()->items($runId, [], 1, 5)['items'][0]['warnings']));
+    }
+
+    /**
+     * Net prices, 9 x 0.44: the tax of the sum (0.75) is not the sum of the taxes (0.72). An invoice from before its
+     * positions were stored and its cancellation have the same amounts on every account.
+     */
+    public function testOldInvoiceAndItsCancellationCancelOutOnEveryAccount(): void
+    {
+        $order = $this->insertOrder(positions: [['A', 9, 0.44, 19, 1, 0]], changes: ['net' => 1]);
+        $invoice = $this->create($order, 'invoice', []);
+        $this->forgetPositions($invoice);
+        $exported = $this->accounts($invoice);
+        static::assertSame([['8400', 396, 72]], \array_slice($this->shares($invoice), 0, 1));
+        $cancellation = $this->create($order, 'cancellation', []);
+
+        static::assertSame($exported, $this->accounts($invoice));
+        static::assertSame([], array_filter(self::add($exported, $this->accounts($cancellation))));
+    }
+
+    /**
+     * Older orders have unrounded shipping costs per tax rate. Document, stored positions and e-invoice have the same taxes.
+     */
+    public function testTheInvoiceShowsTheAmountsStoredWithIt(): void
+    {
+        $order = $this->insertOrder(
+            positions: [['A', 4, 39.70, 19, 1, 0], ['B', 5, 44.91, 0, 1, 0]],
+            changes: ['net' => 1, 'invoice_shipping' => 2.98, 'invoice_shipping_net' => 2.76, 'is_proportional_calculation' => 1]
+        );
+        $invoice = $this->create($order, 'invoice', []);
+        $content = $this->getContainer()->get(DocumentPositions::class)->find([$invoice])[$invoice]['content'];
+        foreach ($content->positions as $position) {
+            $position->taxRate > 0 || static::assertSame($position->netCents, $position->grossCents);
+        }
+        $shown = $this->shown;
+        static::assertSame([$content->sum(true), $content->sum(false)], [$shown['net'], $shown['gross']]);
+        static::assertSame($shown['gross'], $shown['net'] + array_sum($shown['taxes']));
+        static::assertSame(array_values(array_filter(array_column($content->taxes(), 'tax'))), array_values($shown['taxes']));
+        static::assertSame(array_map(static fn (DocumentPosition $position): array => [$position->netCents, $position->grossCents], $content->positions), $shown['positions']);
+
+        $xml = $this->eInvoice((string) $this->connection->fetchOne('SELECT hash FROM s_order_documents WHERE id = ?', [$invoice]));
+        static::assertSame([array_sum($shown['taxes']), 0], [
+            $this->cents($xml, '//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:TaxTotalAmount'),
+            $this->cents($xml, '//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:RoundingAmount'),
+        ]);
+    }
+
+    /**
+     * The customer moves to Austria after the invoice, and the shop starts to charge Austrian tax.
+     */
+    public function testCountriesAndVatIdAreThoseOfTheInvoice(): void
+    {
+        $order = $this->insertOrder();
+        $this->connection->update('s_order_billingaddress', ['ustid' => 'DE123456789'], ['orderID' => $order]);
+        $invoice = $this->create($order, 'invoice', []);
+        $old = $this->insertOrder();
+        $oldInvoice = $this->create($old, 'invoice', []);
+        $this->forgetPositions($oldInvoice);
+
+        $austria = (int) $this->connection->fetchOne("SELECT id FROM s_core_countries WHERE countryiso = 'AT'");
+        foreach ([$order, $old] as $id) {
+            $this->connection->update('s_order_billingaddress', ['countryID' => $austria, 'ustid' => 'ATU12345678'], ['orderID' => $id]);
+            $this->connection->update('s_order_shippingaddress', ['countryID' => $austria], ['orderID' => $id]);
+        }
+        $this->connection->insert('s_core_tax_rules', ['groupID' => 1, 'countryID' => $austria, 'customer_groupID' => 1, 'tax' => 20, 'name' => 'AT', 'active' => 1]);
+        $cancellation = $this->create($order, 'cancellation', []);
+
+        $loader = $this->loader();
+        static::assertContains('AT', $loader->ossCountries('DE'));
+        $documents = $loader->load([$invoice, $cancellation, $oldInvoice])['documents'];
+        foreach ([$invoice, $cancellation] as $id) {
+            static::assertSame(['DE', 'DE', 'DE', 'DE123456789'], [$documents[$id]->billingCountry, $documents[$id]->shippingCountry, $documents[$id]->taxCountry, $documents[$id]->vatId]);
+        }
+        static::assertSame(['AT', 'AT', null, 'ATU12345678'], [$documents[$oldInvoice]->billingCountry, $documents[$oldInvoice]->shippingCountry, $documents[$oldInvoice]->taxCountry, $documents[$oldInvoice]->vatId]);
+        static::assertSame([], array_filter(self::add($this->accounts($invoice), $this->accounts($cancellation))));
+        static::assertArrayHasKey('8400', $this->accounts($invoice));
+        static::assertArrayHasKey('8320', $this->accounts($oldInvoice));
+
+        $xml = $this->eInvoice((string) $this->connection->fetchOne('SELECT hash FROM s_order_documents WHERE id = ?', [$cancellation]));
+        static::assertSame('DE', $xml->evaluate('string(//ram:BuyerTradeParty/ram:PostalTradeAddress/ram:CountryID)'));
+        static::assertSame('DE123456789', $xml->evaluate('string(//ram:BuyerTradeParty/ram:SpecifiedTaxRegistration/ram:ID)'));
+
+        // Only the old invoice counts for Austria
+        $status = (new OssThreshold($this->connection))->status(new DatevSettings(), 'DE', ['AT'], new DateTimeImmutable('2020-06-01'));
+        static::assertSame([['country' => 'AT', 'cents' => 6611, 'taxRules' => true]], $status['countries']);
+
+        // New orders to Austria have its tax
+        $next = $this->create($this->insertOrder(changes: [], country: $austria), 'invoice', []);
+        static::assertSame('AT', $loader->load([$next])['documents'][$next]->taxCountry);
+    }
+
+    public function testPartsOfAnInvoiceInAForeignCurrencyAddUpInEuro(): void
+    {
+        $order = $this->insertOrder(positions: [['A', 9, 1.0, 19, 1, 0]], changes: ['currency' => 'USD', 'currencyFactor' => 1.1625, 'invoice_shipping' => 0]);
+        $invoice = $this->create($order, 'invoice', []);
+        for ($part = 1; $part < 9; ++$part) {
+            $this->correct($order, $invoice, [1 => 1]);
+        }
+        $this->correct($order, $invoice, null);
+
+        $ids = array_map(intval(...), $this->connection->fetchFirstColumn('SELECT id FROM s_order_documents WHERE orderID = ? ORDER BY id', [$order]));
+        static::assertCount(10, $ids);
+        $sum = [];
+        foreach ($ids as $id) {
+            $sum = self::add($sum, $this->accounts($id));
+        }
+        static::assertSame(['8400' => 0], $sum);
+        static::assertSame(['8400' => 774], $this->accounts($invoice));
+        static::assertSame(['8400' => -86], $this->accounts($ids[1]));
+    }
+
+    /**
+     * 1.00 at 300 per EUR is less than half a cent: not booked, but named with its amount.
+     */
+    public function testAmountsThatAreNotBookedAreAddedUp(): void
+    {
+        $order = $this->insertOrder(positions: [['A', 1, 1.0, 19, 1, 0]], changes: ['currency' => 'USD', 'currencyFactor' => 300, 'invoice_shipping' => 0]);
+        $this->create($order, 'invoice', []);
+        $exportId = $this->export()[1];
+
+        static::assertSame(['documents' => 1, 'positions' => 1, 'amounts' => [['currency' => 'USD', 'cents' => 100]]], $this->details()->of($exportId)['evidence']['notBooked']);
+        static::assertStringContainsString('Summe der nicht gebuchten Beträge ohne Vorzeichen: 1,00 USD.', $this->protocol($exportId, 'de'));
+        static::assertStringContainsString('Sum of the amounts not booked, without sign: 1.00 USD.', $this->protocol($exportId, 'en'));
+    }
+
+    /**
+     * The log keeps its German text and has the same as code and values for other languages.
+     */
+    public function testTheEnglishProtocolTranslatesLogAndHints(): void
+    {
+        $order = $this->insertOrder();
+        $this->create($order, 'invoice', ['date' => '09.02.2020']);
+        [$runId, $exportId] = $this->export(LogMessage::USER_CONSOLE);
+        $item = $this->runs()->items($runId, [], 1, 5)['items'][0];
+        $index = array_search(['code' => 'printed_date', 'values' => ['printed' => '2020-02-09', 'created' => '2020-02-10']], $item['warningCodes'], true);
+        static::assertIsInt($index);
+        static::assertStringContainsString('Auf dem Beleg steht das Datum 09.02.2020.', $item['warnings'][$index]);
+
+        $german = $this->protocol($exportId, 'de');
+        static::assertStringContainsString('Auf dem Beleg steht das Datum 09.02.2020.', $german);
+        static::assertStringContainsString('Zeitraum 2020-02-01 bis 2020-02-29', $german);
+        static::assertStringContainsString('von Konsole', $german);
+        $english = $this->protocol($exportId, 'en');
+        static::assertStringContainsString('The date on the document is 09/02/2020.', $english);
+        static::assertStringContainsString('Period 01/02/2020 to 29/02/2020, ', $english);
+        static::assertStringContainsString('by Console', $english);
+        static::assertStringNotContainsString('Auf dem Beleg steht', $english);
+
+        // Entries from before the codes
+        $this->connection->executeStatement('UPDATE s_nuevo5_datev_log SET message = NULL WHERE export_id = ?', [$exportId]);
+        static::assertStringContainsString('Zeitraum 2020-02-01 bis 2020-02-29', $this->protocol($exportId, 'en'));
+    }
+
+    public function testAChangedCorrectionIsNamed(): void
+    {
+        $order = $this->insertOrder();
+        $invoice = $this->create($order, 'invoice', []);
+        $this->correct($order, $invoice, [1 => 1]);
+        $correction = (int) $this->connection->fetchOne('SELECT MAX(id) FROM s_order_documents WHERE orderID = ?', [$order]);
+        $this->connection->executeStatement('UPDATE s_nuevo5_document_positions SET amount_gross = 0.01 WHERE document_id = ? AND position = 1', [$correction]);
+
+        $balance = $this->getContainer()->get(InvoiceBalances::class)->byId($order, $invoice, true);
+        static::assertNotNull($balance);
+        static::assertSame([CorrectionException::CORRECTIONS_CHANGED, null, false], [$balance->problem, $balance->content, $balance->covered]);
+        $this->assertRefused(CorrectionException::CORRECTIONS_CHANGED, fn () => $this->correct($order, $invoice, [1 => 1]));
+
+        // The invoice itself: this is the reason as well, not that nothing is left
+        $this->connection->executeStatement('UPDATE s_nuevo5_document_positions SET amount_gross = 0.01 WHERE document_id = ? AND position = 1', [$invoice]);
+        $this->assertRefused(CorrectionException::POSITIONS_CHANGED, fn () => $this->correct($order, $invoice, [1 => 1]));
+    }
+
+    public function testACancellationNeedsAnInvoice(): void
+    {
+        $order = $this->insertOrder();
+        $this->assertRefused(CorrectionException::INVOICE_MISSING, fn () => $this->create($order, 'cancellation', []));
+        static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_order_documents WHERE orderID = ?', [$order]));
+
+        // A credit note needs none, and plugins decide on their own
+        $this->create($order, 'credit', []);
+        $this->create($order, 'cancellation', ['_allowMultipleDocuments' => true]);
+        static::assertSame(2, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_order_documents WHERE orderID = ?', [$order]));
+    }
+
+    /**
+     * A plugin that changes the taxes of the document keeps them.
+     */
+    public function testTaxesOfAPluginStayOnTheInvoice(): void
+    {
+        $order = $this->insertOrder();
+        $listener = new Enlight_Event_Handler_Default('Shopware_Models_Order_Document_Filter_Parameters', static function (Enlight_Event_EventArgs $args): array {
+            $parameters = $args->getReturn();
+            $parameters['tax'] = ['19.00' => 9.48, 'Plugin' => 1.0];
+
+            return $parameters;
+        });
+        $events = $this->getContainer()->get('events');
+        $events->registerListener($listener);
+        try {
+            $this->create($order, 'invoice', []);
+        } finally {
+            $events->removeListener($listener);
+        }
+        static::assertSame(['19.00' => 948 + 78, 'Plugin' => 100], $this->shown['taxes']);
+    }
+
+    private function assertRefused(string $reason, callable $work): void
+    {
+        try {
+            $work();
+        } catch (CorrectionException $exception) {
+            static::assertSame($reason, $exception->reason);
+
+            return;
+        }
+        static::fail('Expected: ' . $reason);
+    }
+
+    /**
+     * As for a document from before its positions were stored.
+     */
+    private function forgetPositions(int $document): void
+    {
+        $this->connection->delete(DocumentPositions::POSITIONS, ['document_id' => $document]);
+        $this->connection->delete(DocumentPositions::CONTENTS, ['document_id' => $document]);
+    }
+
+    private function loader(): DatevDocumentLoader
+    {
+        return new DatevDocumentLoader($this->connection, null, $this->getContainer()->get(DocumentPositions::class));
+    }
+
+    private function build(int $document): DocumentResult
+    {
+        $loaded = $this->loader()->load([$document]);
+        static::assertSame([], $loaded['failed']);
+        $result = (new DocumentBookingBuilder())->build($loaded['documents'][$document], (new DatevSettingsStore($this->connection))->load(), new EInvoiceSettings(sellerCountry: 'DE'), $this->loader()->ossCountries('DE'));
+        static::assertSame([], $result->errors);
+
+        return $result;
+    }
+
+    /**
+     * @return array<int|string, int> cents in EUR per contra account, positive if the customer is debited
+     */
+    private function accounts(int $document): array
+    {
+        $accounts = [];
+        foreach ($this->build($document)->bookings as $booking) {
+            $accounts[$booking->contraAccount] = ($accounts[$booking->contraAccount] ?? 0) + ($booking->debitCredit === Booking::DEBIT ? 1 : -1) * ($booking->baseAmountCents ?? $booking->amountCents);
+        }
+
+        return $accounts;
+    }
+
+    /**
+     * @return list<array{string, int, int}> account, net and tax per booking
+     */
+    private function shares(int $document): array
+    {
+        $result = $this->build($document);
+
+        return array_map(static fn (Booking $booking, array $detail): array => [$booking->contraAccount, $detail['net'], $detail['tax']], $result->bookings, $result->details);
+    }
+
+    /**
+     * @param array<int|string, int> $first
+     * @param array<int|string, int> $second
+     *
+     * @return array<int|string, int>
+     */
+    private static function add(array $first, array $second): array
+    {
+        foreach ($second as $account => $cents) {
+            $first[$account] = ($first[$account] ?? 0) + $cents;
+        }
+
+        return $first;
+    }
+
+    private function protocol(int $exportId, string $language): string
+    {
+        return (new ExportProtocol($this->details(), new ExportDocumentList($this->connection), $this->getContainer()->get(HtmlToPdfRenderer::class)))->html($exportId, $language);
     }
 
     /**
@@ -240,6 +536,14 @@ class DocumentChainTest extends TestCase
         ]);
         $document->render();
         $this->hashes[] = (string) $document->_documentHash;
+        $cents = static fn (mixed $amount): int => (int) round((float) $amount * 100);
+        $order = $document->_order;
+        $this->shown = [
+            'net' => $cents($order->__get('amountNetto')),
+            'gross' => $cents($order->__get('amount')),
+            'taxes' => array_map($cents, $order->__get('tax')),
+            'positions' => array_values(array_map(static fn (mixed $position): array => [$cents($position['amount_netto']), $cents($position['amount'])], $order->__get('positions')->getArrayCopy())),
+        ];
         // A period of its own
         $id = (int) $document->_documentRowID;
         $this->connection->update('s_order_documents', ['date' => '2020-02-10'], ['id' => $id]);
@@ -250,10 +554,10 @@ class DocumentChainTest extends TestCase
     /**
      * @return array{int, int} run and export
      */
-    private function export(): array
+    private function export(string $userName = 'Test'): array
     {
         $runs = $this->runs();
-        $runId = $runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable('2020-02-01'), new DateTimeImmutable('2020-02-29'), true, false, null, 'Test');
+        $runId = $runs->create(DatevRuns::KIND_FINAL, new DateTimeImmutable('2020-02-01'), new DateTimeImmutable('2020-02-29'), true, false, null, $userName);
         for ($i = 0; $i < 20 && $runs->run($runId)['status'] === 'open'; ++$i) {
             $runs->step($runId, 2);
         }
@@ -370,7 +674,7 @@ class DocumentChainTest extends TestCase
         $order = $this->connection->fetchAssociative('SELECT * FROM s_order WHERE ordernumber IS NOT NULL AND status <> -1 ORDER BY id LIMIT 1');
         static::assertIsArray($order);
         $source = (int) $order['id'];
-        $id = $this->copyRow('s_order', [
+        $id = $this->copyRow('s_order', $changes + [
             'ordernumber' => $this->marker, 'status' => 0, 'cleared' => 17, 'net' => 0, 'taxfree' => 0, 'currency' => 'EUR', 'currencyFactor' => 1, 'language' => 1, 'subshopID' => 1,
             'invoice_amount' => $freeOnly ? 0 : 76.27, 'invoice_amount_net' => $freeOnly ? 0 : 66.11, 'invoice_shipping' => $freeOnly ? 0 : 4.9,
             'invoice_shipping_net' => $freeOnly ? 0 : 4.12, 'invoice_shipping_tax_rate' => 19, 'is_proportional_calculation' => 0,
@@ -379,11 +683,11 @@ class DocumentChainTest extends TestCase
             $row = $this->connection->fetchAssociative('SELECT * FROM ' . $table . ' WHERE orderID = ? ORDER BY id LIMIT 1', [$source]);
             static::assertIsArray($row);
             $germany = (int) $this->connection->fetchOne("SELECT id FROM s_core_countries WHERE countryiso = 'DE'");
-            $this->copyRow($table, ['orderID' => $id, 'countryID' => $germany, 'company' => 'Muster GmbH', 'zipcode' => '50667', 'city' => 'Köln'] + $row);
+            $this->copyRow($table, ['orderID' => $id, 'countryID' => $country ?? $germany, 'company' => 'Muster GmbH', 'zipcode' => '50667', 'city' => 'Köln'] + $row);
         }
         $detail = $this->connection->fetchAssociative('SELECT * FROM s_order_details WHERE orderID = ? ORDER BY id LIMIT 1', [$source]);
         static::assertIsArray($detail);
-        $positions = [['A', 3, 19.99, 19, 1, 0], ['B', 2, 10.70, 7, 4, 0], ['V', 1, -10.0, 19, 1, 2], ['F', 1, 0.0, 19, 1, 1]];
+        $positions ??= [['A', 3, 19.99, 19, 1, 0], ['B', 2, 10.70, 7, 4, 0], ['V', 1, -10.0, 19, 1, 2], ['F', 1, 0.0, 19, 1, 1]];
         foreach ($freeOnly ? [$positions[3]] : $positions as [$suffix, $quantity, $price, $rate, $taxId, $modus]) {
             $this->copyRow('s_order_details', [
                 'orderID' => $id, 'ordernumber' => $this->marker, 'articleordernumber' => $this->marker . $suffix, 'name' => 'Position ' . $suffix,

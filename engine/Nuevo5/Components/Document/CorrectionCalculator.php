@@ -77,7 +77,7 @@ final class CorrectionCalculator
      */
     public static function everything(DocumentContent $invoice, array $left): DocumentContent
     {
-        if (self::sum($left)[$invoice->countsNet() ? 'net' : 'gross'] <= 0) {
+        if (self::sum($left)[$invoice->totalKey()] <= 0) {
             throw new CorrectionException(CorrectionException::NOTHING_LEFT);
         }
 
@@ -107,7 +107,7 @@ final class CorrectionCalculator
     {
         $net = $invoice->countsNet();
         $key = $net ? 'net' : 'gross';
-        if (self::sum($left)[$key] <= 0) {
+        if (self::sum($left)[$invoice->totalKey()] <= 0) {
             throw new CorrectionException(CorrectionException::NOTHING_LEFT);
         }
         foreach ([...array_keys($quantities), ...array_keys($amounts)] as $number) {
@@ -163,8 +163,8 @@ final class CorrectionCalculator
      */
     public static function assertWithin(DocumentContent $invoice, array $left, DocumentContent $correction): void
     {
-        if ($correction->sum($invoice->countsNet()) <= 0) {
-            throw new CorrectionException(self::sum($left)[$invoice->countsNet() ? 'net' : 'gross'] <= 0 ? CorrectionException::NOTHING_LEFT : CorrectionException::NOT_POSITIVE);
+        if ($correction->sum($invoice->amountIsNet) <= 0) {
+            throw new CorrectionException(self::sum($left)[$invoice->totalKey()] <= 0 ? CorrectionException::NOTHING_LEFT : CorrectionException::NOT_POSITIVE);
         }
         $rest = self::left($invoice, []);
         foreach ($left as $number => $value) {
@@ -187,9 +187,9 @@ final class CorrectionCalculator
                 'gross' => $rest[$number]['gross'] - $part->grossCents,
             ];
         }
-        // Without the discounts of the goods the sum could be more than the customer had to pay
-        $open = self::sum($rest);
-        if ($open['net'] < 0 || $open['gross'] < 0) {
+        // Without the discounts of the goods the sum could be more than the customer had to pay. Only the sum counts that
+        // the amount of the invoice is: a large voucher without tax makes the net sum negative
+        if (self::sum($rest)[$invoice->totalKey()] < 0) {
             throw new CorrectionException(CorrectionException::EXCEEDS);
         }
     }

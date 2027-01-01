@@ -20,6 +20,7 @@ namespace Nuevo5\Commands;
 
 use Nuevo5\Components\Datev\DatevException;
 use Nuevo5\Components\Datev\DatevStatus;
+use Nuevo5\Components\Datev\LogMessage;
 use Nuevo5\Components\Datev\OssTaxRules;
 use Shopware\Commands\ShopwareCommand;
 use Symfony\Component\Console\Helper\Table;
@@ -53,13 +54,13 @@ class DatevOssRulesCommand extends ShopwareCommand
         $seller = $this->container->get(DatevStatus::class)->sellerCountry();
         try {
             if ($input->getOption('on') || $input->getOption('off')) {
-                $count = $rules->setApplied($seller, (bool) $input->getOption('on'), 'Konsole');
+                $count = $rules->setApplied($seller, (bool) $input->getOption('on'), LogMessage::USER_CONSOLE);
                 $output->writeln(\sprintf('%d suggested tax rules switched %s.', $count, $input->getOption('on') ? 'on' : 'off'));
             } elseif ($input->getOption('apply') === 'standard') {
-                $result = $rules->applyStandard($seller, 'Konsole');
+                $result = $rules->applyStandard($seller, LogMessage::USER_CONSOLE);
                 $output->writeln(\sprintf('Standard rates taken over: %d created, %d updated, %d own rules unchanged.', $result['created'], $result['updated'], $result['own']));
             } elseif ($input->getOption('rate') !== null) {
-                $result = $rules->apply($seller, (string) $input->getOption('country'), (int) $input->getOption('tax-group'), (float) str_replace(',', '.', (string) $input->getOption('rate')), 'Konsole');
+                $result = $rules->apply($seller, (string) $input->getOption('country'), (int) $input->getOption('tax-group'), (float) str_replace(',', '.', (string) $input->getOption('rate')), LogMessage::USER_CONSOLE);
                 $output->writeln(\sprintf('Taken over: %d created, %d updated, %d own rules unchanged.', $result['created'], $result['updated'], $result['own']));
             }
         } catch (DatevException $exception) {

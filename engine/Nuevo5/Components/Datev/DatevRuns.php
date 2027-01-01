@@ -371,10 +371,12 @@ class DatevRuns
                     }
                     $debtor = null;
                     $files = [];
+                    $codes = [];
                     if ($document !== null && !$result->hasErrors() && ($export || $withOriginals || $dates[$id] !== null)) {
                         $warnings = $result->warnings;
                         if ($dates[$id] !== null) {
-                            $warnings[] = $dates[$id];
+                            $codes[\count($warnings)] = $dates[$id]['message'];
+                            $warnings[] = $dates[$id]['text'];
                         }
                         $bookings = $result->bookings;
                         if ($withOriginals) {
@@ -427,11 +429,11 @@ class DatevRuns
                     $state = $result->hasErrors() ? self::STATE_ERROR : ($result->warnings !== [] ? self::STATE_WARNING : self::STATE_OK);
                     $zero = self::zeroPositions($result);
                     $balance = $summary['debitCents'] - $summary['creditCents'];
-                    $summary = self::addToSummary($summary, $state, $result);
+                    $summary = self::addToSummary($summary, $state, $result, $document->currency ?? '');
                     $statements[] = ['UPDATE ' . self::ITEMS . ' SET state = ?, bookings = ?, messages = ?, booked_cents = ?, files = ? WHERE run_id = ? AND position = ?', [
                         $state,
                         self::json(['bookings' => array_map(static fn (Booking $booking): array => $booking->toArray(), $result->bookings), 'details' => $result->details, 'zeroPositions' => $zero]),
-                        $result->errors !== [] || $result->warnings !== [] ? self::json(['errors' => $result->errors, 'warnings' => $result->warnings]) : null,
+                        $result->errors !== [] || $result->warnings !== [] ? self::json(['errors' => $result->errors, 'warnings' => $result->warnings] + ($codes !== [] ? ['warningCodes' => (object) $codes] : [])) : null,
                         $state === self::STATE_ERROR ? null : $summary['debitCents'] - $summary['creditCents'] - $balance,
                         $files !== [] ? self::json($files) : null,
                         $runId,
@@ -534,7 +536,7 @@ class DatevRuns
             }
             $this->connection->update(self::RUNS, ['status' => 'cancelled', 'finished_at' => self::now(), 'files' => null], ['id' => $runId]);
             if ($run['kind'] === self::KIND_FINAL) {
-                $this->store->log('cancelled', $userName !== '' ? $userName : (string) $run['user_name'], null, self::attempt($run) . sprintf('abgebrochen nach %d von %d Belegen.', $run['processed'], $run['total']));
+                $this->store->log('cancelled', $userName !== '' ? $userName : (string) $run['user_name'], null, self::attempt($run) . sprintf('abgebrochen nach %d von %d Belegen.', $run['processed'], $run['total']), LogMessage::CANCELLED, self::attemptValues($run));
             }
             $this->removeFiles($runId);
         });
@@ -552,7 +554,7 @@ class DatevRuns
                 throw new DatevException('final_kept', 'Ein endgültiger Export lässt sich nicht löschen. Er gehört zum Nachweis der Übergabe.');
             }
             if ($run['kind'] === self::KIND_FINAL && $run['status'] === 'open') {
-                $this->store->log('cancelled', $userName !== '' ? $userName : (string) $run['user_name'], null, self::attempt($run) . sprintf('gelöscht nach %d von %d Belegen.', $run['processed'], $run['total']));
+                $this->store->log('cancelled', $userName !== '' ? $userName : (string) $run['user_name'], null, self::attempt($run) . sprintf('gelöscht nach %d von %d Belegen.', $run['processed'], $run['total']), LogMessage::DELETED, self::attemptValues($run));
             }
             $this->removeFiles($runId);
             $this->connection->delete(self::ITEMS, ['run_id' => $runId]);
@@ -585,7 +587,7 @@ class DatevRuns
                 continue;
             }
             try {
-                $this->delete($id, 'Automatisches Aufräumen');
+                $this->delete($id, LogMessage::USER_CLEANUP);
                 $deleted[] = $id;
             } catch (DatevException) {
                 // Being worked on: next time
@@ -716,6 +718,7 @@ class DatevRuns
                 'zeroPositions' => \is_array($bookings['zeroPositions'] ?? null) ? $bookings['zeroPositions'] : [],
                 'errors' => \is_array($messages['errors'] ?? null) ? $messages['errors'] : [],
                 'warnings' => \is_array($messages['warnings'] ?? null) ? $messages['warnings'] : [],
+                'warningCodes' => self::warningCodes($messages),
                 'typeName' => (string) $row['type_name'],
                 'amountCents' => (int) round(abs((float) $row['doc_amount']) * 100),
                 'currency' => (string) $row['currency'],
@@ -852,7 +855,7 @@ class DatevRuns
             );
             $this->connection->update(self::RUNS, ['status' => 'done', 'finished_at' => $now, 'files' => self::json($files), 'export_id' => $exportId], ['id' => $runId]);
             $this->evidence->store($exportId, $run, $summary, DatevSettings::fromStored(self::decode($run['settings'])), $files, $now);
-            $this->store->log('finalize', $userName, $exportId, sprintf('Zeitraum %s bis %s, %s', $run['period_from'], $run['period_to'], implode(', ', $described)));
+            $this->store->log('finalize', $userName, $exportId, sprintf('Zeitraum %s bis %s, %s', $run['period_from'], $run['period_to'], implode(', ', $described)), LogMessage::FINALIZE, ['from' => $run['period_from'], 'to' => $run['period_to'], 'files' => str_replace(' Byte), SHA', ' B), SHA', implode(', ', array_map(static fn (string $text): string => substr($text, \strlen('Datei ')), $described)))]);
             $this->connection->commit();
         } catch (Throwable $exception) {
             $this->connection->rollBack();
@@ -873,7 +876,8 @@ class DatevRuns
         if ($run['kind'] === self::KIND_FINAL) {
             $errors = $this->items($runId, [self::STATE_ERROR], 1, self::LOGGED_ERRORS);
             $documents = array_map(static fn (array $item): string => "\n" . (ExportDocumentList::TYPE_NAMES[$item['type']] ?? $item['typeName']) . ' ' . $item['number'] . ': ' . implode(' ', $item['errors']), $errors['items']);
-            $this->store->log('failed', (string) $run['user_name'], null, self::attempt($run) . $message . implode('', $documents) . ($errors['total'] > self::LOGGED_ERRORS ? "\n…" : ''));
+            $text = $message . implode('', $documents) . ($errors['total'] > self::LOGGED_ERRORS ? "\n…" : '');
+            $this->store->log('failed', (string) $run['user_name'], null, self::attempt($run) . $text, LogMessage::FAILED, ['text' => $text] + self::attemptValues($run));
         }
         $this->removeFiles($runId);
     }
@@ -881,12 +885,36 @@ class DatevRuns
     /**
      * The date on a document can be chosen, the shop stores the day it was created. That day decides on the period and is
      * the date of the booking.
+     *
+     * @return array{text: string, message: array{code: string, values: array<string, string>}}|null
      */
-    private static function dateWarning(string $stored, string $printed): ?string
+    private static function dateWarning(string $stored, string $printed): ?array
     {
-        return $printed === '' || $printed === substr($stored, 0, 10)
-            ? null
-            : sprintf('Auf dem Beleg steht das Datum %s. Für Zeitraum und Buchung gilt der Tag der Erstellung, %s.', (new DateTimeImmutable($printed))->format('d.m.Y'), (new DateTimeImmutable($stored))->format('d.m.Y'));
+        if ($printed === '' || $printed === substr($stored, 0, 10)) {
+            return null;
+        }
+
+        return [
+            'text' => sprintf('Auf dem Beleg steht das Datum %s. Für Zeitraum und Buchung gilt der Tag der Erstellung, %s.', (new DateTimeImmutable($printed))->format('d.m.Y'), (new DateTimeImmutable($stored))->format('d.m.Y')),
+            'message' => ['code' => LogMessage::PRINTED_DATE, 'values' => ['printed' => $printed, 'created' => substr($stored, 0, 10)]],
+        ];
+    }
+
+    /**
+     * Code and values of the hints of a document that have them, in the order of the hints; null for the others.
+     *
+     * @param array<mixed> $messages as stored with the document of the run
+     *
+     * @return list<array<mixed>|null>
+     */
+    public static function warningCodes(array $messages): array
+    {
+        $codes = \is_array($messages['warningCodes'] ?? null) ? $messages['warningCodes'] : [];
+
+        return array_map(
+            static fn (int $index): ?array => \is_array($codes[$index] ?? null) ? $codes[$index] : null,
+            array_keys(\is_array($messages['warnings'] ?? null) ? array_values($messages['warnings']) : [])
+        );
     }
 
     /**
@@ -895,6 +923,16 @@ class DatevRuns
     private static function attempt(array $run): string
     {
         return sprintf('Lauf %d, Zeitraum %s bis %s: ', $run['id'], $run['period_from'], $run['period_to']);
+    }
+
+    /**
+     * @param array<string, mixed> $run
+     *
+     * @return array<string, int|string>
+     */
+    private static function attemptValues(array $run): array
+    {
+        return ['run' => (int) $run['id'], 'from' => (string) $run['period_from'], 'to' => (string) $run['period_to'], 'processed' => (int) $run['processed'], 'total' => (int) $run['total']];
     }
 
     private function failWriting(int $runId, DatevFileException $exception): void
@@ -1422,21 +1460,22 @@ class DatevRuns
     }
 
     /**
-     * @return array{states: array<string, int>, accounts: array<string, mixed>, bookings: int, debitCents: int, creditCents: int, zeroPositions: array{count: int, list: list<array<string, mixed>>}, notBooked: array{documents: int, positions: int}, gaps: list<array{type: string, from: int, to: int}>, debtors: array{written: int, unchanged: int}, eInvoices: array{files: int, missing: int}}
+     * @return array{states: array<string, int>, accounts: array<string, mixed>, bookings: int, debitCents: int, creditCents: int, zeroPositions: array{count: int, list: list<array<string, mixed>>}, notBooked: array{documents: int, positions: int, amounts: array<string, int>}, gaps: list<array{type: string, from: int, to: int}>, debtors: array{written: int, unchanged: int}, eInvoices: array{files: int, missing: int}}
      */
     private static function emptySummary(): array
     {
-        return ['states' => ['ok' => 0, 'warning' => 0, 'error' => 0], 'accounts' => [], 'bookings' => 0, 'debitCents' => 0, 'creditCents' => 0, 'zeroPositions' => ['count' => 0, 'list' => []], 'notBooked' => ['documents' => 0, 'positions' => 0], 'gaps' => [], 'debtors' => ['written' => 0, 'unchanged' => 0], 'eInvoices' => ['files' => 0, 'missing' => 0]];
+        return ['states' => ['ok' => 0, 'warning' => 0, 'error' => 0], 'accounts' => [], 'bookings' => 0, 'debitCents' => 0, 'creditCents' => 0, 'zeroPositions' => ['count' => 0, 'list' => []], 'notBooked' => ['documents' => 0, 'positions' => 0, 'amounts' => []], 'gaps' => [], 'debtors' => ['written' => 0, 'unchanged' => 0], 'eInvoices' => ['files' => 0, 'missing' => 0]];
     }
 
     /**
-     * Totals per contra account, tax key, case and rate (in euro cents; foreign currency with the base amount).
+     * Totals per contra account, tax key, case and rate (in euro cents; foreign currency with the base amount). The
+     * amounts that are not booked are added up without sign, in cents of the currency of the document.
      *
      * @param array<string, mixed> $summary
      *
      * @return array<string, mixed>
      */
-    private static function addToSummary(array $summary, int $state, DocumentResult $result): array
+    private static function addToSummary(array $summary, int $state, DocumentResult $result, string $currency): array
     {
         $name = self::STATE_NAMES[$state];
         $summary['states'][$name] = (int) ($summary['states'][$name] ?? 0) + 1;
@@ -1461,10 +1500,16 @@ class DatevRuns
             ++$summary['bookings'];
         }
         // Handed over, but without a booking: all positions are 0.00
-        $notBooked = \count(array_filter($result->positions, static fn (array $position): bool => !$position['booked']));
+        $notBooked = array_filter($result->positions, static fn (array $position): bool => !$position['booked']);
+        $cents = array_sum(array_map(static fn (array $position): int => abs($position['gross']), $notBooked));
+        $amounts = \is_array($summary['notBooked']['amounts'] ?? null) ? $summary['notBooked']['amounts'] : [];
+        if ($cents > 0) {
+            $amounts[$currency] = (int) ($amounts[$currency] ?? 0) + $cents;
+        }
         $summary['notBooked'] = [
             'documents' => (int) ($summary['notBooked']['documents'] ?? 0) + ($result->bookings === [] ? 1 : 0),
-            'positions' => (int) ($summary['notBooked']['positions'] ?? 0) + $notBooked,
+            'positions' => (int) ($summary['notBooked']['positions'] ?? 0) + \count($notBooked),
+            'amounts' => $amounts,
         ];
 
         return $summary;

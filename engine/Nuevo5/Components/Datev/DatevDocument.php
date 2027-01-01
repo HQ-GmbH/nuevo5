@@ -43,6 +43,7 @@ final class DatevDocument
      *                                           value
      * @param list<array<mixed>>    $positions
      * @param array<string, string> $address
+     * @param list<DatevDocument>   $preceding
      */
     public function __construct(
         public readonly int $id,
@@ -73,6 +74,11 @@ final class DatevDocument
         public readonly bool $storedPositions = false,
         // Number of the invoice that a cancellation or credit note corrects, as stored with the document
         public readonly string $referenceNumber = '',
+        // Country whose tax the document has, as stored with it; '' if tax-free, null for documents from before it was stored
+        public readonly ?string $taxCountry = null,
+        // Only for cancellations and credit notes in a foreign currency: their invoice and its earlier corrections, oldest
+        // first, so that the last part of a position takes what is left of its amount in EUR
+        public readonly array $preceding = [],
     ) {
     }
 

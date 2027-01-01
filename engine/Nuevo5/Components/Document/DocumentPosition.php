@@ -94,6 +94,9 @@ final class DocumentPosition
         );
     }
 
+    /**
+     * The price of shipping costs is their amount; older orders have it unrounded.
+     */
     public function withCents(int $netCents, int $grossCents): self
     {
         return new self(
@@ -105,8 +108,8 @@ final class DocumentPosition
             $this->number,
             $this->name,
             $this->quantity,
-            $this->unitNet,
-            $this->unitGross,
+            $this->kind === self::SHIPPING ? $netCents / 100 : $this->unitNet,
+            $this->kind === self::SHIPPING ? $grossCents / 100 : $this->unitGross,
             $netCents,
             $grossCents,
             $this->taxRate,

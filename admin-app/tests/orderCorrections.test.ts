@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Component, type ComponentInternalInstance, createRenderer, h, nextTick, ssrContextKey } from 'vue';
 import { type AdminApiClient, ApiError } from '../src/api/client';
 import type { CorrectionInvoice, CorrectionOverview, CorrectionPosition } from '../src/api/types/orders';
-import { correctionPositions, correctionProblem, entryError, everythingOpen, hasEntries, withdrawalEntries } from '../src/features/orders/corrections';
+import { blockedProblem, correctionPositions, correctionProblem, entryError, everythingOpen, hasEntries, withdrawalEntries } from '../src/features/orders/corrections';
 import OrderCorrectionDialog from '../src/features/orders/OrderCorrectionDialog.vue';
 import { documentCreateError } from '../src/features/orders/orders';
 import { i18n, loadModuleMessages, loadSharedMessages } from '../src/i18n';
@@ -29,6 +29,7 @@ interface State {
   typeId: number | null;
   ready: boolean;
   wholeOnly: boolean;
+  decimals: (amount: number) => string;
   takeAll: () => void;
   create: () => Promise<void>;
 }
@@ -105,6 +106,10 @@ describe('entries', () => {
     expect(correctionProblem({ type: '', title: '', status: 403 })).toBe('order.forbidden');
     expect(correctionProblem(null)).toBe('orderCorrection.problem.failed');
     expect(documentCreateError({ type: '', title: '', status: 422, code: 'correction_positions_unknown' }, 'credit').key).toBe('orderCorrection.problem.positionsUnknown');
+    expect(documentCreateError({ type: '', title: '', status: 422, code: 'correction_invoice_missing' }, 'cancellation').key).toBe('orderCorrection.problem.invoiceMissing');
+    expect(correctionProblem({ type: '', title: '', status: 422, code: 'correction_corrections_changed' })).toBe('orderCorrection.problem.correctionsChanged');
+    expect(['positions_unknown', 'positions_changed', 'corrections_changed'].map((problem) => blockedProblem(problem as CorrectionInvoice['problem'])))
+      .toEqual(['positionsUnknown', 'positionsChanged', 'correctionsChanged'].map((key) => `orderCorrection.problem.${key}`));
     expect(documentCreateError({ type: '', title: '', status: 409, code: 'accounting_document_exists', documents: ['8'] }, 'credit').key).toBe('orderDocument.correctionExists');
   });
 });
@@ -134,6 +139,14 @@ describe('dialog', () => {
     expect(closed).toHaveBeenCalledWith(false);
   });
 
+  it('shows the proposed amounts with the separator of the language', async () => {
+    const state = mount();
+    await wait();
+    expect(state.decimals(-2)).toBe('-2,00');
+    i18n.global.locale.value = 'en';
+    expect(state.decimals(-1234.5)).toBe('-1234.50');
+  });
+
   it('sends everything that is left as such', async () => {
     const state = mount();
     await wait();
@@ -158,7 +171,7 @@ describe('dialog', () => {
     expect(created).not.toHaveBeenCalled();
   });
 
-  it.each(['positions_unknown', 'positions_changed'] as const)('creates nothing for an invoice with the problem %s', async (problem) => {
+  it.each(['positions_unknown', 'positions_changed', 'corrections_changed'] as const)('creates nothing for an invoice with the problem %s', async (problem) => {
     get.mockResolvedValue(overview({ invoices: [invoice({ problem, positions: [] })] }));
     const state = mount();
     await wait(350);

@@ -29,7 +29,7 @@ use RuntimeException;
  * must therefore not change: a new column would make the file of older exports look changed.
  *
  * @phpstan-type HandedOverFile array{package: int, name: string, size: int, sha256: string}
- * @phpstan-type ListedDocument array{documentId: int, left: string|null, type: string|null, typeName: string, number: string, date: string, printedDate: string|null, cents: int, currency: string, reference: string, order: string, bookedCents: int|null, pdf: HandedOverFile|null, xml: HandedOverFile|null, createdPdf: string, createdXml: string, messages: list<string>, previousExports: list<int>, uncertainExports: list<int>}
+ * @phpstan-type ListedDocument array{documentId: int, left: string|null, type: string|null, typeName: string, number: string, date: string, printedDate: string|null, cents: int, currency: string, reference: string, order: string, bookedCents: int|null, pdf: HandedOverFile|null, xml: HandedOverFile|null, createdPdf: string, createdXml: string, messages: list<string>, messageCodes: list<array<mixed>|null>, previousExports: list<int>, uncertainExports: list<int>}
  */
 final class ExportDocumentList
 {
@@ -189,6 +189,7 @@ final class ExportDocumentList
             'createdPdf' => (string) $row['created_pdf_sha256'],
             'createdXml' => (string) $row['created_xml_sha256'],
             'messages' => array_values(array_map(strval(...), \is_array($messages['warnings'] ?? null) ? $messages['warnings'] : [])),
+            'messageCodes' => DatevRuns::warningCodes($messages),
             'previousExports' => array_values(array_map(intval(...), array_diff($exports, $uncertain))),
             'uncertainExports' => array_values(array_map(static fn (string $id): int => (int) rtrim($id, '?'), $uncertain)),
         ];

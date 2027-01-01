@@ -15,7 +15,7 @@ import InfoHint from '../../components/InfoHint.vue';
 import { useDialogClose } from '../../composables/useDialogClose';
 import { formatDate, formatMoney } from '../../format';
 import { useSessionStore } from '../../stores/session';
-import { correctionPositions, correctionProblem, entryError, everythingOpen, hasEntries, isProduct, withdrawalEntries, type CorrectionEntries } from './corrections';
+import { blockedProblem, correctionPositions, correctionProblem, entryError, everythingOpen, hasEntries, isProduct, withdrawalEntries, type CorrectionEntries } from './corrections';
 import { localDate } from './orders';
 
 const PAUSE_MS = 300;
@@ -76,6 +76,11 @@ function errorText(position: CorrectionPosition): string[] {
 
 function money(amount: number): string {
   return formatMoney(amount, currency.value, locale.value);
+}
+
+/** As the browser shows the number of the field: with the decimal separator of the language. */
+function decimals(amount: number): string {
+  return amount.toLocaleString(locale.value, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
 }
 
 function positionName(position: CorrectionPosition): string {
@@ -284,9 +289,9 @@ async function create(): Promise<void> {
           <p v-if="invoice.corrections.length > 0" class="mt-3 mb-0 text-body-2">
             {{ t('orderCorrection.existing', { numbers: invoice.corrections.map((item) => `${item.number} (${formatDate(item.date, locale)})`).join(', ') }) }}
           </p>
-          <v-alert v-if="!invoice.open" type="info" variant="tonal" density="compact" class="mt-3">{{ t('orderCorrection.problem.nothingLeft') }}</v-alert>
+          <v-alert v-if="!invoice.open && !blocked" type="info" variant="tonal" density="compact" class="mt-3">{{ t('orderCorrection.problem.nothingLeft') }}</v-alert>
           <v-alert v-else-if="blocked" type="warning" variant="tonal" density="compact" class="mt-3">
-            {{ t(invoice.problem === 'positions_changed' ? 'orderCorrection.problem.positionsChanged' : 'orderCorrection.problem.positionsUnknown') }}
+            {{ t(blockedProblem(invoice.problem)) }}
           </v-alert>
           <v-alert v-else-if="wholeOnly" type="info" variant="tonal" density="compact" class="mt-3">{{ t('orderCorrection.wholeOnly') }}</v-alert>
           <template v-else>
@@ -324,7 +329,7 @@ async function create(): Promise<void> {
                     :step="isProduct(position) ? 1 : 0.01"
                     :min="isProduct(position) ? 0 : Math.min(0, position.openAmount)"
                     :max="isProduct(position) ? position.openQuantity : Math.max(0, position.openAmount)"
-                    :placeholder="isProduct(position) ? '0' : (proposed(position.position) ?? 0).toFixed(2)"
+                    :placeholder="isProduct(position) ? '0' : decimals(proposed(position.position) ?? 0)"
                     persistent-placeholder
                     density="compact"
                     hide-details="auto"

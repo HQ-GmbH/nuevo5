@@ -5,7 +5,7 @@
 <script setup lang="ts">
 // Entries of the DATEV protocol: changed settings, final exports, downloads, reversals, confirmations of the import.
 import { useI18n } from 'vue-i18n';
-import type { DatevLogEntry } from './datev';
+import { type DatevLogEntry, messageText, userLabel } from './datev';
 import { formatDateTime } from '../../format';
 
 defineProps<{
@@ -30,12 +30,12 @@ const { t, te, locale } = useI18n();
     </thead>
     <tbody>
       <tr v-for="entry in entries" :key="entry.id">
-        <td>{{ formatDateTime(entry.createdAt, locale) }}<br /><span class="text-caption">{{ entry.userName }}</span></td>
+        <td>{{ formatDateTime(entry.createdAt, locale) }}<br /><span class="text-caption">{{ userLabel(entry.userName, t) }}</span></td>
         <td>
           {{ te(`datev.proof.actions.${entry.action}`) ? t(`datev.proof.actions.${entry.action}`) : entry.action }}
           <router-link v-if="links && entry.exportId" :to="{ name: 'datev-export-detail', params: { id: entry.exportId } }">#{{ entry.exportId }}</router-link>
         </td>
-        <td class="text-caption details">{{ entry.details }}</td>
+        <td class="text-caption details">{{ messageText(entry.message, entry.details, locale, t, te) }}</td>
       </tr>
     </tbody>
   </v-table>

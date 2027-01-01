@@ -12,6 +12,7 @@ import {
   exportFiles,
   fullSlotLabel,
   lines,
+  messageText,
   missingNumbers,
   type NumberRange,
   ossColor,
@@ -24,6 +25,7 @@ import {
   switchChart,
   uncheckedNumbers,
   ossRuleRows,
+  userLabel,
   type DatevOssRules,
 } from '../src/features/datev/datev';
 import texts from '../src/features/datev/i18n';
@@ -172,6 +174,18 @@ describe('proof of a final export', () => {
     expect(exportFiles({ export: entry, evidence: null, files: [] })).toEqual([{ key: 'extf', name: 'EXTF.csv', size: null, sha256: 'abc' }]);
     expect(exportFiles({ export: entry, evidence: null, files: [file] })).toEqual([file]);
     expect(exportFiles({ export: { ...entry, fileName: '' }, evidence: null, files: [] })).toEqual([]);
+  });
+
+  it('shows log and hints in the language of the user, old entries as they are', () => {
+    const te = (key: string): boolean => key === 'datev.message.printed_date' || key === 'datev.message.confirmation';
+    const t = (key: string, values: Record<string, string>): string => (key.startsWith('datev.proof.kind.') ? key.split('.').pop()! : `${key} ${Object.values(values).join('|')}`);
+    expect(messageText(null, 'Alt', 'en', t, te)).toBe('Alt');
+    expect(messageText({ code: 'later', values: {} }, 'Neu', 'en', t, te)).toBe('Neu');
+    expect(messageText({ code: 'printed_date', values: { printed: '2026-12-09', created: '2026-12-10' } }, 'Auf dem Beleg', 'en', t, te)).toBe('datev.message.printed_date 9 Dec 2026|10 Dec 2026');
+    expect(messageText({ code: 'confirmation', values: { count: 3, countKind: 'documents', sumCents: null, sumKind: null } }, '', 'en', t, te)).toContain('3 documents');
+    expect(userLabel('Konsole', t)).toBe('datev.user.console ');
+    expect(userLabel('Meier', t)).toBe('Meier');
+    expect(Object.keys(texts.en.datev.message)).toEqual(Object.keys(texts.de.datev.message));
   });
 
   it('calls only the accounting side "festgeschrieben"', () => {

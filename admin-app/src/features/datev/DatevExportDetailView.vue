@@ -15,7 +15,7 @@ import { apiUrl, type AdminConfig } from '../../config';
 import { useMissingRecord } from '../../missingRecord';
 import { formatDate, formatDateRange, formatDateTime, formatFileSize, formatMoney, isoDate } from '../../format';
 import { useSessionStore } from '../../stores/session';
-import { centsOf, type CountAndSum, type CountKind, type DatevExportDetails, errorsByField, euro, type ExportCheck, exportFiles, missingNumbers, type RunItem, type SumKind, uncheckedNumbers } from './datev';
+import { centsOf, type CountAndSum, type CountKind, type DatevExportDetails, errorsByField, euro, type ExportCheck, exportFiles, messageText, missingNumbers, type RunItem, type SumKind, uncheckedNumbers, userLabel } from './datev';
 import DatevLogTable from './DatevLogTable.vue';
 
 const props = defineProps<{ id: string }>();
@@ -49,6 +49,8 @@ const sums = computed(() => {
     ? null
     : [totals.debitCents, totals.creditCents, totals.debitCents - totals.creditCents].map((cents) => euro(cents, numberLocale.value)).join(' / ');
 });
+/** Without sign, per currency; empty if the export is older or has none */
+const notBookedSum = computed(() => (details.value?.evidence?.notBooked?.amounts ?? []).map((item) => formatMoney(item.cents / 100, item.currency, numberLocale.value)).join(', '));
 const countKinds = computed(() => (['documents', 'bookings'] as const).map((value) => ({ value, title: t(`datev.proof.kind.${value}`) })));
 const sumKinds = computed(() => (['balance', 'debit', 'credit'] as const).map((value) => ({ value, title: t(`datev.proof.kind.${value}`) })));
 
@@ -179,7 +181,7 @@ watch(() => props.id, load, { immediate: true });
   <v-progress-linear v-else-if="!details" indeterminate color="primary" :aria-label="t('datev.proof.title', { id: props.id })" />
   <template v-else>
     <v-alert v-if="details.export.unlockedAt" type="warning" variant="tonal" class="mb-2">
-      {{ t('datev.proof.reversed', { date: formatDateTime(details.export.unlockedAt, locale), user: details.export.unlockedBy ?? '', reason: details.export.unlockReason ?? '' }) }}
+      {{ t('datev.proof.reversed', { date: formatDateTime(details.export.unlockedAt, locale), user: userLabel(details.export.unlockedBy ?? '', t), reason: details.export.unlockReason ?? '' }) }}
     </v-alert>
     <v-alert v-if="details.evidenceIntact === false" type="error" variant="tonal" class="mb-2">{{ t('datev.proof.broken') }}</v-alert>
     <v-alert v-if="details.missing.length" type="info" variant="tonal" class="mb-2">
@@ -193,7 +195,7 @@ watch(() => props.id, load, { immediate: true });
         <v-table density="compact" class="mb-2">
           <tbody>
             <tr><th scope="row">{{ t('datev.export.period') }}</th><td>{{ formatDateRange(details.export.from, details.export.to, locale) }}</td></tr>
-            <tr><th scope="row">{{ t('datev.proof.created') }}</th><td>{{ t('datev.proof.createdBy', { date: formatDateTime(details.export.createdAt, locale), user: details.export.userName }) }}</td></tr>
+            <tr><th scope="row">{{ t('datev.proof.created') }}</th><td>{{ t('datev.proof.createdBy', { date: formatDateTime(details.export.createdAt, locale), user: userLabel(details.export.userName, t) }) }}</td></tr>
             <tr v-if="details.evidence"><th scope="row">{{ t('datev.proof.client') }}</th><td>{{ details.evidence.settings.consultantNumber }} / {{ details.evidence.settings.clientNumber }}</td></tr>
             <tr><th scope="row">{{ t('datev.export.documents') }}</th><td>{{ details.totals.documents }}</td></tr>
             <tr><th scope="row">{{ t('datev.export.count') }}</th><td>{{ details.totals.bookings }}</td></tr>
@@ -286,14 +288,14 @@ watch(() => props.id, load, { immediate: true });
       <v-card-text>
         <p>
           {{ t('datev.proof.hintCount', { count: details.evidence?.withMessages ?? details.withMessages ?? t('datev.proof.unknown') }) }}
-          <template v-if="details.evidence?.notBooked?.positions">{{ t('datev.proof.notBooked', details.evidence.notBooked) }}</template>
+          <template v-if="details.evidence?.notBooked?.positions">{{ t('datev.proof.notBooked', { positions: details.evidence.notBooked.positions, documents: details.evidence.notBooked.documents }) }}<template v-if="notBookedSum">{{ ` ${t('datev.proof.notBookedSum', { sum: notBookedSum })}` }}</template>{{ ' ' }}</template>
           <template v-if="details.evidence && details.evidence.missingPdfs !== null">{{ t('datev.proof.missingFiles', { pdfs: details.evidence.missingPdfs, xmls: details.evidence.missingEInvoices ?? 0 }) }}</template>
         </p>
         <v-table v-if="hints.data.length" density="compact">
           <tbody>
             <tr v-for="item in hints.data" :key="item.documentId">
               <td>{{ typeLabel(item.type, item.typeName) }} {{ item.number }}</td>
-              <td><div v-for="(text, index) in item.warnings" :key="index">{{ text }}</div></td>
+              <td><div v-for="(text, index) in item.warnings" :key="index">{{ messageText(item.warningCodes?.[index], text, locale, t, te) }}</div></td>
             </tr>
           </tbody>
         </v-table>
@@ -304,7 +306,7 @@ watch(() => props.id, load, { immediate: true });
     <v-card class="mb-4" variant="outlined">
       <v-card-title tag="h2">{{ t('datev.proof.history') }}</v-card-title>
       <v-card-text>
-        <p v-if="details.export.unlockedAt" class="mb-1">{{ t('datev.proof.reversed', { date: formatDateTime(details.export.unlockedAt, locale), user: details.export.unlockedBy ?? '', reason: details.export.unlockReason ?? '' }) }}</p>
+        <p v-if="details.export.unlockedAt" class="mb-1">{{ t('datev.proof.reversed', { date: formatDateTime(details.export.unlockedAt, locale), user: userLabel(details.export.unlockedBy ?? '', t), reason: details.export.unlockReason ?? '' }) }}</p>
         <p v-else-if="details.previousExports.length + details.laterExports.length + details.uncertainExports.length === 0" class="mb-1">{{ t('datev.proof.noHistory') }}</p>
         <p v-for="other in details.previousExports" :key="other.id" class="mb-1">
           <router-link :to="{ name: 'datev-export-detail', params: { id: other.id } }">{{ t('datev.proof.previous', { id: other.id }) }}</router-link>
@@ -352,7 +354,7 @@ watch(() => props.id, load, { immediate: true });
           </thead>
           <tbody>
             <tr v-for="item in details.confirmations" :key="item.id">
-              <td>{{ t('datev.proof.confirmedBy', { date: formatDate(item.confirmedOn, locale), by: item.confirmedBy }) }}<br /><span class="text-caption">{{ t('datev.proof.enteredBy', { user: item.userName }) }}</span></td>
+              <td>{{ t('datev.proof.confirmedBy', { date: formatDate(item.confirmedOn, locale), by: item.confirmedBy }) }}<br /><span class="text-caption">{{ t('datev.proof.enteredBy', { user: userLabel(item.userName, t) }) }}</span></td>
               <td>
                 <div v-if="item.countKind">{{ t(`datev.proof.kind.${item.countKind}`) }}: {{ item.count }}</div>
                 <div v-if="item.sumKind && item.sumCents !== null">{{ t(`datev.proof.kind.${item.sumKind}`) }}: {{ euro(item.sumCents, numberLocale) }}</div>

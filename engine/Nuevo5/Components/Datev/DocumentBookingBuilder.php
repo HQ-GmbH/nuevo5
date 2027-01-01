@@ -33,7 +33,8 @@ use Shopware\Bundle\CartBundle\CartPositionsMode;
  * - Tax treatment as in the e-invoice (R3, {@see OrderInvoiceMapper}): tax-free orders are intra-community supplies
  *   (EU country of the billing address), exports (outside the EU) or exempt (country of the seller); reverse charge
  *   with the settings of the e-invoice. Taxed positions are "domestic", or "oss" if the order goes to another EU
- *   country (shipping address) for which the shop has tax rules, i.e. charges the tax of that country.
+ *   country (shipping address) for which the shop has tax rules, i.e. charges the tax of that country. The country is the one
+ *   stored with the document (DatevDocument::$taxCountry), so later changes of address or tax rules do not matter.
  * - One booking per position of the document (goods, shipping costs, discounts, surcharges, vouchers), never summed
  *   up, also if account and rate are the same: gross amount, customer account against the account of the slot
  *   ({@see AccountSlots}). Automatic accounts get no tax key. Positions of 0.00 cannot be booked in DATEV; they are
@@ -41,7 +42,7 @@ use Shopware\Bundle\CartBundle\CartPositionsMode;
  * - The tax of a position is the one stored with the document (DatevDocument::$storedPositions): its gross minus its
  *   net amount, nothing is calculated again. So the bookings are those of the document, and several cancellations or
  *   credit notes of an invoice add up to it.
- * - Only for documents from before their positions were stored, the tax is calculated per tax category and rate as EN
+ * - Only for documents from before their positions were stored whose order does not have their amount any more, the tax is calculated per tax category and rate as EN
  *   16931 requires (as in the e-invoice), spread over goods, shipping costs and discounts of that rate by their share
  *   and within these over the positions, so the bookings add up to the tax of the document.
  * - Invoices debit the customer ("S"), credit notes and cancellation invoices credit him ("H"). Discounts and
@@ -52,7 +53,9 @@ use Shopware\Bundle\CartBundle\CartPositionsMode;
  * - Foreign currency: amount in the currency of the order, rate (field 4) = currency factor of the order (1 EUR =
  *   factor units) and base amount in EUR, rounded per account and spread over its positions. A position worth less than
  *   half a cent gets a whole cent from another position, as DATEV accepts no base amount of 0.00; the sum of the document
- *   stays the same. If no position can give one, it is not booked, with a warning.
+ *   stays the same. If no position can give one, it is not booked, with a warning. The cancellation or credit note that
+ *   corrects the last part of a position takes what is left of its base amount, so that invoice and corrections add up to
+ *   0.00 EUR as well.
  */
 final class DocumentBookingBuilder
 {
@@ -98,6 +101,54 @@ final class DocumentBookingBuilder
      * @param list<string> $ossCountries EU countries for which the shop has tax rules (destination country tax)
      */
     public function build(DatevDocument $document, DatevSettings $settings, EInvoiceSettings $taxSettings, array $ossCountries): DocumentResult
+    {
+        $open = [];
+        foreach ($document->preceding as $index => $preceding) {
+            $result = $this->bookings($preceding, $settings, $taxSettings, $ossCountries, $open);
+            if ($result->errors !== []) {
+                $open = [];
+                break;
+            }
+            $open = self::openBases($open, $result, $index === 0);
+        }
+
+        return $this->bookings($document, $settings, $taxSettings, $ossCountries, $open);
+    }
+
+    /**
+     * What is left of the positions of an invoice after another document: amount and base amount in cents, signed as on
+     * the invoice.
+     *
+     * @param array<int, array{amount: int, base: int}> $open by number of the position on the invoice
+     *
+     * @return array<int, array{amount: int, base: int}>
+     */
+    private static function openBases(array $open, DocumentResult $result, bool $isInvoice): array
+    {
+        $bases = [];
+        foreach ($result->details as $index => $detail) {
+            $base = (int) $result->bookings[$index]->baseAmountCents;
+            $bases[$detail['position'] ?? 0] = $detail['gross'] < 0 ? -$base : $base;
+        }
+        foreach ($result->positions as $position) {
+            $number = $isInvoice ? $position['position'] : $position['invoicePosition'];
+            if ($number === null) {
+                continue;
+            }
+            $open[$number] ??= ['amount' => 0, 'base' => 0];
+            $sign = $isInvoice ? 1 : -1;
+            $open[$number]['amount'] += $sign * $position['gross'];
+            $open[$number]['base'] += $sign * ($bases[$position['position'] ?? 0] ?? 0);
+        }
+
+        return $open;
+    }
+
+    /**
+     * @param list<string>                              $ossCountries
+     * @param array<int, array{amount: int, base: int}> $open         {@see self::openBases()}
+     */
+    private function bookings(DatevDocument $document, DatevSettings $settings, EInvoiceSettings $taxSettings, array $ossCountries, array $open): DocumentResult
     {
         $errors = [];
         $warnings = [];
@@ -154,7 +205,7 @@ final class DocumentBookingBuilder
                 default => 'revenue',
             };
             $case = $this->caseOf($category, $rate, $document, $sellerCountry, $ossCountries);
-            $country = $case === AccountSlots::CASE_OSS ? $document->shippingCountry : '';
+            $country = $case === AccountSlots::CASE_OSS ? ($document->taxCountry ?? $document->shippingCountry) : '';
             if ($document->type === DatevDocument::TYPE_CREDIT && $settings->creditNotes === DatevSettings::CREDIT_NOTES_REDUCTION) {
                 $purpose = 'credit';
             }
@@ -243,6 +294,13 @@ final class DocumentBookingBuilder
         $baseAmounts = [];
         if ($rate !== null) {
             $baseAmounts = self::baseAmounts($amounts, $groups, $rate);
+            foreach ($amounts as $index => $amount) {
+                $left = $open[$lines[$index]['invoicePosition'] ?? 0] ?? null;
+                // The last part of the position. 0 if the invoice has not booked it or its parts have used it up
+                if ($left !== null && $left['amount'] === $amount && $left['base'] * $amount >= 0) {
+                    $baseAmounts[$index] = $left['base'];
+                }
+            }
             $tooSmall = array_keys($baseAmounts, 0, true);
             if ($tooSmall !== []) {
                 $accounts = array_diff_key($accounts, array_flip($tooSmall));
@@ -292,7 +350,7 @@ final class DocumentBookingBuilder
             );
             $bookings[] = $booking;
             $sign = $gross > 0 ? 1 : -1;
-            $details[] = ['slot' => $account['slot'], 'case' => $line['case'], 'rate' => $line['rate'], 'net' => $sign * $line['net'], 'tax' => $sign * $line['tax'], 'position' => $line['position']];
+            $details[] = ['slot' => $account['slot'], 'case' => $line['case'], 'rate' => $line['rate'], 'net' => $sign * $line['net'], 'tax' => $sign * $line['tax'], 'gross' => $gross, 'position' => $line['position']];
             foreach (ExtfFormat::check($booking) as $message) {
                 $errors[] = $message;
             }
@@ -517,12 +575,27 @@ final class DocumentBookingBuilder
             TaxCategory::REVERSE_CHARGE => $document->billingCountry === $sellerCountry
                 ? AccountSlots::CASE_REVERSE_CHARGE_DOMESTIC
                 : AccountSlots::CASE_REVERSE_CHARGE_EU,
-            default => $rate > 0 && $document->shippingCountry !== $sellerCountry
-                && \in_array($document->shippingCountry, OrderInvoiceMapper::EU_COUNTRIES, true)
-                && \in_array($document->shippingCountry, $ossCountries, true)
+            default => $rate > 0 && self::hasForeignTax($document, $sellerCountry, $ossCountries)
                 ? AccountSlots::CASE_OSS
                 : AccountSlots::CASE_DOMESTIC,
         };
+    }
+
+    /**
+     * True if the document has the tax of the country it was delivered to: as stored with it, for older documents by the
+     * tax rules the shop has now.
+     *
+     * @param list<string> $ossCountries
+     */
+    private static function hasForeignTax(DatevDocument $document, string $sellerCountry, array $ossCountries): bool
+    {
+        if ($document->taxCountry !== null) {
+            return $document->taxCountry !== '' && $document->taxCountry !== $sellerCountry;
+        }
+
+        return $document->shippingCountry !== $sellerCountry
+            && \in_array($document->shippingCountry, OrderInvoiceMapper::EU_COUNTRIES, true)
+            && \in_array($document->shippingCountry, $ossCountries, true);
     }
 
     private function voucherKind(string $code, float $rate, DatevSettings $settings): ?string

@@ -87,20 +87,25 @@ final class DocumentCorrections
      * Called when the document is saved, under the lock of the order: refuses it if more is corrected than is left, and
      * returns its positions with the invoice they belong to.
      *
-     * @param int  $amountCents     amount of the document, as on the invoice
-     * @param bool $unlimited       a plugin adds the document (_allowMultipleDocuments)
-     * @param bool $changedByPlugin a plugin has changed quantities or amounts
+     * @param string $typeKey       type of the document ({@see self::TYPES})
+     * @param int    $amountCents   amount of the document, as on the invoice
+     * @param bool   $unlimited     a plugin adds the document (_allowMultipleDocuments)
+     * @param bool   $changedByPlugin a plugin has changed quantities or amounts
      *
      * @throws CorrectionException
      * @throws DocumentLockedException if a full correction was asked for and there is one already
      */
-    public function check(int $orderId, DocumentContent $content, ?PreparedCorrection $prepared, int $amountCents, bool $unlimited, bool $changedByPlugin): DocumentContent
+    public function check(int $orderId, string $typeKey, DocumentContent $content, ?PreparedCorrection $prepared, int $amountCents, bool $unlimited, bool $changedByPlugin): DocumentContent
     {
         $balance = $prepared === null ? $this->balances->invoice($orderId, '') : $this->balances->byId($orderId, $prepared->balance->invoiceId);
         if ($balance === null) {
             $others = $this->balances->corrections($orderId);
             if (!$unlimited && $others !== []) {
                 throw new DocumentLockedException(DocumentLockedException::CORRECTED, $others);
+            }
+            if (!$unlimited && $typeKey === DocumentTypes::CANCELLATION) {
+                // It would name no invoice, and the next invoice would count as cancelled
+                throw new CorrectionException(CorrectionException::INVOICE_MISSING);
             }
 
             return $content;
@@ -119,7 +124,7 @@ final class DocumentCorrections
             $invoice = $prepared->balance->content;
             $left = $prepared->balance->left;
         }
-        $content = $content->withInvoice($balance->invoiceId);
+        $content = $content->withInvoice($balance->invoiceId, $invoice === null ? $balance->parties : $invoice->parties);
         if ($invoice === null) {
             if ($chosen) {
                 throw new CorrectionException($balance->covered ? CorrectionException::NOTHING_LEFT : ($balance->problem ?? CorrectionException::POSITIONS_UNKNOWN));
@@ -188,8 +193,8 @@ final class DocumentCorrections
      */
     private function assertWhole(int $orderId, InvoiceBalance $balance, int $amountCents, bool $changedByPlugin): void
     {
-        if ($balance->problem === CorrectionException::POSITIONS_CHANGED) {
-            throw new CorrectionException(CorrectionException::POSITIONS_CHANGED);
+        if (\in_array($balance->problem, [CorrectionException::POSITIONS_CHANGED, CorrectionException::CORRECTIONS_CHANGED], true)) {
+            throw new CorrectionException($balance->problem);
         }
         if ($amountCents === $balance->amountCents) {
             return;

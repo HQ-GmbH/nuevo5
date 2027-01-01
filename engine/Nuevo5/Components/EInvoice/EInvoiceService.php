@@ -110,7 +110,9 @@ class EInvoiceService
             }
             $positions = array_values(array_map(static fn (mixed $position): array => self::toArray($position), self::toArray($document->_order->__get('positions'))));
 
-            return $this->mapper->usesReverseCharge($order, $positions, self::toArray($document->_order->__get('billing')), $settings)
+            $billing = self::withCountry(self::toArray($document->_order->__get('billing')), $document->_order->documentParties()->billingCountry);
+
+            return $this->mapper->usesReverseCharge($order, $positions, $billing, $settings)
                 ? $settings->reasonReverseCharge
                 : '';
         } catch (Throwable $exception) {
@@ -162,8 +164,8 @@ class EInvoiceService
             ];
             $positions = array_values(array_map(static fn (mixed $position): array => self::toArray($position), self::toArray($orderModel->__get('positions'))));
             // What was stored with the document, as for the DATEV export
-            $content = $info['shippingIncluded'] ? ($this->documentPositions?->find([(int) $document->_documentRowID])[(int) $document->_documentRowID]['content'] ?? null) : null;
-            if ($content !== null) {
+            $content = $this->documentPositions?->find([(int) $document->_documentRowID])[(int) $document->_documentRowID]['content'] ?? null;
+            if ($content !== null && $info['shippingIncluded']) {
                 $positions = array_map(static fn (DocumentPosition $position): array => $position->toModel(), $content->positions);
             }
             if ($info['shippingIncluded']) {
@@ -189,11 +191,17 @@ class EInvoiceService
             }
 
             $shipping = $orderModel->__get('shipping');
+            $shipping = $shipping === null ? null : self::toArray($shipping);
+            if ($content?->parties !== null) {
+                // A cancellation or credit note has the countries and the VAT ID of its invoice
+                $billing = ['ustid' => $content->parties->vatId] + self::withCountry($billing, $content->parties->billingCountry);
+                $shipping = $shipping === null ? null : self::withCountry($shipping, $content->parties->shippingCountry);
+            }
             $invoice = $this->mapper->map(
                 $order,
                 $positions,
                 $billing,
-                $shipping === null ? null : self::toArray($shipping),
+                $shipping,
                 self::toArray($orderModel->__get('user')),
                 $info,
                 $settings
@@ -284,6 +292,16 @@ class EInvoiceService
         if ($hash !== '' && $this->privateFiles->fileExists($file)) {
             $this->privateFiles->delete($file);
         }
+    }
+
+    /**
+     * @param array<mixed> $address
+     *
+     * @return array<mixed>
+     */
+    private static function withCountry(array $address, string $iso): array
+    {
+        return $iso === '' ? $address : ['country' => ['countryiso' => $iso] + self::toArray($address['country'] ?? [])] + $address;
     }
 
     /**

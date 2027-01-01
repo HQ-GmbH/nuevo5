@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Unit\Components\Document;
 
 use Nuevo5\Components\Document\DocumentContent;
+use Nuevo5\Components\Document\DocumentParties;
 use Nuevo5\Components\Document\DocumentPosition;
 use PHPUnit\Framework\TestCase;
 
@@ -42,6 +43,33 @@ class DocumentContentTest extends TestCase
         static::assertSame([123, 235], [$content->positions[3]->netCents, $content->positions[4]->netCents]);
         static::assertSame([1871, 2197], [$content->sum(true), $content->sum(false)]);
         static::assertSame('EUR', $content->currency);
+    }
+
+    /**
+     * Without tax, net and gross are the same: the cent left over belongs to the part with tax.
+     */
+    public function testTheCentLeftOverStaysAwayFromPartsWithoutTax(): void
+    {
+        $content = DocumentContent::capture([
+            ['modus' => 1, 'quantity' => 1, 'name' => 'Versand', 'netto' => 1.2149, 'price' => 1.4457, 'amount_netto' => 1.2149, 'amount' => 1.4457, 'tax' => 19.0],
+            ['modus' => 1, 'quantity' => 1, 'name' => 'Versand', 'netto' => 1.5343, 'price' => 1.5343, 'amount_netto' => 1.5343, 'amount' => 1.5343, 'tax' => 0.0],
+        ], ['currency' => 'EUR'], 2.7492, 2.98, false);
+        static::assertSame([[122, 145], [153, 153]], array_map(static fn (DocumentPosition $position): array => [$position->netCents, $position->grossCents], $content->positions));
+        static::assertSame([275, 298], [$content->sum(true), $content->sum(false)]);
+        static::assertSame([1.22, 1.45], [$content->positions[0]->unitNet, $content->positions[0]->unitGross]);
+    }
+
+    public function testTheChecksumContainsTheCountriesIfThereAreAny(): void
+    {
+        $content = static fn (?DocumentParties $parties): DocumentContent => new DocumentContent([], currency: 'EUR', parties: $parties);
+        static::assertArrayNotHasKey('tax_country', $content(null)->toRow());
+        static::assertNull(DocumentContent::fromRow(['billing_country' => null, 'shipping_country' => null, 'tax_country' => null, 'vat_id' => null] + $content(null)->toRow(), [])->parties);
+        $parties = new DocumentParties('DE', 'AT', 'AT', 'DE123456789');
+        $stored = DocumentContent::fromRow($content($parties)->toRow(), []);
+        static::assertEquals($parties, $stored->parties);
+        static::assertSame($content($parties)->checksum(1), $stored->checksum(1));
+        static::assertNotSame($content($parties)->checksum(1), $content(null)->checksum(1));
+        static::assertNotSame($content($parties)->checksum(1), $content(new DocumentParties('DE', 'AT', 'DE', 'DE123456789'))->checksum(1));
     }
 
     public function testTaxFreeDocumentsHaveNoTax(): void

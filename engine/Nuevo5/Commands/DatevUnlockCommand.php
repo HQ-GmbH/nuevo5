@@ -21,6 +21,7 @@ namespace Nuevo5\Commands;
 use Nuevo5\Components\Datev\DatevLock;
 use Nuevo5\Components\Datev\DatevSettingsStore;
 use Nuevo5\Components\Datev\DatevStatus;
+use Nuevo5\Components\Datev\LogMessage;
 use RuntimeException;
 use Shopware\Commands\ShopwareCommand;
 use Symfony\Component\Console\Helper\Table;
@@ -64,7 +65,7 @@ class DatevUnlockCommand extends ShopwareCommand
             return self::INVALID;
         }
         try {
-            $count = $this->container->get(DatevLock::class)->unlock((int) $export, 'Konsole', $reason, $this->container->get(DatevSettingsStore::class));
+            $count = $this->container->get(DatevLock::class)->unlock((int) $export, LogMessage::USER_CONSOLE, $reason, $this->container->get(DatevSettingsStore::class));
         } catch (RuntimeException $exception) {
             $output->writeln('<error>' . $exception->getMessage() . '</error>');
 

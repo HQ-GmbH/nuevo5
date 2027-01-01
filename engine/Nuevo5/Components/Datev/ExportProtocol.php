@@ -54,7 +54,7 @@ final class ExportProtocol
             'balance.differing' => ' Bei %s Belegen weicht die Buchung vom Belegbetrag ab, z. B. weil der Beleg den Nettobetrag trägt.',
             'numbers' => 'Belegnummern', 'numbers.help' => 'Geprüft von der letzten Nummer vor dem Zeitraum bis zur höchsten im Zeitraum.', 'range' => 'Nummernkreis', 'from' => 'Von', 'to' => 'Bis', 'gaps' => 'Fehlende Nummern', 'none' => 'keine',
             'uncheckable' => 'nicht prüfbar', 'unreadable' => '%s nicht prüfbar (mit Buchstaben)', 'more' => 'und weitere, zusammen %s',
-            'messages' => 'Hinweise und fehlende Dateien', 'messages.count' => 'Belege mit Hinweisen: %s.', 'messages.notBooked' => 'Nicht gebuchte Positionen (z. B. Betrag 0,00): %s. Belege ganz ohne Buchung: %s. Sie sind übergeben und stehen in der Datei mit allen Positionen.', 'messages.pdf' => 'Ohne PDF übergeben: %s.', 'messages.xml' => 'Ohne E-Rechnung übergeben: %s.',
+            'messages' => 'Hinweise und fehlende Dateien', 'messages.count' => 'Belege mit Hinweisen: %s.', 'messages.notBooked' => 'Nicht gebuchte Positionen (z. B. Betrag 0,00): %s. Belege ganz ohne Buchung: %s. Sie sind übergeben und stehen in der Datei mit allen Positionen.', 'messages.notBookedSum' => 'Summe der nicht gebuchten Beträge ohne Vorzeichen: %s.', 'messages.pdf' => 'Ohne PDF übergeben: %s.', 'messages.xml' => 'Ohne E-Rechnung übergeben: %s.',
             'left' => 'Nicht übergebene Belege', 'reason' => 'Grund', 'left.type' => 'Belegart nicht im DATEV-Export', 'left.late' => 'erst während des Exports hinzugekommen',
             'list' => 'Übergebene Belege', 'number' => 'Nummer', 'date' => 'Erstellt am', 'amount' => 'Betrag', 'reference' => 'Bezug', 'listFile' => 'Alle Belege stehen in der Datei %s (%s Byte, SHA-256 %s).', 'listCut' => 'Hier stehen die ersten %s.',
             'noFile' => 'ohne Datei', 'repeated' => 'zuvor in Export %s', 'evidence' => 'Prüfsumme des gespeicherten Nachweises (SHA-256): %s', 'evidence.broken' => 'Achtung: Der gespeicherte Nachweis passt nicht zu seiner Prüfsumme. Er wurde verändert.',
@@ -84,7 +84,7 @@ final class ExportProtocol
             'balance.differing' => ' For %s documents the booking differs from the amount of the document, e.g. because the document shows the net amount.',
             'numbers' => 'Document numbers', 'numbers.help' => 'Checked from the last number before the period to the highest one in it.', 'range' => 'Number range', 'from' => 'From', 'to' => 'To', 'gaps' => 'Missing numbers', 'none' => 'none',
             'uncheckable' => 'cannot be checked', 'unreadable' => '%s cannot be checked (with letters)', 'more' => 'and more, %s in total',
-            'messages' => 'Hints and missing files', 'messages.count' => 'Documents with hints: %s.', 'messages.notBooked' => 'Positions not booked (e.g. amount 0.00): %s. Documents without any booking: %s. They are handed over and are in the file with all positions.', 'messages.pdf' => 'Handed over without PDF: %s.', 'messages.xml' => 'Handed over without e-invoice: %s.',
+            'messages' => 'Hints and missing files', 'messages.count' => 'Documents with hints: %s.', 'messages.notBooked' => 'Positions not booked (e.g. amount 0.00): %s. Documents without any booking: %s. They are handed over and are in the file with all positions.', 'messages.notBookedSum' => 'Sum of the amounts not booked, without sign: %s.', 'messages.pdf' => 'Handed over without PDF: %s.', 'messages.xml' => 'Handed over without e-invoice: %s.',
             'left' => 'Documents not handed over', 'reason' => 'Reason', 'left.type' => 'document type not in the DATEV export', 'left.late' => 'added while the export was running',
             'list' => 'Documents handed over', 'number' => 'Number', 'date' => 'Created on', 'amount' => 'Amount', 'reference' => 'Refers to', 'listFile' => 'All documents are in the file %s (%s bytes, SHA-256 %s).', 'listCut' => 'These are the first %s.',
             'noFile' => 'without file', 'repeated' => 'before in export %s', 'evidence' => 'Checksum of the stored proof (SHA-256): %s', 'evidence.broken' => 'Attention: the stored proof does not match its checksum. It was changed.',
@@ -187,7 +187,7 @@ final class ExportProtocol
         $totals = $details['totals'];
         $facts = [
             [$t['period'], self::date((string) $export['from'], $language) . ' – ' . self::date((string) $export['to'], $language)],
-            [$t['created'], sprintf($t['by'], self::time((string) ($evidence['export']['finishedAt'] ?? $export['createdAt']), $language), $export['userName'])],
+            [$t['created'], sprintf($t['by'], self::time((string) ($evidence['export']['finishedAt'] ?? $export['createdAt']), $language), LogMessage::user((string) $export['userName'], $language))],
         ];
         if ($evidence !== null) {
             $settings = $evidence['settings'];
@@ -221,6 +221,10 @@ final class ExportProtocol
             $html .= '<h3>' . self::escape($t['messages']) . '</h3><p>' . self::escape(sprintf($t['messages.count'], $evidence['withMessages']));
             if (($evidence['notBooked']['positions'] ?? 0) > 0) {
                 $html .= ' ' . self::escape(sprintf($t['messages.notBooked'], $evidence['notBooked']['positions'], $evidence['notBooked']['documents']));
+                $amounts = $evidence['notBooked']['amounts'] ?? [];
+                if ($amounts !== []) {
+                    $html .= ' ' . self::escape(sprintf($t['messages.notBookedSum'], implode(', ', array_map(static fn (array $amount): string => self::money((int) $amount['cents'], $language) . ' ' . $amount['currency'], $amounts))));
+                }
             }
             if ($evidence['missingPdfs'] !== null) {
                 $html .= ' ' . self::escape(sprintf($t['messages.pdf'], $evidence['missingPdfs']) . ' ' . sprintf($t['messages.xml'], $evidence['missingEInvoices']));
@@ -313,7 +317,7 @@ final class ExportProtocol
                 $cut = true;
                 continue;
             }
-            $notes = array_map(self::escape(...), $document['messages']);
+            $notes = array_map(static fn (string $text, ?array $code): string => self::escape(LogMessage::text($code, $text, $language)), $document['messages'], $document['messageCodes']);
             if ($document['previousExports'] !== []) {
                 $notes[] = self::escape(sprintf($t['repeated'], implode(', ', $document['previousExports'])));
             }
@@ -352,7 +356,7 @@ final class ExportProtocol
     {
         $export = $details['export'];
         $lines = [$export['unlockedAt'] !== null
-            ? sprintf($t['reversed'], self::time((string) $export['unlockedAt'], $language), $export['unlockedBy'], $export['unlockReason'])
+            ? sprintf($t['reversed'], self::time((string) $export['unlockedAt'], $language), LogMessage::user((string) $export['unlockedBy'], $language), $export['unlockReason'])
             : $t['notReversed']];
         foreach (['previousExports' => 'previous', 'laterExports' => 'later'] as $key => $text) {
             foreach ($details[$key] as $other) {
@@ -392,7 +396,7 @@ final class ExportProtocol
 
         return $html . '<h3>' . self::escape($t['history']) . '</h3><p>' . self::escape($t['history.help'] . ($cut > 0 ? ' ' . sprintf($t['history.cut'], $cut) : '')) . '</p>' . self::table(
             [$t['time'], $t['user'], $t['action'], $t['details']],
-            array_map(static fn (array $entry): array => [self::time($entry['createdAt'], $language), self::escape($entry['userName']), self::escape($t['action.' . $entry['action']] ?? $entry['action']), nl2br(self::escape($entry['details']))], $details['log']),
+            array_map(static fn (array $entry): array => [self::time($entry['createdAt'], $language), self::escape(LogMessage::user($entry['userName'], $language)), self::escape($t['action.' . $entry['action']] ?? $entry['action']), nl2br(self::escape(LogMessage::text($entry['message'], $entry['details'], $language)))], $details['log']),
             []
         );
     }
