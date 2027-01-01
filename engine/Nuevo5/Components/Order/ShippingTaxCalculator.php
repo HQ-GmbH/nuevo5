@@ -39,12 +39,14 @@ final class ShippingTaxCalculator
 
     /**
      * Divided by the products of the order. With products of one tax rate this rate applies, without products the
-     * given one.
+     * given one. Positions with a negative price, for example a manual credit, reduce the share of their tax rate down
+     * to nothing, but not below: shipping costs never have a negative share.
      *
      * @param Price[] $products prices of the products, also with 0 %, without discounts and vouchers
      */
     public function divide(float $gross, array $products, float $otherwise): ShippingTaxes
     {
+        $products = self::withoutNegativeRates($products);
         $rates = self::rates($products);
         if (\count($rates) < 2) {
             return $this->single($gross, $rates[0] ?? $otherwise, null, true);
@@ -137,6 +139,27 @@ final class ShippingTaxCalculator
         $net = Rounding::round($net, 2);
 
         return new ShippingTaxLine($rate, $gross, $net, Rounding::round($gross - $net, 2));
+    }
+
+    /**
+     * Leaves out the tax rates whose products are negative in total, unless no rate is positive.
+     *
+     * @param Price[] $products
+     *
+     * @return Price[]
+     */
+    private static function withoutNegativeRates(array $products): array
+    {
+        $sums = [];
+        foreach ($products as $price) {
+            $rate = (string) $price->getTaxRate();
+            $sums[$rate] = ($sums[$rate] ?? 0.0) + (float) $price->getNetPrice();
+        }
+        if ($sums === [] || max($sums) < 1e-9) {
+            return $products;
+        }
+
+        return array_filter($products, static fn (Price $price): bool => $sums[(string) $price->getTaxRate()] > -1e-9);
     }
 
     /**

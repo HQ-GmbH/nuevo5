@@ -139,6 +139,24 @@ Ext.define('Shopware.apps.Order.model.Order', {
     ],
 
     /**
+     * Takes over the shipping costs after the positions have been changed, because their tax follows the positions.
+     * Otherwise the next save would send the former values and count as a manually chosen tax rate. The cancel button
+     * does not bring the former values back either.
+     *
+     * @param [object] values - Response of the server
+     */
+    updateShippingCosts: function(values) {
+        var me = this;
+
+        Ext.each(['invoiceShipping', 'invoiceShippingNet', 'invoiceShippingTaxRate', 'isProportionalCalculation'], function(field) {
+            if (values[field] !== Ext.undefined) {
+                me.set(field, values[field]);
+                delete me.modified[field];
+            }
+        });
+    },
+
+    /**
     * Configure the data communication
     * @object
     */

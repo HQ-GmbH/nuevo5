@@ -24,6 +24,7 @@
 - Beispiel: Versand 8,90 €, im Warenkorb je 50 € mit 7 % und 19 %. Gespeichert werden 4,69 € mit 7 % (netto 4,38 €) und 4,21 € mit 19 % (netto 3,54 €), zusammen netto 7,92 €.
 - Wo: Bestellseite, Karte „Bezahlung und Versand“. Die Aufteilung steht unter den Feldern, wenn es mehrere Steuersätze gibt.
 - Ändern: Du änderst den Bruttobetrag, netto und Steuer folgen. Mit nur einem Steuersatz kannst du auch netto oder den Satz ändern. Auch geänderte Positionen berechnen die Aufteilung neu.
+- Positionen mit Minuspreis, etwa eine Gutschrift, können den Anteil ihres Steuersatzes bis auf null senken. Negative Versandanteile gibt es nicht.
 - Ein von Hand gewählter Steuersatz bleibt fest, auch wenn später Artikel mit anderem Steuersatz dazukommen.
 - Ältere Bestellungen ohne gespeicherte Aufteilung rechnen wie bisher.
 

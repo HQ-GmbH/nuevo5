@@ -240,7 +240,8 @@ final class ShippingTaxSubscriber implements EventSubscriber
     }
 
     /**
-     * The fields of the order are the sum of the lines; the totals of the order follow by the difference.
+     * The fields of the order are the sum of the lines; the totals of the order follow by the difference. Without tax
+     * both totals are the same and contain the net shipping costs, see CalculationService::recalculateOrderTotals().
      */
     private function apply(Order $order, ShippingTaxes $taxes, EntityManagerInterface $manager): void
     {
@@ -250,12 +251,17 @@ final class ShippingTaxSubscriber implements EventSubscriber
         $changed = false;
         if ($gross !== 0.0) {
             $order->setInvoiceShipping($taxes->gross());
-            $order->setInvoiceAmount(Rounding::round((float) $order->getInvoiceAmount() + $gross, 2));
+            if (!$order->getTaxFree()) {
+                $order->setInvoiceAmount(Rounding::round((float) $order->getInvoiceAmount() + $gross, 2));
+            }
             $changed = true;
         }
         if ($net !== 0.0) {
             $order->setInvoiceShippingNet($taxes->net());
             $order->setInvoiceAmountNet(Rounding::round((float) $order->getInvoiceAmountNet() + $net, 2));
+            if ($order->getTaxFree()) {
+                $order->setInvoiceAmount((float) $order->getInvoiceAmountNet());
+            }
             $changed = true;
         }
         if ((bool) $order->isProportionalCalculation() !== $taxes->isDivided()) {

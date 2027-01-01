@@ -79,6 +79,27 @@ class ShippingTaxCalculatorTest extends TestCase
         static::assertSame([['taxRate' => 19.0, 'gross' => 4.9, 'net' => 4.12, 'tax' => 0.78]], $gifts->lines());
     }
 
+    public function testNegativeProductsGiveNoNegativeShares(): void
+    {
+        foreach ([-10.0, -54.0, -1000.0] as $credit) {
+            $taxes = $this->calculator->divide(4.99, [self::net(50.0, 7.0), self::net($credit, 19.0)], 19.0);
+            static::assertSame([['taxRate' => 7.0, 'gross' => 4.99, 'net' => 4.66, 'tax' => 0.33]], $taxes->lines());
+            static::assertTrue($taxes->followsProducts);
+        }
+
+        // less than the products of the same rate: only their share gets smaller
+        $less = $this->calculator->divide(10.0, [self::net(50.0, 7.0), self::net(60.0, 19.0), self::net(-10.0, 19.0)], 19.0);
+        static::assertSame([5.0, 5.0], array_column($less->lines(), 'gross'));
+
+        // the other rates are divided as without it
+        $others = $this->calculator->divide(4.9, [self::net(100.0, 19.0), self::net(50.0, 7.0), self::net(-20.0, 0.0)], 19.0);
+        static::assertSame([1.63, 3.27], array_column($others->lines(), 'gross'));
+
+        // nothing positive, only credits
+        $credits = $this->calculator->divide(10.0, [self::net(-50.0, 7.0), self::net(-50.0, 19.0)], 19.0);
+        static::assertSame([5.0, 5.0], array_column($credits->lines(), 'gross'));
+    }
+
     public function testNetAmountIsKeptIfItFitsToTheRate(): void
     {
         static::assertSame(4.11, $this->calculator->single(4.9, 19.0, 4.11)->net());

@@ -315,6 +315,102 @@ class ShippingTaxesTest extends CheckoutTest
         static::assertEqualsWithDelta(110.7, (float) $this->row($orderId)['invoice_amount'], 0.0001);
     }
 
+    /**
+     * @return iterable<string, array{?float, ?float}>
+     */
+    public static function taxFreeChanges(): iterable
+    {
+        yield 'gross and net' => [10.0, 10.0];
+        yield 'only gross' => [10.0, null];
+        yield 'only net' => [null, 10.0];
+    }
+
+    #[DataProvider('taxFreeChanges')]
+    public function testChangedShippingCostsOfATaxFreeOrder(?float $gross, ?float $net): void
+    {
+        [$orderId] = $this->order([[50.0, 19.0]], 4.99, ['taxFree' => true]);
+        $this->change($orderId, static function (Order $order) use ($gross, $net): void {
+            $order->setInvoiceShipping($gross ?? $order->getInvoiceShipping());
+            $order->setInvoiceShippingNet($net ?? $order->getInvoiceShippingNet());
+        });
+
+        static::assertSame([['taxRate' => 0.0, 'gross' => 10.0, 'net' => 10.0, 'tax' => 0.0]], $this->store->load($orderId)?->lines());
+        $order = $this->row($orderId);
+        $products = (float) $this->connection->fetchOne('SELECT SUM(ROUND(price, 2) * quantity) FROM s_order_details WHERE orderID = ?', [$orderId]);
+        foreach (['invoice_shipping' => 10.0, 'invoice_shipping_net' => 10.0, 'invoice_amount' => $products + 10.0, 'invoice_amount_net' => $products + 10.0] as $field => $expected) {
+            static::assertEqualsWithDelta($expected, (float) $order[$field], 0.0001, $field);
+        }
+    }
+
+    public function testCreditWithAnotherRateGivesNoNegativeShare(): void
+    {
+        [$orderId] = $this->order([[50.0, 7.0]], 4.99);
+        $expected = $this->store->load($orderId)?->lines();
+
+        $this->addPosition($orderId, -10.0, 19.0);
+
+        static::assertSame([['taxRate' => 7.0, 'gross' => 4.99, 'net' => 4.66, 'tax' => 0.33]], $expected);
+        static::assertSame($expected, $this->store->load($orderId)?->lines());
+        $order = $this->row($orderId);
+        static::assertSame([0, 7.0], [(int) $order['is_proportional_calculation'], (float) $order['invoice_shipping_tax_rate']]);
+        static::assertEqualsWithDelta(44.99, (float) $order['invoice_amount'], 0.0001);
+    }
+
+    /**
+     * The window of the Ext JS backend sends the tax of the shipping costs as it was before the positions changed.
+     */
+    public function testFormerValuesOfTheOrderWindowAreNoChoice(): void
+    {
+        [$orderId] = $this->order([[50.0, 19.0]], 8.9);
+        $opened = $this->window($orderId);
+        static::assertSame([false, 19.0, 7.48], [$opened['isProportionalCalculation'], $opened['invoiceShippingTaxRate'], $opened['invoiceShippingNet']]);
+
+        // answer for the window when a position is saved
+        $answer = $this->backend('savePosition', [
+            'id' => 0, 'orderId' => $orderId, 'mode' => 0, 'articleId' => 0, 'articleNumber' => 'n5-position', 'articleName' => 'Position',
+            'quantity' => 1, 'statusId' => 0, 'price' => 50.0, 'taxRate' => 7.0, 'changed' => $this->row($orderId)['changed'],
+            'taxId' => (int) $this->connection->fetchOne('SELECT id FROM s_core_tax WHERE tax = 7 ORDER BY id LIMIT 1'),
+        ]);
+        $divided = $this->store->load($orderId);
+        static::assertSame([4.69, 4.21], array_column($divided?->lines() ?? [], 'gross'));
+        static::assertSame([8.9, 7.92, 0.0, true], [$answer['invoiceShipping'], $answer['invoiceShippingNet'], $answer['invoiceShippingTaxRate'], $answer['isProportionalCalculation']]);
+        $before = $this->row($orderId);
+
+        // only the tracking code is new, everything else is from before
+        $this->backend('save', ['trackingCode' => 'n5-1', 'changed' => $before['changed']] + $opened);
+        $after = $this->row($orderId);
+        static::assertSame('n5-1', $after['trackingcode']);
+        static::assertEquals($divided, $this->store->load($orderId));
+        foreach (['invoice_amount', 'invoice_amount_net', 'invoice_shipping', 'invoice_shipping_net', 'invoice_shipping_tax_rate', 'is_proportional_calculation'] as $field) {
+            static::assertEqualsWithDelta((float) $before[$field], (float) $after[$field], 0.0001, $field);
+        }
+
+        // and back to one rate, the window still has the division
+        $opened = $this->window($orderId);
+        $this->change($orderId, static function (Order $order): void {
+            foreach ($order->getDetails() as $detail) {
+                $detail->setTaxRate(19.0);
+            }
+        });
+        $this->backend('save', ['trackingCode' => 'n5-2', 'changed' => $this->row($orderId)['changed']] + $opened);
+        static::assertSame([['taxRate' => 19.0, 'gross' => 8.9, 'net' => 7.48, 'tax' => 1.42]], $this->store->load($orderId)?->lines());
+
+        // with current values the rate can still be chosen
+        $this->backend('save', ['invoiceShippingTaxRate' => 7.0, 'changed' => $this->row($orderId)['changed']] + $this->window($orderId));
+        static::assertSame([7.0], array_map(floatval(...), $this->connection->fetchFirstColumn('SELECT tax_rate FROM s_nuevo5_order_shipping_taxes WHERE order_id = ?', [$orderId])));
+    }
+
+    public function testUnknownRateIsNotSavedAsZero(): void
+    {
+        [$orderId] = $this->order([[50.0, 19.0]], 8.9);
+        $this->connection->update('s_order', ['invoice_shipping_tax_rate' => null], ['id' => $orderId]);
+
+        $this->backend('save', ['trackingCode' => 'n5-1', 'changed' => $this->row($orderId)['changed']] + $this->window($orderId));
+
+        static::assertSame('n5-1', $this->row($orderId)['trackingcode']);
+        static::assertSame([['taxRate' => 19.0, 'gross' => 8.9, 'net' => 7.48, 'tax' => 1.42]], $this->store->load($orderId)?->lines());
+    }
+
     public function testOrderFromBeforeStaysAsItIs(): void
     {
         [$orderId] = $this->order([[50.0, 19.0], [50.0, 7.0]], 8.9);
@@ -440,6 +536,51 @@ class ShippingTaxesTest extends CheckoutTest
         $this->getContainer()->get(CalculationServiceInterface::class)->recalculateOrderTotals($order);
         $models->flush();
         $models->clear();
+    }
+
+    /**
+     * Shipping costs as the order window of the Ext JS backend has them; an unknown rate is 0 there.
+     *
+     * @return array<string, mixed>
+     */
+    private function window(int $orderId): array
+    {
+        $order = $this->row($orderId);
+
+        return [
+            'id' => $orderId,
+            'billing' => [[]],
+            'shipping' => [[]],
+            'invoiceShipping' => (float) $order['invoice_shipping'],
+            'invoiceShippingNet' => (float) $order['invoice_shipping_net'],
+            'invoiceShippingTaxRate' => (float) $order['invoice_shipping_tax_rate'],
+            'isProportionalCalculation' => (int) $order['is_proportional_calculation'] === 1,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     *
+     * @return array<string, mixed> answer of the Ext JS backend
+     */
+    private function backend(string $action, array $params): array
+    {
+        $this->getContainer()->get(ModelManager::class)->clear();
+        $this->reset();
+        $auth = $this->getContainer()->get('plugins')->Backend()->Auth();
+        $auth->setNoAuth();
+        try {
+            $this->Request()->setMethod('POST');
+            $this->Request()->setPost($params);
+            $this->dispatch('backend/Order/' . $action);
+        } finally {
+            $auth->setNoAuth(false);
+        }
+        $answer = $this->View()->getAssign();
+        static::assertTrue($answer['success'] ?? false, (string) ($answer['message'] ?? ''));
+        $this->getContainer()->get(ModelManager::class)->clear();
+
+        return $answer;
     }
 
     private function addPosition(int $orderId, float $price, float $taxRate): void

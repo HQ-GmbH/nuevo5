@@ -42,6 +42,7 @@ use Nuevo5\Components\Document\DocumentLockMessages;
 use Nuevo5\Components\Document\DocumentLog;
 use Nuevo5\Components\EInvoice\EInvoiceService;
 use Nuevo5\Components\Model\FieldNames;
+use Nuevo5\Components\Order\ShippingTaxStore;
 use Nuevo5\Components\Pdf\DocumentComment;
 use Nuevo5\Components\ResultLimit;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
@@ -582,7 +583,7 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             unset($data['orderTime']);
         }
 
-        $order->fromArray($data);
+        $order->fromArray($this->withoutStaleShippingTax($data, $order));
 
         // Check if the invoice shipping has been changed
         $invoiceShippingChanged = $invoiceShippingBefore !== $order->getInvoiceShipping();
@@ -785,6 +786,11 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             'data' => $data,
             'invoiceAmount' => $invoiceAmount,
             'changed' => $changed,
+            // nuevo5: the tax of the shipping costs follows the positions, the window must not send the former values
+            'invoiceShipping' => $order->getInvoiceShipping(),
+            'invoiceShippingNet' => $order->getInvoiceShippingNet(),
+            'invoiceShippingTaxRate' => $order->getInvoiceShippingTaxRate(),
+            'isProportionalCalculation' => $order->isProportionalCalculation(),
         ]);
     }
 
@@ -1845,6 +1851,32 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             $this->get('snippets')->setLocale($locale);
             $this->get('snippets')->resetShop();
         }
+    }
+
+    /**
+     * The order window always sends all values, also the tax of the shipping costs as it was when the window was opened.
+     * The tax follows the positions, so values from before a change of the positions are no choice of the user.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    private function withoutStaleShippingTax(array $data, Order $order): array
+    {
+        if ($this->get(ShippingTaxStore::class)->load((int) $order->getId()) === null) {
+            return $data;
+        }
+        $sent = $data['isProportionalCalculation'] ?? null;
+        if ($sent !== null && filter_var($sent, FILTER_VALIDATE_BOOLEAN) !== (bool) $order->isProportionalCalculation()) {
+            unset($data['invoiceShippingNet'], $data['invoiceShippingTaxRate']);
+        }
+        // the window shows an unknown rate as 0
+        if ($order->getInvoiceShippingTaxRate() === null && (float) ($data['invoiceShippingTaxRate'] ?? 0) === 0.0) {
+            unset($data['invoiceShippingTaxRate']);
+        }
+        unset($data['isProportionalCalculation']);
+
+        return $data;
     }
 
     /**
