@@ -40,6 +40,8 @@ class DependencyAuditTest extends TestCase
         'npm-runtime' => '{"vulnerabilities":{},"metadata":{"dependencies":{"total":5}}}',
     ];
 
+    private const LOCK_FILES = ['composer.lock', 'admin-app/package-lock.json', 'themes/package-lock.json', 'themes/Frontend/Responsive/package-lock.json'];
+
     private const COMPOSER_FINDING = '{"advisories":{"acme/library":[{"advisoryId":"PKSA-aaaa-bbbb-cccc","packageName":"acme/library","title":"Fixture","cve":"CVE-2027-0001","severity":"low","sources":[{"name":"GitHub","remoteId":"GHSA-aaaa-bbbb-cccc"}]}]},"abandoned":[]}';
 
     private string $directory;
@@ -51,7 +53,7 @@ class DependencyAuditTest extends TestCase
         foreach (['.github/scripts/dependency-audit.php', 'build/update/AuditEvidence.php', 'build/update/package.sh', 'engine/Nuevo5/Components/Update/Nuevo5Version.php'] as $file) {
             $files->copy(self::ROOT . '/' . $file, $this->directory . '/repository/' . $file);
         }
-        foreach (['composer.lock', 'admin-app/package-lock.json', 'themes/package-lock.json'] as $file) {
+        foreach (self::LOCK_FILES as $file) {
             $files->dumpFile($this->directory . '/repository/' . $file, '{}');
         }
         $files->dumpFile($this->directory . '/repository/admin-app/.nvmrc', "24\n");
@@ -86,7 +88,7 @@ class DependencyAuditTest extends TestCase
     public function testNothingFound(): void
     {
         $output = $this->audit(0);
-        foreach (['composer.lock', 'admin-app/package-lock.json', 'themes/package-lock.json'] as $file) {
+        foreach (self::LOCK_FILES as $file) {
             static::assertStringContainsString('`' . $file . '`: nothing found', $output);
         }
     }
@@ -106,8 +108,9 @@ class DependencyAuditTest extends TestCase
         $this->audit(1);
         $this->answer(['npm-dev' => $this->npmFinding('low'), 'npm-runtime' => $this->npmFinding('low')] + self::CLEAN);
         $output = $this->audit(1);
-        static::assertSame(1, substr_count($output, '::error::'), 'delivered are only the packages of admin-app');
+        static::assertSame(2, substr_count($output, '::error::'), 'the tools in themes/ are not delivered');
         static::assertStringContainsString('::error::admin-app/package-lock.json: acme-tool', $output);
+        static::assertStringContainsString('::error::themes/Frontend/Responsive/package-lock.json: acme-tool', $output);
     }
 
     public function testExceptions(): void

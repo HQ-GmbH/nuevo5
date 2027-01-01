@@ -48,7 +48,7 @@ const BLOCKING = ['high', 'critical'];
 /**
  * Directories whose npm packages without "dev" end up in the shop
  */
-const RUNTIME = ['admin-app'];
+const RUNTIME = ['admin-app', 'themes/Frontend/Responsive'];
 
 require \dirname(__DIR__, 2) . '/build/update/AuditEvidence.php';
 
