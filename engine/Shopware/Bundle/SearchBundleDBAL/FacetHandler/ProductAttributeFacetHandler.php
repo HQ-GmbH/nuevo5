@@ -27,6 +27,7 @@
 
 namespace Shopware\Bundle\SearchBundleDBAL\FacetHandler;
 
+use Nuevo5\Components\Dbal\ProductAttributeColumn;
 use RuntimeException;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
 use Shopware\Bundle\AttributeBundle\Service\TypeMappingInterface;
@@ -90,7 +91,7 @@ class ProductAttributeFacetHandler implements PartialFacetHandlerInterface
         $query->resetOrderBy();
         $query->resetGroupBy();
 
-        $sqlField = 'productAttribute.' . $facet->getField();
+        $sqlField = ProductAttributeColumn::of($query, $facet->getField());
         $query->andWhere($sqlField . ' IS NOT NULL')
             ->andWhere($sqlField . " NOT IN ('', '0', '0000-00-00')");
 
@@ -141,7 +142,7 @@ class ProductAttributeFacetHandler implements PartialFacetHandlerInterface
         Criteria $criteria,
         Struct\ShopContextInterface $context
     ): ?FacetResultInterface {
-        $sqlField = 'productAttribute.' . $facet->getField();
+        $sqlField = ProductAttributeColumn::of($query, $facet->getField());
 
         $query->addSelect($sqlField)
             ->orderBy($sqlField)
@@ -198,7 +199,7 @@ class ProductAttributeFacetHandler implements PartialFacetHandlerInterface
         ProductAttributeFacet $facet,
         Criteria $criteria
     ): ?RangeFacetResult {
-        $sqlField = 'productAttribute.' . $facet->getField();
+        $sqlField = ProductAttributeColumn::of($query, $facet->getField());
 
         $query->select(
             'MIN(' . $sqlField . ') as minValues',
@@ -254,7 +255,7 @@ class ProductAttributeFacetHandler implements PartialFacetHandlerInterface
         ProductAttributeFacet $facet,
         Criteria $criteria
     ): ?BooleanFacetResult {
-        $sqlField = 'productAttribute.' . $facet->getField();
+        $sqlField = ProductAttributeColumn::of($query, $facet->getField());
 
         $query->select('COUNT(' . $sqlField . ')');
 
