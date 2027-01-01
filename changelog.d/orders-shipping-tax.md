@@ -38,5 +38,5 @@
 - Anlegen und Ändern über die Doctrine-Modelle (`Order`, `Detail`): Die Aufteilung entsteht beim `flush()` von selbst. `setIsProportionalCalculation(true)` teilt nach den Artikeln auf, `setInvoiceShippingTaxRate()` legt einen Satz fest.
 - Direkte SQL-Änderungen an `s_order` kennt die Aufteilung nicht. Passt sie nicht mehr zu den Versandkosten, rechnen die Belege aus den Positionen.
 - `shopware.cart.proportional_tax_calculator`: `calculate()` teilt netto nach den Nettowerten auf. Der Betrag ist mit `$isNetPrice` netto, sonst brutto; die Anteile ergeben zusammen diesen Betrag.
-- Liefert ein angebundenes System Versandkosten netto nach der Aufteilung von Shopware 5, erkennt der Shop das beim Anlegen am Nettobetrag und behält diese Aufteilung.
+- Liefert ein angebundenes System Versandkosten netto nach der Aufteilung von Shopware 5, erkennt der Shop das beim Anlegen am Nettobetrag und behält diese Aufteilung. Dafür müssen Bestellung und Positionen zusammen gespeichert werden.
 - `Shopware_Modules_Order_SaveOrder_FilterParams` kann die Versandkosten weiter ändern; die Aufteilung folgt den geänderten Werten.
