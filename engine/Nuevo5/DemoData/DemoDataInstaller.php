@@ -76,6 +76,11 @@ class DemoDataInstaller
     private const REMOVED_ARTICLES = 5;
 
     /**
+     * Records per transaction of remove()
+     */
+    private const REMOVED_AT_ONCE = 5;
+
+    /**
      * Table of a record => name in the statistics
      */
     private const STATS = [
@@ -133,6 +138,8 @@ class DemoDataInstaller
      */
     private ?array $base = null;
 
+    private DemoDataSchema $schema;
+
     private DemoDataStructure $structure;
 
     private DemoDataRecords $records;
@@ -151,6 +158,7 @@ class DemoDataInstaller
         $this->connection = $container->get(Connection::class);
         $this->models = $container->get(ModelManager::class);
         $this->translation = $container->get(Shopware_Components_Translation::class);
+        $this->schema = $container->get(DemoDataSchema::class);
         $this->structure = $container->get(DemoDataStructure::class);
         $this->records = $container->get(DemoDataRecords::class);
         $this->removal = $container->get(DemoDataRemoval::class);
@@ -221,6 +229,8 @@ class DemoDataInstaller
      */
     public function willKeep(): array
     {
+        $this->schema->refresh();
+
         return DemoDataRemoval::kept($this->removal->decisions());
     }
 
@@ -288,6 +298,7 @@ class DemoDataInstaller
         $this->stats = [];
         $this->kept = [];
         $this->base = null;
+        $this->schema->refresh();
         foreach ($steps as $step) {
             $step();
         }
@@ -345,26 +356,25 @@ class DemoDataInstaller
 
         return [
             function (): void {
-                $decisions = $this->removal->decisions();
-                $this->delete($decisions, [DemoDataStructure::THEME_VALUE, DemoDataStructure::SNIPPET, DemoDataStructure::BLOG_POST, DemoDataStructure::EMOTION, DemoDataStructure::PREMIUM]);
-                $this->removeAssignments($decisions);
+                $this->delete([DemoDataStructure::THEME_VALUE, DemoDataStructure::SNIPPET]);
+                $this->delete([DemoDataStructure::BLOG_POST]);
+                $this->delete([DemoDataStructure::EMOTION]);
+                $this->delete([DemoDataStructure::PREMIUM]);
+                $this->removeAssignments($this->removal->decisions());
             },
-            ...array_fill(0, $articles, fn () => $this->delete($this->removal->decisions(), [DemoDataStructure::ARTICLE], self::REMOVED_ARTICLES)),
+            ...array_fill(0, $articles, fn () => $this->delete([DemoDataStructure::ARTICLE], self::REMOVED_ARTICLES)),
+            ...array_map(fn (array $tables): Closure => fn () => $this->delete($tables), [
+                [DemoDataStructure::ARTICLE],
+                [DemoDataStructure::CONFIGURATOR_SET],
+                [DemoDataStructure::CONFIGURATOR_OPTION],
+                [DemoDataStructure::CONFIGURATOR_GROUP],
+                [DemoDataStructure::PROPERTY_VALUE, DemoDataStructure::PROPERTY, DemoDataStructure::PROPERTY_SET],
+                [DemoDataStructure::CATEGORY],
+                [DemoDataStructure::MANUFACTURER],
+            ]),
             function (): void {
-                $decisions = $this->removal->decisions();
-                $this->delete($decisions, [
-                    DemoDataStructure::ARTICLE,
-                    DemoDataStructure::CONFIGURATOR_SET,
-                    DemoDataStructure::CONFIGURATOR_OPTION,
-                    DemoDataStructure::CONFIGURATOR_GROUP,
-                    DemoDataStructure::PROPERTY_VALUE,
-                    DemoDataStructure::PROPERTY,
-                    DemoDataStructure::PROPERTY_SET,
-                    DemoDataStructure::CATEGORY,
-                    DemoDataStructure::MANUFACTURER,
-                    DemoDataStructure::MEDIA,
-                ]);
-                $this->kept = DemoDataRemoval::kept($decisions);
+                $this->delete([DemoDataStructure::MEDIA]);
+                $this->kept = DemoDataRemoval::kept($this->removal->decisions());
                 foreach ($this->kept as $kept) {
                     $this->log(sprintf('Kept: %s "%s" (%s).', $kept['type'], $kept['name'], implode(', ', array_map(static fn (array $reason): string => $reason['label'] ?? $reason['type'], $kept['reasons']))));
                 }
@@ -1064,31 +1074,68 @@ class DemoDataInstaller
     }
 
     /**
-     * @param list<Decision> $decisions
-     * @param list<string>   $tables    of the records to delete, in this order
-     * @param int|null       $limit     at most so many records
+     * The decision is made again for a few records at a time, in the transaction that deletes them: removing takes a while,
+     * and what somebody has changed or used in the meantime stays.
+     *
+     * @param non-empty-list<string> $tables of the records, in this order. Several ones share rows or stay and go together:
+     *                                       all of their records at once, without the first the second would look changed
+     * @param int|null               $limit  at most so many records
      */
-    private function delete(array $decisions, array $tables, ?int $limit = null): void
+    private function delete(array $tables, ?int $limit = null): void
     {
-        $deleted = 0;
-        foreach ($tables as $table) {
+        $delete = array_fill_keys($tables, []);
+        $deactivate = [];
+        foreach ($this->removal->decisions() as $decision) {
+            if (!\in_array($decision['table'], $tables, true)) {
+                continue;
+            }
+            if ($decision['action'] === DemoDataRemoval::DELETE) {
+                $delete[$decision['table']][] = $decision['id'];
+            } elseif ($decision['action'] === DemoDataRemoval::DEACTIVATE) {
+                $deactivate[] = $decision['id'];
+            }
+        }
+        if (\count($tables) > 1) {
+            $groups = [$delete];
+        } else {
             // The last ones first: a category after those below it
-            foreach (array_reverse($decisions) as $decision) {
-                if ($decision['table'] !== $table) {
+            $ids = \array_slice(array_reverse($delete[$tables[0]]), 0, $limit);
+            $groups = array_map(static fn (array $ids): array => [$tables[0] => $ids], array_chunk([...$deactivate, ...$ids], self::REMOVED_AT_ONCE));
+        }
+        foreach ($groups as $group) {
+            $this->connection->transactional(fn () => $this->deleteUnused(array_filter($group)));
+        }
+        $this->models->clear();
+    }
+
+    /**
+     * @param array<string, list<int>> $records table => ids
+     */
+    private function deleteUnused(array $records): void
+    {
+        foreach ($records as $table => $ids) {
+            $this->structure->lock($table, $ids);
+        }
+        $decisions = [];
+        foreach ($records === [] ? [] : $this->removal->decisions() as $decision) {
+            $decisions[$decision['table']][$decision['id']] = $decision;
+        }
+        foreach ($records as $table => $ids) {
+            foreach ($ids as $id) {
+                $decision = $decisions[$table][$id] ?? null;
+                if ($decision === null || $decision['action'] === DemoDataRemoval::KEEP) {
                     continue;
                 }
                 if ($decision['action'] === DemoDataRemoval::DEACTIVATE) {
-                    $this->deactivateArticle($decision['id']);
-                } elseif ($decision['action'] === DemoDataRemoval::DELETE && ($limit === null || $deleted < $limit)) {
-                    $this->connection->transactional(fn () => $this->deleteRecord($decision));
-                    ++$deleted;
-                    if (isset(self::STATS[$table])) {
-                        $this->increment(self::STATS[$table]);
-                    }
+                    $this->deactivateArticle($id);
+                    continue;
+                }
+                $this->deleteRecord($decision);
+                if (isset(self::STATS[$table])) {
+                    $this->increment(self::STATS[$table]);
                 }
             }
         }
-        $this->models->clear();
     }
 
     /**

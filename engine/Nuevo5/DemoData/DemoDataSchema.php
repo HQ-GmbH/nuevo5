@@ -23,7 +23,8 @@ use Doctrine\DBAL\Connection;
 /**
  * Columns of the database, also those of plugins and free text fields.
  *
- * @phpstan-type Column array{type: string, default: string|null}
+ * @phpstan-type Column array{type: string, default: string|null, automatic: bool}
+ * @phpstan-type ForeignKey array{table: string, column: string, target: string, targetColumn: string}
  */
 final class DemoDataSchema
 {
@@ -44,6 +45,15 @@ final class DemoDataSchema
     }
 
     /**
+     * Reads the columns again: a plugin can have created a table since then.
+     */
+    public function refresh(): void
+    {
+        $this->columns = null;
+        $this->keys = [];
+    }
+
+    /**
      * @return array<string, array<string, Column>> by table and column
      */
     public function tables(): array
@@ -51,11 +61,11 @@ final class DemoDataSchema
         if ($this->columns === null) {
             $this->columns = [];
             foreach ($this->connection->fetchAllNumeric(
-                "SELECT c.TABLE_NAME, c.COLUMN_NAME, LOWER(c.DATA_TYPE), c.COLUMN_DEFAULT, c.COLUMN_KEY FROM information_schema.COLUMNS c
+                "SELECT c.TABLE_NAME, c.COLUMN_NAME, LOWER(c.DATA_TYPE), c.COLUMN_DEFAULT, c.COLUMN_KEY, c.EXTRA FROM information_schema.COLUMNS c
                  INNER JOIN information_schema.TABLES t ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME AND t.TABLE_TYPE = 'BASE TABLE'
                  WHERE c.TABLE_SCHEMA = DATABASE() ORDER BY c.TABLE_NAME, c.ORDINAL_POSITION"
-            ) as [$table, $column, $type, $default, $key]) {
-                $this->columns[(string) $table][(string) $column] = ['type' => (string) $type, 'default' => self::defaultValue($default)];
+            ) as [$table, $column, $type, $default, $key, $extra]) {
+                $this->columns[(string) $table][(string) $column] = ['type' => (string) $type, 'default' => self::defaultValue($default), 'automatic' => str_contains(strtolower((string) $extra), 'auto_increment')];
                 if ($key === 'PRI') {
                     $this->keys[(string) $table][] = (string) $column;
                 }
@@ -73,6 +83,31 @@ final class DemoDataSchema
         $this->tables();
 
         return $this->keys[$table] ?? [];
+    }
+
+    /**
+     * Whether the column only numbers the rows of its table. A key that consists of several columns or is not assigned by
+     * the database can name records of other tables.
+     */
+    public function isOwnKey(string $table, string $column): bool
+    {
+        return $this->primaryKey($table) === [$column] && ($column === 'id' || $this->tables()[$table][$column]['automatic']);
+    }
+
+    /**
+     * @return list<ForeignKey>
+     */
+    public function foreignKeys(): array
+    {
+        $keys = [];
+        foreach ($this->connection->fetchAllNumeric(
+            'SELECT TABLE_NAME, COLUMN_NAME, REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE
+             WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL'
+        ) as [$table, $column, $target, $targetColumn]) {
+            $keys[] = ['table' => (string) $table, 'column' => (string) $column, 'target' => (string) $target, 'targetColumn' => (string) $targetColumn];
+        }
+
+        return $keys;
     }
 
     /**

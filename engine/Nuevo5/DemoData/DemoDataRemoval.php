@@ -27,7 +27,7 @@ use Nuevo5\AdminApi\Usage\UsageCheck;
  * here, so they cannot say different things.
  *
  * Deleted is a record that install() has noted, whose fingerprint is unchanged and to which nothing refers that stays.
- * Everything else stays as it is. Only ordered articles are deactivated.
+ * Everything else stays as it is. Only ordered articles are deactivated, unless something that stays uses them.
  *
  * @phpstan-import-type Row from DemoDataStructure
  * @phpstan-import-type Reference from DemoDataReferences
@@ -105,6 +105,8 @@ class DemoDataRemoval
         $ordered = $this->ordered($rows[DemoDataStructure::ARTICLE] ?? [], $changed);
         $changed += $this->header($rows, $changed + $missing);
         $references = [...$this->references->find($rows), ...$this->fromPlugins($rows)];
+        // First as if nothing was ordered: what has a reason then is in use and stays as it is
+        $ordered = array_diff_key($ordered, $ordered === [] ? [] : self::spread($records, $references, $changed, []));
         $reasons = self::spread($records, $references, $changed, $ordered);
 
         $decisions = [];
@@ -182,7 +184,7 @@ class DemoDataRemoval
      * @param array<string, list<Row>> $records
      * @param list<Reference>          $references
      * @param array<string, true>      $changed
-     * @param array<string, true>      $ordered
+     * @param array<string, true>      $ordered    only those to deactivate
      *
      * @return array<string, array<string, Reason>> by record; the others can go
      */
@@ -316,7 +318,8 @@ class DemoDataRemoval
 
     /**
      * The header of the theme is one thing: if the operator has changed one of its values or has added one in this shop or
-     * one of its language shops, all of them stay. Otherwise his text would be there, but the header switched off.
+     * one of its language shops, or a text block in any shop, all of them stay. Otherwise his text would be there, but the
+     * header switched off.
      *
      * @param array<string, list<Row>> $rows
      * @param array<string, true>      $changed also records that are gone
@@ -344,6 +347,13 @@ class DemoDataRemoval
              INNER JOIN s_core_shops s ON s.id = v.shop_id AND (s.id IN (?) OR s.main_id IN (?)) WHERE v.id NOT IN (?) LIMIT 1',
             [DemoTheme::CONFIG_PREFIX . '%', $shops ?: [0], $shops ?: [0], array_map(static fn (array $row): int => $row['owners'][0], $values) ?: [0]],
             [1 => ArrayParameterType::INTEGER, 2 => ArrayParameterType::INTEGER, 3 => ArrayParameterType::INTEGER]
+        );
+
+        // The shop itself writes the text blocks empty and the label of the list as delivered
+        $own = $own !== false ? $own : $this->connection->fetchOne(
+            "SELECT 1 FROM s_core_snippets WHERE `namespace` = ? AND (dirty = 1 OR (`value` <> '' AND `name` <> ?)) AND id NOT IN (?) LIMIT 1",
+            [DemoTheme::SNIPPET_NAMESPACE, DemoTheme::SNIPPET_LABEL, array_map(static fn (array $row): int => $row['owners'][0], $rows[DemoDataStructure::SNIPPET] ?? []) ?: [0]],
+            [2 => ArrayParameterType::INTEGER]
         );
 
         return $own !== false ? array_fill_keys($records, true) : [];

@@ -124,15 +124,16 @@ final class DemoDataRecords
      */
     public function change(string $table, int $id, callable $change): bool
     {
-        if (!$this->isUnchanged($table, $id)) {
-            return false;
-        }
-        $this->connection->transactional(function () use ($table, $id, $change): void {
+        return $this->connection->transactional(function () use ($table, $id, $change): bool {
+            $this->structure->lock($table, [$id]);
+            if (!$this->isUnchanged($table, $id)) {
+                return false;
+            }
             $change();
             $this->note($table, $id);
-        });
 
-        return true;
+            return true;
+        });
     }
 
     public function isUnchanged(string $table, int $id): bool

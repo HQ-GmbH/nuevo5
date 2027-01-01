@@ -50,7 +50,8 @@ Unter der Liste, kein Punkt davon: Beispieldaten sind freiwillig und zählen nic
 1. **Herkunft**: Der Installer vermerkt jeden Datensatz, den er anlegt, in `s_nuevo5_demo_records` (Tabelle, ID, Fingerabdruck), in derselben Transaktion. Was es unter der Nummer oder dem Namen schon gab, bekommt keinen Vermerk.
 2. **Unverändert**: Gelöscht wird nur, was vermerkt ist und noch denselben Fingerabdruck hat. Er umfasst alle Werte des Datensatzes und seiner Zeilen: Freitextfelder, Übersetzungen, Preise, Bilder samt Datei, Zuordnungen, Kommentare.
 3. **Nicht benutzt**: Zeigt etwas darauf, das bleibt, bleibt der Datensatz auch. Im Zweifel bleibt er.
-4. **Bestellt**: Unveränderte bestellte Artikel werden deaktiviert und verlieren Kategorien und Zuordnungen der Beispieldaten.
+4. **Bestellt**: Unveränderte bestellte Artikel werden deaktiviert und verlieren Kategorien und Zuordnungen der Beispieldaten. Benutzt etwas sie, das bleibt, bleiben sie, wie sie sind.
+5. **Noch einmal geprüft**: Das Löschen geht in kleinen Gruppen. Jede sperrt ihre Datensätze und prüft Fingerabdruck und Verweise in derselben Transaktion noch einmal. Was jemand während des Laufs ändert oder verwendet, bleibt deshalb.
 
 Danach sind alle Vermerke gelöscht: Was geblieben ist, gehört dem Betreiber. Beispielartikel ohne Vermerk (ältere Stände) entfernt niemand mehr automatisch; die Seite sagt das (`unrecorded`).
 
@@ -76,11 +77,15 @@ Nicht im Fingerabdruck:
 
 SEO-URLs, Suchindex und Miniaturbilder zählen ebenfalls nicht, sie entstehen aus den Datensätzen.
 
-**Verweise**: Spalten mit IDs stehen in `DemoDataReferences::COLUMNS`. Dazu durchsucht die Klasse alle Textspalten nach Bestellnummer, Dateiname, SEO-URL und nach IDs, neben denen ein passender Name steht (`sArticle=5`, `{"categoryIds":[5]}`, Feld einer Einkaufswelt). Tabellen von Plugins sind dabei; Plugins können außerdem über `UsageCheck` widersprechen. Nicht durchsucht wird, was `LEFT_OUT` mit Grund nennt, z. B. Warenkörbe, Protokolle und Auswertungen.
+**Verweise**: Spalten mit IDs stehen in `DemoDataReferences::COLUMNS`. Fremdschlüssel liest die Klasse zur Laufzeit aus der Datenbank, auch die von Plugins. Dazu durchsucht die Klasse alle Textspalten nach Bestellnummer, Dateiname, SEO-URL und nach IDs, neben denen ein passender Name steht (`sArticle=5`, `{"categoryIds":[5]}`, Feld einer Einkaufswelt). Plugins können außerdem über `UsageCheck` widersprechen. Nicht durchsucht wird, was `LEFT_OUT` mit Grund nennt, z. B. Warenkörbe, Protokolle und Auswertungen.
 
-Neue Spalte mit einer ID? `DemoDataReferencesTest` schlägt an, bis sie in `COLUMNS`, `NO_REFERENCE` oder `DemoDataStructure` steht.
+**Links**: SEO-URLs mit mehreren Teilen (`kueche/topf`) zählen überall, einteilige (`garten`) nur als Link: nach `href`, `url`, `link`, nach einem Hostnamen oder als Pfad am Anfang eines Werts. Gesucht wird im Text, wie er ist, und ohne die Maskierungen von JSON, HTML und URLs.
 
-Kopfzeile des Themes: Ist einer ihrer Werte geändert oder kam im Shop oder einem Sprachshop einer dazu, bleiben alle. Sonst stünde dein Text da, aber die Zeile wäre abgeschaltet.
+**Tabellen von Plugins** sind alle, die nicht in `core-tables.php` stehen, auch die der Inhaltstypen. Über ihre Spalten ist nichts bekannt. Deshalb hält dort jede ganzzahlige Spalte, deren Name nach einem Verweis klingt (`id` am Ende, Artikel, Kategorie, Hersteller, Filter, Gruppe …), jeden Datensatz mit dieser ID, egal welcher Art. Ausgenommen sind die eigene Nummer der Zeile und Spalten mit Fremdschlüssel: Dort steht fest, was gemeint ist. So bleibt eher zu viel als zu wenig.
+
+Neue Tabelle im Shop? In `core-tables.php` eintragen, `DemoDataReferencesTest` erinnert daran. Neue Spalte mit einer ID? `DemoDataReferencesTest` schlägt an, bis sie in `COLUMNS`, `NO_REFERENCE` oder `DemoDataStructure` steht.
+
+Kopfzeile des Themes: Ist einer ihrer Werte geändert oder kam im Shop oder einem Sprachshop einer dazu, bleiben alle, ebenso bei einem eigenen Textbaustein der Kopfzeile in irgendeinem Shop. Sonst stünde dein Text da, aber die Zeile wäre abgeschaltet.
 
 ## Speicherung
 

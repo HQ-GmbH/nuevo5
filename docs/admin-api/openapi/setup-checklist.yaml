@@ -99,7 +99,7 @@ paths:
       description: >-
         Needs the privileges config/update, article/delete, category/delete, emotion/delete and blog/delete. Deletes only
         records that the installation of the demo data has noted, that nobody has changed and that nothing else uses.
-        The theme stays, ordered articles are deactivated. What stays and why is in "kept" of the run. 409 with the code "running" while the demo data are being created, with the code "busy"
+        The theme stays, ordered articles are deactivated unless something else uses them. What stays and why is in "kept" of the run. 409 with the code "running" while the demo data are being created, with the code "busy"
         while the console creates or removes them. Progress at GET /v1/background-runs/maintenance/{id}.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}

@@ -56,6 +56,11 @@ class DemoTheme
     public const SNIPPET_NAMESPACE = 'themes/nuevo5/frontend/index/nuevo5_usp';
 
     /**
+     * Text block for screen readers, the only one that is delivered with a text
+     */
+    public const SNIPPET_LABEL = 'UspListLabel';
+
+    /**
      * English texts of the conversion header (text blocks of the language shop with locale en_GB).
      */
     public const ENGLISH_SNIPPETS = [

@@ -37,7 +37,7 @@
 
         <service id="Nuevo5\DemoData\DemoDataCatalog" class="Nuevo5\DemoData\DemoDataCatalog"/>
 
-        <service id="Nuevo5\DemoData\DemoDataSchema" class="Nuevo5\DemoData\DemoDataSchema">
+        <service id="Nuevo5\DemoData\DemoDataSchema" class="Nuevo5\DemoData\DemoDataSchema" public="true">
             <argument type="service" id="dbal_connection"/>
         </service>
 

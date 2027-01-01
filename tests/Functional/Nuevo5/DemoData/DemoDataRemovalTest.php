@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\Nuevo5\DemoData;
 
 use Doctrine\DBAL\Connection;
+use Enlight_Event_Handler_Default;
 use Nuevo5\DemoData\DemoDataCatalog;
 use Nuevo5\DemoData\DemoDataInstaller;
 use Nuevo5\DemoData\DemoDataRecords;
@@ -70,6 +71,16 @@ class DemoDataRemovalTest extends TestCase
         set_time_limit(0);
         $container = Shopware()->Container();
         $connection = $container->get(Connection::class);
+        // As a plugin creates them, before the transaction: MySQL ends it with every new table
+        self::dropPluginTables($connection);
+        $connection->executeStatement('CREATE TABLE n5_test_keys (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, maker INT, place INT UNSIGNED,
+            CONSTRAINT n5_test_maker FOREIGN KEY (maker) REFERENCES s_articles_supplier (id) ON DELETE CASCADE,
+            CONSTRAINT n5_test_place FOREIGN KEY (place) REFERENCES s_articles_details (id) ON DELETE CASCADE) ENGINE = InnoDB');
+        $connection->executeStatement('CREATE TABLE n5_test_names (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, brand_id INT, filterID INT, cat_id BIGINT, group_id INT, Artikel INT, produktgruppe SMALLINT UNSIGNED, xid INT, amount INT, brand_ids VARCHAR(99), data LONGTEXT
+        ) ENGINE = InnoDB');
+        $connection->executeStatement('CREATE TABLE s_user_n5_test (product_id INT UNSIGNED NOT NULL, slot INT NOT NULL, PRIMARY KEY (product_id, slot)) ENGINE = InnoDB');
         $connection->beginTransaction();
         // Otherwise the start page has a shopping world already and gets none
         $connection->executeStatement('UPDATE s_emotion SET active = 0');
@@ -87,6 +98,7 @@ class DemoDataRemovalTest extends TestCase
         $container = Shopware()->Container();
         self::deleteFiles();
         $container->get(Connection::class)->rollBack();
+        self::dropPluginTables($container->get(Connection::class));
         $container->get('models')->clear();
         self::$before = self::$files = [];
     }
@@ -295,6 +307,10 @@ class DemoDataRemovalTest extends TestCase
         foreach ([
             'own text' => fn () => $this->update('s_core_templates_config_values', $text, 'value', serialize(self::OWN)),
             'deleted text' => fn () => $this->connection->delete('s_core_templates_config_values', ['id' => $text]),
+            'own text block' => fn () => $this->textBlock($shop, 'UspText1', self::OWN, 1),
+            'own text block of a language shop' => fn () => $this->textBlock($language, 'UspText2', self::OWN, 0),
+            'emptied text block' => fn () => $this->textBlock($subshop, 'UspText3', '', 1),
+            'own label' => fn () => $this->textBlock($shop, DemoTheme::SNIPPET_LABEL, self::OWN, 1),
             'own value of a language shop' => fn () => $this->insert('s_core_templates_config_values', ['element_id' => $active, 'shop_id' => $language, 'value' => serialize(true)]),
         ] as $name => $change) {
             $this->connection->beginTransaction();
@@ -308,7 +324,10 @@ class DemoDataRemovalTest extends TestCase
             }
         }
 
-        // That of another shop has nothing to do with it and is not touched
+        // What the shop writes itself is no text of the operator
+        $this->textBlock($language, 'UspText1', '', 0);
+        $this->textBlock($language, DemoTheme::SNIPPET_LABEL, 'Benefits of this shop', 0);
+        // A value of another shop has nothing to do with it and is not touched
         $own = $this->insert('s_core_templates_config_values', ['element_id' => $active, 'shop_id' => $subshop, 'value' => serialize(true)]);
         $this->installer()->remove();
         static::assertSame([], $this->ids('SELECT id FROM s_core_templates_config_values WHERE id IN (?' . str_repeat(',?', \count($values) - 1) . ')', $values));
@@ -422,6 +441,153 @@ class DemoDataRemovalTest extends TestCase
         $media->write($path, $content . 'x');
         static::assertSame([DemoDataRemoval::CHANGED], $this->reasons(DemoDataStructure::MEDIA, $image), 'Replaced file');
         $media->write($path, $content);
+    }
+
+    public function testTablesOfPluginsKeepWhatTheyMayMean(): void
+    {
+        $manufacturer = $this->noted(DemoDataStructure::MANUFACTURER)[0];
+        $article = $this->articleId('N5-1002');
+        $category = (int) $this->connection->fetchOne('SELECT MAX(id) FROM s_categories WHERE blog = 0 AND id IN (' . implode(',', $this->noted(DemoDataStructure::CATEGORY)) . ')');
+        $set = $this->noted(DemoDataStructure::PROPERTY_SET)[0];
+        $group = $this->noted(DemoDataStructure::CONFIGURATOR_GROUP)[0];
+        $value = $this->noted(DemoDataStructure::PROPERTY_VALUE)[0];
+
+        $this->assertUsesKeep(DemoDataStructure::MANUFACTURER, $manufacturer, [
+            'foreign key|n5_test_keys' => fn () => $this->insert('n5_test_keys', ['maker' => $manufacturer]),
+            'brand|n5_test_names' => fn () => $this->insert('n5_test_names', ['brand_id' => $manufacturer]),
+            'list|n5_test_names' => fn () => $this->insert('n5_test_names', ['brand_ids' => '999999, ' . $manufacturer]),
+            'JSON|n5_test_names' => fn () => $this->insert('n5_test_names', ['data' => '{"brandIds":["' . $manufacturer . '"]}']),
+        ]);
+        $this->assertUsesKeep(DemoDataStructure::ARTICLE, $article, [
+            'foreign key to the variant|n5_test_keys' => fn () => $this->insert('n5_test_keys', ['place' => $this->detailId('N5-1002')]),
+            'article|n5_test_names' => fn () => $this->insert('n5_test_names', ['Artikel' => $article]),
+            'some id|n5_test_names' => fn () => $this->insert('n5_test_names', ['xid' => $article]),
+            // Named like the tables of the customers, whose contents are not searched
+            'part of the key|s_user_n5_test' => fn () => $this->insert('s_user_n5_test', ['product_id' => $article, 'slot' => 1]),
+        ]);
+        $this->assertUsesKeep(DemoDataStructure::CATEGORY, $category, ['category|n5_test_names' => fn () => $this->insert('n5_test_names', ['cat_id' => $category])]);
+        $this->assertUsesKeep(DemoDataStructure::PROPERTY_SET, $set, ['filter|n5_test_names' => fn () => $this->insert('n5_test_names', ['filterID' => $set])]);
+        $this->assertUsesKeep(DemoDataStructure::PROPERTY_VALUE, $value, ['filter|n5_test_names' => fn () => $this->insert('n5_test_names', ['filterID' => $value])]);
+        $this->assertUsesKeep(DemoDataStructure::CONFIGURATOR_GROUP, $group, [
+            'group|n5_test_names' => fn () => $this->insert('n5_test_names', ['group_id' => $group]),
+            'German name|n5_test_names' => fn () => $this->insert('n5_test_names', ['produktgruppe' => $group]),
+        ]);
+
+        // Neither the number of a row nor an amount refers to anything
+        $this->insert('n5_test_names', ['id' => $article, 'amount' => $article]);
+        static::assertSame(DemoDataRemoval::DELETE, $this->decision(DemoDataStructure::ARTICLE, $article)['action']);
+
+        // The row of the plugin would go with the manufacturer
+        $row = $this->insert('n5_test_keys', ['maker' => $manufacturer]);
+        $this->installer()->remove();
+        static::assertSame([$row], $this->ids('SELECT k.id FROM n5_test_keys k INNER JOIN s_articles_supplier s ON s.id = k.maker', []));
+    }
+
+    public function testLinksAreFoundInEveryNotation(): void
+    {
+        $article = $this->articleId('N5-1002');
+        $category = (int) $this->connection->fetchOne('SELECT MAX(id) FROM s_categories WHERE blog = 0 AND id IN (' . implode(',', $this->noted(DemoDataStructure::CATEGORY)) . ')');
+        foreach (['sViewport=detail&sArticle=' . $article => 'n5-eigene/adresse-7', 'sViewport=cat&sCategory=' . $category => 'n5garten/'] as $target => $path) {
+            $this->connection->insert('s_core_rewrite_urls', ['org_path' => $target, 'path' => $path, 'main' => 1, 'subshopID' => 1]);
+        }
+        $page = fn (string $html): callable => fn () => $this->insert('s_cms_static', ['html' => $html]);
+        $json = fn (mixed $data): callable => fn () => $this->insert('n5_test_names', ['data' => (string) json_encode($data)]);
+        $link = '<p><a href="https://example.com/n5-eigene/adresse-7">x</a></p>';
+
+        $this->assertUsesKeep(DemoDataStructure::ARTICLE, $article, [
+            'HTML in the JSON of a template|emotion' => fn () => $this->insert('s_emotion_presets', ['name' => self::OWN, 'preset_data' => (string) json_encode(['elements' => [['data' => [['key' => 'text', 'value' => $link]]]]])]),
+            'HTML in the JSON of a plugin|n5_test_names' => $json(['text' => $link]),
+            'JSON in JSON|n5_test_names' => $json(['text' => json_encode(['html' => $link])]),
+            'end of a sentence|shop-page' => $page('Siehe https://example.com/n5-eigene/adresse-7.'),
+            'parentheses|shop-page' => $page('(https://example.com/n5-eigene/adresse-7)'),
+            'escaped HTML|shop-page' => $page('&lt;a href=&quot;/n5-eigene/adresse-7&quot;&gt;'),
+            'encoded|shop-page' => $page('https://example.com/?to=https%3A%2F%2Fexample.com%2Fn5-eigene%2Fadresse-7%3Fa'),
+            'without a host|shop-page' => $page('n5-eigene/adresse-7'),
+            'comma|shop-page' => $page('n5-eigene/adresse-7,n5-andere/adresse'),
+            'number after an escape|n5_test_names' => fn () => $this->insert('n5_test_names', ['data' => '{"text":"\\u0022N5-1002\\nx"}']),
+            'number between dots|shop-page' => $page('N5-1002...'),
+            'attribute|shop-page' => $page('<div data-product-id="' . $article . '">'),
+            'unknown attribute|shop-page' => $page('<div data-n5-thing-id="' . $article . '">'),
+            'escaped attribute|n5_test_names' => $json(['text' => '<div data-article-id="' . $article . '">']),
+            'attribute with entities|shop-page' => $page('&lt;div data-product-id=&quot;' . $article . '&quot;&gt;'),
+        ]);
+        $this->assertUsesKeep(DemoDataStructure::CATEGORY, $category, [
+            'link without a slash at the beginning|shop-page' => $page('<a href="n5garten/">x</a>'),
+            'link without quotes|shop-page' => $page('<a href=/n5garten>x</a>'),
+            'full link|shop-page' => $page('https://example.com/de/n5garten.'),
+            'style|shop-page' => $page('background: url(n5garten/)'),
+            'column for a link|shop-page' => fn () => $this->insert('s_cms_static', ['link' => 'n5garten/']),
+            'JSON|n5_test_names' => $json(['banner' => ['link' => 'n5garten']]),
+            'key and value|n5_test_names' => $json([['key' => 'bannerLink', 'value' => 'n5garten/']]),
+            'serialized|n5_test_names' => fn () => $this->insert('n5_test_names', ['data' => serialize(['link' => 'n5garten/'])]),
+            'attribute|shop-page' => $page('<div data-category-id="' . $category . '">'),
+        ]);
+
+        // Alone it is a word, and a longer address is another one
+        foreach (['Unser n5garten ist schön', '"n5garten"', '<a href="/n5garten-moebel/">n5garten</a>', 'Haus/n5garten', 'n5-eigene/adresse-77', 'x/n5-eigene-adresse-7'] as $text) {
+            $this->insert('s_cms_static', ['html' => $text]);
+        }
+        $this->insert('n5_test_names', ['data' => '{"label":"n5garten"}']);
+        static::assertSame(DemoDataRemoval::DELETE, $this->decision(DemoDataStructure::CATEGORY, $category)['action']);
+        static::assertSame(DemoDataRemoval::DELETE, $this->decision(DemoDataStructure::ARTICLE, $article)['action']);
+    }
+
+    /**
+     * Removing takes a while. What somebody does in the meantime counts as well, also between two records of one step.
+     */
+    public function testWhatIsChangedOrUsedDuringTheRemovalStays(): void
+    {
+        $manufacturer = $this->noted(DemoDataStructure::MANUFACTURER)[0];
+        $categories = $this->noted(DemoDataStructure::CATEGORY);
+        $image = $this->noted(DemoDataStructure::MEDIA)[0];
+        $path = (string) $this->connection->fetchOne('SELECT path FROM s_media WHERE id = ?', [$image]);
+        $done = false;
+        $during = function () use (&$done, $manufacturer, $image, $path): void {
+            if (!$done) {
+                $done = true;
+                $this->update('s_articles_supplier', $manufacturer, 'description');
+                $this->insert('s_cms_static', ['html' => '<img src="' . $path . '">']);
+                static::assertSame([$image], $this->ids('SELECT id FROM s_media WHERE id = ?', [$image]));
+            }
+        };
+        $events = $this->getContainer()->get('events');
+        $name = Category::class . '::preRemove';
+        $events->addListener($name, $during);
+        try {
+            $installer = $this->installer();
+            static::assertSame([], $installer->willKeep());
+            $installer->remove();
+        } finally {
+            $events->removeListener(new Enlight_Event_Handler_Default($name, $during));
+        }
+        static::assertTrue($done);
+        static::assertSame([], $this->ids('SELECT id FROM s_categories WHERE id IN (' . implode(',', $categories) . ')', []));
+        static::assertSame([$manufacturer], $this->ids('SELECT id FROM s_articles_supplier WHERE id = ?', [$manufacturer]));
+        static::assertSame([$image], $this->ids('SELECT id FROM s_media WHERE id = ?', [$image]));
+        static::assertEqualsCanonicalizing([[DemoDataRemoval::CHANGED], ['shop-page']], array_column($this->described($installer->kept()), 2));
+    }
+
+    public function testAnOrderedArticleInUseStaysActive(): void
+    {
+        $page = $this->articleId('N5-1001');
+        $accessory = $this->articleId('N5-1002');
+        $unused = $this->articleId('N5-4001');
+        foreach (['N5-1001' => $page, 'N5-1002' => $accessory, 'N5-4001' => $unused] as $number => $id) {
+            $order = $this->insert('s_order', ['ordernumber' => 'n5-' . $number, 'status' => 0, 'ordertime' => '2027-01-01 00:00:00']);
+            $this->insert('s_order_details', ['orderID' => $order, 'ordernumber' => 'n5-' . $number, 'articleID' => $id, 'articleordernumber' => $number, 'modus' => 0]);
+        }
+        $this->insert('s_cms_static', ['html' => '<a href="shopware.php?sViewport=detail&sArticle=' . $page . '">x</a>']);
+        $this->insert('s_articles_relationships', ['articleID' => $this->ownArticle(), 'relatedarticle' => $accessory]);
+        $decisions = array_column(array_filter($this->decisions(), static fn (array $decision): bool => $decision['table'] === DemoDataStructure::ARTICLE), null, 'id');
+        static::assertSame([DemoDataRemoval::KEEP, ['shop-page']], [$decisions[$page]['action'], array_column($decisions[$page]['reasons'], 'type')]);
+        static::assertSame([DemoDataRemoval::KEEP, ['article']], [$decisions[$accessory]['action'], array_column($decisions[$accessory]['reasons'], 'type')]);
+        static::assertSame(DemoDataRemoval::DEACTIVATE, $decisions[$unused]['action']);
+
+        $this->installer()->remove();
+        foreach ([[$page, 1], [$accessory, 1], [$unused, 0]] as [$id, $active]) {
+            static::assertSame($active, (int) $this->connection->fetchOne('SELECT active FROM s_articles WHERE id = ?', [$id]));
+            static::assertSame($active === 1, $this->ids('SELECT ac.id FROM s_articles_categories ac INNER JOIN s_categories c ON c.id = ac.categoryID WHERE ac.articleID = ?', [$id]) !== []);
+        }
     }
 
     public function testOwnContentOfPropertiesAndVariantGroupsKeepsThem(): void
@@ -737,6 +903,19 @@ class DemoDataRemovalTest extends TestCase
             }
         }
         $models->clear();
+    }
+
+    private static function dropPluginTables(Connection $connection): void
+    {
+        $connection->executeStatement('DROP TABLE IF EXISTS n5_test_keys, n5_test_names, s_user_n5_test');
+    }
+
+    private function textBlock(int $shop, string $name, string $value, int $dirty): void
+    {
+        $this->connection->executeStatement(
+            'INSERT INTO s_core_snippets (`namespace`, shopID, localeID, `name`, `value`, created, updated, dirty) VALUES (?, ?, 1, ?, ?, NOW(), NOW(), ?) ON DUPLICATE KEY UPDATE `value` = VALUES(`value`), dirty = VALUES(dirty)',
+            [DemoTheme::SNIPPET_NAMESPACE, $shop, $name, $value, $dirty]
+        );
     }
 
     private function update(string $table, int $id, string $column, int|string $value = self::OWN): void

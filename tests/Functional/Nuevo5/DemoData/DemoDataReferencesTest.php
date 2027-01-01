@@ -41,7 +41,7 @@ class DemoDataReferencesTest extends TestCase
     private const SOUNDS_LIKE_A_REFERENCE = '/(artic|artikel|product|detail|variant|categ|suppl|manufact|blog|emotion|media|image|filter|value|option|group|parent|_set|premium|element)/i';
 
     /**
-     * @var array<string, array<string, array{type: string, default: string|null}>>
+     * @var array<string, array<string, array{type: string, default: string|null, automatic: bool}>>
      */
     private array $tables;
 
@@ -50,9 +50,23 @@ class DemoDataReferencesTest extends TestCase
         // Only the tables of the shop, not those other tests create for plugins and content types
         $this->tables = array_filter(
             (new DemoDataSchema($this->getContainer()->get(Connection::class)))->tables(),
-            static fn (string $table): bool => str_starts_with($table, 's_') && !str_starts_with($table, 's_custom_') && !DemoDataReferences::isLeftOut($table),
+            static fn (string $table): bool => DemoDataReferences::isCore($table) && !DemoDataReferences::isLeftOut($table),
             \ARRAY_FILTER_USE_KEY
         );
+    }
+
+    /**
+     * Otherwise the demo data would stay because of numbers in a table of the shop that mean something else.
+     */
+    public function testEveryTableOfTheShopIsInTheList(): void
+    {
+        $tables = array_keys((new DemoDataSchema($this->getContainer()->get(Connection::class)))->tables());
+        $list = require __DIR__ . '/../../../../engine/Nuevo5/DemoData/core-tables.php';
+        static::assertSame([], array_values(array_diff($list, $tables)));
+        static::assertSame([], array_values(array_filter(
+            array_diff($tables, $list),
+            static fn (string $table): bool => str_starts_with($table, 's_') && !str_starts_with($table, 's_custom_') && !str_contains($table, 'test')
+        )), 'Add these tables to engine/Nuevo5/DemoData/core-tables.php.');
     }
 
     public function testEveryColumnThatSoundsLikeAReferenceIsInAList(): void

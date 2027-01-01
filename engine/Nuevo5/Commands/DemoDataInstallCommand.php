@@ -49,8 +49,8 @@ The <info>%command.name%</info> command creates neutral demo data with own image
 the default shop. English texts are written to a language shop with locale en_GB, if one exists.
 Existing demo data is detected and not created twice. The default shop gets the theme nuevo5 with the
 conversion header switched on (neutral demo texts); --remove keeps the theme and removes the demo texts.
---remove deletes only what this command has created, you have not changed and nothing else uses. It deactivates
-ordered articles and lists what is left and why.
+--remove deletes only what this command has created, you have not changed and nothing else uses. Of these it
+deactivates ordered articles. It lists what is left and why.
 
   <info>php %command.full_path%</info>
   <info>php %command.full_path% --remove</info>

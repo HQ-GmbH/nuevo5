@@ -265,6 +265,17 @@ final class DemoDataStructure
     }
 
     /**
+     * Keeps others from changing these records until the end of the transaction. At its beginning: everything read after
+     * that is the state everybody else has finished by then.
+     *
+     * @param list<int> $ids
+     */
+    public function lock(string $root, array $ids): void
+    {
+        $this->connection->fetchFirstColumn('SELECT id FROM `' . $root . '` WHERE id IN (?) ORDER BY id FOR UPDATE', [$ids], [ArrayParameterType::INTEGER]);
+    }
+
+    /**
      * Deletes rows of records, the last ones first. Nothing else has these rows.
      *
      * @param list<Row> $rows
