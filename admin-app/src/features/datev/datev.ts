@@ -161,6 +161,16 @@ export interface RunAccount {
   count: number;
 }
 
+/** Position that is not booked because its amount is 0.00 */
+export interface ZeroPosition {
+  type: string;
+  number: string;
+  position: number;
+  code: string;
+  name: string;
+  quantity: number;
+}
+
 export interface DatevRun {
   id: number;
   kind: RunKind;
@@ -173,8 +183,9 @@ export interface DatevRun {
   finishedAt: string | null;
   total: number;
   processed: number;
-  summary: { states: Record<string, number>; accounts: RunAccount[]; bookings: number; debitCents: number; creditCents: number; gaps?: { type: string; from: number; to: number }[]; debtors?: { written: number; unchanged: number }; eInvoices?: { files: number; missing: number } };
-  files: { key: 'extf' | 'pdfs' | 'xmls' | 'debtors'; name: string; type: string; size: number; sha256: string }[];
+  summary: { states: Record<string, number>; accounts: RunAccount[]; bookings: number; debitCents: number; creditCents: number; zeroPositions?: { count: number; list: ZeroPosition[] }; gaps?: { type: string; from: number; to: number }[]; debtors?: { written: number; unchanged: number }; eInvoices?: { files: number; missing: number } };
+  /** Keys: extf (further ones extf_2, …), positions, pdfs, xmls, debtors */
+  files: { key: string; name: string; type: string; size: number; sha256: string }[];
   message: string | null;
   exportId: number | null;
   /** The common background worker continues the run */

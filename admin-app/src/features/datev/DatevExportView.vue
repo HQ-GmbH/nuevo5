@@ -311,8 +311,18 @@ onBeforeUnmount(() => {
         <v-alert v-if="run.summary.eInvoices?.missing" type="warning" variant="tonal" class="mb-2">
           {{ t('datev.export.eInvoicesMissing', { count: run.summary.eInvoices.missing }) }}
         </v-alert>
+        <v-alert v-if="run.summary.zeroPositions?.count" type="info" variant="tonal" class="mb-2">
+          <p class="mb-1">{{ t(run.kind === 'preview' ? 'datev.export.zeroPositions' : 'datev.export.zeroPositionsFile', { count: run.summary.zeroPositions.count }) }}</p>
+          <ul class="ps-4">
+            <li v-for="(item, index) in run.summary.zeroPositions.list" :key="index">
+              {{ t('datev.export.zeroPosition', { document: `${t(`datev.export.type.${item.type}`)} ${item.number}`, position: item.position, article: `${item.code} ${item.name}`.trim() }) }}
+            </li>
+          </ul>
+          <p v-if="run.summary.zeroPositions.count > run.summary.zeroPositions.list.length" class="mt-1 mb-0">{{ t('datev.export.zeroMore', { count: run.summary.zeroPositions.count - run.summary.zeroPositions.list.length }) }}</p>
+        </v-alert>
         <template v-if="run.summary.accounts.length">
           <h3>{{ t('datev.export.totals') }}</h3>
+          <p class="text-body-2">{{ t('datev.export.totalsHint', { count: run.summary.bookings }) }}</p>
           <v-table density="compact" class="mb-2">
             <thead>
               <tr>
