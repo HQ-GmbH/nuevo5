@@ -31,11 +31,13 @@ namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
+use Nuevo5\AdminApi\Shipping\OwnSql;
 use Shopware\Models\Dispatch\Dispatch;
 use Shopware\Tests\Functional\Traits\BackendRoleTrait;
 use Shopware\Tests\Functional\Traits\ClassicBackendTrait;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
+use Shopware\Tests\Unit\AdminApi\SqlGuardTest;
 
 class ShippingTest extends ControllerTestCase
 {
@@ -77,8 +79,8 @@ class ShippingTest extends ControllerTestCase
             'bindWeightTo' => 1.2,
             'bindPriceFrom' => 0.1,
             'bindPriceTo' => null,
-            'bindSql' => 'WHERE test=1',
-            'calculationSql' => 'WHERE test=2',
+            'bindSql' => 'b.weight > 1',
+            'calculationSql' => 'SUM(b.quantity)',
         ]);
 
         $this->dispatch('backend/shipping/createDispatch');
@@ -100,8 +102,58 @@ class ShippingTest extends ControllerTestCase
         static::assertSame(1.2, $shippingCost['bindWeightTo']);
         static::assertSame(0.1, $shippingCost['bindPriceFrom']);
         static::assertNull($shippingCost['bindPriceTo']);
-        static::assertSame('WHERE test=1', $shippingCost['bindSql']);
-        static::assertSame('WHERE test=2', $shippingCost['calculationSql']);
+        static::assertSame('b.weight > 1', $shippingCost['bindSql']);
+        static::assertSame('SUM(b.quantity)', $shippingCost['calculationSql']);
+    }
+
+    /**
+     * The same check as in the new backend, {@see OwnSql}. SQL stored before it does not block the other fields.
+     */
+    public function testOwnSqlIsTriedBeforeItIsSaved(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $data = ['name' => 'n5 own SQL', 'type' => 0, 'description' => '', 'comment' => '', 'active' => 0, 'position' => 1, 'calculation' => 1, 'surchargeCalculation' => 3, 'taxCalculation' => 0, 'bindLastStock' => 0];
+        $create = fn (array $values): array => $this->callBackend('shipping/createDispatch', $values + $data);
+        foreach ([['bindSql' => 'b.n5_unknown = 1'], ['bindSql' => 'b.weight > 1; SELECT 1'], ['bindSql' => 'LENGTH(u.password) > 1'], ['calculationSql' => 'b.n5_unknown'], ['calculationSql' => "MAX('abc')"]] as $values) {
+            $answer = $create($values);
+            static::assertFalse($answer['success'], implode($values));
+            static::assertStringContainsString((string) key($values), $answer['errorMsg']);
+        }
+        static::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM s_premium_dispatch WHERE name = ?', [$data['name']]));
+
+        $answer = $create(['bindSql' => 'b.weight > 1']);
+        static::assertTrue($answer['success']);
+        $id = (int) $answer['data']['id'];
+        $update = fn (array $values): array => $this->callBackend('shipping/updateDispatch', ['id' => $id] + $values + $data);
+        $stored = static fn (string $column): string => (string) $connection->fetchOne('SELECT ' . $column . ' FROM s_premium_dispatch WHERE id = ?', [$id]);
+        static::assertFalse($update(['bindSql' => 'b.n5_unknown = 1'])['success']);
+        static::assertSame('b.weight > 1', $stored('bind_sql'));
+
+        $connection->update('s_premium_dispatch', ['bind_sql' => "b.n5_old = 1\r\nOR 1"], ['id' => $id]);
+        $old = ['bindSql' => "b.n5_old = 1\nOR 1"];
+        static::assertTrue($update(['name' => 'n5 renamed'] + $old)['success'], 'unchanged and not in use');
+        static::assertFalse($update(['active' => 1] + $old)['success'], 'in use from now on');
+        static::assertSame(['n5 renamed', '0'], [$stored('name'), $stored('active')]);
+
+        // Without the privilege the SQL stays, and the message tells nothing about it
+        $this->signInWithRole($this->createRole(['shipping' => ['read', 'update']]));
+        foreach ([[0, true], [1, false]] as [$active, $isSaved]) {
+            $this->resetWithRights();
+            $this->Request()->setMethod('POST');
+            $this->Request()->setPost(['id' => $id, 'active' => $active, 'bindSql' => '1'] + $data);
+            $this->dispatch('backend/Shipping/updateDispatch');
+            static::assertSame($isSaved, $this->View()->getAssign('success'));
+            static::assertStringNotContainsString('n5_old', (string) $this->View()->getAssign('errorMsg'));
+            static::assertStringContainsString('n5_old', $stored('bind_sql'));
+        }
+    }
+
+    public function testUsualConditionsWork(): void
+    {
+        $ownSql = $this->getContainer()->get(OwnSql::class);
+        foreach (SqlGuardTest::usual() as [$sql]) {
+            static::assertSame([], $ownSql->problems(null, ['bindSql' => $sql], []), $sql);
+        }
     }
 
     public function testShowsOwnSqlOnlyWithItsPrivilege(): void

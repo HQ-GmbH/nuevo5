@@ -39,9 +39,10 @@ Gespeichert ist je Zeile nur der Anfang (`from`). Eine Zeile endet, wo die näch
 
 Ein Fehler im eigenen SQL einer einzigen Versandart lässt die Abfrage aller Versandarten scheitern; dann kann niemand mehr bestellen. Deshalb:
 
-- `SqlGuard` lässt nur einen einzelnen, lesenden Ausdruck zu: keine Semikolons, Kommentare, Platzhalter, Variablen, Schreibbefehle, wartenden oder sperrenden Funktionen, keine Dateien und keine Tabellen mit Zugangsdaten.
+- `SqlGuard` lässt nur einen einzelnen, lesenden Ausdruck zu: keine Semikolons, Kommentare, Platzhalter, Variablen, Schreibbefehle, wartenden oder sperrenden Funktionen, keine Dateien.
+- Gesperrt sind auch Tabellen und Spalten mit Passwörtern, Schlüsseln, Bankdaten und Sitzungen, außerdem jeder Name mit `password`, `secret`, `token` oder `api_key`. `s_user` bleibt nutzbar, nur nicht mit `*`; erlaubt sind `COUNT(*)` und `EXISTS (SELECT * FROM …)`. Die `sessionID` eines Warenkorbs lässt sich nur mit der einer anderen Zeile vergleichen, etwa `ob.sessionID = b.sessionID`. Tabellen von Plugins erkennt die Prüfung nur an solchen Namen.
 - `SqlProbe` führt ihn in derselben Umgebung aus wie der Shop, für einen Gast und eine angemeldete Person, in einer nur lesenden Verbindung mit einer Zeitgrenze von zwei Sekunden. Gespeichert wird dabei nichts.
-- Ausprobiert wird beim Speichern von neuem SQL und beim Einschalten einer Versandart mit gespeichertem SQL. Bei der Ausweich-Versandart wertet der Shop die Bedingung nicht aus, deshalb wird eine gespeicherte dort erst beim Wechsel der Art geprüft. Unverändertes SQL einer bereits aktiven Versandart wird nicht neu geprüft, damit man andere Felder speichern kann.
+- Ausprobiert wird beim Speichern von neuem SQL und beim Einschalten einer Versandart mit gespeichertem SQL. Bei der Ausweich-Versandart wertet der Shop die Bedingung nicht aus, deshalb wird eine gespeicherte dort erst beim Wechsel der Art geprüft. Unverändertes SQL einer bereits aktiven Versandart wird nicht neu geprüft, damit man andere Felder speichern kann. Diese Regel steht in `OwnSql` und gilt für beide Backends.
 - Produktexporte mit Versandkosten kennen weniger Felder des Warenkorbs. Scheitert der Text nur dort, warnt „Ausprobieren“, verhindert das Speichern aber nicht.
 
 ## Länder ohne Versandart
