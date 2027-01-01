@@ -7,9 +7,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Component, type ComponentInternalInstance, createRenderer, createSSRApp, defineComponent, h, ssrContextKey } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { type AdminApiClient, ApiError } from '../src/api/client';
-import type { AvailableUpdate, UpdateCheck, UpdateCheckKey, UpdateCheckStatus } from '../src/api/types/software-updates';
+import type { AvailableUpdate, SoftwareUpdateState, UpdateCheck, UpdateCheckKey, UpdateCheckStatus } from '../src/api/types/software-updates';
 import CheckList from '../src/features/software-updates/CheckList.vue';
 import texts from '../src/features/software-updates/i18n';
+import ManualUpdate from '../src/features/software-updates/ManualUpdate.vue';
+import SoftwareUpdatesView from '../src/features/software-updates/SoftwareUpdatesView.vue';
 import { askedHosts, missingStep, runSteps, searchProblem, worstStatus } from '../src/features/software-updates/updates';
 import UpdateSteps from '../src/features/software-updates/UpdateSteps.vue';
 import { i18n, loadModuleMessages, loadSharedMessages } from '../src/i18n';
@@ -225,5 +227,31 @@ describe('page of an update', () => {
     expect(post).toHaveBeenLastCalledWith('/software-updates/start', { version: '1.2.0', backupDone: true, restoreKnown: true, acceptWarnings: true });
     expect([form.method, form.action, field.name, field.value]).toEqual(['post', '/shop/recovery/update/index.php', 'accessCode', 'geheim']);
     expect(form.submit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('updates by hand', () => {
+  const STATE = { installedVersion: '1.0.0', blockers: ['no_key'], enabled: false, history: [], update: null, searchResult: null, searchedAt: null } as unknown as SoftwareUpdateState;
+
+  it('replaces the reasons and switches as long as there is no key in the code', async () => {
+    const get = vi.fn().mockResolvedValue(STATE);
+    useSessionStore().use({ get, post } as unknown as AdminApiClient);
+    const page = mount<{ state: SoftwareUpdateState | null; byHand: boolean; possible: boolean }>(SoftwareUpdatesView, {});
+    await vi.waitFor(() => expect(page.state).not.toBeNull());
+    expect([page.byHand, page.possible]).toEqual([true, false]);
+
+    get.mockResolvedValue({ ...STATE, blockers: ['no_zip'] });
+    const other = mount<{ state: SoftwareUpdateState | null; byHand: boolean }>(SoftwareUpdatesView, {});
+    await vi.waitFor(() => expect(other.state).not.toBeNull());
+    expect(other.byHand).toBe(false);
+  });
+
+  it('names the copy before the shop, in both languages', async () => {
+    const german = await text(ManualUpdate, {});
+    expect(german.indexOf('In der Kopie einspielen')).toBeGreaterThan(german.indexOf('Kopie des Shops anlegen'));
+    expect(german.indexOf('Im Shop einspielen')).toBeGreaterThan(german.indexOf('Prüfen'));
+    expect(german).toContain('/recovery/update/');
+    i18n.global.locale.value = 'en';
+    expect(await text(ManualUpdate, {})).toContain('Install it in the shop');
   });
 });

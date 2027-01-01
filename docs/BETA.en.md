@@ -78,6 +78,8 @@ Test payments only with a test account from the provider.
 
 ## Installing a new test version
 
+Install every new version in a copy of the shop first and check it there, then do the same in the shop.
+
 Back up files and database. Unpack the package without `-installation` in its name over the files of the shop, open `/recovery/update/` and follow the steps (on the console: `php recovery/update/index.php`). The access code that the page asks for is in the file `update-assets/access-code.php`. At the end, delete the folder `update-assets`. The only way back to an older test version is your backup: empty the directory and the database and restore both completely. Unpacking an older package over the shop is not enough.
 
 The running version is shown in the new backend on the page “Updates” and in the system info under “Versions”, and in the classic backend under “?” › “About nuevo5”. You will also see 5.7.20 there: this is the version nuevo5 is based on. Plugins check this number.
@@ -93,7 +95,7 @@ According to the [roadmap](./ROADMAP.md) (in German) and the [feature list](../F
 - **Product exports:** The extension of the templates for Google Shopping and price comparison sites will come later.
 - **DATEV export:** available, but still in progress. Check the results with your tax adviser.
 - **Accessibility and search engines:** Much has been implemented; checks by hand and with real shop data are still under way.
-- **Updates through the backend:** only possible if the page “Updates” offers them. Otherwise you install new versions by hand. A shop with a test version is offered further test versions and the finished version there, after that only finished versions. A shop with a finished version is offered test versions only if you switch on “Offer pre-releases as well”.
+- **Updates through the backend:** only possible if the page “Updates” offers them. Otherwise you install new versions by hand, first in a copy of the shop; the page explains the steps. A shop with a test version is offered further test versions and the finished version there, after that only finished versions. A shop with a finished version is offered test versions only if you switch on “Offer pre-releases as well”.
 - **Security:** Known issues in bundled libraries are listed in [`SECURITY.md`](../SECURITY.md) (in German), section 7.1.
 
 ## Reporting bugs

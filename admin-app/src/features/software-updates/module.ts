@@ -11,8 +11,8 @@ export default {
     { route: 'software-updates', area: 'settings', group: 'system', order: 30 },
   ],
   navTexts: {
-    de: { nav: { pages: { 'software-updates': { label: 'Updates', hint: 'nuevo5 prüfen und aktualisieren' } } } },
-    en: { nav: { pages: { 'software-updates': { label: 'Updates', hint: 'Check and update nuevo5' } } } },
+    de: { nav: { pages: { 'software-updates': { label: 'Updates', hint: 'Neue Versionen von nuevo5' } } } },
+    en: { nav: { pages: { 'software-updates': { label: 'Updates', hint: 'New versions of nuevo5' } } } },
   },
   messages: [() => import('./i18n'), () => import('../../i18n/shared')],
 } satisfies AdminModule;

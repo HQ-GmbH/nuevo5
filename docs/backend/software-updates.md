@@ -2,6 +2,10 @@
 
 Modulname `software-updates`, Klassen in `Nuevo5\Components\Update`. Endpunkte: [`../admin-api/software-updates.md`](../admin-api/software-updates.md). Ersetzt das Ext-JS-Modul `SwagUpdate` im neuen Backend und nutzt den vorhandenen Updater (`recovery/update`). Updates von Plugins gehören nicht dazu.
 
+## Solange kein Schlüssel im Code steht
+
+Betreiberinnen und Betreiber spielen Updates von Hand ein, zuerst in einer Kopie des Shops (entschieden am 31.12.2026). Meldet der Server den Grund `no_key`, zeigt die Seite dafür eine kurze Anleitung (`ManualUpdate.vue`) statt der Gründe, Schalter und Suche. Die bisherigen Updates erscheinen nur, wenn es welche gibt. Endpunkte, Prüfungen und Updater bleiben unverändert; mit einem Schlüssel in `UpdateKeys` zeigt die Seite wieder den folgenden Ablauf.
+
 ## Ablauf
 
 1. Betreiber schaltet Updates über das Backend ein (Passwort nötig). Vorher fragt der Shop keinen Server.
@@ -26,7 +30,7 @@ Modulname `software-updates`, Klassen in `Nuevo5\Components\Update`. Endpunkte: 
 
 ## Wann nichts eingespielt wird
 
-`SoftwareUpdates::blockers()`; die Seite nennt jeden Grund:
+`SoftwareUpdates::blockers()`; die Seite nennt jeden Grund, bei `no_key` zeigt sie stattdessen die Anleitung von oben:
 
 | Code | Grund |
 |---|---|

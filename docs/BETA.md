@@ -76,6 +76,8 @@ Zahlungen testest Du nur mit einem Testzugang des Anbieters.
 
 ## Neue Testversion einspielen
 
+Spiele jede neue Version zuerst in einer [Kopie des Shops](./handbuch/umstieg-von-shopware-5.md#3-zuerst-mit-einer-testkopie-üben) ein und prüfe sie dort, danach genauso im Shop.
+
 Sichere Dateien und Datenbank. Entpacke das Paket ohne `-installation` im Namen über die Dateien des Shops, rufe `/recovery/update/` auf und folge den Schritten (auf der Konsole: `php recovery/update/index.php`). Der Zugangscode, nach dem die Seite fragt, steht in der Datei `update-assets/access-code.php`. Lösche am Ende den Ordner `update-assets`. Einen Weg zurück auf eine ältere Testversion gibt es nur über Deine Sicherung: Leere das Verzeichnis und die Datenbank und spiele beides vollständig ein. Ein älteres Paket darüber zu entpacken genügt nicht.
 
 Welche Version läuft, steht im neuen Backend auf der Seite „Updates“ und in der Systeminfo unter „Versionen“, im klassischen Backend unter „?“ › „Über nuevo5“. Dort steht auch 5.7.20: Das ist die Version, auf der nuevo5 beruht. Plugins prüfen diese Nummer.
@@ -91,7 +93,7 @@ Stand der [Roadmap](./ROADMAP.md) und der [Featureliste](../FEATURELISTE.md) vom
 - **Produktexporte:** Der Ausbau der Vorlagen für Google Shopping und Preisportale kommt später.
 - **DATEV-Export:** vorhanden, aber noch in Arbeit. Stimme die Ergebnisse mit Deiner Steuerberatung ab.
 - **Barrierefreiheit und Suchmaschinen:** Vieles ist umgesetzt, Prüfungen von Hand und mit echten Shopdaten laufen noch.
-- **Updates über das Backend:** nur möglich, wenn die Seite „Updates“ sie anbietet. Sonst spielst Du neue Versionen von Hand ein. Ein Shop mit einer Testversion bekommt dort weitere Testversionen und die fertige Version angeboten, danach nur noch fertige Versionen. Ein Shop mit einer fertigen Version bekommt Testversionen nur, wenn Du „Auch Vorabversionen anbieten“ einschaltest.
+- **Updates über das Backend:** nur möglich, wenn die Seite „Updates“ sie anbietet. Sonst spielst Du neue Versionen von Hand ein, zuerst in einer Kopie des Shops; die Seite führt durch die Schritte. Ein Shop mit einer Testversion bekommt dort weitere Testversionen und die fertige Version angeboten, danach nur noch fertige Versionen. Ein Shop mit einer fertigen Version bekommt Testversionen nur, wenn Du „Auch Vorabversionen anbieten“ einschaltest.
 - **Sicherheit:** Bekannte Punkte in mitgelieferten Bibliotheken stehen in [`SECURITY.md`](../SECURITY.md), Abschnitt 7.1.
 
 ## Fehler melden

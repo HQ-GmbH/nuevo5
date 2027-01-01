@@ -13,6 +13,7 @@ import PageHeader from '../../components/PageHeader.vue';
 import { problemKey } from '../../composables/useSave';
 import { formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
+import ManualUpdate from './ManualUpdate.vue';
 import SettingsCard from './SettingsCard.vue';
 import { searchProblem } from './updates';
 import UpdateSteps from './UpdateSteps.vue';
@@ -25,6 +26,8 @@ const searching = ref(false);
 const error = ref<string | null>(null);
 
 const canUpdate = computed(() => session.can('swagupdate', 'update'));
+/** Without a key in the code nothing can be offered here: the page explains the way by hand and has no switches. */
+const byHand = computed(() => state.value?.blockers.includes('no_key') ?? false);
 const possible = computed(() => state.value !== null && state.value.blockers.length === 0);
 const problem = computed(() => searchProblem(state.value?.searchResult ?? null));
 const canSeeLog = computed(() => session.can('log', 'read'));
@@ -66,7 +69,7 @@ async function search(): Promise<void> {
 
 <template>
   <div class="page">
-    <PageHeader :title="t('softwareUpdates.title')" :subtitle="t('softwareUpdates.subtitle')">
+    <PageHeader :title="t('softwareUpdates.title')" :subtitle="t(byHand ? 'softwareUpdates.manual.subtitle' : 'softwareUpdates.subtitle')">
       <template v-if="state?.enabled && possible && canUpdate" #actions>
         <v-btn :color="state.update ? undefined : 'primary'" :variant="state.update ? 'tonal' : 'flat'" :loading="searching" @click="search">{{ t('softwareUpdates.search.start') }}</v-btn>
       </template>
@@ -81,7 +84,8 @@ async function search(): Promise<void> {
     <template v-if="state">
       <p>{{ state.installedVersion ? t('softwareUpdates.installed', { version: state.installedVersion }) : t('softwareUpdates.development') }}</p>
 
-      <v-alert v-if="state.blockers.length > 0" type="info" variant="tonal" class="mb-4" :title="t('softwareUpdates.blocked.title')">
+      <ManualUpdate v-if="byHand" />
+      <v-alert v-else-if="state.blockers.length > 0" type="info" variant="tonal" class="mb-4" :title="t('softwareUpdates.blocked.title')">
         <ul class="reasons">
           <li v-for="blocker in state.blockers" :key="blocker">{{ t(`softwareUpdates.blocked.${blocker}`) }}</li>
         </ul>
@@ -95,9 +99,9 @@ async function search(): Promise<void> {
         <UpdateSteps v-if="state.update" :update="state.update" :installed-version="state.installedVersion" @reload="load" />
       </template>
 
-      <SettingsCard :state="state" @saved="(value) => { state = value; }" @reload="load" />
+      <SettingsCard v-if="!byHand" :state="state" @saved="(value) => { state = value; }" @reload="load" />
 
-      <v-card variant="outlined">
+      <v-card v-if="!byHand || state.history.length > 0" variant="outlined">
         <v-card-title tag="h2" class="text-wrap">{{ t('softwareUpdates.history.title') }}</v-card-title>
         <v-card-text>
           <p v-if="state.history.length === 0">{{ t('softwareUpdates.history.empty') }}</p>
