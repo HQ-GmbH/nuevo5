@@ -807,7 +807,7 @@ class OrderTest extends TestCase
         });
         Shopware()->Events()->registerListener($listener);
         $outdated = new ArrayObject();
-        $db = $this->createStub($real::class);
+        $db = static::createStub($real::class);
         $db->method('executeUpdate')->willReturnCallback($real->executeUpdate(...));
         $db->method('fetchRow')->willReturnCallback($real->fetchRow(...));
         $db->method('fetchAll')->willReturnCallback($real->fetchAll(...));

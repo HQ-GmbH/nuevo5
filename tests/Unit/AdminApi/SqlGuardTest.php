@@ -127,7 +127,7 @@ class SqlGuardTest extends TestCase
             ['u.*', '*'],
             ['MAX(a.id) as n5, *', '*'],
         ] as [$sql, $term]) {
-            yield $sql => [$sql, 'not_allowed', $term];
+            yield addcslashes($sql, "\0..\x1F") => [$sql, 'not_allowed', $term];
         }
         yield 'text that is not UTF-8' => ["us.city = '\xC3'", 'not_allowed', null];
         yield 'open quote after an escaped one' => ["us.city = 'a\\'", 'quotes', "'"];
