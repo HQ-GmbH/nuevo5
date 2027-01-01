@@ -1409,6 +1409,20 @@
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="shopware.filesystem.private"/>
         </service>
+        <!-- nuevo5: positions of accounting documents, cancellations and credit notes over parts of an invoice -->
+        <service id="Nuevo5\Components\Document\DocumentPositions" class="Nuevo5\Components\Document\DocumentPositions" public="true">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+        <service id="Nuevo5\Components\Document\InvoiceBalances" class="Nuevo5\Components\Document\InvoiceBalances" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Document\DocumentPositions"/>
+        </service>
+        <service id="Nuevo5\Components\Document\DocumentCorrections" class="Nuevo5\Components\Document\DocumentCorrections" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Document\InvoiceBalances"/>
+            <argument type="service" id="Nuevo5\Components\Document\DocumentPositions"/>
+            <argument type="service" id="corelogger"/>
+        </service>
         <service id="Nuevo5\Components\Document\DocumentLog" class="Nuevo5\Components\Document\DocumentLog" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="shopware.filesystem.private"/>
@@ -1430,6 +1444,8 @@
         </service>
         <service id="Nuevo5\Components\Datev\DatevDocumentLoader" class="Nuevo5\Components\Datev\DatevDocumentLoader">
             <argument type="service" id="dbal_connection"/>
+            <argument>null</argument>
+            <argument type="service" id="Nuevo5\Components\Document\DocumentPositions"/>
         </service>
         <service id="Nuevo5\Components\Datev\DocumentBookingBuilder" class="Nuevo5\Components\Datev\DocumentBookingBuilder">
             <argument type="service" id="Nuevo5\Components\EInvoice\OrderInvoiceMapper"/>

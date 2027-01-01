@@ -1868,15 +1868,14 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
                     break;
                 }
             }
-            if ($alreadyCreated === false) {
-                $this->createDocument($order->getId(), $documentTypeId);
+            if ($alreadyCreated) {
+                return null;
             }
-        } else {
-            try {
-                $this->createDocument($order->getId(), $documentTypeId);
-            } catch (DocumentLockedException $exception) {
-                return $exception;
-            }
+        }
+        try {
+            $this->createDocument($order->getId(), $documentTypeId);
+        } catch (DocumentLockedException $exception) {
+            return $exception;
         }
 
         return null;
@@ -1938,18 +1937,23 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
      */
     private function getDocument(int $documentTypeId, Order $order): array
     {
+        // nuevo5: an order can have several documents of a type, e.g. cancellations over parts of the invoice
+        $newest = null;
         foreach ($order->getDocuments()->toArray() as $document) {
-            if ($document->getTypeId() === $documentTypeId) {
-                return [
-                    'hash' => $document->getHash(),
-                    'type' => [
-                        [
-                            'id' => $document->getTypeId(),
-                            'name' => $document->getType()->getName(),
-                        ],
-                    ],
-                ];
+            if ($document->getTypeId() === $documentTypeId && ($newest === null || $document->getId() > $newest->getId())) {
+                $newest = $document;
             }
+        }
+        if ($newest !== null) {
+            return [
+                'hash' => $newest->getHash(),
+                'type' => [
+                    [
+                        'id' => $newest->getTypeId(),
+                        'name' => $newest->getType()->getName(),
+                    ],
+                ],
+            ];
         }
 
         return $this->getDocumentFromDatabase($order->getId(), $documentTypeId);
@@ -1967,6 +1971,8 @@ class Shopware_Controllers_Backend_Order extends Shopware_Controllers_Backend_Ex
             ->andWhere('doc.type = :type')
             ->setParameter('orderId', $orderId, ParameterType::INTEGER)
             ->setParameter('type', $documentTypeId, ParameterType::INTEGER)
+            ->orderBy('doc.id', 'DESC')
+            ->setMaxResults(1)
             ->executeQuery()
             ->fetchAssociative();
 

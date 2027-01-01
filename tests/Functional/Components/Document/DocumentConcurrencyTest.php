@@ -21,6 +21,7 @@ use Doctrine\DBAL\Connection;
 use League\Flysystem\FilesystemOperator;
 use Nuevo5\Components\Document\DocumentLock;
 use Nuevo5\Components\Document\DocumentLog;
+use Nuevo5\Components\Document\DocumentPositions;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\DependencyInjection\Bridge\Db;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -63,7 +64,7 @@ class DocumentConcurrencyTest extends TestCase
             $files = $this->getContainer()->get('shopware.filesystem.private');
             static::assertInstanceOf(FilesystemOperator::class, $files);
             $files->delete(DocumentLock::pdf((string) $this->document?->_documentHash));
-            foreach ([DocumentLog::LOG, DocumentLog::DOCUMENTS] as $table) {
+            foreach ([DocumentLog::LOG, DocumentLog::DOCUMENTS, DocumentPositions::CONTENTS, DocumentPositions::POSITIONS] as $table) {
                 $this->connection->delete($table, ['document_id' => $id]);
             }
             $this->connection->delete('s_order_documents_attributes', ['documentID' => $id]);

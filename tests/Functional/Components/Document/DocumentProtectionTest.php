@@ -93,12 +93,21 @@ class DocumentProtectionTest extends ControllerTestCase
 
     public function testAccountingDocumentsAreNotOverwritten(): void
     {
-        foreach ([self::INVOICE, self::CREDIT, self::CANCELLATION] as $type) {
-            $this->create($type);
+        $this->create(self::INVOICE);
+        foreach ([self::INVOICE => DocumentLockedException::EXISTS, self::CREDIT => DocumentLockedException::CORRECTED, self::CANCELLATION => DocumentLockedException::CORRECTED] as $type => $reason) {
+            if ($type === self::CANCELLATION) {
+                // The credit note covers the whole invoice already
+                $this->assertLocked($reason, fn () => $this->create($type));
+                static::assertSame(0, $this->documentCount($type));
+                continue;
+            }
+            if ($type !== self::INVOICE) {
+                $this->create($type);
+            }
             $before = $this->row($type);
             $pdf = $this->files->read(DocumentLock::pdf((string) $before['hash']));
             $range = $this->ranges();
-            $this->assertLocked(DocumentLockedException::EXISTS, fn () => $this->create($type, ['date' => '01.02.2027', 'netto' => true]));
+            $this->assertLocked($reason, fn () => $this->create($type, ['date' => '01.02.2027', 'netto' => true]));
             static::assertSame($before, $this->row($type));
             static::assertSame($pdf, $this->files->read(DocumentLock::pdf((string) $before['hash'])));
             static::assertSame($range, $this->ranges(), 'no number is used up');

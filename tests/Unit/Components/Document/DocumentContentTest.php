@@ -1,0 +1,71 @@
+<?php
+/**
+ * nuevo5 – modified version of Shopware 5
+ * Copyright (c) 2026 HQ GmbH and contributors
+ *
+ * SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
+ *
+ * Licensed under the GNU Affero General Public License, version 3, with the
+ * nuevo5 plugin exception; see
+ * LICENSES/LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception.txt and license.txt.
+ * This program is distributed WITHOUT ANY WARRANTY; see license.txt.
+ *
+ * "Shopware" is a registered trademark of shopware AG. This project is
+ * not an official product of shopware AG.
+ */
+declare(strict_types=1);
+
+namespace Shopware\Tests\Unit\Components\Document;
+
+use Nuevo5\Components\Document\DocumentContent;
+use Nuevo5\Components\Document\DocumentPosition;
+use PHPUnit\Framework\TestCase;
+
+class DocumentContentTest extends TestCase
+{
+    public function testCapture(): void
+    {
+        $content = DocumentContent::capture([
+            ['id' => 5, 'modus' => '0', 'quantity' => '2', 'articleordernumber' => 'SW1', 'name' => 'A 5 &euro;', 'netto' => 8.403361, 'price' => '10', 'amount_netto' => 16.81, 'amount' => 20.0, 'tax' => 19.0, 'taxID' => '1'],
+            ['id' => 6, 'modus' => '0', 'quantity' => '0', 'articleordernumber' => 'SW2', 'name' => 'B', 'netto' => 1, 'price' => '1', 'amount_netto' => 0, 'amount' => 0, 'tax' => 19.0, 'taxID' => '1'],
+            ['id' => 7, 'modus' => '2', 'quantity' => '1', 'articleordernumber' => 'CODE', 'name' => 'V', 'netto' => -4.2, 'price' => '-5', 'amount_netto' => -4.2, 'amount' => -5.0, 'tax' => 19.0, 'taxID' => '0', 'articleTaxID' => '1'],
+            ['id' => 8, 'modus' => '4', 'quantity' => '1', 'articleordernumber' => 'PAY', 'name' => 'S', 'netto' => 2.52, 'price' => '3', 'amount_netto' => 2.52, 'amount' => 3.0, 'tax' => 19.0, 'taxID' => '1'],
+            ['modus' => 1, 'quantity' => 1, 'name' => 'Versand', 'netto' => 1.2342, 'price' => 1.47, 'amount_netto' => 1.2342, 'amount' => 1.4687, 'tax' => 19.0],
+            ['modus' => 1, 'quantity' => 1, 'name' => 'Versand', 'netto' => 2.3449, 'price' => 2.51, 'amount_netto' => 2.3449, 'amount' => 2.5090, 'tax' => 7.0],
+        ], ['taxfree' => '0', 'net' => '0', 'currency' => 'eur', 'currencyFactor' => '1'], 18.71, 21.97, false);
+
+        static::assertSame([DocumentPosition::PRODUCT, DocumentPosition::DISCOUNT, DocumentPosition::SURCHARGE, DocumentPosition::SHIPPING, DocumentPosition::SHIPPING], array_map(static fn (DocumentPosition $position): string => $position->kind, $content->positions));
+        static::assertSame([1, 2, 3, 4, 5], array_map(static fn (DocumentPosition $position): int => $position->position, $content->positions));
+        static::assertSame('A 5 €', $content->positions[0]->name);
+        static::assertSame([5, 1], [$content->positions[0]->orderDetailId, $content->positions[1]->taxId]);
+        // 1.23 + 2.34 is a cent less than the sum of the document; the last part of the shipping costs gets it
+        static::assertSame([123, 235], [$content->positions[3]->netCents, $content->positions[4]->netCents]);
+        static::assertSame([1871, 2197], [$content->sum(true), $content->sum(false)]);
+        static::assertSame('EUR', $content->currency);
+    }
+
+    public function testTaxFreeDocumentsHaveNoTax(): void
+    {
+        $content = DocumentContent::capture([
+            ['id' => 5, 'modus' => 0, 'quantity' => 1, 'netto' => 10.0, 'price' => 11.9, 'amount_netto' => 10.0, 'amount' => 11.9, 'tax' => 19.0, 'taxID' => 1],
+        ], ['taxfree' => 1], 10.0, 11.9, false);
+
+        static::assertTrue($content->amountIsNet);
+        static::assertSame([1000, 1000, 0.0], [$content->sum(false), $content->totalCents(), $content->positions[0]->taxRate]);
+    }
+
+    public function testTheChecksumSurvivesTheDatabase(): void
+    {
+        $content = new DocumentContent([
+            new DocumentPosition(1, 5, null, DocumentPosition::PRODUCT, 0, 'SW1', 'Ä €', 3, 16.798319, 19.99, 5039, 5997, 19.0, 1),
+            new DocumentPosition(2, null, 4, DocumentPosition::DISCOUNT, 2, '', 'V', 1, -0.05, -0.05, -5, -5, 0.0, 0),
+        ], DocumentContent::CREATED, 7, false, true, false, true, 'USD', 1.3625);
+        $strings = static fn (array $row): array => array_map(static fn (int|string|null $value): ?string => $value === null ? null : (string) $value, $row);
+        $stored = DocumentContent::fromRow($strings($content->toRow()), array_map(static fn (DocumentPosition $position): DocumentPosition => DocumentPosition::fromRow($strings($position->toRow())), $content->positions));
+
+        static::assertEquals($content, $stored);
+        static::assertSame($content->checksum(1), $stored->checksum(1));
+        static::assertNotSame($content->checksum(1), $content->checksum(2));
+        static::assertNotSame($content->checksum(1), $content->withPositions([$content->positions[0]])->checksum(1));
+    }
+}
