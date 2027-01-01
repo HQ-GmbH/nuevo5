@@ -34,6 +34,8 @@ use Doctrine\ORM\OptimisticLockException;
 use Doctrine\ORM\TransactionRequiredException;
 use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\Model\RecordPaginator;
+use Nuevo5\Components\Order\ShippingTaxes;
+use Nuevo5\Components\Order\ShippingTaxStore;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Api\Exception\CustomValidationException;
 use Shopware\Components\Api\Exception\NotFoundException;
@@ -145,6 +147,7 @@ class Order extends Resource
             $order['orderStatusId'] = $order['status'];
             unset($order['cleared'], $order['status']);
             $order = $this->withoutSecretFields($order);
+            $order['shippingTaxes'] = $this->shippingTaxes([(int) $id])[(int) $id] ?? [];
         }
 
         return $order;
@@ -185,8 +188,10 @@ class Order extends Resource
         // Returns the order data
         $orders = iterator_to_array($paginator);
 
+        $shippingTaxes = $this->shippingTaxes(array_values(array_map(static fn ($order): int => \is_array($order) ? (int) $order['id'] : 0, $orders)));
         foreach ($orders as &$order) {
             if (\is_array($order)) {
+                $order['shippingTaxes'] = $shippingTaxes[(int) $order['id']] ?? [];
                 $order['paymentStatusId'] = $order['cleared'];
                 $order['orderStatusId'] = $order['status'];
                 unset($order['cleared'], $order['status']);
@@ -361,6 +366,7 @@ class Order extends Resource
             'invoiceShipping',
             'invoiceShippingNet',
             'invoiceShippingTaxRate',
+            'isProportionalCalculation',
             'languageIso',
             'net',
             'number',
@@ -700,6 +706,21 @@ class Order extends Resource
         }
 
         return $data;
+    }
+
+    /**
+     * Shipping costs per tax rate as stored with the orders; orders from before have none
+     *
+     * @param list<int> $orderIds
+     *
+     * @return array<int, list<array{taxRate: float, gross: float, net: float, tax: float}>>
+     */
+    private function shippingTaxes(array $orderIds): array
+    {
+        return array_map(
+            static fn (ShippingTaxes $taxes): array => $taxes->lines(),
+            $this->getContainer()->get(ShippingTaxStore::class)->loadByIds($orderIds)
+        );
     }
 
     /**
