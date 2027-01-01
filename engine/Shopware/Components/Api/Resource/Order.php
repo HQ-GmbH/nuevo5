@@ -702,6 +702,10 @@ class Order extends Resource
         if (\array_key_exists('temporaryId', $data)) {
             $order['temporaryId'] = '';
         }
+        // The own SQL of a shipping method needs the same right as in the shipping module; the fields stay
+        if (\is_array($order['dispatch'] ?? null) && !$this->hasAnyRight([['shipping', 'sql_rule']])) {
+            $order['dispatch'] = array_merge($order['dispatch'], ['bindSql' => null, 'calculationSql' => null]);
+        }
 
         return $order;
     }

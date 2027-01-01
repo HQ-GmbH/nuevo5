@@ -25,6 +25,7 @@ use Shopware\Models\CommentConfirm\CommentConfirm;
 use Shopware\Models\Customer\Customer;
 use Shopware\Models\Customer\Group;
 use Shopware\Models\Dispatch\Dispatch;
+use Shopware\Models\Mail\Log;
 use Shopware\Models\Mail\Mail;
 use Shopware\Models\Order\Document\Document;
 use Shopware\Models\Order\Order;
@@ -110,6 +111,8 @@ class EntityAccessTest extends TestCase
         static::assertTrue(EntityAccess::isSecretField(CommentConfirm::class, 'hash'));
         static::assertFalse(EntityAccess::isSecretField(Document::class, 'hash'));
         static::assertTrue(EntityAccess::isProtectedField(Mail::class, 'mails.context'));
+        static::assertTrue(EntityAccess::isSecretField(Log::class, 'mailLog.contentHtml'));
+        static::assertFalse(EntityAccess::isSecretField(Mail::class, 'mails.contentHtml'));
     }
 
     public function testSecretConditionsAreRemoved(): void

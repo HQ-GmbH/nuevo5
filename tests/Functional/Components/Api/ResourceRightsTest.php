@@ -101,6 +101,21 @@ class ResourceRightsTest extends Enlight_Components_Test_Controller_TestCase
         static::assertSame([], array_intersect(self::LOGIN_DATA, array_keys($order['customer'])));
     }
 
+    public function testOwnSqlOfTheShippingMethodNeedsItsRight(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $connection->executeStatement('UPDATE s_premium_dispatch SET bind_sql = ?, calculation_sql = ? WHERE id = (SELECT dispatchID FROM s_order WHERE id = 57)', ['n5 condition', 'n5 costs']);
+        foreach ([
+            [['order' => ['read']], null, null],
+            [['order' => ['read'], 'shipping' => ['sql_rule']], 'n5 condition', 'n5 costs'],
+        ] as [$rights, $condition, $costs]) {
+            $order = $this->resource(Resource\Order::class, $rights)->getOne(57);
+            static::assertIsArray($order);
+            static::assertSame([$condition, $costs], [$order['dispatch']['bindSql'], $order['dispatch']['calculationSql']]);
+            static::assertNotEmpty($order['dispatch']['name']);
+        }
+    }
+
     public function testTranslationsNeedTheRightForTheirRecords(): void
     {
         $connection = $this->getContainer()->get(Connection::class);

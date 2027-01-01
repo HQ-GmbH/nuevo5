@@ -11,7 +11,7 @@ Seiten: `/shipping-methods` (Liste), `/shipping-methods/new`, `/shipping-methods
 - Auf- und Abschläge zeigen keine Beschreibung, keinen Link, keinen Steuersatz und keinen Aufschlag der Zahlungsart, weil der Shop sie dort nicht verwendet. Bei der Ausweich-Versandart fehlen Länder, Zahlungsarten und Bedingungen aus demselben Grund. Gespeicherte Werte bleiben erhalten.
 - Eine Kopie übernimmt auch Übersetzungen und eigenes SQL und ist zunächst inaktiv.
 - Versandarten gelöschter Shops oder Kundengruppen bleiben erhalten und sind gekennzeichnet. Beim Lesen löscht das neue Backend nichts.
-- Das eigene SQL ist nur mit dem Recht `sql_rule` zu sehen und zu ändern. Ohne das Recht sagt die Seite nur, dass es hinterlegt ist, und der gespeicherte Text bleibt beim Speichern unverändert. Das klassische Modul zeigt es nach derselben Regel; Auswahllisten und Bestellungen im klassischen Backend enthalten es nie (`EntityAccess`).
+- Das eigene SQL ist nur mit dem Recht `sql_rule` zu sehen und zu ändern. Ohne das Recht sagt die Seite nur, dass es hinterlegt ist, und der gespeicherte Text bleibt beim Speichern unverändert. Das klassische Modul zeigt es nach derselben Regel; Auswahllisten und Bestellungen im klassischen Backend enthalten es nie (`EntityAccess`). Die REST-API liefert es in den Bestelldetails nur mit diesem Recht, sonst sind `bindSql` und `calculationSql` leer (`null`).
 
 ## Was der Shop daraus macht
 

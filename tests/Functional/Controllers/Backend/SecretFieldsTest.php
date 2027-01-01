@@ -18,11 +18,19 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
 
+use ArrayIterator;
+use ArrayObject;
 use Doctrine\DBAL\Connection;
+use Enlight_Components_Mail;
 use Enlight_Components_Test_Controller_TestCase;
+use Enlight_View_Default;
+use Nuevo5\AdminApi\MailLog\MailContent;
 use Nuevo5\Components\Config\SecretSetting;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Shopware\Bundle\MailBundle\Controllers\Backend\MailLog;
+use Shopware\Bundle\MailBundle\Service\LogEntryMailBuilder;
 use Shopware\Components\Model\ModelManager;
+use Shopware\Models\Mail\Log;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 
@@ -141,6 +149,10 @@ class SecretFieldsTest extends Enlight_Components_Test_Controller_TestCase
             ['CustomerQuickView/list', ['limit' => 500], 'sessionId'],
             ['NewsletterManager/listRecipients', ['limit' => 500], 'customer.hashPassword'],
             ['MailLog/list', ['limit' => 500], 'order.temporaryId'],
+            ['MailLog/list', ['limit' => 500], 'contentHtml'],
+            ['MailLog/list', ['limit' => 500], 'contentText'],
+            ['Notification/getCustomerList', ['orderNumber' => 'n5notify'], 'customer.hashPassword'],
+            ['Notification/getCustomerList', ['orderNumber' => 'n5notify'], 'customer.sessionId'],
             ['Partner/getStatisticList', $partner, 'customer.hashPassword'],
             ['Partner/getStatisticList', $partner, 'o.temporaryId'],
             ['Voucher/getVoucherCodes', ['voucherID' => self::VOUCHER, 'start' => 0, 'limit' => 20], 'customer.hashPassword'],
@@ -156,6 +168,8 @@ class SecretFieldsTest extends Enlight_Components_Test_Controller_TestCase
             ['CustomerQuickView/list', 'hashPassword'],
             ['CustomerQuickView/list', 'sessionId'],
             ['MailLog/list', 'order.temporaryId'],
+            ['MailLog/list', 'contentHtml'],
+            ['MailLog/list', 'mailLog.contentText'],
             ['Order/getList', 'customer.hashPassword'],
             ['Order/getMailTemplates', 'mails.context'],
         ] as [$action, $field]) {
@@ -163,6 +177,56 @@ class SecretFieldsTest extends Enlight_Components_Test_Controller_TestCase
             static::assertTrue($answer['success'], $action);
             static::assertNotEmpty($answer['data'], $action . ' ' . $field);
         }
+    }
+
+    public function testContentOfLoggedMailsIsMaskedAndNotSearched(): void
+    {
+        $detail = $this->call('MailLog/detail', ['id' => self::MAIL_LOG])['data'];
+        $list = array_column($this->call('MailLog/list', ['limit' => 500])['data'], null, 'id');
+        foreach ([$detail, $list[self::MAIL_LOG]] as $mail) {
+            static::assertStringContainsString('n5content', $mail['contentHtml']);
+            static::assertStringContainsString(MailContent::MASK, $mail['contentHtml']);
+            static::assertStringContainsString('n5content', $mail['contentText']);
+            static::assertStringContainsString(MailContent::MASK, $mail['contentText']);
+        }
+
+        $search = fn (string $value): array => $this->call('MailLog/list', ['filter' => [['property' => 'search', 'value' => $value]]])['data'];
+        static::assertSame([], $search('n5content'));
+        static::assertNotEmpty($search('n5@example.com'));
+        $found = $this->call('Search/search', ['entity' => Log::class, 'ids' => json_encode([self::MAIL_LOG])])['data'];
+        static::assertCount(1, $found);
+        static::assertStringNotContainsString('n5content', (string) json_encode($found));
+    }
+
+    public function testMailsWithPersonalLinksAreOnlySentToTheirRecipients(): void
+    {
+        $sent = new ArrayObject();
+        $builder = static::createStub(LogEntryMailBuilder::class);
+        $builder->method('build')->willReturnCallback(static function () use ($sent): Enlight_Components_Mail {
+            $mail = static::createStub(Enlight_Components_Mail::class);
+            $mail->method('addTo')->willReturnCallback(static function (array $addresses) use ($sent, $mail): Enlight_Components_Mail {
+                $sent->append($addresses);
+
+                return $mail;
+            });
+
+            return $mail;
+        });
+        $resend = function (int $id, string $address) use ($builder): bool {
+            $container = $this->getContainer();
+            $controller = new MailLog($builder, $container->get('config'), $container->get('config_writer'), $container->get('shopware.cache_manager'), $container->get('snippets'), new ArrayIterator());
+            $controller->setContainer($container);
+            $controller->setView(new Enlight_View_Default(clone $container->get('template')));
+            $controller->resendMailAction($id, [['mailAddress' => $address]]);
+
+            return $controller->View()->getAssign('success');
+        };
+
+        static::assertFalse($resend(self::MAIL_LOG, 'n5other@example.com'));
+        static::assertCount(0, $sent);
+        static::assertTrue($resend(self::MAIL_LOG, 'N5one@example.com'));
+        static::assertTrue($resend(self::SECOND_MAIL_LOG, 'n5other@example.com'));
+        static::assertSame([['N5one@example.com'], ['n5other@example.com']], $sent->getArrayCopy());
     }
 
     /**
@@ -308,8 +372,19 @@ class SecretFieldsTest extends Enlight_Components_Test_Controller_TestCase
         }
         $connection->executeStatement('UPDATE s_core_config_mails SET context = ?', [serialize(['link' => self::MARK . '-link'])]);
         $connection->insert('s_core_optin', ['id' => self::OPT_IN, 'type' => 'password', 'datum' => '2021-05-01', 'hash' => self::MARK . '-hash', 'data' => self::MARK . '-data']);
-        foreach ([self::MAIL_LOG => self::ORDER, self::SECOND_MAIL_LOG => self::SECOND_ORDER] as $id => $order) {
-            $connection->insert('s_mail_log', ['id' => $id, 'order_id' => $order, 'subject' => 'n5', 'sender' => 'n5@example.com', 'sent_at' => '2021-05-01 10:00:00']);
+        $link = 'https://shop.example/account/resetPassword/hash/' . self::MARK . '-link';
+        foreach ([
+            self::MAIL_LOG => [self::ORDER, '<p>n5content <a href="' . $link . '">' . $link . '</a></p>', 'n5content ' . $link],
+            self::SECOND_MAIL_LOG => [self::SECOND_ORDER, '<p>n5text</p>', 'n5text'],
+        ] as $id => [$order, $html, $text]) {
+            $connection->insert('s_mail_log', ['id' => $id, 'order_id' => $order, 'subject' => 'n5', 'sender' => 'n5@example.com', 'sent_at' => '2021-05-01 10:00:00', 'content_html' => $html, 'content_text' => $text]);
+        }
+        $connection->insert('s_mail_log_contact', ['mail_address' => 'n5one@example.com']);
+        $connection->insert('s_mail_log_recipient', ['log_id' => self::MAIL_LOG, 'contact_id' => (int) $connection->lastInsertId()]);
+
+        $language = (string) $connection->fetchOne('SELECT language FROM s_user WHERE id = ?', [self::CUSTOMER]);
+        foreach (['one', 'two'] as $name) {
+            $connection->insert('s_articles_notification', ['ordernumber' => 'n5notify', 'date' => '2021-05-01 10:00:00', 'mail' => 'n5' . $name . '@example.com', 'send' => 0, 'language' => $language, 'shopLink' => 'https://shop.example/']);
         }
     }
 }

@@ -106,11 +106,12 @@ class EntityAccess
 
     /**
      * Secret fields with a name that is harmless in other entities: the links that confirm an address or reset a
-     * password, and the data of the last mail sent with a template.
+     * password, the data of the last mail sent with a template, and the content of logged mails. The module of the mail
+     * log shows the content with masked links, see MailContent.
      */
     private const SECRET_FIELDS_OF_ENTITY = [
         'commentconfirm\\commentconfirm' => ['hash', 'data'],
-        'mail\\log' => ['context'],
+        'mail\\log' => ['context', 'contenthtml', 'contenttext'],
         'mail\\mail' => ['context'],
     ];
 

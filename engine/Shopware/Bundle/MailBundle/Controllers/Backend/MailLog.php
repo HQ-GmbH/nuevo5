@@ -27,8 +27,11 @@
 
 namespace Shopware\Bundle\MailBundle\Controllers\Backend;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Enlight_Components_Mail;
 use Nuevo5\AdminApi\Form\MailTemplateInput;
+use Nuevo5\AdminApi\MailLog\MailContent;
+use Nuevo5\AdminApi\MailLog\MailResender;
 use Nuevo5\Components\Acl\EntityAccess;
 use Shopware\Bundle\MailBundle\Service\Filter\MailFilterInterface;
 use Shopware\Bundle\MailBundle\Service\LogEntryMailBuilder;
@@ -114,6 +117,25 @@ class MailLog extends Shopware_Controllers_Backend_Application
     /**
      * {@inheritdoc}
      */
+    public function listAction(): void
+    {
+        parent::listAction();
+        $this->View()->assign('data', $this->withMaskedContent((array) $this->View()->getAssign('data')));
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function detailAction(): void
+    {
+        parent::detailAction();
+        $mail = (array) $this->View()->getAssign('data');
+        $this->View()->assign('data', isset($mail['id']) ? $this->withMaskedContent([$mail])[0] : $mail);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
     public function createAction(): void
     {
         $this->View()->assign([
@@ -161,6 +183,15 @@ class MailLog extends Shopware_Controllers_Backend_Application
 
                 return;
             }
+        }
+
+        if (!MailResender::mayBeSentTo($baseEntry, array_values(array_map(static fn (array $recipient): string => (string) $recipient['mailAddress'], $recipients)))) {
+            $view->assign([
+                'success' => false,
+                'message' => $this->snippetManager->getNamespace('backend/mail_log/main')->get('resend_mail_secret_links', 'The mail has personal links. It can only be sent to its original recipients.'),
+            ]);
+
+            return;
         }
 
         /** @var Enlight_Components_Mail $mail */
@@ -331,6 +362,32 @@ class MailLog extends Shopware_Controllers_Backend_Application
             ->addSelect([self::JOIN_ALIAS_ORDER, self::JOIN_ALIAS_RECIPIENTS]);
 
         return $builder;
+    }
+
+    /**
+     * The content is no field for lists and searches (EntityAccess), the module shows it like the new backend.
+     *
+     * @param array<array-key, array<string, mixed>> $mails
+     *
+     * @return array<array-key, array<string, mixed>>
+     */
+    private function withMaskedContent(array $mails): array
+    {
+        if ($mails === []) {
+            return [];
+        }
+        $contents = array_column($this->getManager()->createQueryBuilder()
+            ->select(['log.id', 'log.contentHtml', 'log.contentText'])
+            ->from(Log::class, 'log')
+            ->where('log.id IN (:ids)')
+            ->setParameter('ids', array_column($mails, 'id'), ArrayParameterType::INTEGER)
+            ->getQuery()
+            ->getArrayResult(), null, 'id');
+
+        return array_map(static fn (array $mail): array => array_merge($mail, [
+            'contentHtml' => MailContent::html((string) ($contents[$mail['id']]['contentHtml'] ?? '')),
+            'contentText' => mb_scrub(MailContent::text((string) ($contents[$mail['id']]['contentText'] ?? '')), 'UTF-8'),
+        ]), $mails);
     }
 
     private function overrideRecipients(Enlight_Components_Mail $mail, array $recipients): Enlight_Components_Mail
