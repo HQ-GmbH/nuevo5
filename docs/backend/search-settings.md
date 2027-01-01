@@ -82,6 +82,7 @@ So arbeitet „Sofort“:
 - Jede Suche liest zuerst die vorgemerkten Datensätze, höchstens rund 0,2 Sekunden lang. Den Rest, z. B. nach einem Import, erledigen die nächsten Suchen und jede Minute die [Hintergrundverarbeitung](./background-runs.md) (`SearchIndexUpkeep`).
 - Wörter, die der letzte Neuaufbau als Füllwörter entfernt hat, bleiben auch beim einzelnen Lesen draußen (`s_nuevo5_search_filler_words`). Neu berechnet werden sie beim ganzen Neuaufbau.
 - Der ganze Neuaufbau läuft bei mehr als 1.000 Artikeln in der Hintergrundverarbeitung. Hat sie in den letzten zehn Minuten nicht gearbeitet, folgt er nach dem Ausliefern der Seite; nur wo der Server das nicht kann (z. B. mod_php) und ohne Cronjob wartet ein Besucher darauf.
+- Der ganze Neuaufbau schreibt den Index in einer Transaktion: Besucher finden bis zum Ende den bisherigen Stand, auch wenn der Neuaufbau abbricht. Dann wiederholt ihn der Shop nach zehn Minuten. Nur `sw:refresh:search:index --clear-table` leert den Index vorher; bis zum Ende findet die Suche dann nichts.
 
 Nach dem Wechsel von „Per Cronjob“ oder „Von Hand“ auf „Sofort“ einmal neu aufbauen: Vorher wurde nichts vorgemerkt. Skripte, die Artikel mit eigenem SQL ändern, meldet der Kern nicht; ihre Änderungen findet die Suche nach dem nächsten Neuaufbau.
 

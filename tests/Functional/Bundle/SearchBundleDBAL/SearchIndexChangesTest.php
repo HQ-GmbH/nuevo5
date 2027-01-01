@@ -22,10 +22,12 @@ use Nuevo5\AdminApi\Runs\BackgroundRuns;
 use Nuevo5\AdminApi\SearchSettings\SearchIndexUpkeep;
 use Nuevo5\Components\Search\SearchIndexChanges;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 use Shopware\Bundle\AttributeBundle\Service\DataPersister;
 use Shopware\Bundle\SearchBundle\Condition\SearchTermCondition;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundleDBAL\SearchTerm\SearchIndexer;
+use Shopware\Bundle\SearchBundleDBAL\SearchTerm\TermHelperInterface;
 use Shopware\Components\Api\Resource\Article as ArticleResource;
 use Shopware\Models\Article\Supplier;
 use Shopware\Models\Category\Category;
@@ -147,6 +149,53 @@ class SearchIndexChangesTest extends TestCase
         $this->articles()->update($last, ['name' => 'N5filler N5numbat']);
         $this->follow();
         static::assertSame($built, $this->index());
+    }
+
+    /**
+     * The former index stays until the new one is complete; the rebuild is repeated later.
+     */
+    public function testAnInterruptedRebuildKeepsTheFormerIndex(): void
+    {
+        $id = $this->article('N5quokka tent', 'N5-QUOKKA-1');
+        $this->follow();
+        $built = $this->index();
+        $this->articles()->update($id, ['name' => 'N5wombat tent']);
+        $this->changes();
+        $noted = $this->noted();
+        static::assertGreaterThan(0, $noted);
+
+        $terms = new class() implements TermHelperInterface {
+            private int $calls = 0;
+
+            /**
+             * @return list<string>
+             */
+            public function splitTerm($string): array
+            {
+                if (++$this->calls > 3) {
+                    throw new RuntimeException('interrupted');
+                }
+
+                return ['n5interrupted'];
+            }
+        };
+        $indexer = new SearchIndexer(Shopware()->Container()->get('config'), $this->connection(), $terms, 1, Shopware()->Container()->get(SearchIndexChanges::class));
+        try {
+            $indexer->build();
+            static::fail('not interrupted');
+        } catch (RuntimeException $exception) {
+            static::assertSame('interrupted', $exception->getMessage());
+        }
+        static::assertSame($built, $this->index());
+        static::assertSame([], $this->elements('n5interrupted'));
+        static::assertSame($noted, $this->noted());
+
+        static::assertFalse($this->indexer->isDue(), 'not with every search');
+        $this->sql("UPDATE s_core_config_values SET value = CONCAT('s:19:\"', NOW() - INTERVAL 11 MINUTE, '\";') WHERE element_id = (SELECT id FROM s_core_config_elements WHERE name = 'fuzzysearchlastupdate')");
+        static::assertTrue($this->indexer->isDue());
+        static::assertTrue($this->indexer->buildIfDue());
+        static::assertSame([$id], $this->elements('n5wombat'));
+        static::assertSame(0, $this->noted());
     }
 
     public function testChangesTheIndexDoesNotContainAreNotNoted(): void

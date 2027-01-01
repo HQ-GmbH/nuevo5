@@ -264,14 +264,35 @@ class SearchIndexer implements SearchIndexerInterface
         }
     }
 
+    /**
+     * In one transaction: until it ends, the searches of visitors find what the former index contains, also if the rebuild
+     * is interrupted.
+     */
     private function buildAll(): void
     {
+        // Before the transaction: otherwise the basic settings could not be saved meanwhile
         $this->setNextUpdateTimestamp();
+        // Without this note an interrupted rebuild is repeated, see state()
+        $this->connection->executeStatement('DELETE FROM s_nuevo5_search_filler_words WHERE field_id = 0');
         // Changes saved until now are part of the rebuild
         $notes = $this->changes?->notes() ?? [];
+
+        $this->connection->beginTransaction();
+        try {
+            $this->replaceIndex();
+            $this->changes?->forget($notes);
+            $this->connection->commit();
+        } catch (Throwable $exception) {
+            $this->connection->rollBack();
+            throw $exception;
+        }
+    }
+
+    private function replaceIndex(): void
+    {
         $this->connection->executeStatement('DELETE FROM s_nuevo5_search_filler_words');
 
-        // Truncate search index table (using DELETE to avoid committing database transactions in tests)
+        // DELETE, because TRUNCATE would end the transaction
         $this->connection->executeStatement('DELETE FROM `s_search_index`');
 
         // Get a list of all tables and columns in this tables that should be processed by search
@@ -292,7 +313,6 @@ class SearchIndexer implements SearchIndexerInterface
         $this->cleanupKeywords();
 
         $this->connection->insert('s_nuevo5_search_filler_words', ['field_id' => 0, 'keyword' => '']);
-        $this->changes?->forget($notes);
     }
 
     /**
