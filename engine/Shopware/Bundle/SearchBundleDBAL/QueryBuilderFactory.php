@@ -32,7 +32,7 @@ use Doctrine\DBAL\Connection;
 use Enlight_Event_EventManager;
 use Exception;
 use IteratorAggregate;
-use ReflectionClass;
+use Nuevo5\Components\ClassOrigin;
 use RuntimeException;
 use Shopware\Bundle\SearchBundle\Condition\CombinedCondition;
 use Shopware\Bundle\SearchBundle\Condition\HasPseudoPriceCondition;
@@ -51,6 +51,18 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 class QueryBuilderFactory implements QueryBuilderFactoryInterface
 {
+    /**
+     * Parts of ORDER BY and HAVING that do not depend on a single variant: texts, parameters, aggregate functions,
+     * columns of the product, names of other functions and keywords.
+     */
+    private const SAME_FOR_ENTRY = [
+        '/\'(?:[^\'\\\\]|\\\\.|\'\')*\'|:\w+/s',
+        '/\b(?:AVG|COUNT|GROUP_CONCAT|MAX|MIN|SUM)\s*(\((?:[^()]++|(?1))*\))/i',
+        '/\bproduct`?\.`?\w+/i',
+        '/\b\w+(?=\()/',
+        '/\b(?:AND|ASC|BETWEEN|BY|CASE|DESC|ELSE|END|FALSE|HAVING|IN|IS|LIKE|NOT|NULL|OR|ORDER|THEN|TRUE|WHEN)\b/i',
+    ];
+
     /**
      * @var Connection
      */
@@ -194,28 +206,34 @@ class QueryBuilderFactory implements QueryBuilderFactoryInterface
      * on the order in which it reads the tables and is not the same in MySQL and MariaDB. The search server uses the same
      * rule (VariantSelector).
      *
-     * The handlers of the shop take care of that in one query. Sortings and selections of plugins do not know about it,
-     * for them the first variants are determined before, with the same conditions. This takes up to twice as long.
+     * The handlers of the shop take care of that in one query. Sortings, selections and group conditions of plugins do not
+     * know about it, for them the first variants are determined before, with the same conditions. With 125,000 variants
+     * in MariaDB this takes 10 to 30 percent longer, and twice as long with a filter by price or by any variant.
      */
     private function createFirstVariantQuery(Criteria $criteria, ShopContextInterface $context): QueryBuilder
     {
         if ($this->hasOnlySortingsOfShop($criteria)) {
             $query = $this->createFilteredVariantsQuery($criteria, $context);
+            // Of a plugin, the conditions of the shop do not use them
+            $isSameForEntry = $this->isSameForEntry($this->getHaving($query) . $this->getOrderBy($query));
             $query->addState(QueryBuilder::SHOWS_FIRST_OF_GROUP);
             $this->addSorting($criteria, $query, $context);
-            if ($this->hasOnlySelectionsOfEntry($query)) {
+            if ($isSameForEntry && $this->hasOnlySelectionsOfEntry($query)) {
                 return $query;
             }
         }
 
-        $first = $this->createQueryWithSorting($criteria, $context);
+        $first = $this->createFilteredVariantsQuery($criteria, $context);
+        $this->addSorting($criteria, $first, $context);
         // MAX(), although it is the grouped column: otherwise MariaDB can calculate the sub query again for every row
         $first->select('MAX(product.id) AS product_id', 'MIN(variant.id) AS id');
         $first->addGroupBy('product.id');
-        $first->resetHaving();
         $first->resetOrderBy();
 
-        $query = $this->createQueryWithSorting($criteria, $context);
+        $query = $this->createFilteredVariantsQuery($criteria, $context);
+        $this->addSorting($criteria, $query, $context);
+        // A condition on all variants of an entry, e.g. on their number, does not fit the query with only one of them
+        ($this->isSameForEntry($this->getHaving($query)) ? $query : $first)->resetHaving();
         // With the product the database only reads the first variants and not all of them a second time
         $query->innerJoin('variant', '(' . $first->getSQL() . ')', 'firstVariant', 'firstVariant.product_id = product.id AND firstVariant.id = variant.id');
 
@@ -285,12 +303,9 @@ class QueryBuilderFactory implements QueryBuilderFactoryInterface
         return $conditions;
     }
 
-    /**
-     * PHP names an anonymous class after its interface or parent class, so one of a plugin has the namespace of the shop.
-     */
     private function isHandlerOfShop(ConditionHandlerInterface|SortingHandlerInterface $handler): bool
     {
-        return str_starts_with($handler::class, __NAMESPACE__ . '\\') && !(new ReflectionClass($handler))->isAnonymous();
+        return ClassOrigin::isIn($handler, __NAMESPACE__);
     }
 
     private function hasOnlySortingsOfShop(Criteria $criteria): bool
@@ -315,6 +330,34 @@ class QueryBuilderFactory implements QueryBuilderFactoryInterface
         }
 
         return array_diff($query->getSelectExpressions(), $selections) === [];
+    }
+
+    /**
+     * Whether ORDER BY or HAVING is the same for all variants of an entry: aggregate functions and columns of the product
+     * are. Everything else counts as a value of one variant.
+     */
+    private function isSameForEntry(string $expression): bool
+    {
+        $rest = preg_replace(self::SAME_FOR_ENTRY, '', $expression);
+
+        return $rest !== null && preg_match('/[a-z_]/i', $rest) === 0;
+    }
+
+    /**
+     * The query builder does not return its parts: what is missing without it.
+     */
+    private function getHaving(QueryBuilder $query): string
+    {
+        $query = (clone $query)->select('1')->resetOrderBy();
+
+        return substr($query->getSQL(), \strlen((clone $query)->resetHaving()->getSQL()));
+    }
+
+    private function getOrderBy(QueryBuilder $query): string
+    {
+        $query = (clone $query)->select('1');
+
+        return substr($query->getSQL(), \strlen((clone $query)->resetOrderBy()->getSQL()));
     }
 
     private function addConditions(Criteria $criteria, QueryBuilder $query, ShopContextInterface $context)
