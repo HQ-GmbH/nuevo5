@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2027-01-01; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Cart;
@@ -188,7 +191,7 @@ class TaxAggregator implements TaxAggregatorInterface
     }
 
     /**
-     * @param array{tax_rate?: string|float, taxRate?: string|float, tax: string|float|null, modus: string, ordernumber: string} $cartPosition
+     * @param array{tax_rate?: string|float|null, taxRate?: string|float, tax: string|float|null, modus: string, ordernumber: string} $cartPosition
      *
      * @throws DBALException
      *
@@ -196,12 +199,7 @@ class TaxAggregator implements TaxAggregatorInterface
      */
     private function resolveTaxRateAndTax(array $cartPosition, float $maximumTaxRate): array
     {
-        $taxRate = 0.0;
         $tax = 0.0;
-
-        if (\array_key_exists('tax_rate', $cartPosition)) {
-            $taxRate = (float) $cartPosition['tax_rate'];
-        }
 
         if (\array_key_exists('tax', $cartPosition)) {
             if (\is_string($cartPosition['tax'])) {
@@ -211,9 +209,10 @@ class TaxAggregator implements TaxAggregatorInterface
             }
         }
 
-        if (!empty($taxRate)) {
+        // 0 % is a rate as well; only without a stored rate another one is looked for
+        if (isset($cartPosition['tax_rate'])) {
             return [
-                $taxRate,
+                (float) $cartPosition['tax_rate'],
                 $tax,
             ];
         }

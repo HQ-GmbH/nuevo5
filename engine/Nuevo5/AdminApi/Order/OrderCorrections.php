@@ -139,6 +139,7 @@ final class OrderCorrections
                 CorrectionException::POSITIONS_CHANGED => 'The stored positions of the invoice do not match their checksum.',
                 CorrectionException::CORRECTIONS_CHANGED => 'The stored positions of a cancellation or credit note of the invoice do not match their checksum.',
                 CorrectionException::INVOICE_MISSING => 'The order has no invoice to cancel. Create the invoice first.',
+                CorrectionException::NEGATIVE_AMOUNT => 'The amount of the document would be less than 0. Create it without the option "taxFree" or check the vouchers and discounts of the order.',
                 CorrectionException::NOT_POSITIVE => 'The amount of the document must be more than 0.',
                 default => 'Unknown invoice.',
             },

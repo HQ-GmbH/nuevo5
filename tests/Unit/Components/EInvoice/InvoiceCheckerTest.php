@@ -118,6 +118,27 @@ class InvoiceCheckerTest extends TestCase
         static::assertStringContainsString('weicht', $errors[0]);
     }
 
+    /**
+     * The tax of a line may be rounded per piece or come from the gross price. Everything else is a difference.
+     */
+    public function testOnlyRoundingOfTheShopIsExplained(): void
+    {
+        $line = static fn (float $quantity, int $net, int $tax): InvoiceLine => new InvoiceLine('A', $quantity, $net / 100 / $quantity, $net, TaxCategory::STANDARD, 19.0, taxCents: $tax);
+        $check = fn (InvoiceLine ...$lines): array => (new InvoiceChecker())->check($this->invoice(
+            Invoice::FORMAT_EN16931,
+            SampleInvoices::seller(),
+            expected: array_sum(array_map(static fn (InvoiceLine $line): int => $line->netAmountCents + (int) $line->taxCents, $lines)),
+            lines: array_values($lines)
+        ));
+        static::assertSame([], $check($line(200.0, 247800, 47000)), 'per piece: 82 cents less than the tax of the sum');
+        static::assertSame([], $check(...array_fill(0, 30, $line(1.0, 83, 16))), '30 x 0.99 gross');
+        static::assertStringContainsString('weicht', implode(' ', $check($line(6.0, 7434, 1407))), 'neither per piece nor from the sum');
+        static::assertStringContainsString('weicht', implode(' ', $check($line(1.0, 10000, 700))), '7 % instead of 19 %');
+        $errors = $check($line(300.0, 371700, 70500));
+        static::assertCount(1, $errors);
+        static::assertStringContainsString('zu 19 % ist je Stück gerundet', $errors[0]);
+    }
+
     public function testReverseChargeNeedsRateZeroReasonAndBuyerVatId(): void
     {
         $invoice = new Invoice(
@@ -231,13 +252,17 @@ class InvoiceCheckerTest extends TestCase
         static::assertStringContainsString('BT-81', $errors[0]);
     }
 
+    /**
+     * @param list<InvoiceLine>|null $lines
+     */
     private function invoice(
         string $format,
         Party $seller,
         string $iban = SampleInvoices::IBAN,
         string $buyerReference = '1',
         ?int $expected = null,
-        ?PaymentMeans $paymentMeans = null
+        ?PaymentMeans $paymentMeans = null,
+        ?array $lines = null
     ): Invoice {
         return new Invoice(
             format: $format,
@@ -247,7 +272,7 @@ class InvoiceCheckerTest extends TestCase
             currency: 'EUR',
             seller: $seller,
             buyer: SampleInvoices::buyer(),
-            lines: [new InvoiceLine('Artikel', 1.0, 10.0, 1000, TaxCategory::STANDARD, 19.0)],
+            lines: $lines ?? [new InvoiceLine('Artikel', 1.0, 10.0, 1000, TaxCategory::STANDARD, 19.0)],
             buyerReference: $buyerReference,
             iban: $iban,
             expectedPayableCents: $expected,

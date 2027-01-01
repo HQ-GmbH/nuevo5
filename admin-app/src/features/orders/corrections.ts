@@ -81,6 +81,7 @@ export function correctionProblem(problem: Problem | null): string {
     correction_positions_changed: 'positionsChanged',
     correction_corrections_changed: 'correctionsChanged',
     correction_invoice_missing: 'invoiceMissing',
+    correction_negative_amount: 'negativeAmount',
     correction_whole_only: 'wholeOnly',
     accounting_document_exists: 'changed',
     order_busy: 'busy',

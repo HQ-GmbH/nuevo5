@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace Nuevo5\Components\EInvoice;
 
+use Nuevo5\Math\Rounding;
+
 /**
  * Checks the data of an invoice before it is written, so the shop operator gets an understandable message
  * (German, with the number of the business rule) instead of an invalid e-invoice.
@@ -28,9 +30,15 @@ namespace Nuevo5\Components\EInvoice;
 final class InvoiceChecker
 {
     /**
-     * Largest accepted difference between the shop total and the EN 16931 total, per VAT breakdown row
+     * Largest accepted difference between the shop total and the EN 16931 total, per VAT breakdown row, without the
+     * rounding that the lines explain themselves ({@see explainedRounding()})
      */
     private const MAX_ROUNDING_CENTS_PER_ROW = 2;
+
+    /**
+     * From this difference on, the tax of a rate is not accepted as rounded, even if the lines explain it
+     */
+    private const MAX_TAX_DIFFERENCE_CENTS = 100;
 
     public function __construct(private readonly InvoiceCalculator $calculator = new InvoiceCalculator())
     {
@@ -221,15 +229,22 @@ final class InvoiceChecker
         if ($errors === [] && $invoice->expectedPayableCents !== null) {
             $totals = $this->calculator->calculate($invoice);
             $limit = self::MAX_ROUNDING_CENTS_PER_ROW * max(1, \count($totals->breakdown));
-            $difference = $totals->roundingCents;
+            $ofRates = [];
             foreach ($totals->breakdown as $row) {
-                $difference += TaxCategory::hasTax($row->category) ? $row->taxCents - InvoiceCalculator::tax($row->basisCents, $row->rate) : 0;
+                $ofRates[(string) $row->rate] = TaxCategory::hasTax($row->category) ? $row->taxCents - InvoiceCalculator::tax($row->basisCents, $row->rate) : 0;
             }
-            if (abs($difference) > $limit) {
+            $difference = $totals->roundingCents + array_sum($ofRates);
+            $large = array_filter($ofRates, static fn (int $cents): bool => abs($cents) >= self::MAX_TAX_DIFFERENCE_CENTS);
+            if (abs(round($difference - self::explainedRounding($invoice))) > $limit) {
                 $errors[] = sprintf(
                     'Der Rechnungsbetrag des Shops (%s) weicht um mehr als Rundungsdifferenzen von der Summe nach EN 16931 (%s) ab.',
                     CiiWriter::amount($invoice->expectedPayableCents),
                     CiiWriter::amount($invoice->expectedPayableCents - $difference)
+                );
+            } elseif ($large !== []) {
+                $errors[] = sprintf(
+                    'Die Steuer zu %s %% ist je Stück gerundet und weicht dadurch um 1,00 oder mehr von der Steuer nach EN 16931 ab. Abhilfe für neue Bestellungen: Grundeinstellung „Netto-Bestellungen konsequent auf 2 Stellen runden“ ausschalten.',
+                    implode(' %, ', array_map(static fn (int|string $rate): string => str_replace('.', ',', (string) $rate), array_keys($large)))
                 );
             }
             if ($totals->duePayableCents < 0) {
@@ -259,6 +274,47 @@ final class InvoiceChecker
         }
 
         return $remainder === 1;
+    }
+
+    /**
+     * Cents by which the taxes of the lines differ from the tax of the net sum because the shop rounds every piece or
+     * every line. Only lines whose tax is exactly what the shop calculates for their net amount and rate count; a tax
+     * that is wrong in any other way stays a difference.
+     */
+    private static function explainedRounding(Invoice $invoice): float
+    {
+        $rounding = [];
+        $unknown = [];
+        foreach ([...$invoice->lines, ...$invoice->allowances] as $item) {
+            $rate = (string) $item->taxRate;
+            if (!TaxCategory::hasTax($item->taxCategory)) {
+                continue;
+            }
+            if ($item->taxCents === null) {
+                // The tax of this rate was calculated from the sum
+                $unknown[$rate] = true;
+                continue;
+            }
+            [$net, $quantity, $sign] = $item instanceof InvoiceLine ? [$item->netAmountCents, (int) $item->quantity, 1] : [$item->amountCents, 1, -1];
+            if (self::isRounded($net, $item->taxCents, $item->taxRate, $quantity)) {
+                $rounding[$rate] = ($rounding[$rate] ?? 0.0) + $sign * ($item->taxCents - $net * $item->taxRate / 100);
+            }
+        }
+
+        return array_sum(array_diff_key($rounding, $unknown));
+    }
+
+    /**
+     * Whether the shop gets this tax for the net amount: from the line, from its gross price, or piece by piece.
+     */
+    private static function isRounded(int $net, int $tax, float $rate, int $quantity): bool
+    {
+        $factor = 1 + $rate / 100;
+
+        return $tax === InvoiceCalculator::tax($net, $rate)
+            // One cent more or less: the last part of a cancelled line has what the others left
+            || abs($net - Rounding::round(($net + $tax) / $factor)) <= 1
+            || ($quantity > 1 && $net % $quantity === 0 && $net + $tax === $quantity * (int) Rounding::round($net / $quantity * $factor));
     }
 
     /**

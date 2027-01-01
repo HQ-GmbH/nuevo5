@@ -52,6 +52,7 @@ use Nuevo5\Components\EInvoice\EInvoiceResult;
 use Nuevo5\Components\EInvoice\EInvoiceService;
 use Nuevo5\Components\EInvoice\EInvoiceSettings;
 use Nuevo5\Components\EInvoice\EInvoiceSettingsReader;
+use Nuevo5\Components\Order\ShippingTaxStore;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Shopware\Components\Pdf\HtmlToPdfRenderer;
@@ -277,6 +278,111 @@ class DocumentChainTest extends TestCase
             $this->cents($xml, '//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:TaxTotalAmount'),
             $this->cents($xml, '//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:RoundingAmount'),
         ]);
+    }
+
+    /**
+     * 0 % is the rate of a position as soon as the order stores its rates. In an older order without proportional tax it
+     * may be missing and is looked up as before.
+     */
+    public function testZeroPercentIsARateIfTheOrderStoresItsRates(): void
+    {
+        foreach ([[false, 1900], [true, 0]] as [$stores, $tax]) {
+            $order = $this->insertOrder(positions: [['A', 1, 119.0, 0, 1, 0], ['S', 1, 11.9, 0, 0, 4]], changes: ['invoice_shipping' => 0, 'invoice_shipping_net' => 0]);
+            !$stores ?: $this->getContainer()->get(ShippingTaxStore::class)->rebuild($order, true);
+            $this->create($order, 'invoice', []);
+            static::assertSame($tax === 0 ? [[11900, 11900], [1190, 1190]] : [[10000, 11900], [1000, 1190]], $this->shown['positions']);
+            static::assertSame($tax === 0 ? [] : ['19.00' => 2090], array_filter($this->shown['taxes']));
+        }
+    }
+
+    /**
+     * 5 x 60.80 at 19 % with a voucher of 267.52 without tax: 49.32 to pay, but -1.27 net. With the option "net" that
+     * would be a negative invoice, which could neither be cancelled nor booked.
+     */
+    public function testNoInvoiceWithANegativeAmount(): void
+    {
+        $order = $this->insertOrder(
+            positions: [['A', 5, 60.80, 19, 1, 0], ['V', 1, -267.52, 0, 0, 2]],
+            changes: ['invoice_amount' => 49.32, 'invoice_amount_net' => -1.27, 'invoice_shipping' => 12.84, 'invoice_shipping_net' => 10.79]
+        );
+        $this->getContainer()->get(ShippingTaxStore::class)->rebuild($order, false);
+        $numbers = fn (): array => $this->connection->fetchAllKeyValue('SELECT name, number FROM s_order_number ORDER BY name');
+        $before = $numbers();
+        $this->assertRefused(CorrectionException::NEGATIVE_AMOUNT, fn (): int => $this->create($order, 'invoice', ['netto' => true]));
+        $this->assertRefused(CorrectionException::NEGATIVE_AMOUNT, fn (): int => $this->create($order, 'credit', ['netto' => true]));
+        static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_order_documents WHERE orderID = ?', [$order]));
+        static::assertSame($before, $numbers());
+
+        $invoice = $this->create($order, 'invoice', []);
+        static::assertSame([-127, 4932], [$this->shown['net'], $this->shown['gross']]);
+        $cancellation = $this->create($order, 'cancellation', []);
+        static::assertSame([], array_filter(self::add($this->accounts($invoice), $this->accounts($cancellation))));
+        $this->export();
+    }
+
+    /**
+     * Net prices: the tax is rounded per piece as in the cart, or per line, depending on the setting. Both are an e-invoice.
+     */
+    public function testEInvoiceOfSeveralPiecesWithNetPrices(): void
+    {
+        $order = $this->insertOrder(positions: [['A', 6, 12.39, 19, 1, 0]], changes: ['net' => 1, 'invoice_shipping' => 4.53, 'invoice_shipping_net' => 3.81]);
+        $invoice = $this->create($order, 'invoice', []);
+        $gross = $this->shown['gross'];
+        static::assertContains($gross, [9297, 9300]);
+        $this->correct($order, $invoice, [1 => 1]);
+        $this->correct($order, $invoice, null);
+        $sum = 0;
+        foreach ($this->connection->fetchFirstColumn('SELECT hash FROM s_order_documents WHERE orderID = ? ORDER BY id', [$order]) as $index => $hash) {
+            $cents = $this->cents($this->eInvoice((string) $hash), '//ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:DuePayableAmount');
+            static::assertSame($index === 0 ? $gross : $cents, $cents);
+            $sum += $index === 0 ? $cents : -$cents;
+        }
+        static::assertSame(0, $sum);
+    }
+
+    /**
+     * The customer changes his address after the invoice. Document, e-invoice and DATEV export of the cancellation have
+     * the one of the invoice, an invoice from before the addresses were stored has the one of the order.
+     */
+    public function testAddressesAreThoseOfTheInvoice(): void
+    {
+        $order = $this->insertOrder();
+        $invoice = $this->create($order, 'invoice', []);
+        $old = $this->insertOrder();
+        $oldInvoice = $this->create($old, 'invoice', []);
+        $this->forgetPositions($oldInvoice);
+        foreach ([$order, $old] as $id) {
+            $this->connection->update('s_order_billingaddress', ['company' => 'Neu AG', 'zipcode' => '20095', 'city' => 'Hamburg', 'street' => 'Neuer Weg 2'], ['orderID' => $id]);
+            $this->connection->update('s_order_shippingaddress', ['company' => 'Lager Neu', 'zipcode' => '80331', 'city' => 'München'], ['orderID' => $id]);
+        }
+
+        $html = '';
+        $events = $this->getContainer()->get('events');
+        $listener = new Enlight_Event_Handler_Default('Shopware_Components_Document_Render_FilterHtml', static function (Enlight_Event_EventArgs $args) use (&$html): void {
+            $html = (string) $args->getReturn();
+        });
+        $events->registerListener($listener);
+        try {
+            foreach ([$order => ['Muster GmbH', 'Köln', 'Köln'], $old => ['Neu AG', 'Hamburg', 'München']] as $id => [$company, $city, $delivery]) {
+                $html = '';
+                $cancellation = $this->create($id, 'cancellation', []);
+                static::assertStringContainsString($company, $html);
+                static::assertStringContainsString($city, $html);
+                static::assertStringNotContainsString($company === 'Neu AG' ? 'Muster GmbH' : 'Neu AG', $html);
+                $document = $this->loader()->load([$cancellation])['documents'][$cancellation];
+                static::assertSame([$company, $company, $city], [$document->customerName, $document->address['company'], $document->address['city']]);
+                $xml = $this->eInvoice((string) $this->connection->fetchOne('SELECT hash FROM s_order_documents WHERE id = ?', [$cancellation]));
+                static::assertSame([$company, $city, $delivery], [
+                    $xml->evaluate('string(//ram:BuyerTradeParty/ram:Name)'),
+                    $xml->evaluate('string(//ram:BuyerTradeParty/ram:PostalTradeAddress/ram:CityName)'),
+                    $xml->evaluate('string(//ram:ShipToTradeParty/ram:PostalTradeAddress/ram:CityName)'),
+                ]);
+            }
+        } finally {
+            $events->removeListener($listener);
+        }
+        static::assertSame('Muster GmbH', $this->loader()->load([$invoice])['documents'][$invoice]->customerName);
+        static::assertSame('Neu AG', $this->loader()->load([$oldInvoice])['documents'][$oldInvoice]->customerName);
     }
 
     /**

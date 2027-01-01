@@ -226,7 +226,8 @@ final class CorrectionCalculator
 
     /**
      * Share of a discount or surcharge for the chosen goods, by their value. If discounts were split by tax rate, only
-     * goods with the same rate count. With the last goods comes everything that is left.
+     * goods with the same rate count, unless they are worth less than the discounts: then the discounts reduce the other
+     * goods as well, and all goods count. With the last goods comes everything that is left.
      *
      * @param array<int, Left> $left
      * @param array<int, Left> $chosen
@@ -238,7 +239,10 @@ final class CorrectionCalculator
         $goods = array_filter($invoice->positions, static fn (DocumentPosition $other): bool => $other->isProduct());
         if ($invoice->proportionalTax) {
             $sameRate = array_filter($goods, static fn (DocumentPosition $other): bool => abs($other->taxRate - $position->taxRate) < 0.005);
-            $goods = $sameRate !== [] ? $sameRate : $goods;
+            $discounts = array_filter($invoice->positions, static fn (DocumentPosition $other): bool => $other->kind === DocumentPosition::DISCOUNT && abs($other->taxRate - $position->taxRate) < 0.005);
+            $cents = static fn (array $positions): int => array_sum(array_map(static fn (DocumentPosition $other): int => $other->cents($net), $positions));
+            $covered = $position->kind !== DocumentPosition::DISCOUNT || $cents($sameRate) + $cents($discounts) >= 0;
+            $goods = $sameRate !== [] && $covered ? $sameRate : $goods;
         }
         $open = 0;
         $now = 0;

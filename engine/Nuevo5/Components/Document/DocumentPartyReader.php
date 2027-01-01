@@ -21,7 +21,7 @@ use Nuevo5\Components\EInvoice\EInvoiceSettingsReader;
 use Nuevo5\Components\EInvoice\OrderInvoiceMapper;
 
 /**
- * Determines the countries and the VAT ID that are stored with an accounting document.
+ * Determines the addresses, the countries and the VAT ID that are stored with an accounting document.
  */
 final class DocumentPartyReader
 {
@@ -39,8 +39,8 @@ final class DocumentPartyReader
     }
 
     /**
-     * @param array<mixed> $billing  billing address with "country" and "ustid"
-     * @param array<mixed> $shipping shipping address with "country"
+     * @param array<mixed> $billing  billing address with "country", "state" and "ustid"
+     * @param array<mixed> $shipping shipping address with "country" and "state"
      */
     public function of(array $billing, array $shipping, bool $taxFree): DocumentParties
     {
@@ -59,6 +59,8 @@ final class DocumentPartyReader
             mb_substr($shippingCountry, 0, self::COUNTRY),
             mb_substr($taxCountry, 0, self::COUNTRY),
             mb_substr(trim((string) ($billing['ustid'] ?? '')), 0, self::VAT_ID),
+            DocumentAddress::fromModel($billing),
+            DocumentAddress::fromModel($shipping),
         );
     }
 

@@ -20,7 +20,7 @@ namespace Nuevo5\Components\Document;
 use RuntimeException;
 
 /**
- * A cancellation or credit note over parts of an invoice is not possible as asked for.
+ * An invoice, a cancellation or a credit note, also over parts of an invoice, is not possible as asked for.
  */
 final class CorrectionException extends RuntimeException
 {
@@ -71,6 +71,11 @@ final class CorrectionException extends RuntimeException
      */
     public const INVOICE_MISSING = 'invoice_missing';
 
+    /**
+     * An invoice, or a credit note without an invoice, whose amount is less than 0
+     */
+    public const NEGATIVE_AMOUNT = 'negative_amount';
+
     public const MESSAGES = [
         self::NOTHING_LEFT => 'Die Rechnung ist bereits vollständig storniert oder gutgeschrieben.',
         self::EXCEEDS => 'Es kann nicht mehr storniert oder gutgeschrieben werden, als von der Rechnung noch offen ist.',
@@ -82,6 +87,7 @@ final class CorrectionException extends RuntimeException
         self::NOT_POSITIVE => 'Der Betrag des Belegs muss größer als 0 sein.',
         self::UNKNOWN_INVOICE => 'Die Rechnung gibt es nicht.',
         self::INVOICE_MISSING => 'Die Bestellung hat keine Rechnung, die storniert werden kann. Erstelle zuerst die Rechnung.',
+        self::NEGATIVE_AMOUNT => 'Der Beleg hätte einen Betrag unter 0. Erstelle ihn ohne die Option „netto“ oder prüfe die Gutscheine und Rabatte der Bestellung.',
     ];
 
     /**

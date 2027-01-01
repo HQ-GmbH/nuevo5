@@ -441,7 +441,7 @@ class sBasket implements \Enlight_Hook
             $tax = $this->config->get('sDISCOUNTTAX');
         }
 
-        if (!$tax) {
+        if (!is_numeric($tax)) {
             $tax = 19;
         }
 
@@ -1176,7 +1176,7 @@ class sBasket implements \Enlight_Hook
             $tax = $this->config->get('sDISCOUNTTAX');
         }
 
-        if (empty($tax)) {
+        if (!is_numeric($tax)) {
             $tax = 19;
         }
 
@@ -1314,7 +1314,7 @@ class sBasket implements \Enlight_Hook
             $tax = $this->config->get('sDISCOUNTTAX');
         }
 
-        if (!$tax) {
+        if (!is_numeric($tax)) {
             $tax = 19;
         }
 

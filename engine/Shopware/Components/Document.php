@@ -873,6 +873,10 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
         if ($content !== null && DocumentCorrections::isCorrection($typeKey)) {
             $content = Shopware()->Container()->get(DocumentCorrections::class)->check((int) $orderId, $typeKey, $content, $this->correction, (int) round($amount * 100), $unlimited, $this->_order->isChangedByPlugin());
         }
+        // A negative invoice could neither be cancelled nor booked
+        if ($content !== null && $content->invoiceId === null && $amount < 0 && ($typeKey === 'invoice' || DocumentCorrections::isCorrection($typeKey))) {
+            throw new CorrectionException(CorrectionException::NEGATIVE_AMOUNT);
+        }
         if ($typID == DocumentLock::CANCELLATION_ID) {
             $amount *= -1;
         }

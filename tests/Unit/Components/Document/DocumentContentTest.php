@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\Components\Document;
 
+use ArrayObject;
+use Nuevo5\Components\Document\DocumentAddress;
 use Nuevo5\Components\Document\DocumentContent;
 use Nuevo5\Components\Document\DocumentParties;
 use Nuevo5\Components\Document\DocumentPosition;
@@ -70,6 +72,28 @@ class DocumentContentTest extends TestCase
         static::assertSame($content($parties)->checksum(1), $stored->checksum(1));
         static::assertNotSame($content($parties)->checksum(1), $content(null)->checksum(1));
         static::assertNotSame($content($parties)->checksum(1), $content(new DocumentParties('DE', 'AT', 'DE', 'DE123456789'))->checksum(1));
+    }
+
+    public function testTheChecksumContainsTheAddressesIfThereAreAny(): void
+    {
+        $address = DocumentAddress::fromModel([
+            'id' => 5, 'company' => 'Müller & Söhne "Ü/1"', 'firstname' => 'Zoë', 'street' => null, 'zipcode' => 12345, 'phone' => '030 1', 'countryID' => '2', 'stateID' => null,
+            'country' => new ArrayObject(['countryiso' => 'DE', 'countryname' => 'Deutschland', 'countryen' => 'GERMANY', 'areaID' => 1]), 'state' => new ArrayObject([]),
+        ]);
+        static::assertNotNull($address);
+        static::assertArrayNotHasKey('phone', $address->toModel());
+        static::assertSame([2, 0, '12345', ''], [$address->countryId, $address->stateId, $address->text('zipcode'), $address->text('street')]);
+        $content = static fn (?DocumentAddress $billing): DocumentContent => new DocumentContent([], currency: 'EUR', parties: new DocumentParties('DE', 'DE', 'DE', '', $billing, $billing));
+        $stored = DocumentContent::fromRow($content($address)->toRow(), []);
+        static::assertEquals($address, $stored->parties?->shippingAddress);
+        static::assertSame($content($address)->checksum(1), $stored->checksum(1));
+
+        // Documents from before the addresses were stored keep their checksum
+        static::assertSame($content(null)->checksum(1), DocumentContent::fromRow(['billing_address' => null, 'shipping_address' => null] + $content(null)->toRow(), [])->checksum(1));
+        // Changed or unreadable
+        foreach ([str_replace('Zoë', 'Zoe', $address->toJson()), '{', ''] as $changed) {
+            static::assertNotSame($stored->checksum(1), DocumentContent::fromRow(['billing_address' => $changed] + $content($address)->toRow(), [])->checksum(1));
+        }
     }
 
     public function testTaxFreeDocumentsHaveNoTax(): void

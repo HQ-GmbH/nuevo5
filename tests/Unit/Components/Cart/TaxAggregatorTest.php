@@ -162,6 +162,35 @@ class TaxAggregatorTest extends TestCase
             ];
         }
 
+        yield 'Item with "tax_rate" 0, the configured rates do not apply' => [
+            null,
+            self::MAXIMUM_TAX_RATE,
+            [
+                [
+                    'modus' => CartPositionsMode::CUSTOMER_GROUP_DISCOUNT,
+                    'tax_rate' => '0',
+                    'tax' => 1.1,
+                ],
+            ],
+            '1',
+            sprintf('%.2f', self::DISCOUNT_TAX_RATE),
+        ];
+
+        yield 'Item whose "tax_rate" is not known' => [
+            [
+                sprintf('%.2f', self::MAXIMUM_TAX_RATE) => 1.1,
+            ],
+            self::MAXIMUM_TAX_RATE,
+            [
+                [
+                    'modus' => CartPositionsMode::CUSTOMER_GROUP_DISCOUNT,
+                    'tax_rate' => null,
+                    'tax' => 1.1,
+                ],
+            ],
+            '1',
+        ];
+
         yield 'Multiple items with "tax_rate" set' => [
             [
                 sprintf('%.2f', self::REGULAR_TAX_RATE) => self::DISCOUNT_TAX_RATE * 4,

@@ -17,7 +17,7 @@
 namespace Nuevo5\Components\Document;
 
 /**
- * Countries and VAT ID of an accounting document as they were when it was created. Stored with it, so that bookings,
+ * Addresses, countries and VAT ID of an accounting document as they were when it was created. Stored with it, so that bookings,
  * e-invoice and the measurement of the OSS threshold do not change with the addresses of the order. A cancellation or
  * credit note has those of its invoice.
  */
@@ -29,17 +29,23 @@ final class DocumentParties
      * @param string $taxCountry      country whose tax the document has: the one of the delivery if the shop charges its
      *                                tax (OSS), otherwise the one of the seller; '' for tax-free documents
      * @param string $vatId           VAT ID of the customer as printed on the document
+     * @param DocumentAddress|null $billingAddress  null for documents from before the addresses were stored: the one of
+     *                                              the order applies
+     * @param DocumentAddress|null $shippingAddress same
      */
     public function __construct(
         public readonly string $billingCountry,
         public readonly string $shippingCountry,
         public readonly string $taxCountry,
         public readonly string $vatId,
+        public readonly ?DocumentAddress $billingAddress = null,
+        public readonly ?DocumentAddress $shippingAddress = null,
     ) {
     }
 
     /**
-     * Columns of s_nuevo5_document_contents.
+     * Columns of s_nuevo5_document_contents. Without the addresses if there are none: the checksums of older documents
+     * were calculated without them.
      *
      * @return array<string, string>
      */
@@ -50,7 +56,10 @@ final class DocumentParties
             'shipping_country' => $this->shippingCountry,
             'tax_country' => $this->taxCountry,
             'vat_id' => $this->vatId,
-        ];
+        ] + array_filter([
+            'billing_address' => $this->billingAddress?->toJson(),
+            'shipping_address' => $this->shippingAddress?->toJson(),
+        ], static fn (?string $address): bool => $address !== null);
     }
 
     /**
@@ -65,6 +74,8 @@ final class DocumentParties
             (string) ($row['shipping_country'] ?? ''),
             (string) ($row['tax_country'] ?? ''),
             (string) ($row['vat_id'] ?? ''),
+            DocumentAddress::fromJson($row['billing_address'] ?? null),
+            DocumentAddress::fromJson($row['shipping_address'] ?? null),
         );
     }
 }

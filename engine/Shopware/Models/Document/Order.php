@@ -25,6 +25,7 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Document\DocumentAddress;
 use Nuevo5\Components\Document\DocumentContent;
 use Nuevo5\Components\Document\DocumentParties;
 use Nuevo5\Components\Document\DocumentPartyReader;
@@ -202,6 +203,11 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
     private bool $changedByPlugin = false;
 
     private bool $taxChangedByPlugin = false;
+
+    /**
+     * Whether a stored rate of 0 % is a rate, see storedTaxRate()
+     */
+    private ?bool $storesTaxRates = null;
 
     private ?DocumentParties $documentParties = null;
 
@@ -438,7 +444,8 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
 
                     foreach ($taxes as $tax) {
                         $taxNet += $tax->getNetPrice();
-                        $this->_tax[number_format($tax->getTaxRate(), 2)] += $tax->getTax();
+                        $taxRate = number_format($tax->getTaxRate(), 2);
+                        $this->_tax[$taxRate] = ($this->_tax[$taxRate] ?? 0.0) + $tax->getTax();
                     }
 
                     $this->_amountNetto += $taxNet;
@@ -621,6 +628,7 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
                 CartPositionsMode::TRUSTED_SHOPS_PRODUCT,
             ];
             $positionMode = (int) $position['modus'];
+            $storedTaxRate = $this->storedTaxRate($position);
             if (\in_array($positionMode, $allowedPositionModes, true)) {
                 /*
                 Read tax for each order position
@@ -628,7 +636,7 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
                 if ($positionMode === CartPositionsMode::CUSTOMER_GROUP_DISCOUNT
                     || $positionMode === CartPositionsMode::PAYMENT_SURCHARGE_OR_DISCOUNT
                 ) {
-                    if (empty($position['tax_rate'])) {
+                    if ($storedTaxRate === null) {
                         // Discounts get tax from configuration
                         if (!empty(Shopware()->Config()->get('sTAXAUTOMODE'))) {
                             $tax = $this->getMaxTaxRate();
@@ -641,7 +649,7 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
                     }
                 } elseif (empty($position['taxID'])) {
                     // Products get tax per item configuration
-                    if (empty($position['tax_rate']) && $this->_shipping !== null) {
+                    if ($storedTaxRate === null && $this->_shipping !== null) {
                         $position['tax'] = $this->getTaxRepository()->getTaxRateByConditions(
                             $position['articleTaxID'],
                             $this->_shipping['country']['areaID'],
@@ -655,7 +663,7 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
                 } else {
                     $position['tax'] = $position['tax_rate'];
                     // Bundles tax
-                    if (empty($position['tax_rate']) && $this->_shipping !== null) {
+                    if ($storedTaxRate === null && $this->_shipping !== null) {
                         $position['tax'] = $this->getTaxRepository()->getTaxRateByConditions(
                             $position['taxID'],
                             $this->_shipping['country']['areaID'],
@@ -681,7 +689,7 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
                     $ticketResult = [];
                 }
 
-                if (empty($position['tax_rate'])) {
+                if ($storedTaxRate === null) {
                     if ($ticketResult['taxconfig'] === 'default' || empty($ticketResult['taxconfig'])) {
                         $position['tax'] = Shopware()->Config()->get('sVOUCHERTAX');
                     // Pre 3.5.4 behaviour
@@ -725,8 +733,10 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
             $this->_positions->offsetSet($key, $position);
         }
 
-        $cartPositions = array_map(static function (array $position): array {
+        $cartPositions = array_map(function (array $position): array {
             $position['tax'] = $position['amount'] - $position['amount_netto'];
+            // null: the aggregator looks for the rate as it does for old orders
+            $position['tax_rate'] = $this->storedTaxRate($position);
 
             return $position;
         }, $this->_positions->getArrayCopy());
@@ -787,7 +797,7 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
     }
 
     /**
-     * nuevo5: countries and VAT ID of the document: those of its invoice for a cancellation or credit note, otherwise
+     * nuevo5: addresses, countries and VAT ID of the document: those of its invoice for a cancellation or credit note, otherwise
      * the current ones of the order.
      */
     public function documentParties(): DocumentParties
@@ -877,6 +887,8 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
         $this->_order['currencyFactor'] = $content->currencyFactor;
         if ($content->parties !== null) {
             $this->documentParties = $content->parties;
+            $this->_billing = $this->storedAddress($this->_billing, $content->parties->billingAddress);
+            $this->_shipping = $this->storedAddress($this->_shipping, $content->parties->shippingAddress);
             if ($this->_billing !== null) {
                 $this->_billing['ustid'] = $content->parties->vatId;
             }
@@ -1065,6 +1077,53 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
             [$this->_id]
         );
         $this->_paymentInstances = new ArrayObject($paymentInstances, ArrayObject::ARRAY_AS_PROPS);
+    }
+
+    /**
+     * The address of the order with the values that were stored with the document.
+     *
+     * @param ArrayObject<string, mixed>|null $address
+     *
+     * @return ArrayObject<string, mixed>|null
+     */
+    private function storedAddress(?ArrayObject $address, ?DocumentAddress $stored): ?ArrayObject
+    {
+        if ($stored === null) {
+            return $address;
+        }
+        $model = $stored->toModel();
+        $country = $address === null ? [] : (array) ($address['country'] ?? []);
+        if ((int) ($country['id'] ?? 0) !== $stored->countryId) {
+            try {
+                $country = $this->getCountry($stored->countryId);
+            } catch (RuntimeException) {
+                // Deleted since; its names are stored
+                $country = ['id' => $stored->countryId];
+            }
+        }
+        // As the country has every name twice, see LegacyStructConverter
+        $names = ['iso' => $model['country']['countryiso'], 'name' => $model['country']['countryname'], 'en' => $model['country']['countryen']];
+        $model['country'] = new ArrayObject(array_replace($country, $model['country'], $names), ArrayObject::ARRAY_AS_PROPS);
+        $model['state'] = new ArrayObject($stored->stateId === 0 ? [] : ['id' => $stored->stateId, 'code' => $model['state']['shortcode']] + $model['state'], ArrayObject::ARRAY_AS_PROPS);
+
+        return new ArrayObject(array_replace(['attributes' => []], $address?->getArrayCopy() ?? [], $model), ArrayObject::ARRAY_AS_PROPS);
+    }
+
+    /**
+     * Tax rate the customer bought with, null if it is not known. 0 % is a rate, except in old orders, where it can also
+     * mean that none was stored.
+     *
+     * @param array<string, mixed> $position
+     */
+    private function storedTaxRate(array $position): float|int|string|null
+    {
+        $rate = $position['tax_rate'] ?? null;
+        if ($rate === null || (float) $rate !== 0.0) {
+            return $rate;
+        }
+        $this->storesTaxRates ??= Shopware()->Container()->get(ShippingTaxStore::class)->storesTaxRates((int) $this->_id, !empty($this->_order['is_proportional_calculation']));
+
+        return $this->storesTaxRates ? $rate : null;
     }
 
     /**

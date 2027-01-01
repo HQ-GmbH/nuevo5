@@ -115,6 +115,28 @@ class CorrectionCalculatorTest extends TestCase
         static::assertSame([[1, 1, 1000], [3, 1, -100]], self::gross($part));
     }
 
+    /**
+     * 4 x 46.02 at 7 % and 2 x 16.81 at 0 %, voucher of 206.82 at 0 %: 33.62 of goods at 0 % cannot carry it, so it
+     * follows all goods. Without that, the proposal for goods at 7 % would be 0.00 and more than is left to pay.
+     */
+    public function testDiscountLargerThanTheGoodsOfItsRateFollowsAllGoods(): void
+    {
+        $invoice = new DocumentContent([
+            self::position(1, DocumentPosition::PRODUCT, 4, 18408, 7.0),
+            self::position(2, DocumentPosition::PRODUCT, 2, 3362, 0.0),
+            self::position(3, DocumentPosition::DISCOUNT, 1, -20682, 0.0),
+            self::position(4, DocumentPosition::SURCHARGE, 1, 200, 7.0),
+        ], proportionalTax: true);
+        $first = CorrectionCalculator::part($invoice, CorrectionCalculator::left($invoice, []), [1 => 3], []);
+        // 206.82 x 138.06 / 217.70; the surcharge still follows the goods of its rate
+        static::assertSame([[1, 3, 13806], [3, 1, -13116], [4, 1, 150]], self::gross($first));
+        $second = CorrectionCalculator::part($invoice, CorrectionCalculator::left($invoice, [$first]), [2 => 2], []);
+        static::assertSame([[2, 2, 3362], [3, 1, -3194]], self::gross($second));
+        $third = CorrectionCalculator::part($invoice, CorrectionCalculator::left($invoice, [$first, $second]), [1 => 1], []);
+        static::assertSame([[1, 1, 4602], [3, 1, -4372], [4, 1, 50]], self::gross($third));
+        static::assertSame($invoice->sum(false), $first->sum(false) + $second->sum(false) + $third->sum(false));
+    }
+
     public function testNetAndTaxFreeOrders(): void
     {
         $net = new DocumentContent([
@@ -236,7 +258,7 @@ class CorrectionCalculatorTest extends TestCase
             $positions[] = self::position(\count($positions) + 1, DocumentPosition::SHIPPING, 1, mt_rand(1, 2000), 19.0);
         }
 
-        return new DocumentContent($positions, netPrices: mt_rand(0, 1) === 1);
+        return new DocumentContent($positions, netPrices: mt_rand(0, 1) === 1, proportionalTax: mt_rand(0, 1) === 1);
     }
 
     /**

@@ -107,6 +107,7 @@ describe('entries', () => {
     expect(correctionProblem(null)).toBe('orderCorrection.problem.failed');
     expect(documentCreateError({ type: '', title: '', status: 422, code: 'correction_positions_unknown' }, 'credit').key).toBe('orderCorrection.problem.positionsUnknown');
     expect(documentCreateError({ type: '', title: '', status: 422, code: 'correction_invoice_missing' }, 'cancellation').key).toBe('orderCorrection.problem.invoiceMissing');
+    expect(documentCreateError({ type: '', title: '', status: 422, code: 'correction_negative_amount' }, 'invoice').key).toBe('orderCorrection.problem.negativeAmount');
     expect(correctionProblem({ type: '', title: '', status: 422, code: 'correction_corrections_changed' })).toBe('orderCorrection.problem.correctionsChanged');
     expect(['positions_unknown', 'positions_changed', 'corrections_changed'].map((problem) => blockedProblem(problem as CorrectionInvoice['problem'])))
       .toEqual(['positionsUnknown', 'positionsChanged', 'correctionsChanged'].map((key) => `orderCorrection.problem.${key}`));

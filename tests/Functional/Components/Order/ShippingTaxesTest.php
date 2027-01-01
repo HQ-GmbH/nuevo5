@@ -26,7 +26,9 @@ use Nuevo5\Components\Datev\DatevDocumentLoader;
 use Nuevo5\Components\Datev\DatevSettings;
 use Nuevo5\Components\Datev\DocumentBookingBuilder;
 use Nuevo5\Components\EInvoice\EInvoiceSettings;
+use Nuevo5\Components\EInvoice\Invoice;
 use Nuevo5\Components\EInvoice\InvoiceCalculator;
+use Nuevo5\Components\EInvoice\InvoiceChecker;
 use Nuevo5\Components\EInvoice\InvoiceLine;
 use Nuevo5\Components\EInvoice\OrderInvoiceMapper;
 use Nuevo5\Components\Order\ShippingTaxStore;
@@ -82,7 +84,7 @@ class ShippingTaxesTest extends CheckoutTest
     }
 
     /**
-     * @return iterable<string, array{list<array{float, float}>, float, 2?: array<string, mixed>}>
+     * @return iterable<string, array{list<array{0: float, 1: float, 2?: int}>, float, 2?: array<string, mixed>}>
      */
     public static function orders(): iterable
     {
@@ -91,6 +93,15 @@ class ShippingTaxesTest extends CheckoutTest
         yield 'one cent' => [[[50.0, 19.0], [50.0, 7.0]], 0.01];
         yield 'three rates' => [[[19.99, 19.0], [9.95, 7.0], [3.33, 5.0]], 6.95];
         yield 'product with 0 %' => [[[33.33, 19.0], [12.35, 0.0]], 4.99];
+        foreach (['EK', 'H'] as $group) {
+            $products = [[17.31, 0.0, 3], [27.65, 7.0, 4]];
+            yield $group . ': product with 0 %, voucher' => [$products, 4.53, ['group' => $group, 'voucher' => 95.36]];
+            yield $group . ': product with 0 %, surcharges' => [$products, 4.53, ['group' => $group, 'surcharge' => 5.01]];
+            yield $group . ': product with 0 %, voucher and surcharges' => [[[29.74, 7.0], [5.12, 0.0, 2], [33.33, 19.0]], 4.53, ['group' => $group, 'voucher' => 13.99, 'surcharge' => 5.01]];
+            yield $group . ': only 0 %, voucher and surcharges' => [[[12.35, 0.0, 2]], 4.53, ['group' => $group, 'voucher' => 5.01, 'surcharge' => 5.01]];
+            yield $group . ': only 0 %, voucher and surcharges without the setting' => [[[12.35, 0.0, 2]], 4.53, ['group' => $group, 'voucher' => 5.01, 'surcharge' => 5.01, 'off' => true]];
+            yield $group . ': several pieces' => [[[14.7441, 19.0, 6]], 4.53, ['group' => $group]];
+        }
         yield 'only products with 0 %' => [[[12.35, 0.0]], 4.99];
         yield 'one rate' => [[[19.99, 7.0]], 4.9];
         yield 'free shipping' => [[[50.0, 19.0], [50.0, 7.0]], 0.0];
@@ -107,8 +118,8 @@ class ShippingTaxesTest extends CheckoutTest
     }
 
     /**
-     * @param list<array{float, float}> $products price and tax rate
-     * @param array<string, mixed>      $options
+     * @param list<array{0: float, 1: float, 2?: int}> $products price, tax rate and quantity
+     * @param array<string, mixed>                     $options
      */
     #[DataProvider('orders')]
     public function testEverythingShowsTheSameAmounts(array $products, float $shipping, array $options = []): void
@@ -157,7 +168,7 @@ class ShippingTaxesTest extends CheckoutTest
         }
 
         // E-invoice, with shipping costs as positions and without
-        $settings = new EInvoiceSettings(sellerCountry: 'DE');
+        $settings = new EInvoiceSettings(format: Invoice::FORMAT_EN16931, sellerName: 'Beispiel Handel GmbH', sellerCountry: 'DE', sellerVatId: 'DE123456789');
         $mapper = new OrderInvoiceMapper();
         $withoutShipping = new Shopware_Models_Document_Order($orderId, ['_preview' => false, '_previewSample' => false, 'shippingCostsAsPosition' => false]);
         foreach ([[$document, true], [$withoutShipping, false]] as [$source, $included]) {
@@ -177,6 +188,9 @@ class ShippingTaxesTest extends CheckoutTest
             );
             static::assertSame((int) round((float) $order['invoice_amount'] * 100), $invoice->expectedPayableCents);
             static::assertLessThanOrEqual(\count($rates), abs((new InvoiceCalculator())->calculate($invoice)->roundingCents));
+            if (!$taxFree && !isset($options['currency'])) {
+                static::assertSame([], (new InvoiceChecker())->check($invoice));
+            }
         }
 
         // DATEV
@@ -202,6 +216,44 @@ class ShippingTaxesTest extends CheckoutTest
                 $sum += ($booking->debitCredit === 'S' ? 1 : -1) * $booking->amountCents;
             }
             static::assertSame((int) round((float) $order['invoice_amount'] * 100), $sum);
+        }
+    }
+
+    /**
+     * 6 x 12.39 net: the cart rounds the tax of every piece, and the customer pays that amount.
+     */
+    public function testNetPricesAreRoundedPerPieceEverywhere(): void
+    {
+        $this->setConfig('roundNetAfterTax', true);
+        $this->getContainer()->reset('shopware.cart.net_rounding');
+        [$orderId, $basket] = $this->order([[14.7441, 19.0, 6]], 4.53, ['group' => 'H']);
+        static::assertEqualsWithDelta(92.97, (float) $basket['sAmountWithTax'], 0.0001);
+        static::assertEqualsWithDelta(92.97, (float) $this->row($orderId)['invoice_amount'], 0.0001);
+        $document = new Shopware_Models_Document_Order($orderId, ['_preview' => false, '_previewSample' => false, 'shippingCostsAsPosition' => true]);
+        static::assertSame([9297, 7815], [(int) round($document->__get('amount') * 100), (int) round($document->__get('amountNetto') * 100)]);
+    }
+
+    /**
+     * The tax rule of a country can differ from the tax of the product: a change of the order keeps the stored rate.
+     */
+    public function testAChangedOrderKeepsItsRates(): void
+    {
+        foreach ([0.0, 7.0] as $rate) {
+            [$orderId] = $this->order([[50.0, 19.0]], 0.0, ['group' => 'H']);
+            $this->connection->update('s_order_details', ['tax_rate' => $rate], ['orderID' => $orderId]);
+            $this->change($orderId, static function (Order $order): void {
+                $order->setInternalComment('x');
+            });
+            $order = $this->row($orderId);
+            static::assertEqualsWithDelta(42.02, (float) $order['invoice_amount_net'], 0.0001);
+            static::assertEqualsWithDelta(round(42.02 * (1 + $rate / 100), 2), (float) $order['invoice_amount'], 0.0001);
+
+            // An order from before: the rate may be missing
+            $this->connection->delete('s_nuevo5_order_shipping_taxes', ['order_id' => $orderId]);
+            $this->change($orderId, static function (Order $order): void {
+                $order->setInternalComment('y');
+            });
+            static::assertEqualsWithDelta(50.0, (float) $this->row($orderId)['invoice_amount'], 0.0001);
         }
     }
 
@@ -476,8 +528,8 @@ class ShippingTaxesTest extends CheckoutTest
     }
 
     /**
-     * @param list<array{float, float}> $products price and tax rate
-     * @param array<string, mixed>      $options
+     * @param list<array{0: float, 1: float, 2?: int}> $products price, tax rate and quantity
+     * @param array<string, mixed>                     $options
      *
      * @return array{int, array<string, mixed>, array<string, mixed>} ID of the order, cart and context of the mail
      */
@@ -501,11 +553,12 @@ class ShippingTaxesTest extends CheckoutTest
             $this->getContainer()->get(ModelManager::class)->clear();
         }
         $this->loginFrontendCustomer($options['group'] ?? 'EK');
-        foreach ($products as [$price, $taxRate]) {
+        foreach ($products as $product) {
+            [$price, $taxRate] = $product;
             if ((int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_core_tax WHERE tax = ?', [$taxRate]) === 0) {
                 $this->connection->insert('s_core_tax', ['tax' => number_format($taxRate, 2, '.', ''), 'description' => $taxRate . ' %']);
             }
-            $this->addProduct($this->createProduct($price, $taxRate));
+            $this->addProduct($this->createProduct($price, $taxRate), $product[2] ?? 1);
         }
         if (isset($options['voucher'])) {
             $code = $this->createVoucher($options['voucher'], 0, false);

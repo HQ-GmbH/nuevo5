@@ -217,7 +217,12 @@ class DatevDocumentLoader
             }
             $billing = $parties !== null ? $parties->billingCountry : strtoupper(trim((string) $row['billing_country']));
             $shipping = $parties !== null ? $parties->shippingCountry : strtoupper(trim((string) ($row['shipping_country'] ?? '')));
-            $company = trim((string) $row['company']);
+            // The address of the document, for older documents the one of the order
+            $address = $parties?->billingAddress;
+            $customer = [];
+            foreach (['street', 'zipcode', 'city', 'company', 'firstname', 'lastname'] as $field) {
+                $customer[$field] = trim($address === null ? (string) $row[$field] : $address->text($field));
+            }
             $type = (string) $row['type_key'];
             $documents[$id] = new DatevDocument(
                 id: $id,
@@ -231,7 +236,7 @@ class DatevDocumentLoader
                 customerId: (int) $row['userID'],
                 customerNumber: trim((string) $row['customernumber']),
                 customerGroup: (string) $row['customergroup'],
-                customerName: $company !== '' ? $company : trim($row['firstname'] . ' ' . $row['lastname']),
+                customerName: $customer['company'] !== '' ? $customer['company'] : trim($customer['firstname'] . ' ' . $customer['lastname']),
                 billingCountry: $billing,
                 shippingCountry: $shipping !== '' ? $shipping : $billing,
                 vatId: $parties !== null ? $parties->vatId : (string) $row['ustid'],
@@ -241,11 +246,7 @@ class DatevDocumentLoader
                 positions: $content === null ? $positions : self::storedPositions($content),
                 baseCurrency: $baseCurrency !== '' ? strtoupper($baseCurrency) : 'EUR',
                 sharesInvoiceNumber: $type === DatevDocument::TYPE_CANCELLATION && (int) $row['shares_invoice_number'] > 0,
-                address: [
-                    'street' => (string) $row['street'], 'zipcode' => (string) $row['zipcode'], 'city' => (string) $row['city'],
-                    'email' => (string) $row['email'], 'company' => $company, 'firstname' => trim((string) $row['firstname']),
-                    'lastname' => trim((string) $row['lastname']), 'paymentId' => (string) (int) $row['paymentID'],
-                ],
+                address: $customer + ['email' => (string) $row['email'], 'paymentId' => (string) (int) $row['paymentID']],
                 storedPositions: $content !== null,
                 referenceNumber: $type === DatevDocument::TYPE_INVOICE ? '' : trim((string) $row['reference_number']),
                 taxCountry: $parties?->taxCountry,

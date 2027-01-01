@@ -193,9 +193,9 @@ class EInvoiceService
             $shipping = $orderModel->__get('shipping');
             $shipping = $shipping === null ? null : self::toArray($shipping);
             if ($content?->parties !== null) {
-                // A cancellation or credit note has the countries and the VAT ID of its invoice
-                $billing = ['ustid' => $content->parties->vatId] + self::withCountry($billing, $content->parties->billingCountry);
-                $shipping = $shipping === null ? null : self::withCountry($shipping, $content->parties->shippingCountry);
+                // A cancellation or credit note has the addresses, the countries and the VAT ID of its invoice
+                $billing = ['ustid' => $content->parties->vatId] + self::withCountry(($content->parties->billingAddress?->toModel() ?? []) + $billing, $content->parties->billingCountry);
+                $shipping = $shipping === null ? null : self::withCountry(($content->parties->shippingAddress?->toModel() ?? []) + $shipping, $content->parties->shippingCountry);
             }
             $invoice = $this->mapper->map(
                 $order,

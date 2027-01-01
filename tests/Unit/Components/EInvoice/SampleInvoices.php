@@ -66,6 +66,7 @@ final class SampleInvoices
             'foreign-currency-en16931' => self::foreignCurrency(Invoice::FORMAT_EN16931),
             'paid' => self::paid(),
             'stored-tax' => self::storedTax(),
+            'tax-per-piece' => self::taxPerPiece(),
             // Payment means (BT-81): SEPA credit transfer (58) is in all samples above
             'credit-transfer-30' => self::domestic(Invoice::FORMAT_XRECHNUNG, new PaymentMeans(PaymentMeans::CREDIT_TRANSFER, 'Überweisung'), '20010'),
             'direct-debit' => self::domestic(Invoice::FORMAT_XRECHNUNG, self::directDebit(), '20011'),
@@ -173,6 +174,34 @@ final class SampleInvoices
             iban: self::IBAN,
             paymentReference: '20017',
             expectedPayableCents: 297,
+        );
+    }
+
+    /**
+     * Net prices, tax rounded per piece as in the cart: 12.39 + 19 % = 14.74, x 6 = 88.44, with shipping 92.97. The tax of
+     * the net sum would give 93.00.
+     */
+    public static function taxPerPiece(): Invoice
+    {
+        return new Invoice(
+            format: Invoice::FORMAT_XRECHNUNG,
+            typeCode: Invoice::TYPE_INVOICE,
+            number: '20018',
+            issueDate: new DateTimeImmutable('2027-01-15'),
+            currency: 'EUR',
+            seller: self::seller(),
+            buyer: self::buyer(),
+            lines: [
+                new InvoiceLine('Kugelschreiber', 6.0, 12.39, 7434, TaxCategory::STANDARD, 19.0, taxCents: 1410),
+                new InvoiceLine('Versandkosten', 1.0, 3.81, 381, TaxCategory::STANDARD, 19.0, taxCents: 72),
+            ],
+            dueDate: new DateTimeImmutable('2027-01-29'),
+            deliveryDate: new DateTimeImmutable('2027-01-14'),
+            buyerReference: '20018',
+            orderReference: '20018',
+            iban: self::IBAN,
+            paymentReference: '20018',
+            expectedPayableCents: 9297,
         );
     }
 

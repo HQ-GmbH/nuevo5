@@ -14806,7 +14806,7 @@ paths:
         its invoice: 422 with the code correction_positions_unknown if the positions of the invoice are not known and the
         order has another amount now, correction_positions_changed if they do not match their checksum,
         correction_corrections_changed if those of another correction do not. A cancellation needs an invoice: 422 with
-        correction_invoice_missing.
+        correction_invoice_missing. An amount of less than 0 is refused with 422 and correction_negative_amount.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}

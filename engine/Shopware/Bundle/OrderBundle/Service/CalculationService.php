@@ -27,6 +27,7 @@
 
 namespace Shopware\Bundle\OrderBundle\Service;
 
+use Nuevo5\Components\Order\ShippingTaxStore;
 use Nuevo5\Math\Rounding;
 use Shopware\Components\Cart\NetRounding\RoundingInterface;
 use Shopware\Models\Order\Detail;
@@ -39,7 +40,7 @@ class CalculationService implements CalculationServiceInterface
      */
     private $rounding;
 
-    public function __construct(RoundingInterface $rounding)
+    public function __construct(RoundingInterface $rounding, private readonly ?ShippingTaxStore $shippingTaxes = null)
     {
         $this->rounding = $rounding;
     }
@@ -48,6 +49,7 @@ class CalculationService implements CalculationServiceInterface
     {
         $invoiceAmount = 0;
         $invoiceAmountNet = 0;
+        $storesTaxRates = $order->getId() !== null && $this->shippingTaxes?->storesTaxRates((int) $order->getId(), (bool) $order->isProportionalCalculation()) === true;
 
         // Iterate order details to recalculate the amount.
         /** @var Detail $detail */
@@ -60,8 +62,8 @@ class CalculationService implements CalculationServiceInterface
 
             $taxValue = $detail->getTaxRate();
 
-            // Additional tax checks required for sw-2238, sw-2903 and sw-3164
-            if ($tax && $tax->getId() !== 0 && $tax->getId() !== null && $tax->getTax() !== null) {
+            // Additional tax checks required for sw-2238, sw-2903 and sw-3164: the rate of an old position can be missing
+            if ((!$storesTaxRates || $taxValue === null) && $tax && $tax->getId() !== 0 && $tax->getId() !== null && $tax->getTax() !== null) {
                 $taxValue = (float) $tax->getTax();
             }
 

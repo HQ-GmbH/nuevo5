@@ -129,6 +129,15 @@ final class ShippingTaxStore
     }
 
     /**
+     * Whether 0 in s_order_details.tax_rate is the rate the customer bought with. The cart always stores the rate it
+     * calculated with; only in orders from before this table, without proportional tax, 0 can also mean that it is missing.
+     */
+    public function storesTaxRates(int $orderId, bool $proportionalTax): bool
+    {
+        return $proportionalTax || $this->hasLines($orderId);
+    }
+
+    /**
      * @param list<int> $orderIds
      */
     public function delete(array $orderIds): void

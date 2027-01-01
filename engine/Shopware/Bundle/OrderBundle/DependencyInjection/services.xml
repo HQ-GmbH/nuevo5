@@ -8,6 +8,7 @@
         <!-- Subscriber to update the totals of the order when a order detail will be added, updated, removed. -->
         <service id="Shopware\Bundle\OrderBundle\Service\CalculationServiceInterface" class="Shopware\Bundle\OrderBundle\Service\CalculationService" >
             <argument type="service" id="shopware.cart.net_rounding"/>
+            <argument type="service" id="Nuevo5\Components\Order\ShippingTaxStore"/>
         </service>
 
         <!-- Subscriber to update the product stock size when a order detail will be added, updated, removed. -->
