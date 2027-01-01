@@ -95,7 +95,14 @@ Der Test `SearchServerComparisonTest` prüft das: Er verändert die Demodaten (A
 
 ### Wie der Index die gezeigte Variante kennt
 
-Eine Liste zeigt je Eintrag die erste passende Variante, also die mit der niedrigsten ID. In der Datenbanksuche legt das `QueryBuilderFactory::createProductQuery()` fest, für MySQL und MariaDB gleich. Filtert ein Plugin Varianten, gehört das in einen `ConditionHandler`: Eine Bedingung, die erst an die fertige Abfrage kommt, wählt keine andere Variante aus, sondern lässt den Eintrag weg.
+Eine Liste zeigt je Eintrag die erste passende Variante, also die mit der niedrigsten ID. In der Datenbanksuche legt das `QueryBuilderFactory::createProductQuery()` fest, für MySQL und MariaDB gleich.
+
+Für Plugins gilt mit Variantenfilter in der Datenbanksuche:
+
+- **Eigener `ConditionHandler` und ersetztes `VariantHelper::joinListingPrices()`:** Ihre Bedingungen zählen bei der Auswahl der Variante mit. Das gilt auch für Bedingungen, die ein Plugin an die fertige Abfrage hängt.
+- **Eigener `SortingHandler` und eigene Spalten (`addSelect()`):** Sie bekommen die Werte der gezeigten Variante. Der Shop bestimmt dafür die Varianten in einer Unterabfrage mit denselben Bedingungen; die Abfrage dauert bis zu doppelt so lange.
+- **Spalten und Sortierungen, die ein Plugin an die fertige Abfrage hängt:** Die Abfrage fasst alle passenden Varianten eines Eintrags zusammen. `variant.instock` gehört dort zu irgendeiner davon. Die gezeigte liefert `$query->ofShownVariant('variant.instock')`, auch für `productAttribute`.
+- **Filter, die irgendeine Variante des Artikels erfüllen darf** (Gewicht und Maße, ohne Auffächern auch „Sofort lieferbar“, Pseudopreis und „Ausverkauftes verbergen“), stehen in einer Unterabfrage. Die Aliase `allVariants` und `availableVariant` gibt es in der fertigen Abfrage dann nicht.
 
 Jede Variante im Index trägt dafür das Feld `listing` (`ProductListing`):
 

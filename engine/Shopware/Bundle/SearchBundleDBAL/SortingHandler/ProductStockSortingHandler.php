@@ -53,6 +53,10 @@ class ProductStockSortingHandler implements SortingHandlerInterface
 
     private function addSorting(ProductStockSorting $sorting, QueryBuilder $query): void
     {
-        $query->addOrderBy('variant.instock', $sorting->getDirection());
+        // Lowest id of the group together with its stock in one number: the database does not have to read the variant again
+        $stock = $query->hasState(QueryBuilder::SHOWS_FIRST_OF_GROUP)
+            ? 'MIN(variant.id * 4294967296 + variant.instock + 2147483648) % 4294967296'
+            : 'variant.instock';
+        $query->addOrderBy($stock, $sorting->getDirection());
     }
 }

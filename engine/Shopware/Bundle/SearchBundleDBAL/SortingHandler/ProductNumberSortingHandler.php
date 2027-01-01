@@ -53,6 +53,10 @@ class ProductNumberSortingHandler implements SortingHandlerInterface
 
     private function addSorting(ProductNumberSorting $sorting, QueryBuilder $query): void
     {
-        $query->addOrderBy('variant.ordernumber', $sorting->getDirection());
+        // Lowest id of the group together with its number: the database does not have to read the variant again
+        $number = $query->hasState(QueryBuilder::SHOWS_FIRST_OF_GROUP)
+            ? "SUBSTRING(MIN(CONCAT(LPAD(variant.id, 10, '0'), variant.ordernumber)), 11)"
+            : 'variant.ordernumber';
+        $query->addOrderBy($number, $sorting->getDirection());
     }
 }

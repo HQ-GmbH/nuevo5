@@ -178,6 +178,8 @@ class SearchTermQueryBuilder implements SearchTermQueryBuilderInterface
         $subQuery->from('(' . $tablesSql . ')', 'srd')
             ->groupBy('srd.articleID')
             ->orderBy('relevance', 'DESC')
+            // Otherwise the limit cuts off different products with every execution
+            ->addOrderBy('srd.articleID', 'ASC')
             ->setMaxResults(5000);
 
         $query = $this->connection->createQueryBuilder();

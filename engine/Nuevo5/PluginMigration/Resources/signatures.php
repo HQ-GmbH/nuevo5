@@ -2325,7 +2325,7 @@ return [
         'Shopware\Bundle\SearchBundle\SearchBundle' => ['build' => '1 void'],
         'Shopware\Bundle\SearchBundleDBAL\DependencyInjection\Compiler\DBALHandlerCompilerPass' => ['process' => '1 void'],
         'Shopware\Bundle\SearchBundleDBAL\ListingPriceHelper' => ['joinSinglePiecePriceGroup' => '1 void'],
-        'Shopware\Bundle\SearchBundleDBAL\QueryBuilder' => ['getConnection' => '0 Doctrine\DBAL\Connection'],
+        'Shopware\Bundle\SearchBundleDBAL\QueryBuilder' => ['getConnection' => '0 Doctrine\DBAL\Connection', 'ofShownVariant' => '1 string'],
         'Shopware\Bundle\SearchBundleDBAL\SearchBundleDBAL' => ['build' => '1 void'],
         'Shopware\Bundle\SearchBundleDBAL\SearchTerm\SearchIndexer' => ['buildIfDue' => '0 bool', 'hasChanges' => '0 bool', 'isDue' => '0 bool', 'isLive' => '0 bool', 'refreshChanges' => '1 int'],
         'Shopware\Bundle\SearchBundleES\DependencyInjection\Compiler\ESHandlerCompilerPass' => ['process' => '1 void'],
