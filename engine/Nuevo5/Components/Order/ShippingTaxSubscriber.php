@@ -236,7 +236,12 @@ final class ShippingTaxSubscriber implements EventSubscriber
             $gross = Rounding::round($net * (100 + $rate) / 100, 2);
         }
 
-        return $calculator->single($gross, $rate, $net, $follows);
+        // The net amount belongs to the costs and the rate it was stored with. Kept after another division, it could be a
+        // cent off: a position that is added and removed again must not change the order.
+        $givenNet = \array_key_exists('invoiceShippingNet', $changes)
+            || (!$stored->isDivided() && abs($stored->lines[0]->taxRate - $rate) < 0.005 && abs($stored->gross() - $gross) < 0.005);
+
+        return $calculator->single($gross, $rate, $givenNet ? $net : null, $follows);
     }
 
     /**

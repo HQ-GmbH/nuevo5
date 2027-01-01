@@ -50,7 +50,7 @@ class CentAmountsTest extends CheckoutTest
 
     private const SIMPLE = [
         'taxFree' => false, 'currency' => 'EUR', 'perPiece' => false, 'proportional' => false, 'automaticTax' => true, 'voucherTax' => 'default',
-        'discount' => 0.0, 'surcharge' => 0.0, 'paymentPercent' => 0.0, 'shipping' => 4.9, 'dispatchPosition' => 1,
+        'discount' => 0.0, 'surcharge' => 0.0, 'paymentPercent' => 0.0, 'shipping' => 4.9, 'dispatchPosition' => 1, 'priceGroup' => 0.0,
     ];
 
     public bool $clearBasketOnReset = false;
@@ -107,6 +107,7 @@ class CentAmountsTest extends CheckoutTest
                     static fn (): array => [$random->getInt(199, 9999) / 100, [19.0, 7.0][$random->getInt(0, 1)], $random->getInt(1, 7)],
                     range(1, $random->getInt(1, 3))
                 ),
+                'priceGroup' => $random->getInt(0, 1) === 0 ? $random->getInt(10, 299) / 10 : 0.0,
             ];
             $orderId = $this->purchase($purchase);
             foreach ($this->differences($orderId, $purchase['taxFree']) as $difference) {
@@ -127,6 +128,51 @@ class CentAmountsTest extends CheckoutTest
             static::assertSame([-17.1], array_map(static fn (array $position): float => (float) $position['price'], $voucher), $tax);
             static::assertSame([], $this->differences($orderId, false), $tax);
         }
+    }
+
+    /**
+     * 10 % off 10.01 are 9.01, net 7.5714: four pieces are 30.29 net. With 7.571 per piece they would be 30.28.
+     */
+    public function testAPriceGroupHasTheSameNetAmountAsTheInvoice(): void
+    {
+        $orderId = $this->purchase(['group' => 'EK', 'voucher' => 0.0, 'percent' => false, 'priceGroup' => 10.0, 'products' => [[10.01, 19.0, 4]]] + self::SIMPLE);
+        $order = $this->row($orderId);
+        static::assertSame(9.01, (float) $this->positions($orderId)[0]['price']);
+        static::assertSame(30.29, Cents::round((float) $order['invoice_amount_net'] - (float) $order['invoice_shipping_net']));
+        static::assertSame([], $this->differences($orderId, false));
+    }
+
+    /**
+     * 7.50 shipping costs (3.60 and 1.3 % of the products) are 6.30 net with 19 %. Divided with a small position of 7 %
+     * they are 6.31.
+     */
+    public function testAPositionAddedAndRemovedAgainChangesNothing(): void
+    {
+        $orderId = $this->purchase(['group' => 'EK', 'voucher' => 0.0, 'percent' => false, 'proportional' => true, 'shipping' => 3.6, 'products' => [[100.0, 19.0, 3]]] + self::SIMPLE);
+        $amounts = fn (): array => array_map(floatval(...), array_intersect_key($this->row($orderId), array_flip(self::TOTALS)));
+        $shippingNet = fn (): float => (float) $this->row($orderId)['invoice_shipping_net'];
+        $before = $amounts();
+        static::assertSame(6.3, $shippingNet());
+        $position = ['articleNumber' => 'n5', 'articleName' => 'n5', 'quantity' => 1, 'price' => 2.5, 'taxId' => 4];
+        $added = fn (): int => (int) $this->connection->fetchOne("SELECT id FROM s_order_details WHERE orderID = ? AND articleordernumber = 'n5'", [$orderId]);
+
+        $window = fn (): array => ['orderId' => $orderId, 'orderID' => $orderId, 'changed' => $this->row($orderId)['changed']];
+        $form = ['mode' => 0, 'articleId' => 0, 'statusId' => 0, 'taxRate' => 0] + $position;
+        $this->backend('savePosition', ['id' => 0] + $window() + $form);
+        $this->backend('savePosition', ['id' => $added(), 'quantity' => 2] + $window() + $form);
+        static::assertSame(6.31, $shippingNet());
+        $this->backend('deletePosition', ['positions' => [['id' => $added()]]] + $window());
+        static::assertSame($before, $amounts(), 'former backend');
+
+        $this->signOut();
+        $this->loginAsAdministrator();
+        $path = '/v1/orders/' . $orderId . '/positions';
+        $force = ['changed' => null, 'force' => true];
+        $id = $this->call(200, 'POST', $path, $force + $position)['id'];
+        $this->call(200, 'PUT', $path . '/' . $id, $force + ['quantity' => 2]);
+        static::assertSame(6.31, $shippingNet());
+        $this->call(200, 'POST', $path . '/delete', $force + ['ids' => [$id]]);
+        static::assertSame($before, $amounts(), 'new backend');
     }
 
     public function testASurchargeOfTheDispatchMethodHasWholeCents(): void
@@ -235,7 +281,11 @@ class CentAmountsTest extends CheckoutTest
         $this->getContainer()->get('session')->offsetUnset('taxFree');
         $this->loginFrontendCustomer($purchase['group']);
         foreach ($purchase['products'] as [$price, $taxRate, $quantity]) {
-            $this->addProduct($this->createProduct($price, $taxRate), $quantity);
+            $product = $this->createProduct($price, $taxRate);
+            if ($purchase['priceGroup'] > 0.0) {
+                $this->setPriceGroup($product, $purchase['priceGroup']);
+            }
+            $this->addProduct($product, $quantity);
         }
         if ($purchase['voucher'] > 0.0) {
             $code = $this->createVoucher($purchase['voucher'], 0, $purchase['percent']);
@@ -257,6 +307,13 @@ class CentAmountsTest extends CheckoutTest
         $this->getContainer()->get(ModelManager::class)->clear();
 
         return (int) $this->connection->fetchOne('SELECT id FROM s_order WHERE ordernumber = ?', [$number]);
+    }
+
+    private function setPriceGroup(string $product, float $percent): void
+    {
+        $this->connection->executeStatement('DELETE FROM s_core_pricegroups_discounts WHERE groupID = 1');
+        $this->connection->executeStatement('INSERT INTO s_core_pricegroups_discounts (groupID, customergroupID, discount, discountstart) SELECT 1, id, ?, 1 FROM s_core_customergroups', [$percent]);
+        $this->connection->executeStatement('UPDATE s_articles SET pricegroupID = 1, pricegroupActive = 1 WHERE id = (SELECT articleID FROM s_articles_details WHERE ordernumber = ?)', [$product]);
     }
 
     private function calculate(int $orderId): void
