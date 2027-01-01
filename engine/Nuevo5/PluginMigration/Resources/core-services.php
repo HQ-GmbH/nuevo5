@@ -682,6 +682,7 @@ return [
         'Nuevo5\Components\Document\DocumentLock',
         'Nuevo5\Components\Document\DocumentLog',
         'Nuevo5\Components\Document\DocumentLogSubscriber',
+        'Nuevo5\Components\Document\DocumentPartyReader',
         'Nuevo5\Components\Document\DocumentPositions',
         'Nuevo5\Components\Document\InvoiceBalances',
         'Nuevo5\Components\Document\LogoText',
