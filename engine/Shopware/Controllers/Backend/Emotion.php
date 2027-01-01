@@ -392,7 +392,14 @@ class Shopware_Controllers_Backend_Emotion extends Shopware_Controllers_Backend_
     {
         $filePath = $this->getUploadPath((string) $this->Request()->get('filePath'));
 
-        $preset = $this->container->get('shopware.emotion.emotion_importer')->import($filePath);
+        $importer = $this->container->get('shopware.emotion.emotion_importer');
+        try {
+            $preset = $importer->import($filePath);
+        } catch (Throwable $e) {
+            // nuevo5: nothing of a refused file stays, whether or not the browser asks to clean up
+            $importer->cleanupImport($filePath);
+            throw $e;
+        }
 
         $this->View()->assign([
             'success' => true,

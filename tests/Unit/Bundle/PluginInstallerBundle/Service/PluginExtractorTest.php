@@ -18,6 +18,7 @@ namespace Shopware\Tests\Unit\Bundle\PluginInstallerBundle\Service;
 
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
+use Shopware\Bundle\PluginInstallerBundle\Service\LegacyPluginExtractor;
 use Shopware\Bundle\PluginInstallerBundle\Service\PluginExtractor;
 use Shopware\Components\Plugin\RequirementValidator;
 use Shopware\Components\ShopwareReleaseStruct;
@@ -49,6 +50,38 @@ class PluginExtractorTest extends TestCase
         static::assertFileExists($this->directory . '/plugins/N5Example/N5Example.php');
     }
 
+    public function testCopyInTheFormerDirectoryIsRemovedAfterwards(): void
+    {
+        $old = $this->directory . '/Community/Frontend/N5Example';
+        mkdir($old, 0777, true);
+        touch($old . '/Bootstrap.php');
+        try {
+            $this->extract(['N5Example/plugin.xml' => self::PLUGIN_XML, 'N5Other/file.txt' => 'x']);
+            static::fail('The archive was extracted');
+        } catch (RuntimeException) {
+            static::assertFileExists($old . '/Bootstrap.php');
+        }
+
+        $this->extract(['N5Example/plugin.xml' => self::PLUGIN_XML]);
+        static::assertFileExists($this->directory . '/plugins/N5Example/plugin.xml');
+        static::assertDirectoryDoesNotExist($old);
+        static::assertSame(['.', '..', 'Frontend'], scandir($this->directory . '/Community'));
+    }
+
+    public function testPluginOfTheFormerSystem(): void
+    {
+        $extract = function (array $files): void {
+            (new LegacyPluginExtractor())->extract($this->open($files), $this->directory . '/plugins');
+        };
+        $extract(['Frontend/N5Example/Bootstrap.php' => '1', 'Frontend/N5Example/old.php' => '1']);
+        $extract(['Frontend/N5Example/Bootstrap.php' => '2']);
+        static::assertSame(['.', '..', 'Bootstrap.php'], scandir($this->directory . '/plugins/Frontend/N5Example'));
+        static::assertSame(['.', '..', 'Frontend'], scandir($this->directory . '/plugins'));
+
+        $this->expectException(RuntimeException::class);
+        $extract(['Other/N5Example/Bootstrap.php' => '3']);
+    }
+
     public function testArchiveWithFilesOfAnotherDirectoryIsRefused(): void
     {
         try {
@@ -73,11 +106,11 @@ class PluginExtractorTest extends TestCase
     /**
      * @param array<string, string> $files name => content
      */
-    private function extract(array $files): void
+    private function open(array $files): ZipArchive
     {
         $file = $this->directory . '/plugin.zip';
         $archive = new ZipArchive();
-        static::assertTrue($archive->open($file, ZipArchive::CREATE));
+        static::assertTrue($archive->open($file, ZipArchive::CREATE | ZipArchive::OVERWRITE));
         foreach ($files as $name => $content) {
             $archive->addFromString($name, $content);
         }
@@ -85,12 +118,20 @@ class PluginExtractorTest extends TestCase
         $archive = new ZipArchive();
         static::assertTrue($archive->open($file));
 
+        return $archive;
+    }
+
+    /**
+     * @param array<string, string> $files name => content
+     */
+    private function extract(array $files): void
+    {
         (new PluginExtractor(
             $this->directory . '/plugins',
             new Filesystem(),
-            [$this->directory . '/plugins'],
+            ['Community' => $this->directory . '/Community/'],
             new ShopwareReleaseStruct('5.7.20', '', '1'),
             static::createStub(RequirementValidator::class)
-        ))->extract($archive);
+        ))->extract($this->open($files));
     }
 }

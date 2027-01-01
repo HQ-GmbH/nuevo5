@@ -18,49 +18,63 @@ declare(strict_types=1);
 
 namespace Nuevo5\Components\Filesystem;
 
+use Nuevo5\PluginMigration\Archive\ExtractionException;
 use Nuevo5\PluginMigration\Archive\SafeZipExtractor;
 use RuntimeException;
-use ZipArchive;
+use Symfony\Component\Filesystem\Filesystem;
+use Throwable;
 
 /**
- * Checks the entries of an uploaded ZIP file before it is extracted: relative paths below the target directory only,
- * no symbolic links, with the rules of {@see SafeZipExtractor}.
+ * ZIP file with one plugin, as the store of the classic backend delivers it. Checks and limits are those of every other
+ * upload ({@see SafeZipExtractor}).
  */
-class ZipEntries
+final class ZipEntries
 {
     /**
-     * Names of all entries.
+     * Directory all files of the archive are in, e.g. "MyPlugin" or "Frontend/MyPlugin".
      *
-     * @throws RuntimeException if an entry does not have a plain relative path
+     * @param int $depth number of its parts
      *
-     * @return list<string>
+     * @throws ExtractionException|RuntimeException if the archive is not safe or has files outside of one directory
      */
-    public static function names(ZipArchive $zip): array
+    public static function directory(string $zipFile, int $depth): string
     {
-        $names = [];
-        for ($index = 0; $index < $zip->numFiles; ++$index) {
-            $name = $zip->getNameIndex($index);
-            if (!\is_string($name) || SafeZipExtractor::safeName($name) === null || SafeZipExtractor::isSymbolicLink($zip, $index)) {
-                throw new RuntimeException('The ZIP file contains an invalid path.');
+        $names = (new SafeZipExtractor())->fileNames($zipFile);
+        $directory = implode('/', \array_slice(explode('/', $names[0] ?? ''), 0, $depth));
+        foreach ($names as $name) {
+            if (!str_starts_with($name, $directory . '/')) {
+                throw new RuntimeException(sprintf('The ZIP file contains the entry "%s" outside of the directory "%s".', $name, $directory));
             }
-            $names[] = $name;
         }
 
-        return $names;
+        return $names !== [] ? $directory : throw new RuntimeException('The plugin zip is empty');
     }
 
     /**
-     * Checks that all entries are in the directory (e.g. "MyPlugin" or "Frontend/MyPlugin"). Entries for its parent
-     * directories are allowed.
+     * Extracts this directory to the same place below $root. An existing directory is replaced as a whole, and only
+     * after everything was extracted; after an error it is unchanged.
      *
-     * @throws RuntimeException
+     * @throws ExtractionException|RuntimeException
      */
-    public static function assertDirectory(ZipArchive $zip, string $directory): void
+    public static function install(string $zipFile, string $directory, string $root): void
     {
-        foreach (self::names($zip) as $name) {
-            if (!str_starts_with($name, $directory . '/') && !(str_ends_with($name, '/') && str_starts_with($directory . '/', $name))) {
-                throw new RuntimeException(sprintf('The ZIP file contains the entry "%s" outside of the directory "%s".', $name, $directory));
-            }
+        $path = rtrim($root, '/') . '/' . $directory;
+        if (is_link($path)) {
+            throw new RuntimeException(sprintf('"%s" is a symbolic link and is not replaced.', $path));
+        }
+        $extracted = sys_get_temp_dir() . '/nuevo5-plugin-' . bin2hex(random_bytes(6));
+        $filesystem = new Filesystem();
+        $swap = new DirectorySwap($root);
+        $temporary = null;
+        try {
+            (new SafeZipExtractor())->extract($zipFile, $extracted);
+            $temporary = $swap->prepare($extracted . '/' . $directory);
+            $swap->swap($temporary, $path);
+        } catch (Throwable $exception) {
+            DirectorySwap::discard($temporary);
+            throw $exception;
+        } finally {
+            $filesystem->remove($extracted);
         }
     }
 }

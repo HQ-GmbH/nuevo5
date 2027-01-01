@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Plugin;
 
+use Nuevo5\Components\Filesystem\DirectorySwap;
 use RuntimeException;
 use Symfony\Component\Filesystem\Filesystem;
 use Throwable;
@@ -128,15 +129,16 @@ final class PluginDirectories
         if ($path === null || $base === null || is_link($path)) {
             throw new RuntimeException('The plugin directory cannot be replaced.');
         }
-        $temporary = $base . '/.nuevo5-new-' . bin2hex(random_bytes(6));
+        $swap = new DirectorySwap($base);
+        $temporary = null;
         try {
-            $this->filesystem->mirror($package, $temporary);
+            $temporary = $swap->prepare($package);
             if (is_dir($path)) {
                 $this->keep($path, $namespace, $source, $name, $previousVersion);
             }
-            $this->swap($temporary, $path, $base);
+            $swap->swap($temporary, $path);
         } catch (Throwable $exception) {
-            $this->discard($temporary);
+            DirectorySwap::discard($temporary);
             throw new RuntimeException('The files of the plugin could not be put in place.', 0, $exception);
         }
         $this->resetOpcodeCache();
@@ -167,15 +169,16 @@ final class PluginDirectories
         if ($path === null || $base === null || is_link($path) || $this->previousVersion($namespace, $source, $name) === null) {
             throw new RuntimeException('There are no previous files of this plugin.');
         }
-        $temporary = $base . '/.nuevo5-new-' . bin2hex(random_bytes(6));
+        $swap = new DirectorySwap($base);
+        $temporary = null;
         try {
-            $this->filesystem->mirror($this->previousDirectory($name) . '/files', $temporary);
-            $this->swap($temporary, $path, $base);
+            $temporary = $swap->prepare($this->previousDirectory($name) . '/files');
+            $swap->swap($temporary, $path);
         } catch (Throwable $exception) {
-            $this->discard($temporary);
+            DirectorySwap::discard($temporary);
             throw new RuntimeException('The previous files could not be put back.', 0, $exception);
         }
-        $this->discard($this->previousDirectory($name));
+        DirectorySwap::discard($this->previousDirectory($name));
         $this->resetOpcodeCache();
     }
 
@@ -224,12 +227,11 @@ final class PluginDirectories
                 throw new RuntimeException('The link of the plugin could not be deleted.');
             }
         } elseif (is_dir($path)) {
-            // Out of the way in one step, then file by file
-            $temporary = $base . '/.nuevo5-old-' . bin2hex(random_bytes(6));
-            if (!@rename($path, $temporary)) {
-                throw new RuntimeException('The files of the plugin could not be deleted.');
+            try {
+                (new DirectorySwap($base))->remove($path);
+            } catch (Throwable $exception) {
+                throw new RuntimeException('The files of the plugin could not be deleted.', 0, $exception);
             }
-            $this->discard($temporary);
         }
         $this->resetOpcodeCache();
     }
@@ -237,7 +239,7 @@ final class PluginDirectories
     public function forgetPrevious(string $name): void
     {
         if (preg_match(self::NAME, $name) === 1) {
-            $this->discard($this->previousDirectory($name));
+            DirectorySwap::discard($this->previousDirectory($name));
         }
     }
 
@@ -245,48 +247,13 @@ final class PluginDirectories
     {
         $this->prepareWorkDirectory();
         $directory = $this->previousDirectory($name);
-        $this->discard($directory);
+        DirectorySwap::discard($directory);
         $this->filesystem->mirror($path, $directory . '/files');
         $this->filesystem->dumpFile($directory . '/plugin.json', json_encode([
             'namespace' => $namespace,
             'source' => $source,
             'version' => $version ?? '',
         ], JSON_THROW_ON_ERROR));
-    }
-
-    private function swap(string $temporary, string $path, string $base): void
-    {
-        $this->filesystem->mkdir(\dirname($path));
-        $old = null;
-        if (is_dir($path)) {
-            $old = $base . '/.nuevo5-old-' . bin2hex(random_bytes(6));
-            $this->filesystem->rename($path, $old);
-        }
-        try {
-            $this->filesystem->rename($temporary, $path);
-        } catch (Throwable $exception) {
-            if ($old !== null) {
-                $this->filesystem->rename($old, $path);
-            }
-            throw $exception;
-        }
-        if ($old !== null) {
-            $this->discard($old);
-        }
-    }
-
-    /**
-     * Removes one of the own temporary directories. What cannot be deleted stays; its name keeps it from being loaded.
-     */
-    private function discard(string $directory): void
-    {
-        if (!is_dir($directory) || is_link($directory)) {
-            return;
-        }
-        try {
-            $this->filesystem->remove($directory);
-        } catch (Throwable) {
-        }
     }
 
     private function prepareWorkDirectory(): void

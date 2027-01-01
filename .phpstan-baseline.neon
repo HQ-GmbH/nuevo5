@@ -9397,12 +9397,6 @@ parameters:
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/InstallerService.php
 
 		-
-			rawMessage: 'Cannot access offset ''name'' on array{name: string, index: int, crc: int, size: int, mtime: int, comp_size: int, comp_method: int, encryption_method: int}|false.'
-			identifier: offsetAccess.nonOffsetAccessible
-			count: 2
-			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/LegacyPluginExtractor.php
-
-		-
 			rawMessage: 'Method Shopware\Bundle\PluginInstallerBundle\Service\LegacyPluginExtractor::clearOpcodeCache() has no return type specified.'
 			identifier: missingType.return
 			count: 1
@@ -9410,12 +9404,6 @@ parameters:
 
 		-
 			rawMessage: 'Method Shopware\Bundle\PluginInstallerBundle\Service\LegacyPluginExtractor::extract() has no return type specified.'
-			identifier: missingType.return
-			count: 1
-			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/LegacyPluginExtractor.php
-
-		-
-			rawMessage: 'Method Shopware\Bundle\PluginInstallerBundle\Service\LegacyPluginExtractor::validatePluginZip() has no return type specified.'
 			identifier: missingType.return
 			count: 1
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/LegacyPluginExtractor.php
@@ -9539,12 +9527,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginCategoryService.php
-
-		-
-			rawMessage: 'Parameter #1 $origin of method Symfony\Component\Filesystem\Filesystem::rename() expects string, string|false given.'
-			identifier: argument.type
-			count: 1
-			path: engine/Shopware/Bundle/PluginInstallerBundle/Service/PluginExtractor.php
 
 		-
 			rawMessage: 'Call to function is_array() with array will always evaluate to true.'
