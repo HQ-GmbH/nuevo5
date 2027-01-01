@@ -117,9 +117,9 @@ class OrderDocumentApiTest extends TestCase
         static::assertContains(['field' => 'taxFree', 'code' => 'type'], $errors);
         static::assertContains(['field' => 'hash', 'code' => 'unknown'], $errors);
         static::assertContains(['field' => 'invoiceNumber', 'code' => 'length'], $errors);
-        // a cancellation needs the number of the invoice it cancels; the order has none yet
+        // a cancellation needs an invoice; the order has none yet
         $response = $this->request('POST', $path, $cookies, $writing, ['typeId' => $this->typeId('cancellation')]);
-        static::assertSame([['field' => 'invoiceNumber', 'code' => 'required']], $this->decode($response)['errors']);
+        static::assertSame([422, 'correction_invoice_missing'], [$response->getStatusCode(), $this->decode($response)['code'] ?? null]);
 
         // Preview: a PDF, nothing saved
         $preview = $this->request('GET', $path . '/preview?typeId=' . $invoice . '&taxFree=0&comment=' . urlencode('<b>Hallo</b>'), $cookies);

@@ -25,9 +25,11 @@ use Nuevo5\AdminApi\Attribute\AdminRoute;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
+use Nuevo5\AdminApi\Order\OrderCorrections;
 use Nuevo5\AdminApi\Order\OrderDocuments;
 use Nuevo5\AdminApi\Order\OrderLabels;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\Components\Document\CorrectionException;
 use Nuevo5\Components\Document\DocumentLock;
 use Nuevo5\Components\Document\DocumentLog;
 use Nuevo5\Components\EInvoice\EInvoiceService;
@@ -323,7 +325,7 @@ final class OrderDocumentController
         if ($type !== null && $type['key'] === OrderDocuments::CANCELLATION && $invoiceNumber === null) {
             $invoiceNumber = $this->documents->invoiceNumber($orderId);
             if ($invoiceNumber === null) {
-                $errors[] = ['field' => 'invoiceNumber', 'code' => 'required'];
+                throw OrderCorrections::problem(new CorrectionException(CorrectionException::INVOICE_MISSING));
             }
         }
         $dates = [];
