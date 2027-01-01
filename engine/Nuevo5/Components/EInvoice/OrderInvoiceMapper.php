@@ -30,8 +30,9 @@ use Nuevo5\Math\Rounding;
  *
  * - Positions with a positive or zero net amount become invoice lines; negative positions (vouchers, discounts)
  *   become document level allowances, because line prices must not be negative (BR-27).
- * - Line net amounts are the rounded amounts of the shop (amount_netto), so lines match the PDF. VAT is calculated
- *   per rate as EN 16931 requires; a difference to the total of the shop is given as rounding amount (BT-114).
+ * - Line net amounts are the rounded amounts of the shop (amount_netto), so lines match the PDF. VAT per rate
+ *   is the sum of the tax of its positions as on the PDF; without it, it is calculated from the taxable amount. A
+ *   difference to the total of the shop is given as rounding amount (BT-114).
  * - VAT category: S for taxed positions, Z for 0 %; tax-free orders become K (EU country with VAT ID, intra-community
  *   supply), G (country outside the EU, export) or E (same country as the seller, exempt), each with the exemption
  *   reason from the settings.

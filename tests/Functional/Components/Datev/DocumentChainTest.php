@@ -162,7 +162,7 @@ class DocumentChainTest extends TestCase
             // Bookings: one per position with an amount, in the run and in the booking batch
             $amounts = array_values(array_filter(array_map(static fn (DocumentPosition $position): int => $sign * $position->grossCents, $positions)));
             static::assertSame($amounts, array_map(
-                static fn (array $booking): int => ($booking['debitCredit'] === 'S' ? 1 : -1) * $booking['amountCents'],
+                static fn (array $booking): int => ($booking['debitCredit'] === 'S' ? 1 : -1) * $booking['amount'],
                 $items[$id]['bookings']
             ), 'bookings ' . $id);
             static::assertSame($amounts, $bookings[(string) $row['docID']], 'booking batch ' . $id);

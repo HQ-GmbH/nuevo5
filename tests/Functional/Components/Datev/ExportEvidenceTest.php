@@ -260,7 +260,7 @@ class ExportEvidenceTest extends TestCase
         $details = $this->details()->of($third);
         static::assertSame([[$first, true]], array_map(static fn (array $row): array => [$row['id'], $row['reversed']], $details['previousExports']));
         static::assertSame([], $details['laterExports']);
-        static::assertSame(['extf', 'debtors'], array_column($details['evidence']['files'], 'key'), 'The account of the reversed export is delivered again');
+        static::assertSame(['extf', 'positions', 'debtors'], array_column($details['evidence']['files'], 'key'), 'The account of the reversed export is delivered again');
         static::assertStringEndsWith(';' . $first . "\r\n", $this->csv($third));
         static::assertStringContainsString('zuvor in Export ' . $first, $this->protocol()->html($third, 'de'));
 
