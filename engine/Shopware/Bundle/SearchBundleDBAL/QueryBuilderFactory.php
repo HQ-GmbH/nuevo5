@@ -32,6 +32,7 @@ use Doctrine\DBAL\Connection;
 use Enlight_Event_EventManager;
 use Exception;
 use IteratorAggregate;
+use ReflectionClass;
 use RuntimeException;
 use Shopware\Bundle\SearchBundle\Condition\CombinedCondition;
 use Shopware\Bundle\SearchBundle\Condition\HasPseudoPriceCondition;
@@ -284,9 +285,12 @@ class QueryBuilderFactory implements QueryBuilderFactoryInterface
         return $conditions;
     }
 
+    /**
+     * PHP names an anonymous class after its interface or parent class, so one of a plugin has the namespace of the shop.
+     */
     private function isHandlerOfShop(ConditionHandlerInterface|SortingHandlerInterface $handler): bool
     {
-        return str_starts_with($handler::class, __NAMESPACE__ . '\\');
+        return str_starts_with($handler::class, __NAMESPACE__ . '\\') && !(new ReflectionClass($handler))->isAnonymous();
     }
 
     private function hasOnlySortingsOfShop(Criteria $criteria): bool

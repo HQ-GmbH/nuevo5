@@ -22,6 +22,7 @@ use ArrayObject;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Nuevo5\Components\DeliveryTime\DeliveryTimeKey;
+use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Bundle\SearchBundle\Condition\CategoryCondition;
 use Shopware\Bundle\SearchBundle\Condition\HasPseudoPriceCondition;
@@ -101,11 +102,14 @@ class FirstVariantOfEntryTest extends TestCase
         $filters = [];
         foreach ([[false, false], [false, true], [true, false], [true, true]] as [$expand, $hide]) {
             $name = ($expand ? 'colour expanded' : 'products') . ($hide ? ', sold out hidden' : '');
-            $filters[$name . ', options'] = [$expand, $hide, [], '1 = 1'];
-            $filters[$name . ', options, attribute'] = [$expand, $hide, [$attribute], "attribute.attr1 = 'n5-a'"];
-            $filters[$name . ', options, attribute, conditions of any variant'] = [$expand, $hide, $anyVariant, "attribute.attr1 = 'n5-a' AND " . ($expand ? 'variant.instock >= variant.minpurchase AND ' : '')
-                . 'EXISTS (SELECT 1 FROM s_articles_details anyVariant WHERE anyVariant.articleID = product.id AND anyVariant.active = 1 AND anyVariant.weight <= 20 AND anyVariant.width <= 20' . ($expand ? '' : ' AND anyVariant.instock >= anyVariant.minpurchase') . ')'];
-            $filters[$name . ', options, attribute, price'] = [$expand, $hide, [$attribute, $price, new HasPseudoPriceCondition()], "attribute.attr1 = 'n5-a'"];
+            $whereAnyVariant = "attribute.attr1 = 'n5-a' AND " . ($expand ? 'variant.instock >= variant.minpurchase AND ' : '')
+                . 'EXISTS (SELECT 1 FROM s_articles_details anyVariant WHERE anyVariant.articleID = product.id AND anyVariant.active = 1 AND anyVariant.weight <= 20 AND anyVariant.width <= 20' . ($expand ? '' : ' AND anyVariant.instock >= anyVariant.minpurchase') . ')';
+            $filters[$name . ', options'] = [$expand, $hide, [self::lastVariantFirst()], '1 = 1'];
+            $filters[$name . ', options, attribute'] = [$expand, $hide, [self::lastVariantFirst(), $attribute], "attribute.attr1 = 'n5-a'"];
+            // With a condition of a plugin they are joins, without one a sub query
+            $filters[$name . ', options, attribute, conditions of any variant'] = [$expand, $hide, $anyVariant, $whereAnyVariant];
+            $filters[$name . ', options, attribute, conditions of any variant and of a plugin'] = [$expand, $hide, [self::lastVariantFirst(), ...$anyVariant], $whereAnyVariant];
+            $filters[$name . ', options, attribute, price'] = [$expand, $hide, [self::lastVariantFirst(), $attribute, $price, new HasPseudoPriceCondition()], "attribute.attr1 = 'n5-a'"];
         }
 
         return $filters;
@@ -129,7 +133,7 @@ class FirstVariantOfEntryTest extends TestCase
 
         foreach ([null, new PriceSorting(), new ProductStockSorting(SortingInterface::SORT_DESC), new ProductNumberSorting(SortingInterface::SORT_DESC), new ProductAttributeSorting('attr2', SortingInterface::SORT_DESC), new DeliveryTimeSorting()] as $sorting) {
             $criteria = $container->get(StoreFrontCriteriaFactoryInterface::class)->createBaseCriteria([$categoryId], $context);
-            foreach ([new VariantCondition($colors, $expand, self::COLOR), new VariantCondition($sizes, false, self::SIZE), $this->lastVariantFirst(), ...$conditions] as $condition) {
+            foreach ([new VariantCondition($colors, $expand, self::COLOR), new VariantCondition($sizes, false, self::SIZE), ...$conditions] as $condition) {
                 $criteria->addCondition($condition);
             }
             if ($sorting !== null) {
@@ -176,11 +180,12 @@ class FirstVariantOfEntryTest extends TestCase
 
             public function generateSorting(SortingInterface $sorting, QueryBuilder $query, ShopContextInterface $context)
             {
+                Assert::assertFalse($query->hasState(QueryBuilder::SHOWS_FIRST_OF_GROUP), 'The query of a plugin has to contain only the shown variants.');
                 $query->addOrderBy('variant.instock', SortingInterface::SORT_DESC);
             }
         };
         foreach ([false, true] as $expand) {
-            $products = $this->searchColors($this->createSearchWithLastVariantFirst([], [$handler]), $expand, [$this->lastVariantFirst()], $sorting);
+            $products = $this->searchColors($this->createSearchWithLastVariantFirst([], [$handler]), $expand, [self::lastVariantFirst()], $sorting);
             $found = array_keys($products);
             static::assertEqualsCanonicalizing($this->getFirstVariants($expand, '1 = 1'), $found);
             static::assertSame($this->sortVariants($found, 'variant.instock DESC'), $found);
@@ -209,7 +214,7 @@ class FirstVariantOfEntryTest extends TestCase
         };
         $connection = $this->getContainer()->get(Connection::class);
         foreach ([false, true] as $expand) {
-            $products = $this->searchColors($this->createSearchWithLastVariantFirst([$handler]), $expand, [$this->lastVariantFirst(), $condition], new ProductNumberSorting());
+            $products = $this->searchColors($this->createSearchWithLastVariantFirst([$handler]), $expand, [self::lastVariantFirst(), $condition], new ProductNumberSorting());
             static::assertEqualsCanonicalizing($this->getFirstVariants($expand, 'variant.instock > 5'), array_keys($products));
             foreach ($products as $variantId => $product) {
                 static::assertEquals($connection->fetchOne('SELECT instock FROM s_articles_details WHERE id = ?', [$variantId]), $product->getAttribute('search')?->get('stock_of_plugin'));
@@ -243,7 +248,7 @@ class FirstVariantOfEntryTest extends TestCase
         $handler = new PriceSortingHandler(new ListingPriceSwitcher($container->get(ListingPriceTableInterface::class), $helper));
         $where = 'variant.instock > 5' . ($callsParent ? ' AND ' . self::AVAILABLE : '');
         foreach ([false, true] as $expand) {
-            $products = $this->searchColors($this->createSearchWithLastVariantFirst([], [$handler]), $expand, [$this->lastVariantFirst()], new PriceSorting());
+            $products = $this->searchColors($this->createSearchWithLastVariantFirst([], [$handler]), $expand, [self::lastVariantFirst()], new PriceSorting());
             $found = array_keys($products);
             static::assertEqualsCanonicalizing($this->getFirstVariants($expand, $where), $found);
             $shown = array_map(static fn (BaseProduct $product): float => (float) $product->getAttribute('search')?->get('cheapest_price'), array_values($products));
@@ -268,7 +273,7 @@ class FirstVariantOfEntryTest extends TestCase
     {
         $this->setConfig('hideNoInStock', true);
         $container = $this->getContainer();
-        $products = $this->searchColors($this->createSearchWithLastVariantFirst(), true, [$this->lastVariantFirst()], new PriceSorting());
+        $products = $this->searchColors($this->createSearchWithLastVariantFirst(), true, [self::lastVariantFirst()], new PriceSorting());
         static::assertGreaterThan(3, \count($products));
         foreach ($products as $variantId => $product) {
             static::assertEquals($container->get(Connection::class)->fetchOne(
@@ -425,7 +430,7 @@ class FirstVariantOfEntryTest extends TestCase
         return new ProductNumberSearch($factory, $container->get('events'), new ArrayObject(), static::createStub(Container::class));
     }
 
-    private function lastVariantFirst(): ConditionInterface
+    private static function lastVariantFirst(): ConditionInterface
     {
         return new class() implements ConditionInterface {
             public function getName()
