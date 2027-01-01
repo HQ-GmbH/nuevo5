@@ -53,8 +53,8 @@ class TaxAggregatorTest extends TestCase
     private const SHIPPING_COSTS_WITH_TAX = self::SHIPPING_COSTS_NET * (self::SHIPPING_COSTS_TAX_RATE / 100);
 
     /**
-     * @param array<float>|null         $expected
-     * @param array<string, mixed>|null $positions
+     * @param array<float>|null               $expected
+     * @param list<array<string, mixed>>|null $positions
      */
     #[DataProvider('positionsTaxSumDataProvider')]
     public function testPositionsTaxSum(

@@ -1102,9 +1102,9 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
             }
         }
         // As the country has every name twice, see LegacyStructConverter
-        $names = ['iso' => $model['country']['countryiso'], 'name' => $model['country']['countryname'], 'en' => $model['country']['countryen']];
-        $model['country'] = new ArrayObject(array_replace($country, $model['country'], $names), ArrayObject::ARRAY_AS_PROPS);
-        $model['state'] = new ArrayObject($stored->stateId === 0 ? [] : ['id' => $stored->stateId, 'code' => $model['state']['shortcode']] + $model['state'], ArrayObject::ARRAY_AS_PROPS);
+        $names = ['iso' => $stored->country['countryiso'], 'name' => $stored->country['countryname'], 'en' => $stored->country['countryen']];
+        $model['country'] = new ArrayObject(array_replace($country, $stored->country, $names), ArrayObject::ARRAY_AS_PROPS);
+        $model['state'] = new ArrayObject($stored->stateId === 0 ? [] : ['id' => $stored->stateId, 'code' => $stored->state['shortcode']] + $stored->state, ArrayObject::ARRAY_AS_PROPS);
 
         return new ArrayObject(array_replace(['attributes' => []], $address?->getArrayCopy() ?? [], $model), ArrayObject::ARRAY_AS_PROPS);
     }

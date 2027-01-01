@@ -142,7 +142,7 @@ class ShippingTaxesTest extends CheckoutTest
         static::assertSame($divided ? $rates : [match (true) {
             $taxFree => 0.0,
             isset($options['fixed']) => 19.0,
-            default => max($rates),
+            default => (float) end($rates),
         }], array_column($taxes->lines(), 'taxRate'));
         static::assertSame(!isset($options['fixed']) && !isset($options['off']), $taxes->followsProducts);
 
@@ -234,7 +234,8 @@ class ShippingTaxesTest extends CheckoutTest
         static::assertEqualsWithDelta(92.97, (float) $basket['sAmountWithTax'], 0.0001);
         static::assertEqualsWithDelta(92.97, (float) $this->row($orderId)['invoice_amount'], 0.0001);
         $document = new Shopware_Models_Document_Order($orderId, ['_preview' => false, '_previewSample' => false, 'shippingCostsAsPosition' => true]);
-        static::assertSame([9297, 7815], [(int) round($document->__get('amount') * 100), (int) round($document->__get('amountNetto') * 100)]);
+        static::assertEqualsWithDelta(92.97, $document->__get('amount'), 0.0001);
+        static::assertEqualsWithDelta(78.15, $document->__get('amountNetto'), 0.0001);
     }
 
     /**

@@ -41,9 +41,9 @@ final class DocumentAddress
     private function __construct(
         private readonly array $texts,
         public readonly int $countryId,
-        private readonly array $country,
+        public readonly array $country,
         public readonly int $stateId,
-        private readonly array $state,
+        public readonly array $state,
     ) {
     }
 
@@ -88,7 +88,7 @@ final class DocumentAddress
     /**
      * Fields as in {@see fromModel()}, for the template and the e-invoice.
      *
-     * @return array{countryID: int, country: array<string, string>, stateID: int, state: array<string, string>}&array<string, mixed>
+     * @return array<string, mixed>
      */
     public function toModel(): array
     {

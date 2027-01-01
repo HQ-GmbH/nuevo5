@@ -17719,12 +17719,6 @@ parameters:
 			path: engine/Shopware/Components/Cart/TaxAggregator.php
 
 		-
-			rawMessage: 'Offset ''taxPercent'' does not exist on array{tax_rate?: float|string, taxRate?: float|string, tax: float|string|null, modus: string, ordernumber: string}.'
-			identifier: offsetAccess.notFound
-			count: 1
-			path: engine/Shopware/Components/Cart/TaxAggregator.php
-
-		-
 			rawMessage: 'Parameter #1 $cart of method Shopware\Components\Cart\TaxAggregator::positionsTaxSum() expects array{content?: array}, array{content?: array<string, mixed>, sShippingcostsTax?: float, sShippingcostsTaxProportional?: array<Shopware\Components\Cart\Struct\Price>, sShippingcostsNet: float, sShippingcostsWithTax: float} given.'
 			identifier: argument.type
 			count: 1
@@ -50932,30 +50926,6 @@ parameters:
 
 		-
 			rawMessage: 'Parameter #2 $basket of method Shopware\Tests\Unit\Components\Cart\TaxAggregatorTest::testTaxSum() expects array{content?: non-empty-array, sShippingcostsTax?: float, sShippingcostsTaxProportional?: array<Shopware\Components\Cart\Struct\Price>, sShippingcostsNet: float, sShippingcostsWithTax: float}, array{} given.'
-			identifier: argument.type
-			count: 1
-			path: tests/Unit/Components/Cart/TaxAggregatorTest.php
-
-		-
-			rawMessage: 'Parameter #3 $positions of method Shopware\Tests\Unit\Components\Cart\TaxAggregatorTest::testPositionsTaxSum() expects array<string, mixed>|null, array<int, array<string, float>> given.'
-			identifier: argument.type
-			count: 3
-			path: tests/Unit/Components/Cart/TaxAggregatorTest.php
-
-		-
-			rawMessage: 'Parameter #3 $positions of method Shopware\Tests\Unit\Components\Cart\TaxAggregatorTest::testPositionsTaxSum() expects array<string, mixed>|null, array<int, array<string, float|int>> given.'
-			identifier: argument.type
-			count: 1
-			path: tests/Unit/Components/Cart/TaxAggregatorTest.php
-
-		-
-			rawMessage: 'Parameter #3 $positions of method Shopware\Tests\Unit\Components\Cart\TaxAggregatorTest::testPositionsTaxSum() expects array<string, mixed>|null, array<int, array<string, int>> given.'
-			identifier: argument.type
-			count: 1
-			path: tests/Unit/Components/Cart/TaxAggregatorTest.php
-
-		-
-			rawMessage: 'Parameter #3 $positions of method Shopware\Tests\Unit\Components\Cart\TaxAggregatorTest::testPositionsTaxSum() expects array<string, mixed>|null, array<int, array<string, int|string>> given.'
 			identifier: argument.type
 			count: 1
 			path: tests/Unit/Components/Cart/TaxAggregatorTest.php

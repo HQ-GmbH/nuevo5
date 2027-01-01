@@ -191,7 +191,7 @@ class TaxAggregator implements TaxAggregatorInterface
     }
 
     /**
-     * @param array{tax_rate?: string|float|null, taxRate?: string|float, tax: string|float|null, modus: string, ordernumber: string} $cartPosition
+     * @param array{tax_rate?: string|float|null, taxRate?: string|float, taxPercent?: float, tax: string|float|null, modus: string, ordernumber: string} $cartPosition
      *
      * @throws DBALException
      *

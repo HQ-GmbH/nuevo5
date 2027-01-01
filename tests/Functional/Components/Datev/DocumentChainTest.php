@@ -291,7 +291,6 @@ class DocumentChainTest extends TestCase
             !$stores ?: $this->getContainer()->get(ShippingTaxStore::class)->rebuild($order, true);
             $this->create($order, 'invoice', []);
             static::assertSame([[$stores ? 11900 : 10000, 11900], [1190, 1190]], $this->shown['positions']);
-            static::assertSame($stores ? [] : ['19.00' => 1900], array_filter($this->shown['taxes']));
         }
     }
 

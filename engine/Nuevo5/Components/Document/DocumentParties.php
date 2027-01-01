@@ -29,9 +29,8 @@ final class DocumentParties
      * @param string $taxCountry      country whose tax the document has: the one of the delivery if the shop charges its
      *                                tax (OSS), otherwise the one of the seller; '' for tax-free documents
      * @param string $vatId           VAT ID of the customer as printed on the document
-     * @param DocumentAddress|null $billingAddress  null for documents from before the addresses were stored: the one of
-     *                                              the order applies
-     * @param DocumentAddress|null $shippingAddress same
+     *
+     * Without the addresses in documents from before they were stored; those of the order apply then.
      */
     public function __construct(
         public readonly string $billingCountry,
