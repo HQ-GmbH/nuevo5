@@ -21,6 +21,7 @@ namespace Shopware\Tests\Unit\Components\EInvoice;
 use DateTimeImmutable;
 use Nuevo5\Components\EInvoice\Invoice;
 use Nuevo5\Components\EInvoice\InvoiceCalculator;
+use Nuevo5\Components\EInvoice\InvoiceChecker;
 use Nuevo5\Components\EInvoice\InvoiceLine;
 use Nuevo5\Components\EInvoice\TaxCategory;
 use PHPUnit\Framework\TestCase;
@@ -69,6 +70,18 @@ class InvoiceCalculatorTest extends TestCase
         static::assertSame(296, $totals->grandTotalCents);
         static::assertSame(1, $totals->roundingCents);
         static::assertSame(297, $totals->duePayableCents);
+    }
+
+    /**
+     * With the tax of every line as on the document there is nothing to round: PDF, DATEV and e-invoice name the same tax.
+     */
+    public function testTaxOfTheDocumentIsNotCalculatedAgain(): void
+    {
+        $invoice = SampleInvoices::storedTax();
+        $totals = (new InvoiceCalculator())->calculate($invoice);
+
+        static::assertSame([249, 48, 297, 0, 297], [$totals->taxBasisCents, $totals->taxTotalCents, $totals->grandTotalCents, $totals->roundingCents, $totals->duePayableCents]);
+        static::assertSame([], (new InvoiceChecker())->check($invoice));
     }
 
     public function testTaxFreeCategoriesHaveNoTax(): void

@@ -192,7 +192,7 @@ class ExportEvidenceTest extends TestCase
         $details = $this->details()->of($exportId);
         $runId = (int) $details['export']['runId'];
 
-        static::assertSame(['extf', 'pdfs', 'debtors'], array_column($details['evidence']['files'], 'key'));
+        static::assertSame(['extf', 'pdfs', 'positions', 'debtors'], array_column($details['evidence']['files'], 'key'));
         foreach ($details['evidence']['files'] as $file) {
             static::assertSame(hash_file('sha256', $this->runs()->file($runId, $file['key'])['path']), $file['sha256']);
         }

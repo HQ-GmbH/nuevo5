@@ -31,6 +31,8 @@ final class DocumentAllowance
         public readonly int $amountCents,
         public readonly string $taxCategory,
         public readonly float $taxRate,
+        // Positive tax in cents as on the document, null if it is not known
+        public readonly ?int $taxCents = null,
     ) {
     }
 }

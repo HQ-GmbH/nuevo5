@@ -221,11 +221,15 @@ final class InvoiceChecker
         if ($errors === [] && $invoice->expectedPayableCents !== null) {
             $totals = $this->calculator->calculate($invoice);
             $limit = self::MAX_ROUNDING_CENTS_PER_ROW * max(1, \count($totals->breakdown));
-            if (abs($totals->roundingCents) > $limit) {
+            $difference = $totals->roundingCents;
+            foreach ($totals->breakdown as $row) {
+                $difference += TaxCategory::hasTax($row->category) ? $row->taxCents - InvoiceCalculator::tax($row->basisCents, $row->rate) : 0;
+            }
+            if (abs($difference) > $limit) {
                 $errors[] = sprintf(
                     'Der Rechnungsbetrag des Shops (%s) weicht um mehr als Rundungsdifferenzen von der Summe nach EN 16931 (%s) ab.',
                     CiiWriter::amount($invoice->expectedPayableCents),
-                    CiiWriter::amount($totals->grandTotalCents)
+                    CiiWriter::amount($invoice->expectedPayableCents - $difference)
                 );
             }
             if ($totals->duePayableCents < 0) {

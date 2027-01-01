@@ -24,14 +24,14 @@ use Nuevo5\Components\Datev\Extf\ExtfFormat;
 
 /**
  * File "Positionen_<period>.csv" of an export: every position of every document in readable form, also those that are
- * not booked (amount 0.00, document with errors) and the rounding differences. The rows with "ja" are the bookings of
- * the booking batch. Not a DATEV format: for reading and checking in a spreadsheet program, hence UTF-8 with byte
+ * not booked (amount 0.00, worth less than a cent in EUR, document with errors) and the rounding differences. Cancellations
+ * and credit notes name the invoice and its position. The rows with "ja" are the bookings of the booking batch. Not a DATEV format: for reading and checking in a spreadsheet program, hence UTF-8 with byte
  * order mark, semicolon, decimal comma and texts protected against formulas ({@see TableValues::protect()}).
  */
 final class PositionFile
 {
     public const COLUMNS = [
-        'Belegart', 'Belegnummer', 'Datum', 'Bestellnummer', 'Position', 'Artikelnummer', 'Bezeichnung', 'Menge', 'Netto',
+        'Belegart', 'Belegnummer', 'Datum', 'Bestellnummer', 'Zu Rechnung', 'Position', 'Position der Rechnung', 'Artikelnummer', 'Bezeichnung', 'Menge', 'Netto',
         'Steuersatz', 'Steuer', 'Brutto', 'Währung', 'Konto', 'gebucht',
     ];
 
@@ -58,7 +58,9 @@ final class PositionFile
                 TableValues::protect($document->number),
                 $document->date->format('d.m.Y'),
                 TableValues::protect($document->orderNumber),
+                TableValues::protect($document->referenceNumber),
                 (string) $position['position'],
+                (string) $position['invoicePosition'],
                 TableValues::protect($position['code']),
                 TableValues::protect($position['name']),
                 TableWriter::csvCell($position['quantity'], ','),

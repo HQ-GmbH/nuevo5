@@ -590,6 +590,7 @@ class DatevRunsTest extends TestCase
         $run = $runs->present($runs->run($final));
         static::assertSame('done', $run['status'], (string) $run['message']);
         static::assertSame($zero, $run['summary']['zeroPositions']);
+        static::assertSame(['documents' => 0, 'positions' => 1], $run['summary']['notBooked']);
         static::assertSame(['extf', 'positions'], array_column($run['files'], 'key'));
         static::assertSame('Positionen_20200201_20200229.csv', $run['files'][1]['name']);
         static::assertSame(2, (int) $this->connection->fetchOne('SELECT bookings FROM ' . DatevLock::EXPORTS . ' WHERE id = ?', [$run['exportId']]));
@@ -601,10 +602,10 @@ class DatevRunsTest extends TestCase
         }
         static::assertStringContainsString('"RE ' . $this->number('A') . ' SW10001 Artikel; zwei"', $rows[1]);
         static::assertSame(
-            "\u{FEFF}Belegart;Belegnummer;Datum;Bestellnummer;Position;Artikelnummer;Bezeichnung;Menge;Netto;Steuersatz;Steuer;Brutto;Währung;Konto;gebucht\r\n"
-            . 'Rechnung;' . $this->number('A') . ';10.02.2020;' . $this->marker . "A;1;SW10001;\"'=HYPERLINK(\"\"x\"\";\"\"y\"\")\";2,00;100,00;19,00;19,00;119,00;EUR;8400;ja\r\n"
-            . 'Rechnung;' . $this->number('A') . ';10.02.2020;' . $this->marker . "A;2;SW10001;\"Artikel; zwei\";2,00;100,00;19,00;19,00;119,00;EUR;8400;ja\r\n"
-            . 'Rechnung;' . $this->number('A') . ';10.02.2020;' . $this->marker . "A;3;GRATIS;Zugabe;1,00;0,00;0,00;0,00;0,00;EUR;;nein\r\n",
+            "\u{FEFF}Belegart;Belegnummer;Datum;Bestellnummer;Zu Rechnung;Position;Position der Rechnung;Artikelnummer;Bezeichnung;Menge;Netto;Steuersatz;Steuer;Brutto;Währung;Konto;gebucht\r\n"
+            . 'Rechnung;' . $this->number('A') . ';10.02.2020;' . $this->marker . "A;;1;;SW10001;\"'=HYPERLINK(\"\"x\"\";\"\"y\"\")\";2,00;100,00;19,00;19,00;119,00;EUR;8400;ja\r\n"
+            . 'Rechnung;' . $this->number('A') . ';10.02.2020;' . $this->marker . "A;;2;;SW10001;\"Artikel; zwei\";2,00;100,00;19,00;19,00;119,00;EUR;8400;ja\r\n"
+            . 'Rechnung;' . $this->number('A') . ';10.02.2020;' . $this->marker . "A;;3;;GRATIS;Zugabe;1,00;0,00;0,00;0,00;0,00;EUR;;nein\r\n",
             (string) file_get_contents($runs->file($final, 'positions')['path'])
         );
     }
@@ -646,6 +647,7 @@ class DatevRunsTest extends TestCase
         $details = (string) $this->connection->fetchOne('SELECT details FROM ' . DatevSettingsStore::LOG . " WHERE action = 'finalize' AND export_id = ?", [$run['exportId']]);
         static::assertStringContainsString($run['files'][0]['sha256'], $details);
         static::assertStringContainsString($run['files'][1]['sha256'], $details);
+        static::assertStringContainsString($run['files'][2]['sha256'], $details);
     }
 
     /**

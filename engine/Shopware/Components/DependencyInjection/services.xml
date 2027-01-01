@@ -1402,6 +1402,7 @@
             <argument type="service" id="corelogger"/>
             <argument type="service" id="Nuevo5\Components\EInvoice\ZugferdPdfWriter"/>
             <argument type="service" id="Nuevo5\Components\EInvoice\PaymentMeansResolver"/>
+            <argument type="service" id="Nuevo5\Components\Document\DocumentPositions"/>
         </service>
 
         <!-- nuevo5: protection and log of the documents of orders -->

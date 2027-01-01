@@ -25,7 +25,8 @@ use DateTimeImmutable;
  * positions are processed as for the PDF and the e-invoice (Shopware_Models_Document_Order, shipping costs as
  * positions): "amount_netto" (net in the currency of the order, rounded per position), "tax" (rate), "modus", "taxID",
  * "articleTaxID", "articleordernumber", "name" and "shipping" (true for shipping costs). Documents whose positions were
- * stored when they were created have "amount" (gross) as well, see $storedPositions.
+ * stored when they were created have "amount" (gross), "position" (its number) and "invoicePosition" (position of the
+ * invoice that it corrects) as well, see $storedPositions.
  */
 final class DatevDocument
 {
@@ -70,6 +71,8 @@ final class DatevDocument
         public readonly array $address = [],
         // The positions are those of the document itself, with their gross amounts, not those of the order
         public readonly bool $storedPositions = false,
+        // Number of the invoice that a cancellation or credit note corrects, as stored with the document
+        public readonly string $referenceNumber = '',
     ) {
     }
 

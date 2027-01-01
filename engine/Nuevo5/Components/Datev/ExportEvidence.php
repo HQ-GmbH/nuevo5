@@ -79,6 +79,7 @@ final class ExportEvidence
             'bookings' => (int) ($summary['bookings'] ?? 0),
             'debitCents' => (int) ($summary['debitCents'] ?? 0),
             'creditCents' => (int) ($summary['creditCents'] ?? 0),
+            'notBooked' => ['documents' => (int) ($summary['notBooked']['documents'] ?? 0), 'positions' => (int) ($summary['notBooked']['positions'] ?? 0)],
             'missingEInvoices' => (int) ($summary['eInvoices']['missing'] ?? 0),
             'missingPdfs' => (bool) ($options['pdfs'] ?? false) ? $this->withoutPdf($runId) : null,
             'comparison' => $this->reconciliation->compare($runId, $exportId, $from, $to),

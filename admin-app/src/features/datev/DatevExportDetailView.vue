@@ -286,6 +286,7 @@ watch(() => props.id, load, { immediate: true });
       <v-card-text>
         <p>
           {{ t('datev.proof.hintCount', { count: details.evidence?.withMessages ?? details.withMessages ?? t('datev.proof.unknown') }) }}
+          <template v-if="details.evidence?.notBooked?.positions">{{ t('datev.proof.notBooked', details.evidence.notBooked) }}</template>
           <template v-if="details.evidence && details.evidence.missingPdfs !== null">{{ t('datev.proof.missingFiles', { pdfs: details.evidence.missingPdfs, xmls: details.evidence.missingEInvoices ?? 0 }) }}</template>
         </p>
         <v-table v-if="hints.data.length" density="compact">

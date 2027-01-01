@@ -11,8 +11,6 @@
   *Full corrections are refused if the invoice already has a cancellation or a credit note, or if their amount would not be that of the invoice.*
 - **Stapel: keine E-Mail ohne Beleg** (2027-01-01; `engine/Nuevo5/AdminApi/Order/OrderBatchOperations.php`, `engine/Shopware/Controllers/Backend/Order.php`): Wurde kein Beleg erstellt und ist keiner eindeutig zum Anhängen da, geht keine E-Mail zum Beleg an den Kunden.
   *Batch: no document e-mail if there is no document to attach.*
-- **DATEV: Lücken je Nummernkreis** (2027-01-01; `engine/Nuevo5/Components/Datev/`): Teilen sich Belegarten einen Nummernkreis, melden sie sich nicht mehr gegenseitig als Lücke.
-  *DATEV: gaps are checked per number range.*
 
 ## CHANGELOG: Behoben
 - **E-Rechnung einer Gutschrift** (2027-01-01; `engine/Nuevo5/Components/EInvoice/EInvoiceService.php`): Sie nennt die gewählte Rechnung, nicht immer die neueste.

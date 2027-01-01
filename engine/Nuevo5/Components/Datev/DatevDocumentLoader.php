@@ -24,6 +24,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Nuevo5\Components\Document\DocumentContent;
+use Nuevo5\Components\Document\DocumentLog;
 use Nuevo5\Components\Document\DocumentPosition;
 use Nuevo5\Components\Document\DocumentPositions;
 use Nuevo5\Components\EInvoice\OrderInvoiceMapper;
@@ -67,7 +68,7 @@ class DatevDocumentLoader
             return ['documents' => [], 'failed' => []];
         }
         $rows = $this->connection->fetchAllAssociative(
-            "SELECT d.id, d.date, d.docID, d.amount, d.orderID, t.`key` AS type_key,
+            "SELECT d.id, d.date, d.docID, d.amount, d.orderID, t.`key` AS type_key, c.reference_number,
                     o.ordernumber, o.ordertime, o.userID, o.paymentID, o.taxfree, o.currency, o.currencyFactor,
                     u.customernumber, u.customergroup, u.email, b.street, b.zipcode, b.city,
                     b.company, b.firstname, b.lastname, b.ustid, bc.countryiso AS billing_country, sc.countryiso AS shipping_country,
@@ -75,13 +76,14 @@ class DatevDocumentLoader
                      WHERE i.orderID = d.orderID AND i.docID = d.docID) AS shares_invoice_number
              FROM s_order_documents d
              JOIN s_core_documents t ON t.id = d.type
+             LEFT JOIN " . DocumentLog::DOCUMENTS . ' c ON c.document_id = d.id
              LEFT JOIN s_order o ON o.id = d.orderID
              LEFT JOIN s_user u ON u.id = o.userID
              LEFT JOIN s_order_billingaddress b ON b.orderID = o.id
              LEFT JOIN s_core_countries bc ON bc.id = b.countryID
              LEFT JOIN s_order_shippingaddress s ON s.orderID = o.id
              LEFT JOIN s_core_countries sc ON sc.id = s.countryID
-             WHERE d.id IN (:ids)",
+             WHERE d.id IN (:ids)',
             ['ids' => $ids],
             ['ids' => ArrayParameterType::INTEGER]
         );
@@ -143,6 +145,7 @@ class DatevDocumentLoader
                     'lastname' => trim((string) $row['lastname']), 'paymentId' => (string) (int) $row['paymentID'],
                 ],
                 storedPositions: $content !== null,
+                referenceNumber: $type === DatevDocument::TYPE_INVOICE ? '' : trim((string) $row['reference_number']),
             );
         }
         foreach ($ids as $id) {
@@ -224,6 +227,8 @@ class DatevDocumentLoader
     private static function storedPositions(DocumentContent $content): array
     {
         return array_map(static fn (DocumentPosition $position): array => [
+            'position' => $position->position,
+            'invoicePosition' => $position->invoicePosition,
             'quantity' => $position->quantity,
             'amount_netto' => $position->netCents / 100,
             'amount' => $position->grossCents / 100,

@@ -102,10 +102,11 @@ class OrderInvoiceMapper
             $rate = $category === null ? (float) ($position['tax'] ?? 0) : 0.0;
             $lineCategory = self::positionCategory($category, $position, $rate, $settings);
             $netCents = self::cents((float) ($position['amount_netto'] ?? 0));
+            $taxCents = isset($position['amount']) ? (TaxCategory::hasTax($lineCategory) ? self::cents((float) $position['amount']) - $netCents : 0) : null;
             $name = self::text($position['name'] ?? '');
 
             if ($netCents < 0) {
-                $allowances[] = new DocumentAllowance($name !== '' ? $name : 'Rabatt', -$netCents, $lineCategory, $rate);
+                $allowances[] = new DocumentAllowance($name !== '' ? $name : 'Rabatt', -$netCents, $lineCategory, $rate, $taxCents === null ? null : -$taxCents);
                 continue;
             }
 
@@ -116,7 +117,8 @@ class OrderInvoiceMapper
                 $netCents,
                 $lineCategory,
                 $rate,
-                self::text($position['articleordernumber'] ?? '')
+                self::text($position['articleordernumber'] ?? ''),
+                taxCents: $taxCents
             );
         }
 

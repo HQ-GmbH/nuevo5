@@ -1422,11 +1422,11 @@ class DatevRuns
     }
 
     /**
-     * @return array{states: array<string, int>, accounts: array<string, mixed>, bookings: int, debitCents: int, creditCents: int, zeroPositions: array{count: int, list: list<array<string, mixed>>}, gaps: list<array{type: string, from: int, to: int}>, debtors: array{written: int, unchanged: int}, eInvoices: array{files: int, missing: int}}
+     * @return array{states: array<string, int>, accounts: array<string, mixed>, bookings: int, debitCents: int, creditCents: int, zeroPositions: array{count: int, list: list<array<string, mixed>>}, notBooked: array{documents: int, positions: int}, gaps: list<array{type: string, from: int, to: int}>, debtors: array{written: int, unchanged: int}, eInvoices: array{files: int, missing: int}}
      */
     private static function emptySummary(): array
     {
-        return ['states' => ['ok' => 0, 'warning' => 0, 'error' => 0], 'accounts' => [], 'bookings' => 0, 'debitCents' => 0, 'creditCents' => 0, 'zeroPositions' => ['count' => 0, 'list' => []], 'gaps' => [], 'debtors' => ['written' => 0, 'unchanged' => 0], 'eInvoices' => ['files' => 0, 'missing' => 0]];
+        return ['states' => ['ok' => 0, 'warning' => 0, 'error' => 0], 'accounts' => [], 'bookings' => 0, 'debitCents' => 0, 'creditCents' => 0, 'zeroPositions' => ['count' => 0, 'list' => []], 'notBooked' => ['documents' => 0, 'positions' => 0], 'gaps' => [], 'debtors' => ['written' => 0, 'unchanged' => 0], 'eInvoices' => ['files' => 0, 'missing' => 0]];
     }
 
     /**
@@ -1460,6 +1460,12 @@ class DatevRuns
             $summary['accounts'][$key] = $entry;
             ++$summary['bookings'];
         }
+        // Handed over, but without a booking: all positions are 0.00
+        $notBooked = \count(array_filter($result->positions, static fn (array $position): bool => !$position['booked']));
+        $summary['notBooked'] = [
+            'documents' => (int) ($summary['notBooked']['documents'] ?? 0) + ($result->bookings === [] ? 1 : 0),
+            'positions' => (int) ($summary['notBooked']['positions'] ?? 0) + $notBooked,
+        ];
 
         return $summary;
     }

@@ -27520,6 +27520,12 @@ components:
           properties:
             files: {type: array, items: {type: object, additionalProperties: true, properties: {key: {type: string}, name: {type: string}, size: {type: integer}, sha256: {type: string}}}}
             withMessages: {type: integer}
+            notBooked:
+              type: object
+              description: handed over without a booking, e.g. because the amount is 0.00; documents have no booking at all
+              properties:
+                documents: {type: integer}
+                positions: {type: integer}
             missingPdfs: {type: [integer, 'null']}
             missingEInvoices: {type: [integer, 'null']}
             comparison:
@@ -27611,6 +27617,12 @@ components:
             bookings: {type: integer, description: 'one per position of the documents, plus rounding differences'}
             debitCents: {type: integer}
             creditCents: {type: integer}
+            notBooked:
+              type: object
+              description: documents without errors that have no booking at all, and all their positions that are not booked
+              properties:
+                documents: {type: integer}
+                positions: {type: integer}
             zeroPositions:
               type: object
               description: positions of 0.00 (e.g. free articles), not booked because DATEV accepts no booking of 0.00; list has the first 50

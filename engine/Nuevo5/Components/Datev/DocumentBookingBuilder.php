@@ -50,7 +50,9 @@ use Shopware\Bundle\CartBundle\CartPositionsMode;
  * - Differences of a few cents between the stored amount of the document and the bookings are booked to the
  *   accounts for rounding differences; larger ones are errors (the order was probably changed after the document).
  * - Foreign currency: amount in the currency of the order, rate (field 4) = currency factor of the order (1 EUR =
- *   factor units) and base amount in EUR, rounded per account and spread over its positions.
+ *   factor units) and base amount in EUR, rounded per account and spread over its positions. A position worth less than
+ *   half a cent gets a whole cent from another position, as DATEV accepts no base amount of 0.00; the sum of the document
+ *   stays the same. If no position can give one, it is not booked, with a warning.
  */
 final class DocumentBookingBuilder
 {
@@ -123,7 +125,7 @@ final class DocumentBookingBuilder
             $modus = (int) ($position['modus'] ?? CartPositionsMode::PRODUCT);
             $code = trim((string) ($position['articleordernumber'] ?? ''));
             $tax = $stored && $quantity !== 0.0 ? (int) Rounding::round((float) ($position['amount'] ?? 0) * 100) - $net : 0;
-            $line = ['purpose' => '', 'case' => '', 'country' => '', 'rate' => $rate, 'net' => $net, 'tax' => $tax, 'position' => $index + 1, 'code' => $code, 'name' => self::name($position['name'] ?? ''), 'quantity' => $quantity];
+            $line = ['purpose' => '', 'case' => '', 'country' => '', 'rate' => $rate, 'net' => $net, 'tax' => $tax, 'position' => (int) ($position['position'] ?? $index + 1), 'invoicePosition' => isset($position['invoicePosition']) ? (int) $position['invoicePosition'] : null, 'code' => $code, 'name' => self::name($position['name'] ?? ''), 'quantity' => $quantity];
             if ($net === 0 && $tax === 0) {
                 $lines[$index] = $line;
                 continue;
@@ -203,7 +205,7 @@ final class DocumentBookingBuilder
                 $stored ? '.' : '; wurde die Bestellung nach dem Beleg geändert?'
             );
         } elseif ($difference !== 0) {
-            $lines[] = ['purpose' => $difference > 0 ? 'rounding.income' : 'rounding.expense', 'case' => '', 'country' => '', 'rate' => 0.0, 'net' => $difference, 'tax' => 0, 'position' => null, 'code' => '', 'name' => 'Rundungsdifferenz', 'quantity' => 1.0];
+            $lines[] = ['purpose' => $difference > 0 ? 'rounding.income' : 'rounding.expense', 'case' => '', 'country' => '', 'rate' => 0.0, 'net' => $difference, 'tax' => 0, 'position' => null, 'invoicePosition' => null, 'code' => '', 'name' => 'Rundungsdifferenz', 'quantity' => 1.0];
             $warnings[] = sprintf('Rundungsdifferenz von %s zum Betrag des Belegs gebucht.', ExtfFormat::amount(abs($difference)));
         }
         if ($empty) {
@@ -220,6 +222,7 @@ final class DocumentBookingBuilder
         // Accounts of the positions; the base amount is rounded per account, tax key, case, country and rate
         $accounts = [];
         $groups = [];
+        $amounts = [];
         $missing = [];
         foreach ($lines as $index => $line) {
             if ($line['net'] + $line['tax'] === 0) {
@@ -234,12 +237,19 @@ final class DocumentBookingBuilder
                 continue;
             }
             $accounts[$index] = $account;
-            $groups[implode('|', [$account['account'], $account['taxKey'], $line['case'], $line['country'], AccountSlots::rate($line['rate'])])][$index] = $line['net'] + $line['tax'];
+            $amounts[$index] = $line['net'] + $line['tax'];
+            $groups[$index] = implode('|', [$account['account'], $account['taxKey'], $line['case'], $line['country'], AccountSlots::rate($line['rate'])]);
         }
         $baseAmounts = [];
         if ($rate !== null) {
-            foreach ($groups as $group) {
-                $baseAmounts += array_combine(array_keys($group), self::baseAmounts(array_values($group), $rate));
+            $baseAmounts = self::baseAmounts($amounts, $groups, $rate);
+            $tooSmall = array_keys($baseAmounts, 0, true);
+            if ($tooSmall !== []) {
+                $accounts = array_diff_key($accounts, array_flip($tooSmall));
+                $warnings[] = sprintf(
+                    'Gegenwert unter 0,01 EUR, nicht gebucht (DATEV nimmt keinen Basisumsatz von 0,00 an): %s.',
+                    implode(', ', array_map(static fn (int $index): string => $lines[$index]['position'] === null ? $lines[$index]['name'] : 'Position ' . $lines[$index]['position'], $tooSmall))
+                );
             }
         }
 
@@ -250,7 +260,7 @@ final class DocumentBookingBuilder
             $gross = $line['net'] + $line['tax'];
             $account = $accounts[$index] ?? null;
             $positions[] = [
-                'position' => $line['position'], 'code' => $line['code'], 'name' => $line['name'], 'quantity' => $line['quantity'],
+                'position' => $line['position'], 'invoicePosition' => $line['invoicePosition'], 'code' => $line['code'], 'name' => $line['name'], 'quantity' => $line['quantity'],
                 'net' => $line['net'], 'rate' => $line['rate'], 'tax' => $line['tax'], 'gross' => $gross,
                 'account' => $account['account'] ?? '', 'booked' => $account !== null,
             ];
@@ -439,32 +449,48 @@ final class DocumentBookingBuilder
     }
 
     /**
-     * Amounts in EUR of the positions of an account (signed cents), adding up to the rounded sum. A position never gets
-     * 0.00 as long as another one can give a cent: DATEV needs a base amount.
+     * Amounts in EUR of the positions (signed cents), adding up to the rounded sum of each account. A position never gets
+     * 0.00 as long as another one can give a cent, first of the same account, then of the whole document: DATEV needs a
+     * base amount. The sum of the document does not change.
      *
-     * @param list<int> $amounts
+     * @param array<int, int>    $amounts cents in the currency of the document, by line
+     * @param array<int, string> $groups  account of each line, with tax key, case, country and rate
      *
-     * @return list<int>
+     * @return array<int, int> 0 only if no position can give a cent
      */
-    private static function baseAmounts(array $amounts, float $rate): array
+    private static function baseAmounts(array $amounts, array $groups, float $rate): array
     {
-        $base = self::apportion((int) Rounding::round(array_sum($amounts) / $rate), array_map(static fn (int $amount): float => $amount / $rate, $amounts));
+        $base = [];
+        foreach (array_unique($groups) as $group) {
+            $own = array_intersect_key($amounts, array_flip(array_keys($groups, $group, true)));
+            $base += array_combine(array_keys($own), self::apportion(
+                (int) Rounding::round(array_sum($own) / $rate),
+                array_map(static fn (int $amount): float => $amount / $rate, array_values($own))
+            ));
+        }
         foreach ($amounts as $index => $amount) {
-            $sign = $amount <=> 0;
-            if ($base[$index] * $sign > 0) {
+            if ($base[$index] !== 0) {
                 continue;
             }
-            $missing = $sign - $base[$index];
-            $sizes = array_map(abs(...), $base);
-            $sizes[$index] = 0;
-            $donor = (int) array_search(max($sizes), $sizes, true);
-            if ($sizes[$donor] > abs($missing)) {
-                $base[$index] += $missing;
-                $base[$donor] -= $missing;
+            $sign = $amount <=> 0;
+            $donor = null;
+            foreach ($amounts as $other => $otherAmount) {
+                // It keeps its sign and at least one cent
+                if ($other === $index || ($base[$other] - $sign) * ($otherAmount <=> 0) <= 0) {
+                    continue;
+                }
+                if ($donor === null || [$groups[$other] === $groups[$index], abs($base[$other])] > [$groups[$donor] === $groups[$index], abs($base[$donor])]) {
+                    $donor = $other;
+                }
+            }
+            if ($donor !== null) {
+                $base[$index] = $sign;
+                $base[$donor] -= $sign;
             }
         }
+        ksort($base);
 
-        return array_values($base);
+        return $base;
     }
 
     /**

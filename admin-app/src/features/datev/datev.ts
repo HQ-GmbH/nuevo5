@@ -180,6 +180,7 @@ export interface ExportEvidence {
   settings: { consultantNumber: string; clientNumber: string; chart: string };
   files: { key: string; name: string; size: number; sha256: string }[];
   withMessages: number;
+  notBooked?: { documents: number; positions: number };
   missingPdfs: number | null;
   missingEInvoices: number | null;
   comparison: { type: string; name: string; currency: string; shop: CountAndSum; exported: CountAndSum; earlier: CountAndSum; rest: CountAndSum; balanced: boolean }[];

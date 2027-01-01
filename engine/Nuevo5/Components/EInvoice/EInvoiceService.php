@@ -21,6 +21,8 @@ namespace Nuevo5\Components\EInvoice;
 use ArrayObject;
 use Doctrine\DBAL\Connection;
 use League\Flysystem\FilesystemOperator;
+use Nuevo5\Components\Document\DocumentPosition;
+use Nuevo5\Components\Document\DocumentPositions;
 use Psr\Log\LoggerInterface;
 use Shopware_Components_Document;
 use Shopware_Models_Document_Order;
@@ -69,6 +71,7 @@ class EInvoiceService
         private readonly ZugferdPdfWriter $zugferdWriter = new ZugferdPdfWriter(),
         // Without the resolver every e-invoice gets SEPA credit transfer (58), as before 20.12.2026
         private readonly ?PaymentMeansResolver $paymentMeansResolver = null,
+        private readonly ?DocumentPositions $documentPositions = null,
     ) {
     }
 
@@ -157,6 +160,12 @@ class EInvoiceService
                 'buyerReference' => $buyerReference,
                 'baseCurrency' => (string) $this->connection->fetchOne('SELECT currency FROM s_core_currencies WHERE standard = 1 ORDER BY id LIMIT 1'),
             ];
+            $positions = array_values(array_map(static fn (mixed $position): array => self::toArray($position), self::toArray($orderModel->__get('positions'))));
+            // What was stored with the document, as for the DATEV export
+            $content = $info['shippingIncluded'] ? ($this->documentPositions?->find([(int) $document->_documentRowID])[(int) $document->_documentRowID]['content'] ?? null) : null;
+            if ($content !== null) {
+                $positions = array_map(static fn (DocumentPosition $position): array => $position->toModel(), $content->positions);
+            }
             if ($info['shippingIncluded']) {
                 // The positions of the document may be those of its invoice, or a part of them
                 $amount = $orderModel->__get(!empty($order['taxfree']) ? 'amountNetto' : 'amount');
@@ -182,7 +191,7 @@ class EInvoiceService
             $shipping = $orderModel->__get('shipping');
             $invoice = $this->mapper->map(
                 $order,
-                array_values(array_map(static fn (mixed $position): array => self::toArray($position), self::toArray($orderModel->__get('positions')))),
+                $positions,
                 $billing,
                 $shipping === null ? null : self::toArray($shipping),
                 self::toArray($orderModel->__get('user')),

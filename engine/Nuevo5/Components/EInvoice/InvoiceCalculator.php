@@ -26,7 +26,8 @@ use Nuevo5\Math\Rounding;
  * - BR-CO-10: sum of line net amounts; BR-CO-11: sum of allowances on document level
  * - BR-S-08 (and BR-Z-08, BR-E-08, BR-AE-08, BR-IC-08, BR-G-08): taxable amount per VAT category and rate
  *   = line net amounts - allowances of that category and rate
- * - BR-S-09: VAT per rate = taxable amount x rate, rounded commercially to two decimals
+ * - BR-S-09: VAT per rate = taxable amount x rate, rounded commercially to two decimals. If the tax of every line is known,
+ *   the VAT is its sum: the same tax as on the document, which may differ by some cents (InvoiceChecker limits that)
  * - BR-CO-13 to BR-CO-16: tax basis, VAT total, grand total, amount due (with rounding amount BT-114)
  */
 final class InvoiceCalculator
@@ -38,16 +39,18 @@ final class InvoiceCalculator
         foreach ($invoice->lines as $line) {
             $lineTotal += $line->netAmountCents;
             $key = self::key($line->taxCategory, $line->taxRate);
-            $groups[$key] ??= ['category' => $line->taxCategory, 'rate' => $line->taxRate, 'base' => 0];
+            $groups[$key] ??= ['category' => $line->taxCategory, 'rate' => $line->taxRate, 'base' => 0, 'tax' => 0];
             $groups[$key]['base'] += $line->netAmountCents;
+            $groups[$key]['tax'] = $groups[$key]['tax'] === null || $line->taxCents === null ? null : $groups[$key]['tax'] + $line->taxCents;
         }
 
         $allowanceTotal = 0;
         foreach ($invoice->allowances as $allowance) {
             $allowanceTotal += $allowance->amountCents;
             $key = self::key($allowance->taxCategory, $allowance->taxRate);
-            $groups[$key] ??= ['category' => $allowance->taxCategory, 'rate' => $allowance->taxRate, 'base' => 0];
+            $groups[$key] ??= ['category' => $allowance->taxCategory, 'rate' => $allowance->taxRate, 'base' => 0, 'tax' => 0];
             $groups[$key]['base'] -= $allowance->amountCents;
+            $groups[$key]['tax'] = $groups[$key]['tax'] === null || $allowance->taxCents === null ? null : $groups[$key]['tax'] - $allowance->taxCents;
         }
 
         ksort($groups);
@@ -55,7 +58,7 @@ final class InvoiceCalculator
         $taxTotal = 0;
         foreach ($groups as $group) {
             $tax = TaxCategory::hasTax($group['category'])
-                ? (int) Rounding::round($group['base'] * $group['rate'] / 100)
+                ? $group['tax'] ?? self::tax($group['base'], $group['rate'])
                 : 0;
             $taxTotal += $tax;
             $breakdown[] = new TaxBreakdown($group['category'], $group['rate'], $group['base'], $tax);
@@ -80,6 +83,14 @@ final class InvoiceCalculator
             $taxInTaxCurrency,
             $invoice->paidCents
         );
+    }
+
+    /**
+     * Tax of a taxable amount in cents by the rule of EN 16931.
+     */
+    public static function tax(int $baseCents, float $rate): int
+    {
+        return (int) Rounding::round($baseCents * $rate / 100);
     }
 
     private static function key(string $category, float $rate): string

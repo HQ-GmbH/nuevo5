@@ -23,7 +23,7 @@ use Nuevo5\Components\Datev\Extf\Booking;
 /**
  * Bookings of one document with the facts the preview shows (slot, case and rate per booking) and the messages.
  * Errors keep the document out of a final export; warnings do not. "positions" has every position of the document, also
- * those that are not booked (amount 0.00, document with errors), and the rounding difference (position null); amounts
+ * those that are not booked (amount 0.00, worth less than a cent in EUR, document with errors), and the rounding difference (position null); amounts
  * in cents as on the document.
  */
 final class DocumentResult
@@ -33,7 +33,7 @@ final class DocumentResult
      * @param list<array{slot: string, case: string, rate: float, net: int, tax: int, position: int|null}>                                                             $details   per booking, same order
      * @param list<string>                                                                                                                                             $errors
      * @param list<string>                                                                                                                                             $warnings
-     * @param list<array{position: int|null, code: string, name: string, quantity: float, net: int, rate: float, tax: int, gross: int, account: string, booked: bool}> $positions
+     * @param list<array{position: int|null, invoicePosition: int|null, code: string, name: string, quantity: float, net: int, rate: float, tax: int, gross: int, account: string, booked: bool}> $positions
      */
     public function __construct(
         public readonly array $bookings,

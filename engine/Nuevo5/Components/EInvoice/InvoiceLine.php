@@ -43,6 +43,8 @@ final class InvoiceLine
         public readonly string $sellerProductId = '',
         // BT-130
         public readonly string $unitCode = self::UNIT_PIECE,
+        // Tax of the line in cents as on the document, null if it is not known
+        public readonly ?int $taxCents = null,
     ) {
     }
 }

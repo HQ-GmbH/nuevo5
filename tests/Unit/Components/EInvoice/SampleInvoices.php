@@ -65,6 +65,7 @@ final class SampleInvoices
             'foreign-currency' => self::foreignCurrency(Invoice::FORMAT_XRECHNUNG),
             'foreign-currency-en16931' => self::foreignCurrency(Invoice::FORMAT_EN16931),
             'paid' => self::paid(),
+            'stored-tax' => self::storedTax(),
             // Payment means (BT-81): SEPA credit transfer (58) is in all samples above
             'credit-transfer-30' => self::domestic(Invoice::FORMAT_XRECHNUNG, new PaymentMeans(PaymentMeans::CREDIT_TRANSFER, 'Überweisung'), '20010'),
             'direct-debit' => self::domestic(Invoice::FORMAT_XRECHNUNG, self::directDebit(), '20011'),
@@ -146,6 +147,32 @@ final class SampleInvoices
             // 23.80 + 5.35 + 4.90 - 5.00 = 29.05 as the shop shows it
             expectedPayableCents: 2905,
             paymentMeans: $paymentMeans ?? new PaymentMeans(),
+        );
+    }
+
+    /**
+     * Three positions of 0.99 gross with the tax of the document: 3 x 0.16 = 0.48, by rate it would be 0.47.
+     */
+    public static function storedTax(): Invoice
+    {
+        $line = new InvoiceLine('Aufkleber', 1.0, 0.8319, 83, TaxCategory::STANDARD, 19.0, taxCents: 16);
+
+        return new Invoice(
+            format: Invoice::FORMAT_XRECHNUNG,
+            typeCode: Invoice::TYPE_INVOICE,
+            number: '20017',
+            issueDate: new DateTimeImmutable('2027-01-15'),
+            currency: 'EUR',
+            seller: self::seller(),
+            buyer: self::buyer(),
+            lines: [$line, $line, $line],
+            dueDate: new DateTimeImmutable('2027-01-29'),
+            deliveryDate: new DateTimeImmutable('2027-01-14'),
+            buyerReference: '20017',
+            orderReference: '20017',
+            iban: self::IBAN,
+            paymentReference: '20017',
+            expectedPayableCents: 297,
         );
     }
 

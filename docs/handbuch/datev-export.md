@@ -122,6 +122,7 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
   - **Beleglink (Feld 20):** `BEDI "<GUID>"`, wenn das Belegpaket dabei ist. Die GUID bleibt je Beleg gleich, auch in späteren Exporten.
   - Belegnummer, Belegdatum, Debitor und Beleglink stehen in jeder Buchung des Belegs.
   - **Steuer:** die Steuer der Position, wie sie bei der Erstellung mit dem Beleg gespeichert wurde (Brutto minus Netto). Der Export rechnet nicht neu. Beleg, E-Rechnung, Buchungen und Positionsdatei haben dieselben Beträge, auch bei Stornos und Gutschriften in Teilen.
+  - **Mögliche Cent-Abweichung in DATEV (zu verifizieren):** Der Export übergibt je Buchung den Bruttobetrag. Bei Automatikkonten rechnet DATEV die Steuer aus Betrag und Konto selbst. Rundet DATEV je Buchungszeile, kann die Summe um einzelne Cent vom Beleg abweichen. Beispiel: 30 Positionen zu je 0,42 EUR netto, 19 %. Der Beleg nennt 2,39 EUR Steuer, je Zeile gerundet wären es 2,40 EUR. Wie dein Programm rundet und wie ihr Differenzen behandelt, kläre mit der Steuerberatung, am besten mit einem Probeexport.
   - **Ältere Belege ohne gespeicherte Positionen:** Die Steuer wird je Steuersatz aus der Summe der Positionen der Bestellung gerechnet und auf die Positionen verteilt; die Summe stimmt auf den Cent. Übrige Cents bekommt die Position mit dem größten Rest hinter dem Komma. Eine Position kann deshalb um einen Cent, selten um mehr, von ihrer Anzeige auf dem Beleg abweichen. Heben sich Ware und Rabatt eines Steuersatzes (fast) auf, bekommt jede Position die Steuer ihres eigenen Betrags.
 - **Positionen mit Betrag 0,00** (z. B. Gratisartikel): DATEV nimmt keine Buchung über 0,00 an. Sie werden nicht gebucht, stehen aber in der Datei „Positionen“ mit „nein“. Die Seite und die Konsole zeigen ihre Anzahl und die ersten 50. Ein Beleg nur mit solchen Positionen bekommt einen Hinweis und hält den Export nicht auf.
 - **Belegfeld 1:**
@@ -133,6 +134,7 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
 - **Fremdwährung:**
   - Betrag und Währung des Belegs; Feld 4 Kurs, Feld 5 Basisumsatz in Euro, Feld 6 „EUR“.
   - Der Kurs ist der Währungsfaktor der Bestellung (`s_order.currencyFactor`), also der Kurs, mit dem der Kunde bezahlt hat; nicht der Tageskurs der EZB. Entschieden am 20.12.2026.
+  - **Sehr kleine Beträge:** Ist eine Position weniger als einen halben Cent wert, bekommt sie 0,01 Euro Basisumsatz, und eine andere Position desselben Belegs gibt den Cent ab. Die Summe des Belegs bleibt gleich. Geht das nicht, wird die Position nicht gebucht; der Beleg trägt dann einen Hinweis, und die Datei „Positionen“ nennt sie mit „nein“. Den Export hält das nicht auf.
   - DATEV nimmt nur Kurse von 1 bis unter 10000 je Euro an. Bei einem Kurs unter 1 (z. B. Pfund) meldet die Vorschau den Beleg mit einem klaren Hinweis; er geht nicht in den Export und wird in DATEV von Hand gebucht.
 - **Festschreibungskennzeichen (Kopf, Feld 21) = 0:** Die Datei setzt das Kennzeichen nicht. Der Shop vermerkt nur, was er übergeben hat. Wann die Buchungen in DATEV festgeschrieben werden, legt die Steuerberatung fest.
 
@@ -152,8 +154,9 @@ Der Gratisartikel fehlt hier und steht in der Datei „Positionen“ mit „nein
 ## Datei mit allen Positionen
 
 - **Name:** `Positionen_<Zeitraum>.csv`, bei jedem Probeexport und endgültigen Export dabei. Sie ist zum Lesen und Abstimmen da und wird nicht in DATEV importiert.
-- **Spalten:** Belegart, Belegnummer, Datum, Bestellnummer, Position, Artikelnummer, Bezeichnung, Menge, Netto, Steuersatz, Steuer, Brutto, Währung, Konto (Gegenkonto der Buchung), gebucht (ja/nein).
+- **Spalten:** Belegart, Belegnummer, Datum, Bestellnummer, Zu Rechnung, Position, Position der Rechnung, Artikelnummer, Bezeichnung, Menge, Netto, Steuersatz, Steuer, Brutto, Währung, Konto (Gegenkonto der Buchung), gebucht (ja/nein).
 - **Inhalt:** alle Positionen aller lesbaren Belege des Laufs, auch mit Betrag 0,00. „nein“ steht außerdem bei allen Positionen eines Belegs mit Fehlern, weil der Beleg nicht im Buchungsstapel ist. Rundungsdifferenzen haben eine Zeile ohne Positionsnummer. Die Zeilen mit „ja“ entsprechen damit genau den Buchungen.
+- **Stornos und Gutschriften in Teilen:** nur die Positionen und Mengen dieses Belegs. „Zu Rechnung“ und „Position der Rechnung“ nennen, was berichtigt wird. Alle Teilbelege zusammen ergeben höchstens die Rechnung.
 - **Beträge:** in der Währung des Belegs und mit dem Vorzeichen des Belegs; bei Gutschriften und Stornorechnungen also nicht umgedreht.
 - **Format:** UTF-8, Semikolon, Dezimalkomma. Texte, die ein Tabellenprogramm als Formel lesen würde, beginnen mit einem Apostroph.
 
@@ -211,6 +214,10 @@ Der endgültige Export hält im Shop fest, dass Belege übergeben sind, damit si
 - **Datum auf dem Beleg:** Beim Erstellen lässt sich ein anderes Datum wählen. Es steht auf dem PDF und in der E-Rechnung. Für Zeitraum, Buchung und Nachweis gilt trotzdem der Tag der Erstellung: Eine im Januar mit Datum 31.12. erstellte Rechnung geht in den Export für Januar. Vorschau und Export weisen bei jedem solchen Beleg darauf hin, und die Liste der Belege (CSV) nennt beide Daten. Kläre mit der Steuerberatung, ob und wann ihr ein abweichendes Datum nutzt. Bei Belegen, die vor diesem Update erstellt wurden, kennt der Shop das Datum auf dem Beleg nicht; die CSV sagt dann „unbekannt“.
 - **Aufheben:** nur mit dem Recht `unlock` und einem Grund, der protokolliert wird. Die Belege gehen mit dem nächsten Export erneut hinaus; ändern oder löschen lassen sie sich weiterhin nicht. Die Buchhaltung muss davon wissen, sonst wird doppelt gebucht.
 - **Löschen:** Ein fertiger endgültiger Export lässt sich nicht löschen, auch kein aufgehobener.
+
+## Vor dem Update
+
+Schließe offene DATEV-Läufe vor dem Update ab oder brich sie ab. Einen endgültigen Export, der vorher begonnen wurde, lehnt der Shop am Ende ab; kein Beleg gilt dann als übergeben, und du startest ihn neu. Eine Vorschau oder ein Probeexport läuft weiter, kann aber alte und neue Buchungen mischen und enthält keine Datei mit allen Positionen. Starte auch sie neu.
 
 ## Nachweis der Übergabe
 

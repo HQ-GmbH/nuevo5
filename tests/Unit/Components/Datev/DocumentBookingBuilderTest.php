@@ -262,7 +262,7 @@ class DocumentBookingBuilderTest extends TestCase
         }
         static::assertSame([1, 2, 3, 4], array_column($result->details, 'position'));
         static::assertSame(
-            ['position' => 1, 'code' => 'SW10001', 'name' => 'Schraube M4 & Mutter', 'quantity' => 3.0, 'net' => 33, 'rate' => 19.0, 'tax' => 6, 'gross' => 39, 'account' => '8400', 'booked' => true],
+            ['position' => 1, 'invoicePosition' => null, 'code' => 'SW10001', 'name' => 'Schraube M4 & Mutter', 'quantity' => 3.0, 'net' => 33, 'rate' => 19.0, 'tax' => 6, 'gross' => 39, 'account' => '8400', 'booked' => true],
             $result->positions[0]
         );
     }
@@ -287,6 +287,63 @@ class DocumentBookingBuilderTest extends TestCase
         // A document with errors is not exported, none of its positions counts as booked
         $changed = $this->build(self::document(positions: [self::position(100.0, 19)], amountCents: 15000), self::settings('SKR03'));
         static::assertSame([false], array_column($changed->positions, 'booked'));
+    }
+
+    /**
+     * DATEV accepts no base amount of 0.00: positions worth less than half a cent get one from another position, the sum of
+     * the document stays the same and the final export is not stopped.
+     *
+     * @param list<array{0: float, 1: int}> $positions net and rate
+     * @param list<int>                     $expected  base amounts of the bookings in cents
+     */
+    #[DataProvider('tinyAmounts')]
+    public function testTinyAmountsInForeignCurrency(float $factor, array $positions, int $amountCents, array $expected, int $notBooked): void
+    {
+        $result = $this->build(self::document(
+            currency: 'CZK',
+            factor: $factor,
+            positions: array_map(static fn (array $position): array => ['amount' => round($position[0] * (1 + $position[1] / 100), 2)] + self::position($position[0], $position[1]), $positions),
+            amountCents: $amountCents,
+            storedPositions: true
+        ), self::settings('SKR03'));
+
+        static::assertSame([], $result->errors);
+        static::assertSame($expected, array_map(static fn (Booking $booking): ?int => $booking->baseAmountCents, $result->bookings));
+        static::assertCount($notBooked, array_filter($result->positions, static fn (array $position): bool => !$position['booked']));
+        static::assertSame($notBooked > 0, str_contains(implode(' ', $result->warnings), 'Gegenwert unter 0,01 EUR'));
+        foreach ($result->bookings as $booking) {
+            static::assertSame([], ExtfFormat::check($booking));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{float, list<array{0: float, 1: int}>, int, list<int>, int}>
+     */
+    public static function tinyAmounts(): iterable
+    {
+        // 119.00 CZK / 25 = 4.76 EUR, 0.10 CZK = 0.004 EUR
+        yield 'one beside a large one of the same account' => [25.0, [[100.0, 19], [0.08, 19]], 11910, [475, 1], 0];
+        yield 'several of one account' => [25.0, [[100.0, 19], [0.08, 19], [0.08, 19], [0.08, 19]], 11930, [474, 1, 1, 1], 0];
+        yield 'on another account than the large one' => [25.0, [[100.0, 19], [0.09, 7]], 11910, [475, 1], 0];
+        yield 'nothing but tiny amounts' => [25.0, [[0.08, 19], [0.08, 19]], 20, [1], 1];
+        yield 'a single one' => [25.0, [[0.08, 19]], 10, [], 1];
+    }
+
+    /**
+     * A part of an invoice: position numbers of the document and of the invoice, tax as stored, not calculated again.
+     */
+    public function testStoredPositionsOfAPart(): void
+    {
+        $result = $this->build(self::document(type: DatevDocument::TYPE_CANCELLATION, positions: [
+            ['position' => 1, 'invoicePosition' => 4, 'quantity' => 2, 'amount' => 0.99] + self::position(0.83, 19),
+            ['position' => 2, 'invoicePosition' => 7, 'amount' => 0.50] + self::position(0.42, 19),
+        ], amountCents: 149, storedPositions: true), self::settings('SKR03'));
+
+        static::assertSame([], $result->errors);
+        static::assertSame([[1, 4, 2.0, 83, 16, 99], [2, 7, 1.0, 42, 8, 50]], array_map(
+            static fn (array $position): array => [$position['position'], $position['invoicePosition'], $position['quantity'], abs($position['net']), abs($position['tax']), abs($position['gross'])],
+            $result->positions
+        ));
     }
 
     /**
