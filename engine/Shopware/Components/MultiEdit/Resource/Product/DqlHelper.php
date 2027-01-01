@@ -800,33 +800,6 @@ class DqlHelper
     }
 
     /**
-     * Operators, brackets and commas become part of the query as they are, so they must be some of the grammar. The
-     * grammar also contains those of plugins.
-     *
-     * @throws RuntimeException
-     */
-    private function getKnownOperator(mixed $token): string
-    {
-        $operator = \is_string($token) ? strtoupper(trim($token)) : '';
-        if (\in_array($operator, self::OPERATORS, true)) {
-            return $operator;
-        }
-        $grammar = (new Grammar($this, $this->getEventManager()))->getGrammar();
-        foreach (['nullaryOperators', 'unaryOperators', 'binaryOperators'] as $type) {
-            if ($operator !== '' && isset($grammar[$type][$operator])) {
-                return $operator;
-            }
-        }
-        foreach (['subOperators', 'boolOperators'] as $type) {
-            if (\in_array($operator, $grammar[$type] ?? [], true)) {
-                return $operator;
-            }
-        }
-
-        throw new RuntimeException('The filter contains an unknown operator');
-    }
-
-    /**
      * Helper function to format a value depending on its type and value
      * Will set value = null for empty *strings* and replace comma with period for decimals
      *
@@ -1136,5 +1109,32 @@ class DqlHelper
         }
 
         return $show;
+    }
+
+    /**
+     * Operators, brackets and commas become part of the query as they are, so they must be some of the grammar. The
+     * grammar also contains those of plugins.
+     *
+     * @throws RuntimeException
+     */
+    private function getKnownOperator(mixed $token): string
+    {
+        $operator = \is_string($token) ? strtoupper(trim($token)) : '';
+        if (\in_array($operator, self::OPERATORS, true)) {
+            return $operator;
+        }
+        $grammar = (new Grammar($this, $this->getEventManager()))->getGrammar();
+        foreach (['nullaryOperators', 'unaryOperators', 'binaryOperators'] as $type) {
+            if ($operator !== '' && isset($grammar[$type][$operator])) {
+                return $operator;
+            }
+        }
+        foreach (['subOperators', 'boolOperators'] as $type) {
+            if (\in_array($operator, $grammar[$type] ?? [], true)) {
+                return $operator;
+            }
+        }
+
+        throw new RuntimeException('The filter contains an unknown operator');
     }
 }

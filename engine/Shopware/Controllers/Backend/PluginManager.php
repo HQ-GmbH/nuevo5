@@ -790,7 +790,7 @@ class PluginManager extends Shopware_Controllers_Backend_ExtJs
             if (!\is_string($sortData['property'] ?? null) || $sortData['property'] === 'groupingState') {
                 continue;
             }
-            $sortData['property'] = strtolower(preg_replace('/([a-z])([A-Z])/', '$1_$2', $sortData['property']));
+            $sortData['property'] = strtolower((string) preg_replace('/([a-z])([A-Z])/', '$1_$2', $sortData['property']));
             $customSorting[] = $sortData;
         }
 

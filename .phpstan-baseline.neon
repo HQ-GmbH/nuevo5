@@ -26629,24 +26629,6 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/Base.php
 
 		-
-			rawMessage: 'Method Shopware_Controllers_Backend_Base::prepareVariantParam() has parameter $fields with no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Base.php
-
-		-
-			rawMessage: 'Method Shopware_Controllers_Backend_Base::prepareVariantParam() has parameter $properties with no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Base.php
-
-		-
-			rawMessage: 'Method Shopware_Controllers_Backend_Base::prepareVariantParam() return type has no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Base.php
-
-		-
 			rawMessage: 'Method Shopware_Controllers_Backend_Base::validateEmailAction() has no return type specified.'
 			identifier: missingType.return
 			count: 1
