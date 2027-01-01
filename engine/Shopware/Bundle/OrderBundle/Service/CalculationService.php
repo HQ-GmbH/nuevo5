@@ -28,7 +28,7 @@
 namespace Shopware\Bundle\OrderBundle\Service;
 
 use Nuevo5\Components\Order\ShippingTaxStore;
-use Nuevo5\Math\Rounding;
+use Nuevo5\Math\Cents;
 use Shopware\Components\Cart\NetRounding\RoundingInterface;
 use Shopware\Models\Order\Detail;
 use Shopware\Models\Order\Order;
@@ -54,7 +54,7 @@ class CalculationService implements CalculationServiceInterface
         // Iterate order details to recalculate the amount.
         /** @var Detail $detail */
         foreach ($order->getDetails() as $detail) {
-            $price = Rounding::round($detail->getPrice(), 2);
+            $price = Cents::round((float) $detail->getPrice());
 
             $invoiceAmount += $price * $detail->getQuantity();
 
@@ -68,21 +68,22 @@ class CalculationService implements CalculationServiceInterface
             }
 
             if ($order->getNet()) {
-                $invoiceAmountNet += $this->rounding->round($price, $taxValue, $detail->getQuantity());
+                // nuevo5: as the cart, every position in whole cents; a single piece is not rounded by all rounding modes
+                $invoiceAmountNet += Cents::round($this->rounding->round($price, $taxValue, $detail->getQuantity()));
             } else {
-                $invoiceAmountNet += Rounding::round(($price * $detail->getQuantity()) / (100 + $taxValue) * 100, 2);
+                $invoiceAmountNet += Cents::net($price * $detail->getQuantity(), (float) $taxValue);
             }
         }
 
         if ($order->getTaxFree()) {
-            $order->setInvoiceAmountNet($invoiceAmount + $order->getInvoiceShippingNet());
+            $order->setInvoiceAmountNet(Cents::round($invoiceAmount + $order->getInvoiceShippingNet()));
             $order->setInvoiceAmount($order->getInvoiceAmountNet());
         } elseif ($order->getNet()) {
-            $order->setInvoiceAmountNet($invoiceAmount + $order->getInvoiceShippingNet());
-            $order->setInvoiceAmount($invoiceAmountNet + $order->getInvoiceShipping());
+            $order->setInvoiceAmountNet(Cents::round($invoiceAmount + $order->getInvoiceShippingNet()));
+            $order->setInvoiceAmount(Cents::round($invoiceAmountNet + $order->getInvoiceShipping()));
         } else {
-            $order->setInvoiceAmount($invoiceAmount + $order->getInvoiceShipping());
-            $order->setInvoiceAmountNet($invoiceAmountNet + $order->getInvoiceShippingNet());
+            $order->setInvoiceAmount(Cents::round($invoiceAmount + $order->getInvoiceShipping()));
+            $order->setInvoiceAmountNet(Cents::round($invoiceAmountNet + $order->getInvoiceShippingNet()));
         }
     }
 }
