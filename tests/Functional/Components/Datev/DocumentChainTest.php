@@ -266,7 +266,7 @@ class DocumentChainTest extends TestCase
         return new DatevRuns(
             $this->connection,
             new DatevSettingsStore($this->connection),
-            new DatevDocumentLoader($this->connection),
+            new DatevDocumentLoader($this->connection, null, $this->getContainer()->get(DocumentPositions::class)),
             new DocumentBookingBuilder(),
             new EInvoiceSettingsReader($this->connection),
             $this->files,

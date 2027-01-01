@@ -192,7 +192,7 @@ class ExportEvidenceTest extends TestCase
         $details = $this->details()->of($exportId);
         $runId = (int) $details['export']['runId'];
 
-        static::assertSame(['extf', 'pdfs', 'positions', 'debtors'], array_column($details['evidence']['files'], 'key'));
+        static::assertSame(['extf', 'positions', 'pdfs', 'debtors'], array_column($details['evidence']['files'], 'key'));
         foreach ($details['evidence']['files'] as $file) {
             static::assertSame(hash_file('sha256', $this->runs()->file($runId, $file['key'])['path']), $file['sha256']);
         }
@@ -247,7 +247,7 @@ class ExportEvidenceTest extends TestCase
         $first = $this->export('2020-02-01', '2020-02-10', false, true);
         // The same customer account again: not delivered, the marker stays with the first export
         $second = $this->export('2020-02-11', '2020-02-29', false, true);
-        static::assertSame(['extf'], array_column($this->details()->of($second)['evidence']['files'], 'key'));
+        static::assertSame(['extf', 'positions'], array_column($this->details()->of($second)['evidence']['files'], 'key'));
 
         static::assertSame(1, (new DatevLock($this->connection))->unlock($first, 'Erika', 'Falsches Konto', $this->store));
         $third = $this->export('2020-02-01', '2020-02-29', false, true);
@@ -446,7 +446,7 @@ class ExportEvidenceTest extends TestCase
         $details = $this->details()->of($exportId);
         static::assertNull($details['evidence']);
         static::assertSame(['checksums', 'comparison', 'downloads'], $details['missing']);
-        static::assertSame(['extf'], array_column($details['files'], 'key'));
+        static::assertSame(['extf', 'positions'], array_column($details['files'], 'key'));
         static::assertSame(11900, $details['totals']['debitCents']);
         static::assertSame(['no_evidence'], array_column($this->details()->check($exportId)['findings'], 'code'));
         static::assertStringContainsString(';Rechnung;801001;', $this->csv($exportId));
