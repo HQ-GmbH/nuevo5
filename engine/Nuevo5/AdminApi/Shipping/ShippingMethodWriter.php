@@ -100,7 +100,7 @@ class ShippingMethodWriter
         private readonly DataPersisterInterface $attributePersister,
         private readonly ShippingMethodDetails $details,
         private readonly Coverage $coverage,
-        private readonly SqlProbe $probe,
+        private readonly OwnSql $ownSql,
         private readonly ProductExports $exports,
         private readonly UsageCheck $usages,
         private readonly TranslationTypeRegistry $translationTypes,
@@ -275,7 +275,7 @@ class ShippingMethodWriter
     }
 
     /**
-     * Tries own SQL that is new or gets into use. Without the privilege "sql_rule" the user only learns that it fails.
+     * Problems of own SQL, see OwnSql. Without the privilege "sql_rule" the user only learns that it fails.
      *
      * @param Values      $values
      * @param Stored|null $stored
@@ -284,25 +284,11 @@ class ShippingMethodWriter
      */
     private function sqlErrors(?int $id, array $values, ?array $stored, bool $mayUseSql): array
     {
-        $result = $values + ($stored ?? []);
-        $changed = static fn (string $field): bool => \array_key_exists($field, $values);
-        $activated = ($values['active'] ?? false) || ($changed('type') && ($result['active'] ?? false));
         $errors = [];
-        $condition = $result['bindSql'] ?? null;
-        // The shop never runs the condition of the fallback method
-        if ($condition !== null && ($changed('bindSql') || ($activated && ($result['type'] ?? 0) !== ShippingMethodInput::TYPE_FALLBACK))) {
-            $problem = $this->probe->condition($condition, $id)['problem'];
-            if ($problem !== null) {
-                $errors[] = ['field' => 'bindSql', 'code' => 'sql_' . $problem['code']];
-            }
+        foreach ($this->ownSql->problems($id, $values + ($stored ?? []), $stored ?? []) as $field => $problem) {
+            $errors[] = ['field' => $field, 'code' => 'sql_' . $problem['code']];
         }
-        $calculation = $result['calculationSql'] ?? null;
-        if ($calculation !== null && ($changed('calculationSql') || (($result['calculation'] ?? 0) === CostScale::CUSTOM && ($activated || $changed('calculation'))))) {
-            $problem = $this->probe->calculation($calculation)['problem'];
-            if ($problem !== null) {
-                $errors[] = ['field' => 'calculationSql', 'code' => 'sql_' . $problem['code']];
-            }
-        }
+        $changed = static fn (string $field): bool => \array_key_exists($field, $values);
 
         return $mayUseSql || $errors === [] ? $errors : [['field' => $changed('active') ? 'active' : ($changed('type') ? 'type' : 'calculation'), 'code' => 'sql_faulty']];
     }

@@ -32,6 +32,7 @@ namespace Shopware\Components\Api\Resource;
 use Doctrine\ORM\NonUniqueResultException;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\Expr\Join;
+use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\AccountBundle\Service\AddressServiceInterface;
@@ -64,21 +65,6 @@ use Shopware\Models\Shop\Shop as ShopModel;
  */
 class Customer extends Resource
 {
-    /**
-     * Not part of an answer, whatever rights the caller has
-     */
-    public const SECRET_FIELDS = ['hashPassword', 'encoderName', 'sessionId', 'confirmationKey'];
-
-    /**
-     * @param array<string, mixed> $customer
-     *
-     * @return array<string, mixed>
-     */
-    public static function withoutSecrets(array $customer): array
-    {
-        return array_diff_key($customer, array_flip(self::SECRET_FIELDS));
-    }
-
     /**
      * @return CustomerRepository
      */
@@ -189,7 +175,7 @@ class Customer extends Resource
             throw new NotFoundException(sprintf('Customer by id %d not found', $id));
         }
 
-        return \is_array($customer) ? self::withoutSecrets($customer) : $customer;
+        return \is_array($customer) ? $this->withoutSecretFields($customer) : $customer;
     }
 
     /**
@@ -203,8 +189,8 @@ class Customer extends Resource
     public function getList($offset = 0, $limit = 25, array $criteria = [], array $orderBy = [])
     {
         $this->checkPrivilege('read');
-        self::denyFields($criteria, self::SECRET_FIELDS);
-        self::denyFields($orderBy, self::SECRET_FIELDS);
+        self::denySecretConditions(CustomerModel::class, $criteria);
+        self::denySecretConditions(CustomerModel::class, $orderBy);
 
         $builder = $this->getListQuery();
 
@@ -226,7 +212,7 @@ class Customer extends Resource
 
         // Returns the customer data
         $customers = array_map(
-            static fn ($customer) => \is_array($customer) ? self::withoutSecrets($customer) : $customer,
+            fn ($customer) => \is_array($customer) ? $this->withoutSecretFields($customer) : $customer,
             iterator_to_array($paginator)
         );
 
@@ -403,7 +389,7 @@ class Customer extends Resource
      */
     protected function withoutSecretFields(array $data): array
     {
-        return self::withoutSecrets($data);
+        return EntityAccess::removeSecretFields(CustomerModel::class, $data);
     }
 
     /**

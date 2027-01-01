@@ -11,13 +11,14 @@
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
     <services>
-        <service id="Nuevo5\AdminApi\ProductExport\ExportDetails" class="Nuevo5\AdminApi\ProductExport\ExportDetails">
+        <!-- Public: the module of the classic backend tries an own filter in the same way -->
+        <service id="Nuevo5\AdminApi\ProductExport\ExportDetails" class="Nuevo5\AdminApi\ProductExport\ExportDetails" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
         </service>
 
         <!-- The container gives the services that depend on the current shop, after the shop is registered -->
-        <service id="Nuevo5\AdminApi\ProductExport\ExportEngine" class="Nuevo5\AdminApi\ProductExport\ExportEngine">
+        <service id="Nuevo5\AdminApi\ProductExport\ExportEngine" class="Nuevo5\AdminApi\ProductExport\ExportEngine" public="true">
             <argument type="service" id="service_container"/>
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="Nuevo5\AdminApi\Maintenance\MaintenanceShops"/>

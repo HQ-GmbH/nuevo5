@@ -261,6 +261,7 @@ class sExport implements Enlight_Hook
     public function sInitSettings()
     {
         $hash = $this->db->quote($this->sHash);
+        $feedId = (int) $this->sFeedID;
 
         $sql = "
             SELECT
@@ -268,7 +269,7 @@ class sExport implements Enlight_Hook
             FROM
                 s_export
             WHERE
-                id = {$this->sFeedID}
+                id = $feedId
             AND
                 hash = $hash
             AND
@@ -826,11 +827,17 @@ class sExport implements Enlight_Hook
             }
         }
 
-        if (!empty($this->sSettings['categoryID'])) {
+        // nuevo5: plain numbers in the query, whoever set the settings
+        $categoryId = (int) ($this->sSettings['categoryID'] ?? 0);
+        $minStock = (int) ($this->sSettings['instock_filter'] ?? 0);
+        $minPrice = (float) ($this->sSettings['price_filter'] ?? 0);
+        $feedId = (int) $this->sFeedID;
+
+        if ($categoryId !== 0) {
             $sql_add_join[] = "
                 INNER JOIN s_articles_categories_ro act
                     ON  act.articleID = a.id
-                    AND act.categoryID = {$this->sSettings['categoryID']}
+                    AND act.categoryID = $categoryId
                 INNER JOIN s_categories c
                     ON  c.id = act.categoryID
                     AND c.active = 1
@@ -864,7 +871,7 @@ class sExport implements Enlight_Hook
             $sql_add_join[] = "
                 LEFT JOIN s_articles_prices as p2
                 ON p2.articledetailsID = d.id AND p2.`from`=1
-                AND p2.pricegroup='{$this->sCustomergroup['groupkey']}'
+                AND p2.pricegroup={$this->db->quote($this->sCustomergroup['groupkey'])}
                 AND p2.price!=0
             ";
             $pricefield = 'IFNULL(p2.price, p.price)';
@@ -918,14 +925,14 @@ class sExport implements Enlight_Hook
         if (!empty($this->sSettings['stockmin_filter'])) {
             $sql_add_where[] = '(v.instock>=d.stockmin OR (v.instock IS NULL AND d.instock>=d.stockmin))';
         }
-        if (!empty($this->sSettings['instock_filter'])) {
-            $sql_add_where[] = "(v.instock>={$this->sSettings['instock_filter']} OR (v.instock IS NULL AND d.instock>={$this->sSettings['instock_filter']}))";
+        if ($minStock !== 0) {
+            $sql_add_where[] = "(v.instock>=$minStock OR (v.instock IS NULL AND d.instock>=$minStock))";
         }
-        if (!empty($this->sSettings['price_filter'])) {
+        if ($minPrice !== 0.0) {
             if ($this->sCurrency === false) {
                 throw new RuntimeException('Currency could not be fetched correctly.');
             }
-            $sql_add_where[] = "ROUND(CAST(IFNULL($grouppricefield,$pricefield)*(100+t.tax-IF(pd.discount IS NULL,0,pd.discount)-{$this->sCustomergroup['discount']})/100*{$this->sCurrency['factor']} AS DECIMAL(10,3)),2)>=" . $this->sSettings['price_filter'];
+            $sql_add_where[] = "ROUND(CAST(IFNULL($grouppricefield,$pricefield)*(100+t.tax-IF(pd.discount IS NULL,0,pd.discount)-{$this->sCustomergroup['discount']})/100*{$this->sCurrency['factor']} AS DECIMAL(10,3)),2)>=" . $minPrice;
         }
         if (!empty($this->sSettings['own_filter']) && trim($this->sSettings['own_filter'])) {
             $sql_add_where[] = '(' . $this->sSettings['own_filter'] . ')';
@@ -1085,17 +1092,17 @@ class sExport implements Enlight_Hook
                 FROM
                     s_export_categories as ec,
                     s_articles_categories_ro as ac
-                WHERE feedID={$this->sFeedID}
+                WHERE feedID=$feedId
                 AND ec.categoryID=ac.categoryID
                 GROUP BY articleID
             ) AS bc
             ON bc.articleID=a.id
 
             LEFT JOIN s_export_suppliers AS bs
-            ON (bs.supplierID=s.id AND bs.feedID={$this->sFeedID})
+            ON (bs.supplierID=s.id AND bs.feedID=$feedId)
 
             LEFT JOIN s_export_articles AS ba
-            ON (ba.articleID=a.id AND ba.feedID={$this->sFeedID})
+            ON (ba.articleID=a.id AND ba.feedID=$feedId)
 
             LEFT JOIN s_articles_prices AS p
             ON p.articledetailsID = d.id

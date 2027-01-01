@@ -20,6 +20,7 @@ namespace Shopware\Tests\Functional\AdminApi;
 
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Http\ProblemException;
+use Nuevo5\AdminApi\Webhook\WebhookDeliveries;
 use Nuevo5\AdminApi\Webhook\WebhookResult;
 use Nuevo5\AdminApi\Webhook\WebhookRuns;
 use Nuevo5\AdminApi\Webhook\Webhooks;
@@ -200,6 +201,55 @@ class WebhookSendingTest extends TestCase
         $this->world->now = $this->world->now->modify('+2 minutes');
         static::assertSame(1, $this->world->sendAll($webhook));
         static::assertSame($first['body'], $this->world->received[1]['text']);
+    }
+
+    /**
+     * The first process hangs longer than the time until the next attempt.
+     */
+    public function testALateResultDoesNotReplaceTheNextAttempt(): void
+    {
+        $webhook = $this->world->addWebhook();
+        $this->world->addChanges($webhook, [1, 2]);
+        $first = $this->world->deliveries->next($webhook, $this->world->now);
+        $this->world->now = $this->world->now->modify('+2 minutes');
+        $second = $this->world->deliveries->next($webhook, $this->world->now);
+        static::assertNotNull($first);
+        static::assertNotNull($second);
+        static::assertSame([$first['id'], 1, 2], [$second['id'], $first['attempts'], $second['attempts']]);
+
+        $failed = new WebhookResult(null, 10000, 'timeout');
+        $this->world->deliveries->finish($first, $failed, $this->world->now);
+        static::assertNull($this->connection->fetchOne('SELECT MAX(error) FROM s_nuevo5_webhook_delivery WHERE webhook_id = ?', [$webhook]));
+        $this->world->deliveries->finish($second, WebhookResult::ofStatus(200, 5), $this->world->now);
+        $this->world->deliveries->finish($first, $failed, $this->world->now);
+        $this->world->deliveries->finish($second, $failed, $this->world->now);
+        static::assertSame(['done' => 2], $this->world->statuses($webhook));
+    }
+
+    public function testAMessageAnotherProcessHasTakenIsNotSent(): void
+    {
+        $connection = static::createStub(Connection::class);
+        $connection->method('fetchAssociative')->willReturn(['id' => 7, 'message_id' => 'msg_1', 'attempts' => 1, 'type' => 'article.updated', 'payload' => '{"time":"2027-01-01T10:00:00+01:00","data":{"entity":"article","ids":[1],"fields":[]},"origin":{"kind":"console"}}']);
+        $connection->method('fetchAllAssociative')->willReturn([['id' => 7, 'payload' => '{"time":"2027-01-01T10:00:00+01:00","data":{"entity":"article","ids":[1],"fields":[]},"origin":{"kind":"console"}}']]);
+        $connection->method('executeStatement')->willReturnOnConsecutiveCalls(1, 0);
+        $deliveries = new WebhookDeliveries($connection);
+
+        static::assertNotNull($deliveries->next(1, $this->world->now));
+        static::assertNull($deliveries->next(1, $this->world->now));
+    }
+
+    public function testTheLastAttemptWasInterrupted(): void
+    {
+        $webhook = $this->world->addWebhook();
+        $this->world->addChanges($webhook, [1]);
+        for ($attempt = 0; $attempt < WebhookSchedule::MAX_ATTEMPTS; ++$attempt) {
+            static::assertNotNull($this->world->deliveries->next($webhook, $this->world->now));
+            $this->world->now = $this->world->now->modify('+2 days');
+        }
+
+        static::assertNull($this->world->deliveries->next($webhook, $this->world->now));
+        static::assertSame(['failed' => 1], $this->world->statuses($webhook));
+        static::assertSame('interrupted', $this->connection->fetchOne('SELECT error FROM s_nuevo5_webhook_delivery WHERE webhook_id = ?', [$webhook]));
     }
 
     public function testBothSecretsForADay(): void

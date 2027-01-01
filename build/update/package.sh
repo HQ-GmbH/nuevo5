@@ -12,10 +12,12 @@
 # in admin-app/.nvmrc. NUEVO5_TRIAL_BUILD=1 accepts another one, for packages that are not published.
 # Builds from the commit that is checked out, in a temporary directory; nothing in the clone is changed.
 # Without network: COMPOSER_DISABLE_NETWORK=1 npm_config_offline=true, with filled caches of Composer and npm.
+# Nothing is built if the libraries have known vulnerabilities or if that cannot be checked (SECURITY.md, section 7.2);
+# without network NUEVO5_AUDIT_EVIDENCE names the proof of a check of the same commit. Only NUEVO5_TRIAL_BUILD=1 skips it.
 set -euo pipefail
 umask 022
 
-[ $# -eq 3 ] || { sed -n '2,14p' "$0"; exit 2; }
+[ $# -eq 3 ] || { sed -n '2,16p' "$0"; exit 2; }
 version=$1
 IFS=: read -r -a earlier <<< "$2"
 mkdir -p "$3"
@@ -35,7 +37,8 @@ for i in "${!earlier[@]}"; do
     earlier[i]=$(cd "${earlier[i]}" && pwd)
     [ -f "${earlier[i]}/autoload.php" ] || { echo "${earlier[i]} is neither a vendor directory nor a package"; exit 2; }
 done
-for file in "$zip" "$install_zip"; do
+audit=$target/nuevo5-$version.audit.json
+for file in "$zip" "$install_zip" "$audit"; do
     [ ! -e "$file" ] || { echo "$file exists already"; exit 2; }
 done
 [ "$(git -C "$repository" rev-parse --is-shallow-repository)" = false ] || { echo "Needs the whole history: git fetch --unshallow"; exit 2; }
@@ -51,6 +54,14 @@ esac
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/nuevo5-package.XXXXXX")
 trap 'rm -rf "$work"' EXIT
+
+echo "== Known vulnerabilities in the libraries"
+if [ "${NUEVO5_TRIAL_BUILD:-}" = 1 ]; then
+    echo "Not checked: trial build, must not be published and cannot be signed"
+else
+    COMPOSER_BIN=$composer "$php" "$repository/.github/scripts/dependency-audit.php" --evidence="$work/audit.json"
+fi
+
 package=$work/package
 sources=$work/sources
 mkdir "$package"
@@ -131,6 +142,10 @@ for file in .htaccess config.php; do
     unzip -Z1 "$install_zip" "$file" > /dev/null || { echo "$file is missing in $install_zip"; exit 1; }
     ! unzip -Z1 "$zip" "$file" > /dev/null 2>&1 || { echo "$file must not be in $zip"; exit 1; }
 done
+if [ -f "$work/audit.json" ]; then
+    "$php" "$repository/.github/scripts/dependency-audit.php" --bind="$work/audit.json" "$zip" "$install_zip"
+    cp "$work/audit.json" "$audit"
+fi
 cp "$sources/sbom/composer.cdx.json" "$package/THIRD-PARTY-LICENSES.txt" "$target/"
 cp "$sources/tools/umstieg/nuevo5-umstieg.php" "$sources/tools/umstiegs-check/nuevo5-umstiegs-check.php" "$target/"
 # The assistant applies the same checks to the package before it changes anything

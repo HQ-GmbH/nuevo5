@@ -27,6 +27,7 @@
 
 namespace Shopware\Components\Api\Resource;
 
+use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Components\Model\FieldNames;
 use Shopware\Bundle\AccountBundle\Service\AddressServiceInterface;
 use Shopware\Components\Api\Exception\CustomValidationException;
@@ -102,8 +103,8 @@ class Address extends Resource
     public function getList($offset = 0, $limit = 25, array $criteria = [], array $orderBy = [])
     {
         $this->checkPrivilege('read');
-        self::denyFields($criteria, Customer::SECRET_FIELDS);
-        self::denyFields($orderBy, Customer::SECRET_FIELDS);
+        self::denySecretConditions(AddressModel::class, $criteria);
+        self::denySecretConditions(AddressModel::class, $orderBy);
 
         $query = $this->getRepository()->getListQuery($criteria, $orderBy, $limit, $offset);
         $query->setHydrationMode(self::HYDRATE_ARRAY);
@@ -236,11 +237,7 @@ class Address extends Resource
      */
     protected function withoutSecretFields(array $data): array
     {
-        if (\is_array($data['customer'] ?? null)) {
-            $data['customer'] = Customer::withoutSecrets($data['customer']);
-        }
-
-        return $data;
+        return EntityAccess::removeSecretFields(AddressModel::class, $data);
     }
 
     /**

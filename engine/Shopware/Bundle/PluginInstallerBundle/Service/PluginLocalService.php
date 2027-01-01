@@ -36,6 +36,7 @@ use DOMXPath;
 use Enlight_Controller_Front;
 use Exception;
 use InvalidArgumentException;
+use Nuevo5\Components\Dbal\RequestedSorting;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\PluginInstallerBundle\Context\BaseRequest;
 use Shopware\Bundle\PluginInstallerBundle\Context\ListingRequest;
@@ -46,6 +47,29 @@ use Shopware\Bundle\PluginInstallerBundle\Struct\StructHydrator;
 
 class PluginLocalService
 {
+    /**
+     * Columns of the listing that can be sorted; the expression shows installed plugins first.
+     */
+    private const SORTABLE = [
+        'id' => 'plugin.id',
+        'name' => 'plugin.name',
+        'technical_name' => 'plugin.name',
+        'label' => 'plugin.label',
+        'active' => 'plugin.active',
+        'namespace' => 'plugin.namespace',
+        'description' => 'plugin.description',
+        'source' => 'plugin.source',
+        'version' => 'plugin.version',
+        'update_version' => 'plugin.update_version',
+        'in_safe_mode' => 'plugin.in_safe_mode',
+        'installation_date' => 'plugin.installation_date',
+        'installation_date IS NULL' => 'plugin.installation_date IS NULL',
+        'update_date' => 'plugin.update_date',
+        'author' => 'plugin.author',
+        'link' => 'plugin.link',
+        'support' => 'plugin.support',
+    ];
+
     private Connection $connection;
 
     private StructHydrator $hydrator;
@@ -140,13 +164,8 @@ class PluginLocalService
 
     private function addSortings(ListingRequest $context, QueryBuilder $builder): void
     {
-        foreach ($context->getSortings() as $sort) {
-            if (!isset($sort['property'])) {
-                continue;
-            }
-            $sortDirection = $sort['direction'] ?? 'ASC';
-
-            $builder->addOrderBy($sort['property'], $sortDirection);
+        foreach (RequestedSorting::of($context->getSortings(), self::SORTABLE) as $sort) {
+            $builder->addOrderBy($sort['column'], $sort['direction']);
         }
     }
 

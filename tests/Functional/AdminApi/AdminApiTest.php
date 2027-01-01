@@ -37,6 +37,7 @@ use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
 use Shopware_Components_Auth;
 use Symfony\Component\DependencyInjection\Container;
+use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -455,19 +456,21 @@ class AdminApiTest extends TestCase
     }
 
     /**
-     * The Ext JS sign-in (Shopware_Controllers_Backend_Login) uses this to set the cookie for the Admin API path.
+     * Every renewal of the session id, in either backend, sends the cookie for both paths.
      */
-    public function testApiCookieForTheExtJsSignIn(): void
+    public function testCookiesForBothBackends(): void
     {
         $manager = $this->getContainer()->get(BackendSessionManager::class);
         $request = Request::create('/backend/Login/login');
         $response = new Response();
-        $manager->addApiCookie($request, $response, 'abcdefghijklmnopqrstuvwxyz');
+        $manager->addCookies($request, $response, 'abcdefghijklmnopqrstuvwxyz');
 
         $cookies = $response->headers->getCookies();
-        static::assertCount(1, $cookies);
-        static::assertSame('/admin-api/', $cookies[0]->getPath());
-        static::assertSame('abcdefghijklmnopqrstuvwxyz', $cookies[0]->getValue());
+        static::assertSame(['/admin-api/', '/backend/'], array_map(static fn (Cookie $cookie): string => $cookie->getPath(), $cookies));
+        foreach ($cookies as $cookie) {
+            static::assertSame('abcdefghijklmnopqrstuvwxyz', $cookie->getValue());
+            static::assertTrue($cookie->isHttpOnly());
+        }
     }
 
     private function login(string $username, string $password): Response

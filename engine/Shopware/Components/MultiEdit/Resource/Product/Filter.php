@@ -28,6 +28,7 @@
 namespace Shopware\Components\MultiEdit\Resource\Product;
 
 use Doctrine\ORM\Query;
+use Nuevo5\Components\Dbal\RequestedSorting;
 use Shopware\Components\Model\QueryBuilder;
 use Shopware\Models\Article\Article;
 use Shopware\Models\Article\Detail;
@@ -143,7 +144,7 @@ class Filter
 
         $builder->andWhere($dql);
         if ($orderByInfo) {
-            $direction = isset($orderBy['direction']) ? $orderBy['direction'] : 'DESC';
+            $direction = RequestedSorting::direction($orderBy['direction'] ?? null, 'DESC');
             $field = $orderByInfo['field'];
             $builder->orderBy(strtolower($orderByInfo['entity']) . '.' . $field, $direction);
         } else {

@@ -19,9 +19,11 @@ namespace Shopware\Tests\Functional\Controllers\Backend;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase;
+use Shopware\Components\Emotion\Exception\EmotionImportException;
 use Shopware\Tests\Functional\Traits\ClassicBackendTrait;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
+use ZipArchive;
 
 class EmotionTest extends Enlight_Components_Test_Controller_TestCase
 {
@@ -82,6 +84,23 @@ class EmotionTest extends Enlight_Components_Test_Controller_TestCase
         static::assertSame(500, $this->Response()->getHttpResponseCode());
         static::assertStringStartsWith('text/plain', (string) $this->Response()->getHeader('content-type'));
         static::assertSame('The shopping world could not be exported. The log contains the reason.', $this->Response()->getBody());
+    }
+
+    public function testARefusedImportLeavesNoFiles(): void
+    {
+        $name = bin2hex(random_bytes(16));
+        $file = sys_get_temp_dir() . '/' . $name . '.zip';
+        $zip = new ZipArchive();
+        static::assertTrue($zip->open($file, ZipArchive::CREATE));
+        $zip->addFromString('emotion.json', '{}');
+        $zip->addFromString('images/a.txt', 'x');
+        $zip->close();
+        try {
+            $this->callBackend('emotion/import', ['filePath' => $name . '.zip']);
+            static::fail('The import must be refused.');
+        } catch (EmotionImportException) {
+            static::assertSame([], glob(sys_get_temp_dir() . '/*' . $name . '*'));
+        }
     }
 
     private function countViewports(int $emotionId): int

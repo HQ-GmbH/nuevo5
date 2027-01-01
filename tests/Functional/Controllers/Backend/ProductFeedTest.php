@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Controllers\Backend;
 
+use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase;
 use PHPUnit\Framework\Attributes\Depends;
 use Shopware\Components\Model\ModelManager;
@@ -192,6 +193,45 @@ class ProductFeedTest extends Enlight_Components_Test_Controller_TestCase
     }
 
     /**
+     * nuevo5: the same check as in the new backend. An old filter does not block the other fields.
+     */
+    public function testOwnFilterIsTriedBeforeItIsSaved(): void
+    {
+        $save = function (array $params): array {
+            $this->resetRequest()->resetResponse();
+            $this->Request()->setParams(array_merge($this->feedData, $params));
+            $this->dispatch('backend/ProductFeed/saveFeed');
+
+            return $this->View()->getAssign();
+        };
+        $count = (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM s_export');
+        $answer = $save(['ownFilter' => 'n5_no_such_column = 1']);
+        static::assertFalse($answer['success']);
+        static::assertNotEmpty($answer['message']);
+        static::assertFalse($save(['ownFilter' => 'a.id IN (SELECT id FROM s_core_auth)'])['success']);
+        static::assertSame($count, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM s_export'));
+
+        // Text in the fields for numbers counts as the number the table stores
+        $answer = $save(['ownFilter' => 'a.id > 1', 'active' => '0', 'instockFilter' => '3 pieces (or more', 'priceFilter' => '9.5 euro', 'categoryId' => '3 shoes', 'countFilter' => 'all']);
+        static::assertTrue($answer['success'], (string) ($answer['message'] ?? ''));
+        $id = (int) $answer['data']['id'];
+        static::assertEquals([3, 9.5, 3, 0], $this->connection()->fetchNumeric('SELECT instock_filter, price_filter, categoryID, count_filter FROM s_export WHERE id = ?', [$id]));
+        try {
+            static::assertFalse($save(['id' => $id, 'ownFilter' => 'n5_no_such_column = 1', 'active' => '0'])['success']);
+            static::assertSame('a.id > 1', $this->connection()->fetchOne('SELECT own_filter FROM s_export WHERE id = ?', [$id]));
+
+            $this->connection()->update('s_export', ['own_filter' => 'n5_no_such_column = 1'], ['id' => $id]);
+            $this->manager->clear();
+            $old = ['id' => $id, 'ownFilter' => 'n5_no_such_column = 1', 'name' => 'n5 renamed'];
+            static::assertTrue($save(['active' => '0'] + $old)['success'], 'unchanged and not in use');
+            static::assertFalse($save(['active' => '1'] + $old)['success'], 'in use from now on');
+            static::assertSame(0, (int) $this->connection()->fetchOne('SELECT active FROM s_export WHERE id = ?', [$id]));
+        } finally {
+            $this->connection()->delete('s_export', ['id' => $id]);
+        }
+    }
+
+    /**
      * test delete the feed method
      */
     #[Depends('testUpdateFeed')]
@@ -223,6 +263,11 @@ class ProductFeedTest extends Enlight_Components_Test_Controller_TestCase
         $this->dispatch('backend/ProductFeed/getArticles');
         static::assertTrue($this->View()->getAssign('success'));
         static::assertCount(20, $this->View()->getAssign('data'));
+    }
+
+    private function connection(): Connection
+    {
+        return $this->getContainer()->get(Connection::class);
     }
 
     /**

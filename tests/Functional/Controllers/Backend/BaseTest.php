@@ -257,6 +257,31 @@ class BaseTest extends Enlight_Components_Test_Controller_TestCase
         ];
     }
 
+    public function testVariantsAreSortedByKnownFields(): void
+    {
+        $numbers = function (array $sort): array {
+            $request = new Enlight_Controller_Request_RequestTestCase();
+            $request->setParams(['articles' => 'true', 'variants' => 'true', 'configurator' => 'true', 'start' => 0, 'limit' => 20, 'sort' => $sort]);
+            $controller = $this->createController();
+            $controller->setRequest($request);
+            $controller->getVariantsAction();
+            static::assertTrue($controller->View()->getAssign('success'));
+
+            return array_column($controller->View()->getAssign('data'), 'supplierName', 'id');
+        };
+
+        $suppliers = array_map(mb_strtolower(...), array_values($numbers([['property' => 'supplierName', 'direction' => 'DESC']])));
+        $sorted = $suppliers;
+        rsort($sorted);
+        static::assertSame($sorted, $suppliers);
+
+        $default = array_keys($numbers([]));
+        static::assertSame($default, array_keys($numbers([['property' => 'details.id, 1', 'direction' => 'DESC'], ['property' => 'unknown'], ['direction' => 'ASC']])));
+        $ids = $default;
+        sort($ids);
+        static::assertSame($ids, $default);
+    }
+
     private function createController(): Shopware_Controllers_Backend_Base
     {
         $controller = $this->getContainer()->get('shopware_controllers_backend_base');

@@ -29,10 +29,22 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Bundle\SearchBundle\Facet;
 
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Platforms\MySQLPlatform;
+use Doctrine\DBAL\Result;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
 use Shopware\Bundle\SearchBundle\Condition\ProductAttributeCondition;
+use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\Facet\ProductAttributeFacet;
+use Shopware\Bundle\SearchBundle\FacetResult\BooleanFacetResult;
+use Shopware\Bundle\SearchBundle\FacetResult\RadioFacetResult;
 use Shopware\Bundle\SearchBundle\FacetResult\RangeFacetResult;
 use Shopware\Bundle\SearchBundle\FacetResult\ValueListFacetResult;
+use Shopware\Bundle\SearchBundle\FacetResultInterface;
+use Shopware\Bundle\SearchBundleDBAL\FacetHandler\ProductAttributeFacetHandler;
+use Shopware\Bundle\SearchBundleDBAL\QueryBuilder;
+use Shopware\Bundle\SearchBundleDBAL\QueryBuilderFactoryInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
 use Shopware\Models\Category\Category;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
@@ -92,6 +104,71 @@ class ProductAttributeFacetTest extends TestCase
         static::assertSame(['product_attribute_attr3', 'product_attribute_attr3_2'], [$range->getFacetName(), $list->getFacetName()]);
         static::assertSame(['2026-01-02', '2026-01-03'], [$range->getActiveMin(), $range->getActiveMax()]);
         static::assertSame([true, true, false], array_map(static fn ($item): bool => $item->isActive(), $list->getValues()));
+    }
+
+    /**
+     * @return array<string, array{string, class-string<FacetResultInterface>}>
+     */
+    public static function modes(): array
+    {
+        return [
+            'value list' => [ProductAttributeFacet::MODE_VALUE_LIST_RESULT, ValueListFacetResult::class],
+            'radio list' => [ProductAttributeFacet::MODE_RADIO_LIST_RESULT, RadioFacetResult::class],
+            'range' => [ProductAttributeFacet::MODE_RANGE_RESULT, RangeFacetResult::class],
+            'boolean' => [ProductAttributeFacet::MODE_BOOLEAN_RESULT, BooleanFacetResult::class],
+        ];
+    }
+
+    /**
+     * @param class-string<FacetResultInterface> $expected
+     */
+    #[DataProvider('modes')]
+    public function testEveryModeFindsTheField(string $mode, string $expected): void
+    {
+        $facet = new ProductAttributeFacet('attr1', $mode, 'form', 'Label');
+        $result = $this->search(['m1' => ['attr1' => '10'], 'm2' => ['attr1' => '20']], ['m1', 'm2'], null, [], [$facet])->getFacets()[0];
+
+        static::assertInstanceOf($expected, $result);
+        if ($result instanceof ValueListFacetResult || $result instanceof RadioFacetResult) {
+            static::assertSame(['10', '20'], array_map(static fn ($item): string => (string) $item->getId(), $result->getValues()));
+        }
+        if ($result instanceof RangeFacetResult) {
+            static::assertEquals([10, 20], [$result->getMin(), $result->getMax()]);
+        }
+    }
+
+    /**
+     * nuevo5: the field is stored as text, in custom filters and product streams.
+     */
+    public function testFieldIsAlwaysAName(): void
+    {
+        $queries = [];
+        $real = $this->getContainer()->get(Connection::class);
+        $connection = static::createStub(Connection::class);
+        $connection->method('getDatabasePlatform')->willReturn(new MySQLPlatform());
+        $connection->method('quoteSingleIdentifier')->willReturnCallback($real->quoteSingleIdentifier(...));
+        $connection->method('executeQuery')->willReturnCallback(static function (string $sql) use (&$queries): Result {
+            $queries[] = $sql;
+
+            return static::createStub(Result::class);
+        });
+        $factory = static::createStub(QueryBuilderFactoryInterface::class);
+        $factory->method('createQuery')->willReturnCallback(static fn (): QueryBuilder => (new QueryBuilder($connection))->select('1')
+            ->from('s_articles', 'product')
+            ->innerJoin('product', 's_articles_attributes', 'productAttribute', 'productAttribute.articledetailsID = product.main_detail_id'));
+
+        $handler = new ProductAttributeFacetHandler($factory, static::createStub(CrudServiceInterface::class));
+        $column = 'productAttribute.`attr``1, (SELECT 1)`';
+
+        foreach (self::modes() as [$mode]) {
+            $queries = [];
+            $facet = new ProductAttributeFacet('attr`1, (SELECT 1)', $mode, 'form', 'Label');
+            $handler->generatePartialFacet($facet, new Criteria(), new Criteria(), $this->getContext());
+
+            static::assertCount(1, $queries, $mode);
+            static::assertGreaterThan(2, substr_count($queries[0], $column), $mode);
+            static::assertStringNotContainsString('(SELECT 1)', str_replace($column, '', $queries[0]), $mode);
+        }
     }
 
     protected function getProduct(

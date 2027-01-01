@@ -71,6 +71,20 @@ class PluginDirectoriesTest extends TestCase
         static::assertNull($directories->previousVersion('ShopwarePlugins', '', 'N5World'));
     }
 
+    public function testFilesKeepTheirPermissions(): void
+    {
+        $permissions = fn (string $file): int => (int) fileperms($this->world->root . '/plugins/N5World/' . $file) & 0777;
+        $this->world->addPlugin('plugins/N5World', ['N5World.php' => 'old', 'bin/tool' => 'x', 'private.key' => 'x']);
+        chmod($this->world->root . '/plugins/N5World/bin/tool', 0755);
+        chmod($this->world->root . '/plugins/N5World/private.key', 0600);
+        $this->world->addPlugin('package', ['N5World.php' => 'new']);
+
+        $this->world->directories()->replace($this->world->root . '/package', 'ShopwarePlugins', '', 'N5World', '1.0.0');
+        $this->world->directories()->restore('ShopwarePlugins', '', 'N5World');
+
+        static::assertSame([0755 & ~umask(), 0600], [$permissions('bin/tool'), $permissions('private.key')]);
+    }
+
     public function testNewLegacyPluginGetsItsDirectory(): void
     {
         $this->world->addPlugin('package', ['Bootstrap.php' => 'new']);

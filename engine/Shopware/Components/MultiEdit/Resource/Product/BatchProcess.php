@@ -263,6 +263,9 @@ class BatchProcess
                     // This is quite limited, as many sql features are not supported. Also the update-statements
                     // are limited to the current entity, so you will not be able to set a product's name
                     // to its details number because the detail cannot be joined here.
+                    if (preg_match('/\bselect\b/i', (string) preg_replace("/'(?:[^']|'')*'/", '', $operation['value'])) === 1) {
+                        throw new RuntimeException('The expression must only use fields of the same entity');
+                    }
                     $builder->set("{$prefix}.$column", new Literal($operation['value']));
                     break;
 

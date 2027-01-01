@@ -21,9 +21,13 @@ use PHPUnit\Framework\TestCase;
 use ReflectionClassConstant;
 use Shopware\Models\Article\Article;
 use Shopware\Models\Article\Vote;
+use Shopware\Models\CommentConfirm\CommentConfirm;
 use Shopware\Models\Customer\Customer;
 use Shopware\Models\Customer\Group;
 use Shopware\Models\Dispatch\Dispatch;
+use Shopware\Models\Mail\Log;
+use Shopware\Models\Mail\Mail;
+use Shopware\Models\Order\Document\Document;
 use Shopware\Models\Order\Order;
 use Shopware\Models\Order\Status;
 use Shopware\Models\User\User;
@@ -77,6 +81,55 @@ class EntityAccessTest extends TestCase
             [['id' => 1, 'name' => 'A', 'paymentData' => [['bankName' => 'Bank']]]],
             EntityAccess::removeProtectedFields(Customer::class, $rows)
         );
+    }
+
+    public function testTemporaryIdIsProtected(): void
+    {
+        static::assertTrue(EntityAccess::isProtectedField(Order::class, 'orders.temporaryId'));
+        static::assertSame([['id' => 9]], EntityAccess::removeProtectedFields(Order::class, [['id' => 9, 'temporaryId' => 'x']]));
+    }
+
+    public function testSecretFieldsAreRemovedAndBankDataStay(): void
+    {
+        $order = [
+            'id' => 9, 'temporaryId' => 'x',
+            'customer' => ['email' => 'a@example.com', 'hashPassword' => 'x', 'rawPassword' => null, 'encoderName' => 'x', 'sessionId' => 'x', 'confirmationKey' => 'x'],
+            'paymentInstances' => [['iban' => 'DE', 'bic' => 'B', 'accountNumber' => '1']],
+        ];
+
+        static::assertSame(
+            [['id' => 9, 'customer' => ['email' => 'a@example.com'], 'paymentInstances' => [['iban' => 'DE', 'bic' => 'B', 'accountNumber' => '1']]]],
+            EntityAccess::removeSecretFields(Order::class, [$order])
+        );
+        static::assertSame([$order], EntityAccess::removeSecretFields('MyPlugin\\Models\\Item', [$order]));
+        static::assertFalse(EntityAccess::isSecretField(Order::class, 'paymentInstances.iban'));
+        static::assertTrue(EntityAccess::isProtectedField(Order::class, 'paymentInstances.iban'));
+    }
+
+    public function testSecretFieldsWithACommonNameBelongToTheirEntity(): void
+    {
+        static::assertTrue(EntityAccess::isSecretField(CommentConfirm::class, 'hash'));
+        static::assertFalse(EntityAccess::isSecretField(Document::class, 'hash'));
+        static::assertTrue(EntityAccess::isProtectedField(Mail::class, 'mails.context'));
+        static::assertTrue(EntityAccess::isSecretField(Log::class, 'mailLog.contentHtml'));
+        static::assertFalse(EntityAccess::isSecretField(Mail::class, 'mails.contentHtml'));
+    }
+
+    public function testSecretConditionsAreRemoved(): void
+    {
+        $number = ['property' => 'orders.number', 'direction' => 'ASC'];
+        static::assertSame([$number], EntityAccess::removeSecretConditions(Order::class, [
+            ['property' => 'orders.temporaryId ', 'direction' => 'ASC'],
+            ['property' => 'customer.hash_password', 'direction' => 'ASC'],
+            $number,
+        ]));
+        static::assertSame([], EntityAccess::removeSecretConditions(Order::class, null));
+    }
+
+    public function testEmptySecretsOfAFormAreIgnored(): void
+    {
+        static::assertSame(['comment' => ''], EntityAccess::withoutEmptySecrets(Order::class, ['temporaryId' => '', 'comment' => '']));
+        static::assertSame(['temporaryId' => 'x'], EntityAccess::withoutEmptySecrets(Order::class, ['temporaryId' => 'x']));
     }
 
     public function testOwnSqlOfShippingMethodsIsProtected(): void

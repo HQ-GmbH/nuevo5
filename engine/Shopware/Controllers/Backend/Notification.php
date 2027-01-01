@@ -25,7 +25,9 @@
  * since 2026-12-25; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Acl\EntityAccess;
 use Shopware\Models\Article\Article;
+use Shopware\Models\Article\Notification;
 
 class Shopware_Controllers_Backend_Notification extends Shopware_Controllers_Backend_ExtJs
 {
@@ -42,7 +44,7 @@ class Shopware_Controllers_Backend_Notification extends Shopware_Controllers_Bac
             $filter = $this->Request()->getParam('filter', []);
 
             // order data
-            $order = (array) $this->Request()->getParam('sort', []);
+            $order = EntityAccess::removeSecretConditions(Notification::class, $this->Request()->getParam('sort', []));
 
             $repository = $this->get('models')->getRepository(Article::class);
             $dataQuery = $repository->getArticlesWithRegisteredNotificationsQuery($filter, $offset, $limit, $order);
@@ -83,7 +85,7 @@ class Shopware_Controllers_Backend_Notification extends Shopware_Controllers_Bac
             $filter = $this->Request()->getParam('filter', []);
 
             // order data
-            $order = (array) $this->Request()->getParam('sort', []);
+            $order = EntityAccess::removeSecretConditions(Notification::class, $this->Request()->getParam('sort', []));
 
             $repository = $this->get('models')->getRepository(Article::class);
             $dataQuery = $repository->getNotificationCustomerByArticleQuery($productOrderNumber, $filter, $offset, $limit, $order);

@@ -45,6 +45,11 @@
             <argument type="service" id="config"/>
         </service>
 
+        <!-- public: also used by the shipping module of the Ext JS backend -->
+        <service id="Nuevo5\AdminApi\Shipping\OwnSql" class="Nuevo5\AdminApi\Shipping\OwnSql" public="true">
+            <argument type="service" id="Nuevo5\AdminApi\Shipping\SqlProbe"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Shipping\BasketColumns" class="Nuevo5\AdminApi\Shipping\BasketColumns">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="Nuevo5\AdminApi\Shipping\SqlProbe"/>
@@ -57,7 +62,7 @@
             <argument type="service" id="shopware_attribute.data_persister"/>
             <argument type="service" id="Nuevo5\AdminApi\Shipping\ShippingMethodDetails"/>
             <argument type="service" id="Nuevo5\AdminApi\Shipping\Coverage"/>
-            <argument type="service" id="Nuevo5\AdminApi\Shipping\SqlProbe"/>
+            <argument type="service" id="Nuevo5\AdminApi\Shipping\OwnSql"/>
             <argument type="service" id="Nuevo5\AdminApi\Payment\ProductExports"/>
             <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
             <argument type="service" id="Nuevo5\AdminApi\Translation\TranslationTypeRegistry"/>

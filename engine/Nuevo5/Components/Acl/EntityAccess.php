@@ -99,10 +99,27 @@ class EntityAccess
     ];
 
     /**
-     * Fields of core entities that searches never return and that cannot be used as a condition. The last two are the
-     * own SQL of shipping methods, which needs the privilege "sql_rule".
+     * Passwords, keys and sessions: no answer of the classic backend or the REST API contains them, and no list can be
+     * filtered or sorted by them. The temporaryId of an order counts as one of them.
      */
-    private const PROTECTED_FIELDS = ['password', 'hashpassword', 'apikey', 'sessionid', 'accountnumber', 'iban', 'bic', 'bindsql', 'calculationsql'];
+    private const SECRET_FIELDS = ['password', 'rawpassword', 'hashpassword', 'encoder', 'encodername', 'apikey', 'sessionid', 'temporaryid', 'confirmationkey'];
+
+    /**
+     * Secret fields with a name that is harmless in other entities: the links that confirm an address or reset a
+     * password, the data of the last mail sent with a template, and the content of logged mails. The module of the mail
+     * log shows the content with masked links, see MailContent.
+     */
+    private const SECRET_FIELDS_OF_ENTITY = [
+        'commentconfirm\\commentconfirm' => ['hash', 'data'],
+        'mail\\log' => ['context', 'contenthtml', 'contenttext'],
+        'mail\\mail' => ['context'],
+    ];
+
+    /**
+     * Further fields that only the general searches leave out; the modules show them to users with the right. The last
+     * two are the own SQL of shipping methods, which needs the privilege "sql_rule".
+     */
+    private const PROTECTED_FIELDS = ['accountnumber', 'iban', 'bic', 'bindsql', 'calculationsql'];
 
     /**
      * Attribute tables of the core: resource, privileges to read, privileges to save.
@@ -221,17 +238,68 @@ class EntityAccess
     }
 
     /**
-     * Whether a property (with or without alias) of a core entity is a protected field.
+     * Whether a property (with or without alias) of a core entity contains a password, a key or a session. Fields of
+     * associated records have the same names, so the entity of the list is enough.
+     */
+    public static function isSecretField(string $entity, string $property): bool
+    {
+        $field = self::fieldName($property);
+        $name = self::coreEntityName($entity);
+
+        return $name !== null && (\in_array($field, self::SECRET_FIELDS, true)
+            || \in_array($field, self::SECRET_FIELDS_OF_ENTITY[$name] ?? [], true));
+    }
+
+    /**
+     * Whether a property (with or without alias) of a core entity is a protected field, i.e. left out by the general
+     * searches. This includes the secret fields.
      */
     public static function isProtectedField(string $entity, string $property): bool
     {
-        $field = strtolower(str_replace('_', '', substr((string) strrchr('.' . $property, '.'), 1)));
-
+        $field = self::fieldName($property);
         $name = self::coreEntityName($entity);
 
-        return $name !== null && (\in_array($field, self::PROTECTED_FIELDS, true)
+        return self::isSecretField($entity, $property) || ($name !== null && (\in_array($field, self::PROTECTED_FIELDS, true)
             // Values of the settings: they contain passwords, and hidden settings
-            || ($field === 'value' && str_starts_with($name, 'config\\')));
+            || ($field === 'value' && str_starts_with($name, 'config\\'))));
+    }
+
+    /**
+     * Removes the filters and sortings on secret fields from the request of a list, see removeProtectedConditions().
+     *
+     * @return array<array-key, mixed>
+     */
+    public static function removeSecretConditions(string $entity, mixed $conditions): array
+    {
+        return self::removeConditions($conditions, static fn (string $property): bool => self::isSecretField($entity, $property));
+    }
+
+    /**
+     * Removes the secret fields from the rows of a core entity and its associated records. Bank data stay.
+     *
+     * @param array<array-key, mixed> $rows
+     *
+     * @return array<array-key, mixed>
+     */
+    public static function removeSecretFields(string $entity, array $rows): array
+    {
+        return self::coreEntityName($entity) === null ? $rows : self::removeFields($rows, static fn (string $field): bool => self::isSecretField($entity, $field));
+    }
+
+    /**
+     * Forms send back what they have received: an empty secret field does not change the stored value.
+     *
+     * @param array<array-key, mixed> $data fields of one record
+     *
+     * @return array<array-key, mixed>
+     */
+    public static function withoutEmptySecrets(string $entity, array $data): array
+    {
+        return array_filter(
+            $data,
+            static fn (mixed $value, int|string $field): bool => ($value !== '' && $value !== null) || !self::isSecretField($entity, (string) $field),
+            ARRAY_FILTER_USE_BOTH
+        );
     }
 
     /**
@@ -241,16 +309,7 @@ class EntityAccess
      */
     public static function removeProtectedConditions(string $entity, mixed $conditions): array
     {
-        if (!\is_array($conditions)) {
-            return [];
-        }
-        $allowed = array_filter($conditions, static function (mixed $condition, int|string $key) use ($entity): bool {
-            $property = \is_array($condition) && isset($condition['property']) ? $condition['property'] : $key;
-
-            return !self::isProtectedField($entity, \is_scalar($property) ? (string) $property : '');
-        }, ARRAY_FILTER_USE_BOTH);
-
-        return array_is_list($conditions) ? array_values($allowed) : $allowed;
+        return self::removeConditions($conditions, static fn (string $property): bool => self::isProtectedField($entity, $property));
     }
 
     /**
@@ -262,18 +321,7 @@ class EntityAccess
      */
     public static function removeProtectedFields(string $entity, array $rows): array
     {
-        if (self::coreEntityName($entity) === null) {
-            return $rows;
-        }
-        foreach ($rows as $key => $value) {
-            if (\is_string($key) && self::isProtectedField($entity, $key)) {
-                unset($rows[$key]);
-            } elseif (\is_array($value)) {
-                $rows[$key] = self::removeProtectedFields($entity, $value);
-            }
-        }
-
-        return $rows;
+        return self::coreEntityName($entity) === null ? $rows : self::removeFields($rows, static fn (string $field): bool => self::isProtectedField($entity, $field));
     }
 
     /**
@@ -324,6 +372,52 @@ class EntityAccess
         $resource = $definition[0];
 
         return array_map(static fn (string $privilege): array => [$resource, $privilege], $definition[$write ? 2 : 1]);
+    }
+
+    /**
+     * @param callable(string): bool $isRemoved
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function removeConditions(mixed $conditions, callable $isRemoved): array
+    {
+        if (!\is_array($conditions)) {
+            return [];
+        }
+        $allowed = array_filter($conditions, static function (mixed $condition, int|string $key) use ($isRemoved): bool {
+            $property = \is_array($condition) && isset($condition['property']) ? $condition['property'] : $key;
+
+            return !$isRemoved(\is_scalar($property) ? (string) $property : '');
+        }, ARRAY_FILTER_USE_BOTH);
+
+        return array_is_list($conditions) ? array_values($allowed) : $allowed;
+    }
+
+    /**
+     * @param array<array-key, mixed> $rows
+     * @param callable(string): bool  $isRemoved
+     *
+     * @return array<array-key, mixed>
+     */
+    private static function removeFields(array $rows, callable $isRemoved): array
+    {
+        foreach ($rows as $key => $value) {
+            if (\is_string($key) && $isRemoved($key)) {
+                unset($rows[$key]);
+            } elseif (\is_array($value)) {
+                $rows[$key] = self::removeFields($value, $isRemoved);
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Name of the field in lower case without alias and underscores.
+     */
+    private static function fieldName(string $property): string
+    {
+        return strtolower(str_replace('_', '', trim(substr((string) strrchr('.' . $property, '.'), 1))));
     }
 
     /**

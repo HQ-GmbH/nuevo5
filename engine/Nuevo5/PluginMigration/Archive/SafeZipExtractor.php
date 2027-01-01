@@ -18,6 +18,11 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginMigration\Archive;
 
+use FilesystemIterator;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use SplFileInfo;
+use Throwable;
 use ZipArchive;
 
 /**
@@ -27,6 +32,7 @@ use ZipArchive;
  *  - no symbolic links (Unix mode in the external attributes) and no encrypted entries,
  *  - limits for the number of entries, the size of a file and the total size; sizes are counted while extracting,
  *    not taken from the archive directory (protection against ZIP bombs),
+ *  - the content must have the size and the checksum the archive names; after any error nothing is left behind,
  *  - files are written with fixed permissions, nothing is executed.
  *
  * All uploads of code share these rules: plugins, themes and the plugin migration. What a plugin or theme must contain
@@ -70,7 +76,13 @@ final class SafeZipExtractor
                 throw new ExtractionException(ExtractionException::NOT_WRITABLE, 'Das Zielverzeichnis kann nicht angelegt werden.');
             }
 
-            return $this->write($zip, $entries, $target);
+            try {
+                return $this->write($zip, $entries, $target);
+            } catch (Throwable $exception) {
+                // Nobody may take half of an archive for the whole one
+                self::remove($target);
+                throw $exception;
+            }
         } finally {
             $zip->close();
         }
@@ -148,7 +160,7 @@ final class SafeZipExtractor
     }
 
     /**
-     * @return list<array{index: int, name: string, directory: bool}>
+     * @return list<array{index: int, name: string, directory: bool, size: int, crc: int}>
      */
     private function validate(ZipArchive $zip): array
     {
@@ -193,7 +205,7 @@ final class SafeZipExtractor
                     throw new ExtractionException(ExtractionException::TOO_LARGE, 'Der Inhalt der ZIP-Datei ist zu groß.');
                 }
             }
-            $entries[] = ['index' => $index, 'name' => $name, 'directory' => $directory];
+            $entries[] = ['index' => $index, 'name' => $name, 'directory' => $directory, 'size' => (int) $stat['size'], 'crc' => (int) $stat['crc']];
         }
         // A file and a directory with the same path prefix ("a" and "a/b") would collide on disk.
         $fileNames = [];
@@ -218,7 +230,7 @@ final class SafeZipExtractor
     }
 
     /**
-     * @param list<array{index: int, name: string, directory: bool}> $entries
+     * @param list<array{index: int, name: string, directory: bool, size: int, crc: int}> $entries
      */
     private function write(ZipArchive $zip, array $entries, string $target): int
     {
@@ -241,12 +253,15 @@ final class SafeZipExtractor
                 throw self::refused(ExtractionException::NOT_WRITABLE, 'Datei kann nicht geschrieben werden', $entry['name']);
             }
             $written = 0;
+            $checksum = hash_init('crc32b');
             try {
                 while (!feof($stream)) {
-                    $chunk = fread($stream, self::CHUNK);
+                    // A damaged entry is an exception here, not a warning as well
+                    $chunk = @fread($stream, self::CHUNK);
                     if ($chunk === false) {
                         throw self::refused(ExtractionException::UNREADABLE, 'Ein Eintrag der ZIP-Datei ist nicht lesbar', $entry['name']);
                     }
+                    hash_update($checksum, $chunk);
                     $written += \strlen($chunk);
                     $total += \strlen($chunk);
                     if ($written > $this->maxFileBytes) {
@@ -262,6 +277,10 @@ final class SafeZipExtractor
             } finally {
                 fclose($handle);
                 fclose($stream);
+            }
+            // PHP does not notice every damaged entry: at its end the library may never compare the checksum
+            if ($written !== $entry['size'] || hash_final($checksum) !== sprintf('%08x', $entry['crc'] & 0xFFFFFFFF)) {
+                throw self::refused(ExtractionException::UNREADABLE, 'Ein Eintrag der ZIP-Datei ist beschädigt', $entry['name']);
             }
             chmod($path, 0640);
             ++$files;
@@ -286,6 +305,19 @@ final class SafeZipExtractor
                 throw self::refused(ExtractionException::NOT_WRITABLE, 'Verzeichnis kann nicht angelegt werden', $relative);
             }
         }
+    }
+
+    /**
+     * Only the directory this class has just created. It works without the libraries of the shop (build/update/update.php).
+     */
+    private static function remove(string $target): void
+    {
+        /** @var iterable<SplFileInfo> $files */
+        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($target, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+        foreach ($files as $file) {
+            $file->isDir() && !$file->isLink() ? @rmdir($file->getPathname()) : @unlink($file->getPathname());
+        }
+        @rmdir($target);
     }
 
     /**

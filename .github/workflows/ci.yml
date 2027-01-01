@@ -276,10 +276,11 @@ jobs:
                 run: bash .github/scripts/check-xsd-schemas.sh "$XMLLINT"
 
     audit:
-        name: Composer-Audit (Bericht)
+        name: Abhängigkeiten (Bericht)
         runs-on: ubuntu-24.04
-        timeout-minutes: 10
-        # Report only for now: the lock file has known advisories (see the job output).
+        timeout-minutes: 30
+        # Report only: a new advisory for a library must not stop unrelated changes. What stops is the build of a package
+        # (build/update/package.sh), with the same script; SECURITY.md, section 7.2.
         continue-on-error: true
         steps:
             -   uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -290,14 +291,8 @@ jobs:
                     coverage: none
                     tools: composer:v2
 
-            -   name: composer audit
-                run: |
-                    composer audit --locked --abandoned=report --format=plain | tee audit.txt
-                    { echo '### composer audit'; echo '```'; cat audit.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-                    composer audit --locked --abandoned=report --format=plain > /dev/null
-
-            -   name: composer audit (recovery/common)
-                run: composer audit --locked --abandoned=report --format=plain -d recovery/common
+            -   name: Audit all lock files
+                run: php .github/scripts/dependency-audit.php --report
 
     tests:
         name: Tests, PHPStan, CS (PHP ${{ matrix.php }}, MySQL ${{ matrix.mysql }})

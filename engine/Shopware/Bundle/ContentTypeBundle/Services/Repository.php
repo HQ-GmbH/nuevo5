@@ -32,6 +32,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\Expression\CompositeExpression;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Exception;
+use Nuevo5\Components\Dbal\RequestedSorting;
 use Shopware\Bundle\ContentTypeBundle\Field\CheckboxField;
 use Shopware\Bundle\ContentTypeBundle\Field\ResolveableFieldInterface;
 use Shopware\Bundle\ContentTypeBundle\Structs\Criteria;
@@ -162,7 +163,7 @@ class Repository implements RepositoryInterface
 
                 $query->addOrderBy(
                     $this->getColumn($item['property'] ?? null),
-                    strtoupper((string) ($item['direction'] ?? '')) === 'DESC' ? 'DESC' : 'ASC'
+                    RequestedSorting::direction($item['direction'] ?? null)
                 );
             }
         }

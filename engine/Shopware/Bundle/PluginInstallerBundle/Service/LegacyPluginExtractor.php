@@ -48,44 +48,15 @@ class LegacyPluginExtractor
             throw new Exception(sprintf('Destination directory "%s" is not writable', $destination));
         }
 
-        $this->validatePluginZip($archive);
-
-        $archive->extractTo($destination);
-
-        $this->clearOpcodeCache();
-    }
-
-    /**
-     * Iterates all files of the provided zip archive
-     * path and validates the plugin namespace, directory traversal
-     * and multiple plugin directories.
-     *
-     * @throws Exception
-     */
-    private function validatePluginZip(ZipArchive $archive)
-    {
-        ZipEntries::names($archive);
-        ZipEntries::assertDirectory($archive, $this->getLegacyPluginPrefix($archive));
-    }
-
-    /**
-     * @return string
-     */
-    private function getLegacyPluginPrefix(ZipArchive $archive)
-    {
-        $segments = $archive->statIndex(0);
-        $segments = array_filter(explode('/', $segments['name']));
-
-        if (!\in_array($segments[0], ['Frontend', 'Backend', 'Core'])) {
+        // nuevo5: same checks and limits as for every other upload; the old files stay until the new ones are complete
+        $directory = ZipEntries::directory($archive->filename, 2);
+        if (!\in_array(explode('/', $directory)[0], ['Frontend', 'Backend', 'Core'], true)) {
             throw new RuntimeException('Uploaded zip archive contains no plugin namespace directory');
         }
+        // Plugins of the former system can have files of the operator in their directory; an update always left them there
+        ZipEntries::install($archive->filename, $directory, $destination, true);
 
-        if (\count($segments) <= 1) {
-            $segments = $archive->statIndex(1);
-            $segments = array_filter(explode('/', $segments['name']));
-        }
-
-        return implode('/', [$segments[0], $segments[1]]);
+        $this->clearOpcodeCache();
     }
 
     /**

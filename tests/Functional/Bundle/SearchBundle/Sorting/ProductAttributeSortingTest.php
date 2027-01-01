@@ -29,9 +29,13 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Bundle\SearchBundle\Sorting;
 
+use Doctrine\DBAL\Connection;
 use Shopware\Bundle\SearchBundle\ProductNumberSearchResult;
 use Shopware\Bundle\SearchBundle\Sorting\ProductAttributeSorting;
+use Shopware\Bundle\SearchBundleDBAL\QueryBuilder;
+use Shopware\Bundle\SearchBundleDBAL\SortingHandler\ProductAttributeSortingHandler;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContext;
+use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 use Shopware\Models\Category\Category;
 use Shopware\Tests\Functional\Bundle\StoreFrontBundle\TestCase;
 
@@ -73,6 +77,22 @@ class ProductAttributeSortingTest extends TestCase
                 new ProductAttributeSorting('attr2'),
             ]
         );
+    }
+
+    /**
+     * nuevo5: field and direction are stored as text, in custom sortings and product streams.
+     */
+    public function testFieldAndDirectionAreNoSql(): void
+    {
+        $query = new QueryBuilder($this->getContainer()->get(Connection::class));
+        foreach ([[' attr1 ', 'desc'], ['attr1, (SELECT 1)', 'ASC, 2'], ['attr`1', '']] as [$field, $direction]) {
+            $sorting = new ProductAttributeSorting($field);
+            $sorting->setDirection($direction);
+            (new ProductAttributeSortingHandler())->generateSorting($sorting, $query, static::createStub(ShopContextInterface::class));
+        }
+        $sql = $query->select('1')->from('s_articles_attributes', 'productAttribute')->getSQL();
+
+        static::assertStringEndsWith('ORDER BY productAttribute.`attr1` DESC, productAttribute.`attr1, (SELECT 1)` ASC, productAttribute.`attr``1` ASC', $sql);
     }
 
     /**

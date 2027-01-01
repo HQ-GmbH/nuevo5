@@ -158,4 +158,50 @@ class ListActionsWithStringPagingTest extends Enlight_Components_Test_Controller
             static::assertTrue($assign['success'], (string) json_encode($assign));
         }
     }
+
+    /**
+     * Shipping methods, payments and countries of a shipping method go through their own query of the repository.
+     */
+    public function testListsOfShippingMethodsAreSorted(): void
+    {
+        foreach (['ASC' => 'sort', 'DESC' => 'rsort'] as $direction => $function) {
+            $this->reset();
+            $this->setUpAccess();
+            $this->Request()->setMethod('GET');
+            $this->Request()->setQuery(['start' => '0', 'limit' => '300', 'sort' => (string) json_encode([
+                ['property' => 'iso', 'direction' => $direction],
+                ['property' => 'iso, countries.id', 'direction' => 'ASC'],
+                ['property' => 'id', 'direction' => 'ASC, 1'],
+            ])]);
+            $this->dispatch('backend/Shipping/getCountries');
+            $codes = array_column($this->View()->getAssign('data'), 'iso');
+            $expected = $codes;
+            $function($expected);
+            static::assertGreaterThan(1, \count($codes));
+            static::assertSame($expected, $codes);
+        }
+    }
+
+    /**
+     * The query builder would take a text as an expression.
+     */
+    public function testSortingIsOnlyUsedAsAList(): void
+    {
+        foreach (['"payment.name"', 'null', '1', ''] as $sort) {
+            $this->reset();
+            $this->setUpAccess();
+            $this->Request()->setMethod('GET');
+            $this->Request()->setQuery(['sort' => $sort]);
+            $this->dispatch('backend/Base/getPayments');
+            static::assertSame([], $this->Request()->getParam('sort'));
+            static::assertTrue($this->View()->getAssign('success'));
+            static::assertNotEmpty($this->View()->getAssign('data'));
+        }
+    }
+
+    private function setUpAccess(): void
+    {
+        Shopware()->Plugins()->Backend()->Auth()->setNoAuth();
+        Shopware()->Plugins()->Backend()->Auth()->setNoAcl();
+    }
 }

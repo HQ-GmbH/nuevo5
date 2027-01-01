@@ -82,8 +82,7 @@ final class AuthController
         /** @var Shopware_Components_Acl $acl */
         $acl = $this->container->get('acl');
         $response = ResponseFactory::json($this->presenter->present(new AdminApiContext($identity, $session, $acl)));
-        $this->sessionManager->addApiCookie($request, $response, $session->getId());
-        $this->sessionManager->addLegacyBackendCookie($request, $response, $session->getId());
+        $this->sessionManager->addCookies($request, $response, $session->getId());
 
         return $response;
     }

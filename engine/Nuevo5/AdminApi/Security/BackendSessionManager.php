@@ -88,19 +88,14 @@ final class BackendSessionManager
     }
 
     /**
-     * After a sign-in through the Admin API: the session cookie also for the Ext JS backend.
+     * After every check of a password that succeeded (sign-in, confirmation, change of the password), in either backend:
+     * it renewed the id of the session, so both backends need the new cookie. PHP itself sends it for one path only.
      */
-    public function addLegacyBackendCookie(Request $request, Response $response, string $sessionId): void
+    public function addCookies(Request $request, Response $response, string $sessionId): void
     {
-        $response->headers->setCookie($this->createCookie($request, $sessionId, AdminPaths::getLegacyBackendCookiePath($request->getBaseUrl())));
-    }
-
-    /**
-     * After a sign-in in the Ext JS backend: the session cookie also for the Admin API.
-     */
-    public function addApiCookie(Request $request, Response $response, string $sessionId): void
-    {
-        $response->headers->setCookie($this->createCookie($request, $sessionId, $this->paths->getApiCookiePath($request->getBaseUrl())));
+        foreach ($this->cookiePaths($request) as $path) {
+            $response->headers->setCookie($this->createCookie($request, $sessionId, $path));
+        }
     }
 
     /**
@@ -108,10 +103,19 @@ final class BackendSessionManager
      */
     public function clearCookies(Request $request, Response $response): void
     {
-        $base = $request->getBaseUrl();
-        foreach ([$this->paths->getApiCookiePath($base), AdminPaths::getLegacyBackendCookiePath($base)] as $path) {
+        foreach ($this->cookiePaths($request) as $path) {
             $response->headers->clearCookie($this->getSessionName(), $path, null, $request->isSecure(), true, Cookie::SAMESITE_LAX);
         }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function cookiePaths(Request $request): array
+    {
+        $base = $request->getBaseUrl();
+
+        return [$this->paths->getApiCookiePath($base), AdminPaths::getLegacyBackendCookiePath($base)];
     }
 
     private function createCookie(Request $request, string $sessionId, string $path): Cookie

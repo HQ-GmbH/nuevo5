@@ -29,6 +29,7 @@ use Shopware\Models\User\Role;
 use Shopware_Components_Auth;
 use Shopware_Components_Auth_Adapter_Default;
 use stdClass;
+use Symfony\Component\HttpFoundation\Cookie;
 
 /**
  * What the stored session of a signed-in backend user contains.
@@ -135,6 +136,36 @@ class BackendSessionContentTest extends TestCase
         $this->assertNoLoginData($changed);
         static::assertSame($changed['password'], $this->auth()->getIdentity()->password);
         static::assertTrue($this->auth()->isPasswordValid($user['username'], $new));
+    }
+
+    /**
+     * Both backends get the new id, otherwise one of them would sign the user out.
+     */
+    public function testACheckedPasswordRenewsTheSessionId(): void
+    {
+        $user = $this->signIn();
+        $new = 'n5-' . bin2hex(random_bytes(8));
+        foreach ([
+            '/v1/auth/confirm-password' => ['password' => 'demo'],
+            '/v1/profile/password' => ['currentPassword' => 'demo', 'newPassword' => $new],
+        ] as $path => $body) {
+            $before = $this->session()->getId();
+            $response = $this->send('POST', $path, array_merge($body, [array_key_first($body) => 'wrong']));
+            static::assertGreaterThanOrEqual(400, $response->getStatusCode());
+            static::assertSame([], $response->headers->getCookies());
+            static::assertSame($before, $this->session()->getId(), 'a wrong password changes nothing');
+
+            $response = $this->send('POST', $path, $body);
+            static::assertTrue($response->isSuccessful(), $path);
+            $id = $this->session()->getId();
+            static::assertNotSame($before, $id, $path);
+            static::assertSame(
+                ['/admin-api/' => $id, '/backend/' => $id],
+                array_column(array_map(static fn (Cookie $cookie): array => [$cookie->getPath(), $cookie->getValue()], $response->headers->getCookies()), 1, 0),
+                $path
+            );
+            static::assertSame($id, $this->user((int) $user['id'])['sessionID'], 'only the new session is valid');
+        }
     }
 
     /**

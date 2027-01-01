@@ -46,6 +46,7 @@ final class PublicAddress
         '172.16.0.0' => 12,
         '192.0.0.0' => 24,
         '192.0.2.0' => 24,
+        '192.88.99.0' => 24,
         '192.168.0.0' => 16,
         '198.18.0.0' => 15,
         '198.51.100.0' => 24,
@@ -53,6 +54,13 @@ final class PublicAddress
         '224.0.0.0' => 4,
         '240.0.0.0' => 4,
     ];
+
+    /**
+     * IPv6: the only range with addresses of the internet, and the parts of it that are none: protocols (with Teredo),
+     * documentation, 6to4. Everything else is not assigned, belongs to the own network or hides an IPv4 address.
+     */
+    private const GLOBAL_V6 = ['2000::', 3];
+    private const BLOCKED_V6 = ['2001::' => 23, '2001:db8::' => 32, '2002::' => 16, '3fff::' => 20];
 
     /**
      * @param (Closure(string): list<string>)|null $resolver addresses of a host name (tests); default: the resolver of
@@ -91,23 +99,27 @@ final class PublicAddress
 
             return $v4 !== false && self::isPublic($v4);
         }
-        $first = \ord($packed[0]);
-        $second = \ord($packed[1]);
-        if (str_starts_with($packed, str_repeat("\0", 12)) // ::, ::1, IPv4-compatible
-            || $first === 0xFF // multicast
-            || ($first & 0xFE) === 0xFC // unique local fc00::/7
-            || ($first === 0xFE && ($second & 0xC0) === 0x80) // link-local fe80::/10
-            || ($first === 0xFE && ($second & 0xC0) === 0xC0) // site-local fec0::/10
-            || str_starts_with($packed, "\x00\x64\xff\x9b") // NAT64 64:ff9b::/96 and 64:ff9b:1::/48
-            || str_starts_with($packed, "\x20\x02") // 6to4 2002::/16
-            || str_starts_with($packed, "\x20\x01\x00\x00") // Teredo 2001::/32
-            || str_starts_with($packed, "\x20\x01\x0d\xb8") // documentation 2001:db8::/32
-            || str_starts_with($packed, "\x01\x00\x00\x00\x00\x00\x00\x00") // discard 100::/64
-        ) {
+        if (!self::isInRange($packed, ...self::GLOBAL_V6)) {
             return false;
+        }
+        foreach (self::BLOCKED_V6 as $network => $prefix) {
+            if (self::isInRange($packed, $network, $prefix)) {
+                return false;
+            }
         }
 
         return filter_var($ip, \FILTER_VALIDATE_IP, \FILTER_FLAG_NO_PRIV_RANGE | \FILTER_FLAG_NO_RES_RANGE | \FILTER_FLAG_GLOBAL_RANGE) !== false;
+    }
+
+    /**
+     * Whether the shop may connect to this port of a public address: that of HTTPS or one a service without special
+     * rights can use, never those of mail, remote access and other services of a server.
+     *
+     * @param bool $http also the port of HTTP
+     */
+    public static function isPort(int $port, bool $http = false): bool
+    {
+        return $port === 443 || ($http && $port === 80) || ($port >= 1024 && $port <= 65535);
     }
 
     /**
@@ -175,5 +187,17 @@ final class PublicAddress
         }
 
         return array_values(array_unique($ips));
+    }
+
+    /**
+     * @param string $packed 16 bytes of inet_pton()
+     */
+    private static function isInRange(string $packed, string $network, int $prefix): bool
+    {
+        $bytes = intdiv($prefix, 8);
+        $mask = (0xFF << (8 - $prefix % 8)) & 0xFF;
+        $start = (string) inet_pton($network);
+
+        return strncmp($packed, $start, $bytes) === 0 && ((\ord($packed[$bytes]) ^ \ord($start[$bytes])) & $mask) === 0;
     }
 }

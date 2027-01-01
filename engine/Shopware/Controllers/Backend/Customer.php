@@ -240,7 +240,7 @@ class Shopware_Controllers_Backend_Customer extends Shopware_Controllers_Backend
 
         $limit = (int) $this->Request()->getParam('limit', 20);
         $offset = (int) $this->Request()->getParam('start', 0);
-        $sort = $this->Request()->getParam('sort', $defaultSort);
+        $sort = EntityAccess::removeSecretConditions(Customer::class, $this->Request()->getParam('sort', $defaultSort));
         $filter = $this->Request()->getParam('filter');
         $filter = $filter[0]['value'];
 
@@ -297,7 +297,7 @@ class Shopware_Controllers_Backend_Customer extends Shopware_Controllers_Backend
     {
         $id = $this->Request()->getParam('id');
         $paymentId = $this->Request()->getParam('paymentId');
-        $params = FieldNames::canonical(Customer::class, $this->Request()->getParams());
+        $params = EntityAccess::withoutEmptySecrets(Customer::class, FieldNames::canonical(Customer::class, $this->Request()->getParams()));
         $paymentData = null;
 
         /** @var Enlight_Components_Snippet_Namespace $namespace */
@@ -783,10 +783,7 @@ class Shopware_Controllers_Backend_Customer extends Shopware_Controllers_Backend
             $data['lastLogin'] = new DateTime('@0');
         }
 
-        unset($data['sessionId']);
-        unset($data['hashPassword']);
-
-        return $data;
+        return EntityAccess::removeSecretFields(Customer::class, $data);
     }
 
     /**
