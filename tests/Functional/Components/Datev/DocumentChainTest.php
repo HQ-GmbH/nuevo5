@@ -187,7 +187,7 @@ class DocumentChainTest extends TestCase
             $evidence['comparison']
         ));
         $files = array_column($evidence['files'], 'sha256', 'key');
-        static::assertSame(['extf', 'xmls', 'positions'], array_values(array_intersect(array_keys($files), ['extf', 'xmls', 'positions'])));
+        static::assertSame([], array_diff(['extf', 'positions', 'pdfs', 'xmls'], array_keys($files)));
         $protocol = (new ExportProtocol($this->details(), new ExportDocumentList($this->connection), $this->getContainer()->get(HtmlToPdfRenderer::class)))->html($exportId, 'de');
         foreach ($files as $key => $hash) {
             static::assertSame(hash_file('sha256', $runs->file($runId, $key)['path']), $hash);

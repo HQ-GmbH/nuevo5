@@ -27,6 +27,7 @@ use Nuevo5\Components\Datev\DatevRuns;
 use Nuevo5\Components\Datev\DatevSettings;
 use Nuevo5\Components\Datev\DatevSettingsStore;
 use Nuevo5\Components\Datev\DocumentBookingBuilder;
+use Nuevo5\Components\Datev\ExportEvidence;
 use Nuevo5\Components\Datev\DocumentPackage;
 use Nuevo5\Components\Document\DocumentLog;
 use Nuevo5\Components\EInvoice\EInvoiceSettingsReader;
@@ -648,6 +649,8 @@ class DatevRunsTest extends TestCase
         static::assertStringContainsString($run['files'][0]['sha256'], $details);
         static::assertStringContainsString($run['files'][1]['sha256'], $details);
         static::assertStringContainsString($run['files'][2]['sha256'], $details);
+        $evidence = (new ExportEvidence($this->connection))->load((int) $run['exportId']);
+        static::assertSame(array_column($run['files'], 'sha256', 'key'), array_column($evidence['data']['files'] ?? [], 'sha256', 'key'));
     }
 
     /**
