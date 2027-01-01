@@ -384,7 +384,7 @@ function Shopware($newInstance = null)
     }
 
     if (!isset($instance)) {
-        throw new RuntimeException('Shopware Kernel not booted');
+        throw new RuntimeException('nuevo5 kernel not booted');
     }
 
     return $instance;

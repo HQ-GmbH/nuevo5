@@ -411,7 +411,7 @@ return array_replace_recursive([
             'cache_file_perm' => 0666 & ~umask(),
             'hashed_directory_level' => 3,
             'cache_dir' => $this->getCacheDir() . '/general',
-            'file_name_prefix' => 'shopware',
+            'file_name_prefix' => 'nuevo5',
         ],
     ],
     'hook' => [

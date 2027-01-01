@@ -1545,11 +1545,11 @@ EOT;
             $this->db->commit();
         } catch (Exception $e) {
             $this->db->rollBack();
-            throw new Enlight_Exception(sprintf('Shopware Order Fatal-Error %s :%s', $_SERVER['HTTP_HOST'], $e->getMessage()), 0, $e);
+            throw new Enlight_Exception(sprintf('nuevo5 Order Fatal-Error %s :%s', $_SERVER['HTTP_HOST'], $e->getMessage()), 0, $e);
         }
 
         if (!$affectedRows || !$orderID) {
-            throw new Enlight_Exception(sprintf('Shopware Order Fatal-Error %s : No rows affected or no order id created.', $_SERVER['HTTP_HOST']), 0);
+            throw new Enlight_Exception(sprintf('nuevo5 Order Fatal-Error %s : No rows affected or no order id created.', $_SERVER['HTTP_HOST']), 0);
         }
         $this->incompleteOrder = ['id' => $orderID, 'number' => (string) $orderNumber];
         $this->changes->record(ChangedEntity::Order, ChangeType::Created, [$orderID]);
@@ -1656,7 +1656,7 @@ EOT;
                 $this->db->executeUpdate($sql);
                 $orderdetailsID = (int) $this->db->lastInsertId();
             } catch (Exception $e) {
-                throw new Enlight_Exception(sprintf('Shopware Order Fatal-Error %s :%s', $_SERVER['HTTP_HOST'], $e->getMessage()), 0, $e);
+                throw new Enlight_Exception(sprintf('nuevo5 Order Fatal-Error %s :%s', $_SERVER['HTTP_HOST'], $e->getMessage()), 0, $e);
             }
 
             $this->sBasketData[CartKey::POSITIONS][$key]['orderDetailId'] = $orderdetailsID;

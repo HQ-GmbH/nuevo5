@@ -97,7 +97,7 @@ const de = {
       boostNew: 'Boost für Neuheiten',
     },
     help: {
-      replaceDefault: 'Ersetzt die Standard-Relevanzen von Shopware vollständig; kann je nach Ladereihenfolge andere Plugins beeinflussen.',
+      replaceDefault: 'Ersetzt die Standard-Relevanzen von nuevo5 vollständig; kann je nach Ladereihenfolge andere Plugins beeinflussen.',
       traceAjaxSearch: 'Suchbegriffe der Besucher für die Statistik speichern.',
       fuzziness: 'Damerau-Levenshtein-Distanz: 0 = automatisch, 1 oder 2.',
       fuzzyPrefixLength: 'Die ersten Zeichen bleiben bei der Erzeugung der Begriffe unverändert.',
@@ -323,7 +323,7 @@ const en: typeof de = {
       boostNew: 'Boost for new products',
     },
     help: {
-      replaceDefault: 'Replaces the default relevance of Shopware completely; depending on the load order this can affect other plugins.',
+      replaceDefault: 'Replaces the default relevance of nuevo5 completely; depending on the load order this can affect other plugins.',
       traceAjaxSearch: 'Store the search terms of visitors for the statistics.',
       fuzziness: 'Damerau-Levenshtein distance: 0 = automatic, 1 or 2.',
       fuzzyPrefixLength: 'The first characters stay unchanged when terms are generated.',
