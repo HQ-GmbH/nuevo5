@@ -78,6 +78,7 @@ Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Pf
 
 - Hat die Bestellung schon ein Dokument dieser Art, wird ein Buchungsbeleg (Rechnung, Gutschrift, Stornorechnung, eigene Dokumentart) nicht neu erzeugt: `409` mit `code: accounting_document_exists` und den Nummern in `documents`. Dieselbe Regel gilt seit 31.12.2026 im Kern und damit auch im klassischen Backend und für Plugins. Ein Lieferschein wird nur mit `"overwrite": true` neu erzeugt, sonst `409` mit `code: document_exists` (das Ext-JS-Modul fragte vorher nach).
 - Eine Stornorechnung bekommt eine eigene Nummer aus ihrem Nummernkreis (seit 31.12.2026 immer) und nennt die Rechnung, die sie storniert (`invoiceNumber`); ohne Angabe die neueste Rechnung der Bestellung. Hat die Bestellung keine Rechnung, folgt `422` mit `code: correction_invoice_missing`.
+- Ein Beleg mit einem Betrag unter 0, etwa mit `taxFree` bei einem großen Gutschein ohne Steuer, wird nicht erzeugt: `422` mit `code: correction_negative_amount`.
 - Der Kommentar ist reiner Text: Zeilenumbrüche bleiben erhalten, HTML wird nicht übernommen (die Vorlagen geben den Kommentar als HTML aus).
 
 Antwort `201` mit `document` (das neue Dokument wie bei `GET`) und `items` (alle Dokumente der Bestellung).

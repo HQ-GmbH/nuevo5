@@ -15,6 +15,8 @@
 ## CHANGELOG: Behoben
 - **E-Rechnung mit getrennten Versandkosten bei mehreren Steuersätzen** (2027-01-01; `engine/Nuevo5/Components/EInvoice/OrderInvoiceMapper.php`): Stehen die Versandkosten nicht als Position auf dem Beleg, stand bei anteiliger Steuer 0 % in der E-Rechnung. Jetzt gibt es je Steuersatz eine Zeile.
   *E-invoice: shipping costs outside the positions had 0 % tax with proportional tax calculation.*
+- **0 % ist ein Steuersatz** (2027-01-01; `engine/Shopware/Models/Document/Order.php`, `engine/Shopware/Components/Cart/TaxAggregator.php`, `engine/Shopware/Core/sBasket.php`, `engine/Shopware/Bundle/OrderBundle/Service/CalculationService.php`, `engine/Nuevo5/Components/Order/ShippingTaxStore.php`): Gutscheine, Rabatte und Zuschläge zu 0 % bekamen auf dem Beleg den Satz aus den Einstellungen, Zuschläge im Warenkorb 19 %. Jetzt gilt der gespeicherte Satz, auch wenn die Bestellung geändert wird. Ältere Bestellungen ohne anteilige Steuer bleiben, wie sie sind.
+  *A stored tax rate of 0 % is used instead of being treated as missing.*
 
 ## FEATURELISTE: Backend
 | Versandkosten je Steuersatz: einmal berechnet, mit der Bestellung gespeichert, gleich in Kasse, Mail, Belegen, E-Rechnung und DATEV-Export | umgesetzt | Betreiber | 2027-01-01 | [Versandkosten einer Bestellung](docs/handbuch/STICHPUNKTE.md#versandkosten-einer-bestellung) |

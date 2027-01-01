@@ -21,6 +21,12 @@
   *The e-invoice of a credit note names the chosen invoice.*
 - **Belege nach dem Löschen des Kundenkontos** (2027-01-01; `engine/Shopware/Models/Document/Order.php`): Zu Bestellungen gelöschter Kunden lassen sich wieder Belege erstellen, auch Stornorechnungen.
   *Documents can be created for orders of deleted customers.*
+- **Anschrift auf Stornorechnung und Gutschrift** (2027-01-01; neu `engine/Nuevo5/Components/Document/DocumentAddress.php`, `_sql/migrations/3399-document-addresses.php`; geändert `DocumentParties.php`, `DocumentPartyReader.php`, `engine/Shopware/Models/Document/Order.php`, `EInvoiceService.php`, `DatevDocumentLoader.php`): Jeder neue Buchungsbeleg speichert Rechnungs- und Lieferanschrift. Stornorechnung und Gutschrift, ihre E-Rechnung und der DATEV-Export nehmen die der Rechnung, auch wenn die Bestellung inzwischen eine andere hat. Ältere Belege wie bisher.
+  *Documents store their addresses; cancellations and credit notes have those of their invoice.*
+- **Keine Rechnung mit negativem Betrag** (2027-01-01; `engine/Shopware/Components/Document.php`, `CorrectionException.php`, `engine/Nuevo5/AdminApi/Order/OrderCorrections.php`, `snippets/backend/order/document_correction.ini`, `admin-app/src/features/orders/`): Sie ließ sich nicht stornieren und hielt den DATEV-Export auf. Jetzt lehnen beide Backends und die API sie mit einer verständlichen Meldung ab.
+  *Invoices with an amount of less than 0 are refused.*
+- **Vorschlag bei großen Gutscheinen** (2027-01-01; `engine/Nuevo5/Components/Document/CorrectionCalculator.php`): Ist ein Gutschein größer als die Ware seines Steuersatzes, richtet sich sein Anteil nach der ganzen Ware.
+  *Discounts larger than the goods of their tax rate are proposed by the value of all goods.*
 
 ## FEATURELISTE: PDF und Belege
 | Mehrere Stornorechnungen und Gutschriften zu einer Rechnung, etwa bei Rücksendungen in mehreren Paketen: Positionen und Mengen wählen, Vorschau, offener Rest | umgesetzt | Betreiber | 2027-01-01 | [Belege](docs/backend/documents.md) |
@@ -42,6 +48,9 @@
 
 ### Belege: Schutz, Nummern und Protokoll
 - Positionen: Jeder neue Beleg speichert seine Positionen mit Prüfsumme. Sie lassen sich nicht ändern; `bin/console nuevo5:documents:verify` prüft sie mit.
+- Anschriften: Jeder neue Beleg speichert Rechnungs- und Lieferanschrift. Ändert sich die Bestellung, behalten Stornorechnung und Gutschrift die der Rechnung.
+- Datenschutz: Die gespeicherten Anschriften bleiben mit dem Beleg, auch nach dem Löschen des Kundenkontos. Nenne sie im Verzeichnis der Verarbeitungstätigkeiten und im Löschkonzept.
+- „Der Beleg hätte einen Betrag unter 0“: Erstelle die Rechnung ohne „Netto (ohne Steuer)“ oder prüfe Gutscheine und Rabatte der Bestellung.
 
 ## HANDBUCH: Plugin-Anbieter
 ### Bestellungen im neuen Backend

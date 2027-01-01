@@ -139,7 +139,11 @@ class ShippingTaxesTest extends CheckoutTest
         sort($rates);
         $divided = \count($rates) > 1 && !$taxFree && !isset($options['fixed']) && !isset($options['off']);
         static::assertSame($divided, (int) $order['is_proportional_calculation'] === 1);
-        static::assertSame($divided ? $rates : [$taxFree ? 0.0 : (isset($options['fixed']) || isset($options['off']) ? 19.0 : $rates[0])], array_column($taxes->lines(), 'taxRate'));
+        static::assertSame($divided ? $rates : [match (true) {
+            $taxFree => 0.0,
+            isset($options['fixed']) => 19.0,
+            default => max($rates),
+        }], array_column($taxes->lines(), 'taxRate'));
         static::assertSame(!isset($options['fixed']) && !isset($options['off']), $taxes->followsProducts);
 
         // Cart and confirmation mail

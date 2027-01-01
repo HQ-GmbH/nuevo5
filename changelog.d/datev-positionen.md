@@ -18,6 +18,8 @@
   *DATEV export: positions worth less than half a cent no longer stop the export.*
 - **E-Rechnung: dieselbe Steuer wie auf dem Beleg** (2027-01-01; `engine/Nuevo5/Components/EInvoice/`): Sie nimmt die gespeicherten Positionen des Belegs samt Steuer, statt die Steuer je Satz neu zu rechnen. Bisher stand eine Cent-Abweichung als Rundungsbetrag in der XML.
   *E-invoice: the tax is the one stored with the document instead of being calculated again.*
+- **E-Rechnung bei Nettopreisen** (2027-01-01; `engine/Nuevo5/Components/EInvoice/InvoiceChecker.php`): Die Kasse rundet die Steuer je Stück, die Prüfung rechnete sie aus der Summe und lehnte ab, etwa 6 × 12,39 € netto mit Versand: 92,97 € statt 93,00 €. Jetzt zählt, wie der Shop gerundet hat. Andere Abweichungen fallen weiter auf.
+  *E-invoice: tax that the shop rounded per piece is no longer reported as a difference.*
 
 ## FEATURELISTE: Backend
 | DATEV-Export: eine Buchung je Position des Belegs, lesbare Datei mit allen Positionen, Ausweis der Positionen mit Betrag 0,00, große Stapel in mehreren Dateien | umgesetzt | Betreiber | 2027-01-01 | [DATEV-Export](docs/handbuch/datev-export.md) |
@@ -25,3 +27,5 @@
 ## HANDBUCH: Betreiberinnen und Betreiber
 ### DATEV-Export
 - Positionen (seit 2027-01-01): Jede Position eines Belegs ist eine eigene Buchung, mit Artikelnummer und Bezeichnung im Buchungstext. `Positionen_<Zeitraum>.csv` enthält alle Positionen, auch nicht gebuchte mit Betrag 0,00. Ab 90 000 Buchungen wird der Stapel zwischen zwei Belegen geteilt. Kläre mit der Steuerberatung, ob der Buchungstext ohne Kundennamen passt.
+### E-Rechnung nach EN 16931
+- Nettopreise: Ist „Netto-Bestellungen konsequent auf 2 Stellen runden“ eingeschaltet, rundet die Kasse die Steuer je Stück. Die E-Rechnung hat denselben Betrag. Weicht die Steuer dadurch um 1 Euro oder mehr von der Steuer der Summe ab, etwa bei mehreren Hundert Stück, entsteht keine E-Rechnung; schalte die Einstellung dann für neue Bestellungen aus.

@@ -260,13 +260,15 @@ Dieser Abschnitt gilt für Belege, Protokolle und Exporte des Shops. Bücher, Bu
 
 Die Frist beginnt mit dem Ende des Kalenderjahres, in dem die Unterlage entstanden ist. Sie läuft nicht ab, solange die Unterlagen für eine offene Steuerfestsetzung wichtig sind.
 
+**Personenbezogene Daten:** Jeder Beleg behält Rechnungs- und Lieferanschrift in der Datenbank, wie sie beim Erstellen waren. Wird das Kundenkonto gelöscht, bleiben sie mit dem Beleg bis zum Ende der Aufbewahrungsfrist. Im Verzeichnis der Verarbeitungstätigkeiten und im Löschkonzept nennen.
+
 **Archiv:** Belege und Exporte liegen zunächst im Shop; der Shop löscht Buchungsbelege und endgültige Exporte nicht von selbst. Dauerhaft aufbewahrt werden sie in `[Archivsystem / DATEV Unternehmen online]`, Schutz gegen Änderungen dort: `[…]`.
 
 | Was | Wer | Wann | Wohin |
 |---|---|---|---|
 | Rechnungen, Gutschriften, Stornorechnungen (PDF) und eigene XML-Dateien. Bei E-Rechnungen ist die XML das Original. | `[…]` | `[monatlich]` | `[…]` |
 | Exportdateien, Übergabeprotokoll, Liste der Belege | `[…]` | `[nach jedem endgültigen Export]` | `[…]` |
-| Protokoll der Belege, Prüfsummen und Positionen (`s_nuevo5_document_log`, `s_nuevo5_documents`, `s_nuevo5_document_contents`, `s_nuevo5_document_positions`), Protokoll und Nachweise des Exports (`s_nuevo5_datev_*`) | `[…]` | `[mit der Datenbanksicherung; vor dem Abschalten des Shops eigener Export]` | `[…]` |
+| Protokoll der Belege, Prüfsummen, Positionen und Anschriften (`s_nuevo5_document_log`, `s_nuevo5_documents`, `s_nuevo5_document_contents`, `s_nuevo5_document_positions`), Protokoll und Nachweise des Exports (`s_nuevo5_datev_*`) | `[…]` | `[mit der Datenbanksicherung; vor dem Abschalten des Shops eigener Export]` | `[…]` |
 | E-Mails mit Kunden | `[…]` | `[…]` | `[…]` |
 
 `[Name]` prüft `[einmal im Jahr]` an Stichproben, ob archivierte Belege vollständig und lesbar sind und zur Prüfsumme im Übergabeprotokoll passen. Bei einer Betriebsprüfung stellt `[Name]` die Daten bereit: `[wie]`. Nach Ablauf der Frist entscheidet `[Name]` über die Löschung, siehe `[Löschkonzept]`.

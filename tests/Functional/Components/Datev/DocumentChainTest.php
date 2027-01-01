@@ -286,12 +286,12 @@ class DocumentChainTest extends TestCase
      */
     public function testZeroPercentIsARateIfTheOrderStoresItsRates(): void
     {
-        foreach ([[false, 1900], [true, 0]] as [$stores, $tax]) {
+        foreach ([false, true] as $stores) {
             $order = $this->insertOrder(positions: [['A', 1, 119.0, 0, 1, 0], ['S', 1, 11.9, 0, 0, 4]], changes: ['invoice_shipping' => 0, 'invoice_shipping_net' => 0]);
             !$stores ?: $this->getContainer()->get(ShippingTaxStore::class)->rebuild($order, true);
             $this->create($order, 'invoice', []);
-            static::assertSame($tax === 0 ? [[11900, 11900], [1190, 1190]] : [[10000, 11900], [1000, 1190]], $this->shown['positions']);
-            static::assertSame($tax === 0 ? [] : ['19.00' => 2090], array_filter($this->shown['taxes']));
+            static::assertSame([[$stores ? 11900 : 10000, 11900], [1190, 1190]], $this->shown['positions']);
+            static::assertSame($stores ? [] : ['19.00' => 1900], array_filter($this->shown['taxes']));
         }
     }
 
