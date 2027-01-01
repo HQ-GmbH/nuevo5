@@ -455,7 +455,7 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
         }
 
         // nuevo5: an invoice shows the amounts that are stored with it, a cancellation or credit note has them already
-        if (!$this->isSample() && (int) $this->_order->__get('id') > 0 && DocumentLock::isAccounting((string) ($this->_document['key'] ?? ''))) {
+        if (!$this->isSample() && $this->_order->__get('id') && DocumentLock::isAccounting((string) ($this->_document['key'] ?? ''))) {
             $this->_order->alignAmounts();
         }
 
