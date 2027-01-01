@@ -58,6 +58,11 @@ use Symfony\Component\HttpFoundation\Cookie;
 class sBasket implements \Enlight_Hook
 {
     /**
+     * nuevo5: value of "sBasketVoucherRemovedInCart" if the voucher was worth more than the products
+     */
+    public const VOUCHER_ABOVE_CART_VALUE = 'aboveCartValue';
+
+    /**
      * Minimum order value of a premium in the currency of the customer (parameter: its factor), as in
      * sMarketing::sGetPremiums(). It is stored in the currency of its shop, for all shops in the one of the default shop.
      */
@@ -1442,7 +1447,16 @@ class sBasket implements \Enlight_Hook
         // Calculate global basket discount
         $this->sInsertDiscount();
 
-        return $this->sGetBasketData();
+        $basket = $this->sGetBasketData();
+
+        // nuevo5: with a voucher above the value of the products the cart would look empty and could not be ordered
+        if ($basket === [] && $this->sCountBasket() > 0 && $this->sGetVoucher() && $this->sDeleteArticle('voucher') !== false) {
+            $this->session->offsetSet('sBasketVoucherRemovedInCart', self::VOUCHER_ABOVE_CART_VALUE);
+
+            return $this->sGetBasket();
+        }
+
+        return $basket;
     }
 
     /**

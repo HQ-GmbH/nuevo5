@@ -67,7 +67,11 @@
 
 {block name="frontend_checkout_error_messages_voucher_got_removed"}
     {if $sBasketVoucherRemovedInCart}
-        {s name="InvalidVoucherGotRemoved" assign="snippetInvalidVoucherGotRemoved"}{/s}
+        {if $sBasketVoucherRemovedInCart === 'aboveCartValue'}
+            {s name="VoucherAboveCartValue" assign="snippetInvalidVoucherGotRemoved"}{/s}
+        {else}
+            {s name="InvalidVoucherGotRemoved" assign="snippetInvalidVoucherGotRemoved"}{/s}
+        {/if}
         {include file="frontend/_includes/messages.tpl" type="warning" content=$snippetInvalidVoucherGotRemoved remoteMessageLink={url removeMessage="voucher"}}
     {/if}
 {/block}

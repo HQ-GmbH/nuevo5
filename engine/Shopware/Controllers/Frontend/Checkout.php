@@ -155,7 +155,7 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
         }
 
         if ($this->session->offsetExists('sBasketVoucherRemovedInCart')) {
-            $this->View()->assign('sBasketVoucherRemovedInCart', true);
+            $this->View()->assign('sBasketVoucherRemovedInCart', $this->session->offsetGet('sBasketVoucherRemovedInCart'));
         }
     }
 
@@ -287,7 +287,8 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
 
         $this->saveTemporaryOrder();
 
-        if ($this->getMinimumCharge() || \count($this->View()->getAssign('sBasket')[CartKey::POSITIONS]) <= 0 || $this->View()->getAssign('sInvalidCartItems')) {
+        // Without "content" the cart counts as empty
+        if ($this->getMinimumCharge() || empty($this->View()->getAssign('sBasket')[CartKey::POSITIONS]) || $this->View()->getAssign('sInvalidCartItems')) {
             $this->forward('cart');
 
             return;
@@ -749,6 +750,9 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
             $voucher = $this->basket->sAddVoucher($this->Request()->getParam('sVoucher'));
             if (!empty($voucher['sErrorMessages'])) {
                 $this->View()->assign('sVoucherError', $voucher['sErrorMessages']);
+            } elseif ($voucher) {
+                // The message about the voucher before is out of date
+                $this->session->offsetUnset('sBasketVoucherRemovedInCart');
             }
         }
         $this->forward($this->Request()->getParam('sTargetAction', 'index'));
@@ -1224,9 +1228,15 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
      */
     public function getBasket($mergeProportional = true)
     {
+        $hadVoucher = (bool) $this->basket->sGetVoucher();
         $shippingCosts = $this->getShippingCosts();
 
         $basket = $this->basket->sGetBasket();
+        if ($hadVoucher && !$this->basket->sGetVoucher()) {
+            // nuevo5: shipping costs and surcharges were calculated with the voucher that the cart has just removed
+            $shippingCosts = $this->getShippingCosts();
+            $basket = $this->basket->sGetBasket();
+        }
 
         $currency = $this->get('shop')->getCurrency();
 
