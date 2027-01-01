@@ -122,7 +122,7 @@ class VariantListingPriceService implements VariantListingPriceServiceInterface
         if (!$discount instanceof PriceDiscount) {
             return $price;
         }
-        $price->setPrice($price->getPrice() / 100 * (100 - $discount->getPercent()));
+        $price->applyPriceGroupDiscount((float) $discount->getPercent());
 
         return $price;
     }

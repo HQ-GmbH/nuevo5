@@ -128,9 +128,7 @@ class CheapestPriceService implements CheapestPriceServiceInterface
             if (!$discount) {
                 continue;
             }
-            $price->setPrice(
-                $price->getPrice() / 100 * (100 - $discount->getPercent())
-            );
+            $price->applyPriceGroupDiscount((float) $discount->getPercent());
         }
 
         return $prices;
