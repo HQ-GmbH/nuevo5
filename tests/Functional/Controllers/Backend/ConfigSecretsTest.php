@@ -21,6 +21,7 @@ namespace Shopware\Tests\Functional\Controllers\Backend;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
 use Enlight_Event_EventArgs;
+use Nuevo5\AdminApi\Shipping\BasketColumns;
 use Nuevo5\Components\Acl\EntityAccess;
 use Nuevo5\Components\Config\Secret\SecretKey;
 use Nuevo5\Components\Config\SecretSetting;
@@ -227,6 +228,38 @@ class ConfigSecretsTest extends ControllerTestCase
         $elements['marked']['values'] = [['shopId' => 1, 'value' => '2']];
         $this->save($elements, false);
         static::assertSame(3, $this->stored()['marked-1']);
+    }
+
+    /**
+     * The checkout runs the additional columns for every order.
+     */
+    public function testColumnsForTheShippingCostsAreTriedFirst(): void
+    {
+        $element = $this->connection->fetchAssociative('SELECT id, form_id FROM s_core_config_elements WHERE name = ?', [BasketColumns::SETTING]);
+        static::assertIsArray($element);
+        $id = (int) $element['id'];
+        $this->formId = (int) $element['form_id'];
+        $this->signInWithRole($this->createRole(['config' => ['read', 'update'], 'shipping' => ['read', 'sql_rule']]));
+        $this->connection->delete('s_core_config_values', ['element_id' => $id]);
+        $save = function (string $sql, bool $isSaved) use ($id): void {
+            $this->resetWithRights();
+            $this->Request()->setMethod('POST');
+            $this->Request()->setPost(['id' => $this->formId, 'elements' => [['id' => $id, 'name' => BasketColumns::SETTING, 'values' => [['shopId' => 1, 'value' => $sql]]]]]);
+            $this->dispatch('backend/Config/saveForm');
+            static::assertSame($isSaved, $this->View()->getAssign('success'), $sql);
+        };
+        $key = BasketColumns::SETTING . '-1';
+
+        $save('MAX(a.topseller) as has_topseller', true);
+        $save('MAX(a.n5_no_such_column) as n5', false);
+        $save('(SELECT password FROM s_core_auth LIMIT 1) as n5', false);
+        static::assertSame('MAX(a.topseller) as has_topseller', $this->stored()[$key]);
+
+        // Stored before this check: the form can still be saved
+        $this->connection->update('s_core_config_values', ['value' => serialize('MAX(a.n5_old) as n5')], ['element_id' => $id]);
+        $this->getContainer()->get('cache')->clean();
+        $save('MAX(a.n5_old) as n5', true);
+        $save('', true);
     }
 
     public function testAPluginThatStopsTheFormKeepsItAsItWas(): void

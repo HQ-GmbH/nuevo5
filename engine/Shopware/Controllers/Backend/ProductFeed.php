@@ -26,6 +26,8 @@
  */
 
 use Doctrine\Common\Collections\ArrayCollection;
+use Nuevo5\AdminApi\ProductExport\ExportDetails;
+use Nuevo5\AdminApi\ProductExport\ExportEngine;
 use Nuevo5\Components\Model\FieldNames;
 use Shopware\Models\Article\Article;
 use Shopware\Models\Article\Supplier;
@@ -166,6 +168,22 @@ class Shopware_Controllers_Backend_ProductFeed extends Shopware_Controllers_Back
 
                 return;
             }
+        } else {
+            $productFeed = null;
+        }
+
+        // Without the right the filter stays as it is
+        if (!$this->_isAllowed('sqli', 'productfeed')) {
+            unset($params['ownFilter']);
+        }
+        $problem = $this->ownFilterProblem($params, $productFeed);
+        if ($problem !== null) {
+            $this->View()->assign(['success' => false, 'message' => $problem]);
+
+            return;
+        }
+
+        if ($productFeed !== null) {
             // Clear all previous associations
             $productFeed->getCategories()->clear();
             $productFeed->getSuppliers()->clear();
@@ -190,10 +208,6 @@ class Shopware_Controllers_Backend_ProductFeed extends Shopware_Controllers_Back
             $params['languageId'] = null;
         }
 
-        // Without the right the filter stays as it is
-        if (!$this->_isAllowed('sqli', 'productfeed')) {
-            unset($params['ownFilter']);
-        }
         // The hash is part of the name of the exported file
         if (isset($params['hash']) && preg_match('/^\w+$/D', (string) $params['hash']) !== 1) {
             unset($params['hash']);
@@ -314,6 +328,38 @@ class Shopware_Controllers_Backend_ProductFeed extends Shopware_Controllers_Back
         $this->addAclPermission('deleteFeedAction', 'delete', 'Insufficient Permissions');
         $this->addAclPermissions('read', ['getSuppliers', 'getShops', 'getArticles']);
         $this->addAclPermissionAnyOf([['productfeed', 'create'], ['productfeed', 'update']], ['saveFeed']);
+    }
+
+    /**
+     * nuevo5: tries an own filter that is new or gets into use, as the new backend does: a faulty one stops the export.
+     *
+     * @param array<string, mixed> $params
+     *
+     * @return string|null message
+     */
+    private function ownFilterProblem(array $params, ?ProductFeed $feed): ?string
+    {
+        $stored = $feed !== null ? (string) $feed->getOwnFilter() : '';
+        $filter = (string) ($params['ownFilter'] ?? $stored);
+        $isActivated = !empty($params['active']) && ($feed === null || !$feed->getActive());
+        if (trim($filter) === '' || ($filter === $stored && !$isActivated)) {
+            return null;
+        }
+        $row = $feed !== null ? $this->get(ExportDetails::class)->row((int) $feed->getId()) : ExportEngine::defaults();
+        foreach (ExportDetails::FIELDS as [$column, $property]) {
+            if (\is_scalar($params[$property] ?? null)) {
+                $row[$column] = $params[$property];
+            }
+        }
+        $problem = $this->get(ExportEngine::class)->tryFilter(['own_filter' => $filter] + $row)['problem'];
+        // A shop, currency or customer group that is gone is no fault of the filter
+        if ($problem === null || $problem['code'] === 'settings') {
+            return null;
+        }
+        $message = $this->get('snippets')->getNamespace('backend/product_feed/view/feed')->get('invalid_own_filter', 'The own filter does not work. Nothing has been saved.');
+        $mayUseSql = $this->_isAllowed('sqli', 'productfeed');
+
+        return $message . ($mayUseSql ? ' (' . $problem['code'] . ($problem['term'] !== null ? ': ' . $problem['term'] : '') . ')' : '');
     }
 
     /**

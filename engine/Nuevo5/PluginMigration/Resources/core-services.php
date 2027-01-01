@@ -1787,6 +1787,7 @@ return [
         'multi_edit.product.grammar',
         'multi_edit.product.queue',
         'multi_edit.product.value',
+        'nuevo5.admin_api.basket_columns',
         'nuevo5.admin_api.entity.document_type',
         'nuevo5.admin_api.entity.emotion_template',
         'nuevo5.admin_api.entity.role',

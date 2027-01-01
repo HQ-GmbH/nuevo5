@@ -45,6 +45,7 @@ use Nuevo5\AdminApi\NumberRange\NumberRangeRule;
 use Nuevo5\AdminApi\NumberRange\NumberRanges;
 use Nuevo5\AdminApi\NumberRange\NumberRangeWriter;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\AdminApi\Shipping\BasketColumns;
 use Nuevo5\AdminApi\Shop\ShopDeletion;
 use Nuevo5\AdminApi\Usage\UsageCheck;
 use Nuevo5\Components\Config\CredentialRights;
@@ -1955,7 +1956,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
         }
 
         // SQL for the shipping costs needs the same right as in the shipping module; the form sends all of its fields.
-        if ($element->getName() === 'premiumshippiungasketselect'
+        if ($element->getName() === BasketColumns::SETTING
             && Shopware()->Plugins()->Backend()->Auth()->shouldAuth()
             && !$this->_isAllowed('sql_rule', 'shipping')
         ) {
@@ -2042,6 +2043,14 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
             }
 
             $valueData['value'] = $this->prepareValue($elementData, $valueData['value']);
+            $current = $currentValues[$shop->getId()] ?? null;
+            if ($element->getName() === BasketColumns::SETTING && \is_string($valueData['value']) && $valueData['value'] !== ''
+                && ($current === null || !self::isSameValue($valueData['value'], $current->getValue()))
+                && $this->get('nuevo5.admin_api.basket_columns')->problem($valueData['value']) !== null
+            ) {
+                // The checkout runs it for every order, so it is tried first, as in the new backend
+                return self::INVALID;
+            }
 
             $values[$shop->getId()] = $this->createValue($element, $shop, $valueData['value']);
         }
