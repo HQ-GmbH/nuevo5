@@ -3054,6 +3054,9 @@ SQL;
             ->innerJoin('product', 's_core_tax', 'tax', 'product.taxID = tax.id')
             ->where('order_cart.id IN (:ids) AND order_cart.sessionID = :sessionId')
             ->andWhere('product_price.pricegroup = :pricegroup OR product_price.pricegroup = :defaultPriceGroup')
+            // nuevo5: the last matching row counts, so the price must not depend on the order the database chooses
+            ->orderBy('product_price.`from`', 'ASC')
+            ->addOrderBy('product_price.id', 'ASC')
             ->setParameter('ids', $ids, ArrayParameterType::INTEGER)
             ->setParameter('sessionId', $this->session->get('sessionId'))
             ->setParameter('pricegroup', $this->sSYSTEM->sUSERGROUP)

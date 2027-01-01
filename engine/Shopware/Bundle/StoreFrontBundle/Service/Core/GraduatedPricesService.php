@@ -156,7 +156,7 @@ class GraduatedPricesService implements GraduatedPricesServiceInterface
     /**
      * nuevo5: Merges the graduated prices of a product with the discounts of its price group. Every quantity gets the
      * price sBasket::getPricesForItemUpdates() and sArticles::sGetPricegroupDiscount() calculate for it:
-     * - The first row counts for every quantity. A row stored later replaces it within its range.
+     * - The first row counts for every quantity. A row with a higher start replaces it within its range.
      * - Of several discounts with the same percentage only the first one counts.
      *
      * @param non-empty-list<PriceRule> $rules
@@ -186,7 +186,7 @@ class GraduatedPricesService implements GraduatedPricesServiceInterface
 
         $quantities = array_filter(array_unique($quantities), static fn (int $quantity): bool => $quantity >= $first->getFrom());
         sort($quantities);
-        usort($rules, static fn (PriceRule $a, PriceRule $b): int => $a->getId() <=> $b->getId());
+        usort($rules, static fn (PriceRule $a, PriceRule $b): int => [$a->getFrom(), $a->getId()] <=> [$b->getFrom(), $b->getId()]);
 
         $prices = [];
         $previous = null;
