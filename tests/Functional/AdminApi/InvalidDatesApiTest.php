@@ -53,6 +53,7 @@ class InvalidDatesApiTest extends TestCase
         $this->signIn();
         $this->confirmPassword();
         $order = $this->id('SELECT MIN(id) FROM s_order WHERE ordernumber IS NOT NULL AND status <> -1');
+        $cancellation = $this->id("SELECT id FROM s_core_documents WHERE `key` = 'cancellation'");
         foreach ([
             ['POST', '/v1/banners', ['validFrom' => self::DAY]],
             ['POST', '/v1/articles', ['releaseDate' => self::DAY]],
@@ -60,6 +61,8 @@ class InvalidDatesApiTest extends TestCase
             ['POST', '/v1/vouchers', ['validFrom' => self::DAY]],
             ['PUT', '/v1/customers/1', ['birthday' => self::DAY]],
             ['PUT', '/v1/orders/' . $order, ['clearedDate' => self::DAY]],
+            ['POST', '/v1/orders/' . $order . '/corrections', ['typeId' => $cancellation, 'invoiceId' => 1, 'state' => '', 'displayDate' => self::DAY]],
+            ['POST', '/v1/orders/' . $order . '/corrections/preview', ['typeId' => $cancellation, 'invoiceId' => 1, 'state' => '', 'displayDate' => self::DAY]],
             ['POST', '/v1/customer-streams', ['name' => 'N5', 'static' => true, 'freezeUp' => "2099-01-01T00:00:00+00:00\x00"]],
             ['POST', '/v1/integration-tokens', ['name' => 'N5', 'roleId' => 1, 'expiresAt' => self::DAY]],
             ['POST', '/v1/datev/runs', ['from' => self::DAY, 'to' => self::DAY]],

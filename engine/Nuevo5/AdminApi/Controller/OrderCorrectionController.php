@@ -17,9 +17,9 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Controller;
 
-use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Form\DateInput;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\ResponseFactory;
@@ -180,8 +180,7 @@ final class OrderCorrectionController
             if ($type === null || !OrderDocuments::refersToInvoice($type['key'])) {
                 $errors[] = ['field' => 'typeId', 'code' => \array_key_exists('typeId', $body) ? 'option' : 'required'];
             }
-            $parsed = \is_string($date) ? DateTimeImmutable::createFromFormat('!Y-m-d', $date) : false;
-            if ($date !== null && ($parsed === false || $parsed->format('Y-m-d') !== $date)) {
+            if ($date !== null && DateInput::exact($date) === null) {
                 $errors[] = ['field' => 'displayDate', 'code' => 'date'];
             }
             if ($comment !== null && !\is_string($comment)) {

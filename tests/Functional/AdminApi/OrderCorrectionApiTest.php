@@ -98,6 +98,35 @@ class OrderCorrectionApiTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * The address and the positions are stored and shown, but no sign-in data of the customer, see EntityAccess.
+     */
+    public function testStoredDocumentsContainNoSecretFields(): void
+    {
+        $id = $this->insertOrder();
+        $secret = $this->marker . '-secret';
+        $this->connection->update('s_order', ['temporaryID' => $secret], ['id' => $id]);
+        $this->connection->executeStatement('UPDATE s_user SET sessionID = ?, confirmationkey = ?, password = ? WHERE id = (SELECT userID FROM s_order WHERE id = ?)', [$secret, $secret, $secret, $id]);
+        [$cookies, $writing] = $this->signIn();
+        $invoice = $this->createInvoice($id, $cookies, $writing);
+
+        $texts = [];
+        foreach (['s_nuevo5_documents', 's_nuevo5_document_contents', 's_nuevo5_document_positions'] as $table) {
+            $rows = $this->connection->fetchAllAssociative('SELECT * FROM ' . $table . ' WHERE document_id = ?', [$invoice['id']]);
+            static::assertNotEmpty($rows, $table);
+            $texts[$table] = (string) json_encode($rows, \JSON_THROW_ON_ERROR | \JSON_INVALID_UTF8_SUBSTITUTE);
+        }
+        static::assertStringContainsString('countryiso', $texts['s_nuevo5_document_contents']);
+        foreach (['', '/documents', '/documents/history', '/corrections'] as $path) {
+            $response = $this->request('GET', '/v1/orders/' . $id . $path, $cookies);
+            static::assertSame(200, $response->getStatusCode(), $path);
+            $texts[$path] = (string) $response->getContent();
+        }
+        foreach ($texts as $source => $text) {
+            static::assertStringNotContainsString($secret, $text, $source);
+        }
+    }
+
     public function testReturnsThatArriveOneAfterAnother(): void
     {
         $id = $this->insertOrder();

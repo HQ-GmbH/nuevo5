@@ -633,6 +633,7 @@ class OrderTest extends TestCase
         ];
         $order['invoiceShipping'] = 8.9;
         $order['invoiceShippingNet'] = 7.92;
+        $order['temporaryId'] = 'n5-temporary';
 
         $shippingTaxes = function (array $changes) use ($order): array {
             $created = $this->resource->create($changes + $order);
@@ -640,6 +641,9 @@ class OrderTest extends TestCase
             static::assertIsArray($stored);
             static::assertSame(\count($stored['shippingTaxes']) > 1, (bool) $stored['isProportionalCalculation']);
             static::assertEquals($changes['invoiceShippingNet'] ?? 7.92, $stored['invoiceShippingNet'], 'amounts stay as sent');
+            $list = $this->resource->getList(0, 5, [['property' => 'id', 'value' => $created->getId()]])['data'];
+            static::assertIsArray($list[0]);
+            static::assertSame(['', $stored['shippingTaxes']], [$list[0]['temporaryId'], $list[0]['shippingTaxes']], 'the list has the same fields');
 
             return array_map(static fn (array $line): array => [$line['taxRate'], $line['net']], $stored['shippingTaxes']);
         };
