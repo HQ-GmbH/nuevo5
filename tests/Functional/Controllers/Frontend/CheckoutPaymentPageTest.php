@@ -18,12 +18,14 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Controllers\Frontend;
 
+use ArrayObject;
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Plugin_TestCase;
 use Enlight_Event_EventArgs;
 use Enlight_Event_Handler_Default;
 use Nuevo5\Components\Dbal\ShopLock;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Shopware\Components\DependencyInjection\Bridge\Db;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\CustomerLoginTrait;
@@ -212,10 +214,10 @@ class CheckoutPaymentPageTest extends Enlight_Components_Test_Plugin_TestCase
 
             return (int) $answer->fetchColumn();
         };
-        $during = [];
+        $during = new ArrayObject();
         foreach (['Shopware_Modules_Order_SaveOrder_ProcessDetails', 'Shopware_Controllers_Backend_OrderState_Notify'] as $event) {
-            $this->getContainer()->get('events')->addListener($event, static function () use (&$during, $isFree, $event): void {
-                $during[$event] = $isFree();
+            $this->getContainer()->get('events')->addListener($event, static function () use ($during, $isFree, $event): void {
+                $during->append([$event, $isFree()]);
             });
         }
         $payment = new class() extends Shopware_Controllers_Frontend_Payment {};
@@ -223,16 +225,54 @@ class CheckoutPaymentPageTest extends Enlight_Components_Test_Plugin_TestCase
         $payment->setRequest($this->Request());
 
         static::assertSame(1, $isFree());
-        $number = $payment->saveOrder('transaction-2', 'unique-2', 12);
+        $number = $payment->saveOrder('transaction-2', 'unique-2', 12, true);
         static::assertNotEmpty($number);
-        static::assertSame(0, $during['Shopware_Modules_Order_SaveOrder_ProcessDetails'] ?? null);
+        // Both the order and the mail about the status belong to the locked part
+        $expected = [['Shopware_Modules_Order_SaveOrder_ProcessDetails', 0], ['Shopware_Controllers_Backend_OrderState_Notify', 0]];
+        static::assertSame($expected, $during->getArrayCopy());
         static::assertSame(1, $isFree());
 
-        // The second request finds the order
-        static::assertSame((string) $number, (string) $payment->saveOrder('transaction-2', 'unique-2', 12));
+        // The second request finds the order and its status, so there is no second mail
+        static::assertSame((string) $number, (string) $payment->saveOrder('transaction-2', 'unique-2', 12, true));
+        static::assertSame($expected, $during->getArrayCopy());
         static::assertSame($orders + 1, $this->countOrders());
         static::assertSame(12, (int) $this->connection->fetchOne('SELECT cleared FROM s_order WHERE ordernumber = ?', [$number]));
         static::assertSame(1, $isFree());
+    }
+
+    public function testWaitingForTheOtherRequestEnds(): void
+    {
+        $this->setPaymentPage(['action' => 'acme_payment']);
+        $this->openConfirmPage();
+        $orders = $this->countOrders();
+        $config = $this->getContainer()->getParameter('shopware.db');
+        static::assertIsArray($config);
+        $other = Db::createPDO($config);
+        $name = \sprintf(ShopLock::NAME, "'nuevo5_payment_" . substr(hash('sha256', 'transaction-3'), 0, 32) . "'");
+        $answer = $other->query('SELECT GET_LOCK(' . $name . ', 0)');
+        static::assertNotFalse($answer);
+        static::assertSame(1, (int) $answer->fetchColumn());
+        $payment = new class() extends Shopware_Controllers_Frontend_Payment {
+            protected const NUEVO5_LOCK_SECONDS = 1;
+        };
+        $payment->setContainer($this->getContainer());
+        $payment->setRequest($this->Request());
+
+        $start = hrtime(true);
+        try {
+            $payment->saveOrder('transaction-3', 'unique-3', 12);
+            static::fail('The order was saved during the other request.');
+        } catch (RuntimeException $exception) {
+            static::assertSame('Another request is still processing this payment.', $exception->getMessage());
+        }
+        $seconds = (hrtime(true) - $start) / 1_000_000_000;
+        static::assertGreaterThan(0.9, $seconds);
+        static::assertLessThan(10, $seconds);
+        static::assertSame($orders, $this->countOrders());
+
+        $other->exec('DO RELEASE_LOCK(' . $name . ')');
+        static::assertNotEmpty($payment->saveOrder('transaction-3', 'unique-3', 12));
+        static::assertSame($orders + 1, $this->countOrders());
     }
 
     public function testPaymentWithoutPaymentPageCreatesTheOrder(): void

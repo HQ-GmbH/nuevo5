@@ -32569,18 +32569,6 @@ parameters:
 			path: engine/Shopware/Core/sOrder.php
 
 		-
-			rawMessage: 'Method sOrder::getOrderPaymentStatus() should return string but returns string|false|null.'
-			identifier: return.type
-			count: 1
-			path: engine/Shopware/Core/sOrder.php
-
-		-
-			rawMessage: 'Method sOrder::getOrderStatus() should return string but returns string|false|null.'
-			identifier: return.type
-			count: 1
-			path: engine/Shopware/Core/sOrder.php
-
-		-
 			rawMessage: 'Method sOrder::getUserDataForMail() has parameter $userData with no value type specified in iterable type array.'
 			identifier: missingType.iterableValue
 			count: 1

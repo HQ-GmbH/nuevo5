@@ -38,7 +38,7 @@ abstract class Shopware_Controllers_Frontend_Payment extends Enlight_Controller_
     /**
      * Saving an order also sends its mail, which can take a while
      */
-    private const LOCK_SECONDS = 30;
+    protected const NUEVO5_LOCK_SECONDS = 30;
 
     /**
      * Returns the current payment short name.
@@ -381,7 +381,7 @@ EOD;
     {
         $connection = $this->get('dbal_connection');
         $name = 'nuevo5_payment_' . substr(hash('sha256', $transactionId), 0, 32);
-        if (!ShopLock::acquire($connection, $name, self::LOCK_SECONDS)) {
+        if (!ShopLock::acquire($connection, $name, static::NUEVO5_LOCK_SECONDS)) {
             throw new RuntimeException('Another request is still processing this payment.');
         }
         try {

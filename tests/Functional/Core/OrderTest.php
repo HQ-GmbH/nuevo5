@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Core;
 
+use ArrayObject;
 use Doctrine\ORM\AbstractQuery;
 use Enlight_Components_Mail;
 use Enlight_Controller_Request_RequestHttp as ShopwareRequest;
@@ -38,6 +39,7 @@ use Monolog\Handler\TestHandler;
 use Nuevo5\Components\Order\IncompleteOrders;
 use PHPUnit\Framework\Attributes\CoversMethod;
 use PHPUnit\Framework\Attributes\Depends;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\Attributes\Ticket;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
@@ -782,6 +784,67 @@ class OrderTest extends TestCase
         Shopware()->Models()->flush();
 
         $requestStack->pop();
+    }
+
+    /**
+     * nuevo5: another request changed the status after this one had read it.
+     */
+    #[TestWith(['setPaymentStatus', 'cleared', 'payment'])]
+    #[TestWith(['setOrderStatus', 'status', 'order'])]
+    public function testStatusChangedByAnotherRequest(string $method, string $column, string $kind): void
+    {
+        $requestStack = $this->prepareRequestStack();
+        $this->createOrder();
+        $number = $this->module->sSaveOrder();
+        $real = Shopware()->Db();
+        $id = (int) $real->fetchOne('SELECT id FROM s_order WHERE ordernumber = ?', [$number]);
+        $before = (int) $real->fetchOne('SELECT ' . $column . ' FROM s_order WHERE id = ?', [$id]);
+        $real->executeUpdate('UPDATE s_order SET ' . $column . ' = 12 WHERE id = ?', [$id]);
+        $history = static fn (): array => $real->fetchAll('SELECT previous_' . $kind . '_status_id AS previous, ' . $kind . '_status_id AS current FROM s_order_history WHERE orderID = ?', [$id]);
+        $mails = new ArrayObject();
+        $listener = new Enlight_Event_Handler_Default('Shopware_Controllers_Backend_OrderState_Notify', static function () use ($mails): void {
+            $mails->append(true);
+        });
+        Shopware()->Events()->registerListener($listener);
+        $outdated = new ArrayObject();
+        $db = $this->createStub($real::class);
+        $db->method('executeUpdate')->willReturnCallback($real->executeUpdate(...));
+        $db->method('fetchRow')->willReturnCallback($real->fetchRow(...));
+        $db->method('fetchAll')->willReturnCallback($real->fetchAll(...));
+        $db->method('fetchOne')->willReturnCallback(static function (string $sql, array $parameters = []) use ($real, $outdated): mixed {
+            foreach ($outdated as $key => $value) {
+                unset($outdated[$key]);
+
+                return $value;
+            }
+
+            return $real->fetchOne($sql, $parameters);
+        });
+        $property = (new ReflectionClass(sOrder::class))->getProperty('db');
+        $property->setValue($this->module, $db);
+        try {
+            $outdated->append((string) $before);
+            $this->module->$method($id, 12, true);
+            static::assertSame([[], 0], [$history(), \count($mails)], 'the other request has done it');
+
+            $outdated->append((string) $before);
+            $this->module->$method($id, 10, true);
+            static::assertEquals([['previous' => 12, 'current' => 10]], $history());
+            static::assertCount(1, $mails);
+            static::assertSame(10, (int) $real->fetchOne('SELECT ' . $column . ' FROM s_order WHERE id = ?', [$id]));
+
+            $this->module->$method($id, 10, true);
+            $this->module->$method(0, 10, true);
+            static::assertCount(1, $mails);
+        } finally {
+            $property->setValue($this->module, $real);
+            Shopware()->Events()->removeListener($listener);
+            $order = Shopware()->Models()->find(Order::class, $id);
+            static::assertInstanceOf(Order::class, $order);
+            Shopware()->Models()->remove($order);
+            Shopware()->Models()->flush();
+            $requestStack->pop();
+        }
     }
 
     public function testEKOrder(): void
