@@ -110,7 +110,8 @@ final class ShippingTaxCalculator
         $best = self::TOLERANCE;
         foreach ([$this->divide($gross, $products, 0.0), $this->inCents($gross, FormerTaxDivision::divide(100.0, $products))] as $taxes) {
             $deviation = Rounding::round(abs($taxes->net() - $net), 6);
-            if ($taxes->isDivided() && $deviation < $best && min(array_column($taxes->lines(), 'gross')) >= 0.0) {
+            $negative = array_filter($taxes->lines, static fn (ShippingTaxLine $line): bool => $line->gross < 0.0);
+            if ($taxes->isDivided() && $deviation < $best && $negative === []) {
                 $best = $deviation;
                 $found = $taxes;
             }
@@ -131,16 +132,13 @@ final class ShippingTaxCalculator
         }
         ksort($shares, SORT_NUMERIC);
         $rates = array_keys($shares);
-        if (\count($rates) < 2) {
-            return $this->single($gross, (float) ($rates[0] ?? 0.0), null, true);
-        }
 
         $lines = [];
         foreach (CentSplit::divide($gross, array_values($shares)) as $index => $part) {
             $lines[] = self::line($part, (float) $rates[$index]);
         }
 
-        return new ShippingTaxes($lines, true);
+        return $lines === [] ? $this->single($gross, 0.0, null, true) : new ShippingTaxes($lines, true);
     }
 
     /**
