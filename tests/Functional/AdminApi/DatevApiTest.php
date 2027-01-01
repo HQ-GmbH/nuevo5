@@ -173,6 +173,40 @@ class DatevApiTest extends TestCase
         static::assertSame(409, $response->getStatusCode());
     }
 
+    public function testExportsAndConfirmations(): void
+    {
+        $csrf = $this->login();
+        $cookies = $this->sessionCookie();
+        $writing = ['HTTP_X_CSRF_TOKEN' => $csrf];
+        foreach (['', '/check', '/protocol', '/protocol?format=csv'] as $path) {
+            static::assertSame(404, $this->request('GET', '/v1/datev/exports/999999999' . $path, $cookies)->getStatusCode(), $path);
+        }
+
+        // An export made before the evidence, its run deleted
+        $connection = $this->getContainer()->get(Connection::class);
+        $connection->insert('s_nuevo5_datev_exports', ['period_from' => '2020-02-01', 'period_to' => '2020-02-29', 'created_at' => '2020-03-01 10:00:00', 'user_name' => 'Test', 'documents' => 2, 'bookings' => 3, 'file_name' => 'EXTF.csv', 'sha256' => str_repeat('a', 64)]);
+        $path = '/v1/datev/exports/' . $connection->lastInsertId();
+        $export = $this->decode($this->request('GET', $path, $cookies));
+        static::assertSame([null, ['documents', 'files', 'checksums', 'comparison', 'downloads']], [$export['evidence'], $export['missing']]);
+        static::assertSame(['no_evidence', 'run_missing'], array_column($this->decode($this->request('GET', $path . '/check', $cookies))['findings'], 'code'));
+        $pdf = $this->request('GET', $path . '/protocol?lang=en', $cookies);
+        static::assertSame([200, 'application/pdf'], [$pdf->getStatusCode(), $pdf->headers->get('Content-Type')]);
+        static::assertStringStartsWith('%PDF-', (string) $pdf->getContent());
+        static::assertSame(422, $this->request('GET', $path . '/protocol?format=xls&lang=fr', $cookies)->getStatusCode());
+        static::assertSame(404, $this->request('GET', $path . '/protocol?format=csv', $cookies)->getStatusCode());
+
+        $response = $this->request('POST', $path . '/confirmations', $cookies, $writing, ['confirmedOn' => '2020-02-01', 'sumKind' => 'foo', 'x' => 1]);
+        static::assertSame(['x', 'confirmedOn', 'confirmedBy', 'count', 'sumKind'], array_column($this->decode($response)['errors'], 'field'));
+        $response = $this->request('POST', $path . '/confirmations', $cookies, $writing, ['confirmedOn' => '2020-03-02', 'confirmedBy' => 'Kanzlei', 'countKind' => 'bookings', 'count' => 2, 'sumCents' => 100]);
+        static::assertSame(201, $response->getStatusCode(), (string) $response->getContent());
+        $confirmation = $this->decode($response)['confirmations'][0];
+        static::assertSame([-1, null], [$confirmation['countDifference'], $confirmation['sumDifferenceCents']], 'The sums of this export are not known');
+
+        $log = $this->decode($this->request('GET', '/v1/datev/log?limit=1', $cookies));
+        static::assertSame('confirmation', $log['data'][0]['action']);
+        static::assertSame(403, $this->request('POST', $path . '/confirmations', $cookies, [], [])->getStatusCode(), 'Without the CSRF token');
+    }
+
     private function login(): string
     {
         $response = $this->request('POST', '/v1/auth/login', [], [], ['username' => 'demo', 'password' => 'demo']);

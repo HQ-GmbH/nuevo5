@@ -78,8 +78,8 @@ class DatevRunsTest extends TestCase
         $this->store = new DatevSettingsStore($this->connection);
         $this->directory = sys_get_temp_dir() . '/nuevo5-datev-' . bin2hex(random_bytes(4));
         $this->marker = 'n5dv' . bin2hex(random_bytes(3));
-        // Documents of the demo data in the test period would disturb the counts
-        $this->connection->executeStatement('DELETE FROM s_order_documents WHERE date BETWEEN ? AND ?', [self::FROM, '2020-03-31']);
+        // Documents of the demo data in or before the test period would disturb the counts and the numbers
+        $this->connection->executeStatement('DELETE FROM s_order_documents WHERE date <= ?', ['2020-03-31']);
         $settings = (new DatevSettings(active: true, consultantNumber: '1234567', clientNumber: '10001', collectiveDebtor: '10000', includePdfs: false, includeDebtors: true))->withChart('SKR03', true);
         $this->store->save($settings, 'Test');
     }
@@ -89,6 +89,8 @@ class DatevRunsTest extends TestCase
         $runs = $this->runs();
         foreach ($this->runIds as $id) {
             try {
+                // A finished final export cannot be deleted; the transaction of the test removes its rows
+                $this->connection->update(DatevRuns::RUNS, ['status' => 'cancelled'], ['id' => $id]);
                 $runs->delete($id);
             } catch (DatevException) {
             }

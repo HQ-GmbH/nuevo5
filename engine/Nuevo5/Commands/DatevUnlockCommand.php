@@ -39,7 +39,7 @@ class DatevUnlockCommand extends ShopwareCommand
     {
         $this
             ->setName('nuevo5:datev:unlock')
-            ->setDescription('Lists the final DATEV exports, or lifts the lock of one (--reason required).')
+            ->setDescription('Lists the final DATEV exports, or reverses one so that its documents are exported again (--reason required).')
             ->addArgument('export', InputArgument::OPTIONAL, 'Number of the final export')
             ->addOption('reason', null, InputOption::VALUE_REQUIRED, 'Reason (logged)');
     }
@@ -49,7 +49,7 @@ class DatevUnlockCommand extends ShopwareCommand
         $export = $input->getArgument('export');
         if ($export === null) {
             $table = new Table($output);
-            $table->setHeaders(['No.', 'Period', 'Created', 'User', 'Documents', 'Locked', 'File', 'Unlocked']);
+            $table->setHeaders(['No.', 'Period', 'Created', 'User', 'Documents', 'Valid', 'File', 'Reversed']);
             foreach ($this->container->get(DatevStatus::class)->exports(100) as $row) {
                 $table->addRow([$row['id'], $row['from'] . ' – ' . $row['to'], $row['createdAt'], $row['userName'], $row['documents'], $row['lockedDocuments'], $row['fileName'], $row['unlockedAt'] ?? '']);
             }
@@ -70,7 +70,7 @@ class DatevUnlockCommand extends ShopwareCommand
 
             return self::FAILURE;
         }
-        $output->writeln(\sprintf('Lock lifted: %d documents are exported again.', $count));
+        $output->writeln(\sprintf('Export reversed: %d documents are exported again.', $count));
 
         return self::SUCCESS;
     }

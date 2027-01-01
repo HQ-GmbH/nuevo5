@@ -27,6 +27,13 @@ use Nuevo5\Components\EInvoice\EInvoiceSettingsReader;
  */
 class DatevStatus
 {
+    /**
+     * Without the evidence, which is read on its own ({@see ExportEvidence})
+     */
+    private const EXPORTS = 'SELECT e.id, e.run_id, e.period_from, e.period_to, e.created_at, e.user_name, e.documents, e.bookings, e.file_name, e.sha256, e.unlocked_at, e.unlocked_by, e.unlock_reason,
+        (SELECT COUNT(*) FROM ' . DatevLock::DOCUMENTS . ' x WHERE x.export_id = e.id) AS locked
+        FROM ' . DatevLock::EXPORTS . ' e';
+
     public function __construct(
         private readonly Connection $connection,
         private readonly DatevSettingsStore $store,
@@ -89,26 +96,20 @@ class DatevStatus
     public function exports(int $limit = 50): array
     {
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT e.*, (SELECT COUNT(*) FROM ' . DatevLock::DOCUMENTS . ' x WHERE x.export_id = e.id) AS locked
-             FROM ' . DatevLock::EXPORTS . ' e ORDER BY e.id DESC LIMIT ' . max(1, min(500, $limit))
+            self::EXPORTS . ' ORDER BY e.id DESC LIMIT ' . max(1, min(500, $limit))
         );
 
-        return array_map(static fn (array $row): array => [
-            'id' => (int) $row['id'],
-            'runId' => $row['run_id'] !== null ? (int) $row['run_id'] : null,
-            'from' => (string) $row['period_from'],
-            'to' => (string) $row['period_to'],
-            'createdAt' => (string) $row['created_at'],
-            'userName' => (string) $row['user_name'],
-            'documents' => (int) $row['documents'],
-            'bookings' => (int) $row['bookings'],
-            'fileName' => (string) $row['file_name'],
-            'sha256' => (string) $row['sha256'],
-            'lockedDocuments' => (int) $row['locked'],
-            'unlockedAt' => $row['unlocked_at'] !== null ? (string) $row['unlocked_at'] : null,
-            'unlockedBy' => $row['unlocked_by'] !== null ? (string) $row['unlocked_by'] : null,
-            'unlockReason' => $row['unlock_reason'] !== null ? (string) $row['unlock_reason'] : null,
-        ], $rows);
+        return array_map(self::presentExport(...), $rows);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function export(int $exportId): ?array
+    {
+        $row = $this->connection->fetchAssociative(self::EXPORTS . ' WHERE e.id = ?', [$exportId]);
+
+        return $row !== false ? self::presentExport($row) : null;
     }
 
     /**
@@ -145,5 +146,30 @@ class DatevStatus
         }
 
         return $missing;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     *
+     * @return array<string, mixed>
+     */
+    private static function presentExport(array $row): array
+    {
+        return [
+            'id' => (int) $row['id'],
+            'runId' => $row['run_id'] !== null ? (int) $row['run_id'] : null,
+            'from' => (string) $row['period_from'],
+            'to' => (string) $row['period_to'],
+            'createdAt' => (string) $row['created_at'],
+            'userName' => (string) $row['user_name'],
+            'documents' => (int) $row['documents'],
+            'bookings' => (int) $row['bookings'],
+            'fileName' => (string) $row['file_name'],
+            'sha256' => (string) $row['sha256'],
+            'lockedDocuments' => (int) $row['locked'],
+            'unlockedAt' => $row['unlocked_at'] !== null ? (string) $row['unlocked_at'] : null,
+            'unlockedBy' => $row['unlocked_by'] !== null ? (string) $row['unlocked_by'] : null,
+            'unlockReason' => $row['unlock_reason'] !== null ? (string) $row['unlock_reason'] : null,
+        ];
     }
 }

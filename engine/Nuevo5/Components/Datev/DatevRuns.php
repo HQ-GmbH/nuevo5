@@ -85,6 +85,10 @@ class DatevRuns
     public const STATE_WARNING = 2;
     public const STATE_ERROR = 3;
     public const STATE_EXPORTED = 4;
+    /**
+     * Document of the period that a final export does not contain; only for its evidence, not part of the run
+     */
+    public const STATE_LEFT = 5;
 
     public const STATE_NAMES = [
         self::STATE_OPEN => 'open',
@@ -92,6 +96,7 @@ class DatevRuns
         self::STATE_WARNING => 'warning',
         self::STATE_ERROR => 'error',
         self::STATE_EXPORTED => 'exported',
+        self::STATE_LEFT => 'left',
     ];
 
     public const DEFAULT_STEP = 100;
@@ -134,9 +139,22 @@ class DatevRuns
 
     private const PDF_UNREADABLE = 'PDF des Belegs nicht lesbar; der Beleg steht ohne Bild im Export.';
 
-    private const WRITE_FAILED = 'Eine Datei des Exports konnte nicht vollständig geschrieben werden (z. B. Speicherplatz). Nichts wurde festgeschrieben, die angefangenen Dateien sind gelöscht. Bitte den Export neu starten.';
+    private const WRITE_FAILED = 'Eine Datei des Exports konnte nicht vollständig geschrieben werden (z. B. Speicherplatz). Kein Beleg gilt als übergeben, die angefangenen Dateien sind gelöscht. Bitte den Export neu starten.';
+
+    private const PDF_CHANGED = 'PDF des Belegs ist nicht mehr dasselbe wie bei der Erstellung (Prüfsumme weicht ab).';
+
+    private const XML_CHANGED = 'E-Rechnung (XML) des Belegs ist nicht mehr dieselbe wie bei der Erstellung (Prüfsumme weicht ab).';
+
+    /**
+     * Documents with errors named in the protocol when a final export fails
+     */
+    private const LOGGED_ERRORS = 10;
 
     private const XML_UNREADABLE = 'E-Rechnung (XML) des Belegs nicht lesbar; das Original fehlt im Export.';
+
+    private readonly ExportReconciliation $reconciliation;
+
+    private readonly ExportEvidence $evidence;
 
     public function __construct(
         private readonly Connection $connection,
@@ -149,6 +167,8 @@ class DatevRuns
         private readonly LoggerInterface $logger,
         private readonly ?DocumentLog $documentLog = null,
     ) {
+        $this->reconciliation = new ExportReconciliation($connection);
+        $this->evidence = new ExportEvidence($connection);
     }
 
     /**
@@ -187,7 +207,7 @@ class DatevRuns
             }
         }
         if ($kind === self::KIND_FINAL && $to >= $today) {
-            throw new DatevException('period_open', 'Festschreiben geht nur für abgeschlossene Zeiträume (Ende vor heute), damit danach keine neuen Belege mit Datum darin entstehen.');
+            throw new DatevException('period_open', 'Endgültig exportieren geht nur für abgeschlossene Zeiträume (Ende vor heute), damit danach keine neuen Belege mit Datum darin entstehen.');
         }
 
         $final = $kind === self::KIND_FINAL;
@@ -221,11 +241,13 @@ class DatevRuns
             ]);
             $runId = (int) $this->connection->lastInsertId();
             $total = (int) $this->connection->executeStatement(
-                'INSERT INTO ' . self::ITEMS . " (run_id, position, document_id, doc_number, doc_date, doc_amount, state)
-                 SELECT :run, d.id, d.id, d.docID, d.date, d.amount, IF(x.document_id IS NULL, 0, 4)
+                'INSERT INTO ' . self::ITEMS . " (run_id, position, document_id, doc_number, doc_date, doc_amount, state, type_key, type_name, order_number, currency, reference_number, created_pdf_sha256, created_xml_sha256)
+                 SELECT :run, d.id, d.id, d.docID, d.date, d.amount, IF(x.document_id IS NULL, 0, 4), t.`key`, t.name, o.ordernumber, o.currency, c.reference_number, c.pdf_sha256, c.xml_sha256
                  FROM s_order_documents d
                  JOIN s_core_documents t ON t.id = d.type AND t.`key` IN ('invoice', 'credit', 'cancellation')
-                 LEFT JOIN " . DatevLock::DOCUMENTS . ' x ON x.document_id = d.id
+                 LEFT JOIN s_order o ON o.id = d.orderID
+                 LEFT JOIN " . DocumentLog::DOCUMENTS . ' c ON c.document_id = d.id
+                 LEFT JOIN ' . DatevLock::DOCUMENTS . ' x ON x.document_id = d.id
                  WHERE d.date >= :from AND d.date < :next' . ($kind === self::KIND_PREVIEW ? '' : ' AND x.document_id IS NULL'),
                 ['run' => $runId, 'from' => $from->format('Y-m-d'), 'next' => $to->modify('+1 day')->format('Y-m-d')]
             );
@@ -276,10 +298,15 @@ class DatevRuns
             $ossCountries = array_values(array_map('strval', \is_array($options['ossCountries'] ?? null) ? $options['ossCountries'] : []));
             $export = $run['kind'] !== self::KIND_PREVIEW;
 
-            $ids = array_map('intval', $this->connection->fetchFirstColumn(
-                'SELECT document_id FROM ' . self::ITEMS . ' WHERE run_id = ? AND state = ? ORDER BY position LIMIT ' . $limit,
+            $ids = [];
+            $created = [];
+            foreach ($this->connection->fetchAllAssociative(
+                'SELECT document_id, created_pdf_sha256, created_xml_sha256 FROM ' . self::ITEMS . ' WHERE run_id = ? AND state = ? ORDER BY position LIMIT ' . $limit,
                 [$runId, self::STATE_OPEN]
-            ));
+            ) as $row) {
+                $ids[] = (int) $row['document_id'];
+                $created[(int) $row['document_id']] = ['pdf' => (string) $row['created_pdf_sha256'], 'xml' => (string) $row['created_xml_sha256']];
+            }
             if ($ids === []) {
                 $this->finish($runId);
 
@@ -315,6 +342,7 @@ class DatevRuns
                         }
                     }
                     $debtor = null;
+                    $files = [];
                     if ($document !== null && !$result->hasErrors() && ($export || $withOriginals)) {
                         $warnings = $result->warnings;
                         $bookings = $result->bookings;
@@ -327,6 +355,10 @@ class DatevRuns
                             }
                             if ($pdf !== null) {
                                 $temporary[] = $pdf['temp'];
+                                $files['pdf'] = $pdf['file'];
+                                if ($created[$id]['pdf'] !== '' && $created[$id]['pdf'] !== $pdf['file']['sha256']) {
+                                    $warnings[] = self::PDF_CHANGED;
+                                }
                                 if ($settings->documentLinks) {
                                     $link = DocumentPackage::link($pdf['guid']);
                                     $bookings = array_map(static fn (Booking $booking): Booking => $booking->withDocumentLink($link), $bookings);
@@ -336,9 +368,13 @@ class DatevRuns
                             $embedded = $original['pdf'] === EInvoiceService::PDF_ZUGFERD && $warning === null;
                             if ($original['status'] !== '' && !$embedded) {
                                 $warning = $this->checkXml($original['hash'], $original['status'], $id);
-                                $temp = $export && $warning === null ? $this->addXml($zips, $xmlPackage, $runId, $document, $original['hash'], $warning) : null;
-                                if ($temp !== null) {
-                                    $temporary[] = $temp;
+                                $xml = $export && $warning === null ? $this->addXml($zips, $xmlPackage, $runId, $document, $original['hash'], $warning) : null;
+                                if ($xml !== null) {
+                                    $temporary[] = $xml['temp'];
+                                    $files['xml'] = $xml['file'];
+                                    if ($created[$id]['xml'] !== '' && $created[$id]['xml'] !== $xml['file']['sha256']) {
+                                        $warnings[] = self::XML_CHANGED;
+                                    }
                                 }
                                 if ($warning !== null) {
                                     $warnings[] = $warning;
@@ -358,14 +394,17 @@ class DatevRuns
                         $result = new DocumentResult($bookings, $result->details, $result->errors, $warnings);
                     }
                     $state = $result->hasErrors() ? self::STATE_ERROR : ($result->warnings !== [] ? self::STATE_WARNING : self::STATE_OK);
-                    $statements[] = ['UPDATE ' . self::ITEMS . ' SET state = ?, bookings = ?, messages = ? WHERE run_id = ? AND position = ?', [
+                    $balance = $summary['debitCents'] - $summary['creditCents'];
+                    $summary = self::addToSummary($summary, $state, $result);
+                    $statements[] = ['UPDATE ' . self::ITEMS . ' SET state = ?, bookings = ?, messages = ?, booked_cents = ?, files = ? WHERE run_id = ? AND position = ?', [
                         $state,
                         self::json(['bookings' => array_map(static fn (Booking $booking): array => $booking->toArray(), $result->bookings), 'details' => $result->details]),
                         $result->errors !== [] || $result->warnings !== [] ? self::json(['errors' => $result->errors, 'warnings' => $result->warnings]) : null,
+                        $state === self::STATE_ERROR ? null : $summary['debitCents'] - $summary['creditCents'] - $balance,
+                        $files !== [] ? self::json($files) : null,
                         $runId,
                         $id,
                     ]];
-                    $summary = self::addToSummary($summary, $state, $result);
 
                     if (!$export || $state === self::STATE_ERROR || $document === null) {
                         continue;
@@ -431,27 +470,34 @@ class DatevRuns
     }
 
     /**
-     * Cancels an open run; its files are deleted, nothing is locked.
+     * Cancels an open run; its files are deleted, nothing is locked. A cancelled final export is logged.
      */
-    public function cancel(int $runId): void
+    public function cancel(int $runId, string $userName = ''): void
     {
-        $this->locked($runId, function () use ($runId): void {
+        $this->locked($runId, function () use ($runId, $userName): void {
             $run = $this->run($runId);
             if ($run['status'] !== 'open') {
                 throw new DatevException('closed', 'Der Lauf ist bereits beendet.');
             }
             $this->connection->update(self::RUNS, ['status' => 'cancelled', 'finished_at' => self::now(), 'files' => null], ['id' => $runId]);
+            if ($run['kind'] === self::KIND_FINAL) {
+                $this->store->log('cancelled', $userName !== '' ? $userName : (string) $run['user_name'], null, self::attempt($run) . sprintf('abgebrochen nach %d von %d Belegen.', $run['processed'], $run['total']));
+            }
             $this->removeFiles($runId);
         });
     }
 
     /**
-     * Deletes a run with its files. The protocol of a final export (s_nuevo5_datev_exports) and the lock stay.
+     * Deletes a run with its files. A finished final export stays: its documents, messages and files prove what was
+     * handed over, even after the export was reversed.
      */
     public function delete(int $runId): void
     {
         $this->locked($runId, function () use ($runId): void {
-            $this->run($runId);
+            $run = $this->run($runId);
+            if ($run['kind'] === self::KIND_FINAL && $run['status'] === 'done') {
+                throw new DatevException('final_kept', 'Ein endgültiger Export lässt sich nicht löschen. Er gehört zum Nachweis der Übergabe.');
+            }
             $this->removeFiles($runId);
             $this->connection->delete(self::ITEMS, ['run_id' => $runId]);
             $this->connection->delete(self::RUNS, ['id' => $runId]);
@@ -571,7 +617,8 @@ class DatevRuns
     }
 
     /**
-     * Documents of a run with their bookings and messages, by date (a page).
+     * Documents of a run with their bookings and messages, by date (a page). The documents a final export does not
+     * contain are only listed if their state is asked for.
      *
      * @param list<int> $states
      *
@@ -580,10 +627,11 @@ class DatevRuns
     public function items(int $runId, array $states, int $page, int $limit): array
     {
         $this->run($runId);
-        $where = 'i.run_id = :run' . ($states !== [] ? ' AND i.state IN (' . implode(',', array_map('intval', $states)) . ')' : '');
+        $where = 'i.run_id = :run' . ($states !== [] ? ' AND i.state IN (' . implode(',', array_map('intval', $states)) . ')' : ' AND i.state <> ' . self::STATE_LEFT);
         $total = (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . self::ITEMS . ' i WHERE ' . $where, ['run' => $runId]);
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT i.document_id, i.state, i.bookings, i.messages, i.doc_number, i.doc_date, t.`key` AS type_key, d.orderID, o.ordernumber
+            'SELECT i.document_id, i.state, i.bookings, i.messages, i.doc_number, i.doc_date, i.doc_amount, i.booked_cents, i.reference_number, i.files,
+                    COALESCE(i.type_key, t.`key`) AS type_key, COALESCE(i.type_name, t.name) AS type_name, COALESCE(i.currency, o.currency) AS currency, d.orderID, COALESCE(i.order_number, o.ordernumber) AS ordernumber
              FROM ' . self::ITEMS . ' i
              LEFT JOIN s_order_documents d ON d.id = i.document_id
              LEFT JOIN s_core_documents t ON t.id = d.type
@@ -610,6 +658,13 @@ class DatevRuns
                 'details' => \is_array($bookings['details'] ?? null) ? $bookings['details'] : [],
                 'errors' => \is_array($messages['errors'] ?? null) ? $messages['errors'] : [],
                 'warnings' => \is_array($messages['warnings'] ?? null) ? $messages['warnings'] : [],
+                'typeName' => (string) $row['type_name'],
+                'amountCents' => (int) round(abs((float) $row['doc_amount']) * 100),
+                'currency' => (string) $row['currency'],
+                'referenceNumber' => (string) $row['reference_number'] !== '' ? (string) $row['reference_number'] : null,
+                'bookedCents' => $row['booked_cents'] !== null ? (int) $row['booked_cents'] : null,
+                'files' => (object) self::decode($row['files']),
+                'leftReason' => (int) $row['state'] === self::STATE_LEFT ? (string) ($messages['reason'] ?? '') : null,
             ];
         }, $rows)];
     }
@@ -651,7 +706,7 @@ class DatevRuns
     {
         $run = $this->run($runId);
         $summary = self::decode($run['summary']) + self::emptySummary();
-        $summary['gaps'] = $this->gaps($runId);
+        $summary['gaps'] = $this->reconciliation->gapList((string) $run['period_from'], (string) $run['period_to']);
         $this->connection->update(self::RUNS, ['summary' => self::json($summary)], ['id' => $runId]);
         $files = [];
         if ($run['kind'] !== self::KIND_PREVIEW) {
@@ -671,7 +726,7 @@ class DatevRuns
 
         $errors = (int) ($summary['states']['error'] ?? 0);
         if ($errors > 0) {
-            $this->fail($runId, sprintf('%d Belege mit Fehlern. Nichts wurde festgeschrieben; bitte die Fehler beheben und den Export neu starten.', $errors));
+            $this->fail($runId, sprintf('%d Belege mit Fehlern. Kein Beleg gilt als übergeben; bitte die Fehler beheben und den Export neu starten.', $errors));
 
             return;
         }
@@ -682,11 +737,14 @@ class DatevRuns
             [$runId, self::STATE_OK, self::STATE_WARNING]
         );
         if ($changed > 0) {
-            $this->fail($runId, sprintf('%d Belege wurden während des Laufs geändert oder gelöscht. Nichts wurde festgeschrieben; bitte den Export neu starten.', $changed));
+            $this->fail($runId, sprintf('%d Belege wurden während des Laufs geändert oder gelöscht. Kein Beleg gilt als übergeben; bitte den Export neu starten.', $changed));
 
             return;
         }
 
+        // With the debtors counted by closeFiles()
+        $summary = self::decode($this->connection->fetchOne('SELECT summary FROM ' . self::RUNS . ' WHERE id = ?', [$runId])) + self::emptySummary();
+        $now = self::now();
         $extf = $files[self::FILE_EXTF] ?? ['name' => '', 'sha256' => ''];
         $userName = (string) $run['user_name'];
         $this->connection->beginTransaction();
@@ -695,7 +753,7 @@ class DatevRuns
                 'run_id' => $runId,
                 'period_from' => (string) $run['period_from'],
                 'period_to' => (string) $run['period_to'],
-                'created_at' => self::now(),
+                'created_at' => $now,
                 'user_id' => $run['user_id'] !== null ? (int) $run['user_id'] : null,
                 'user_name' => $userName,
                 'documents' => (int) ($summary['states']['ok'] ?? 0) + (int) ($summary['states']['warning'] ?? 0),
@@ -707,7 +765,7 @@ class DatevRuns
             $this->connection->executeStatement(
                 'INSERT INTO ' . DatevLock::DOCUMENTS . ' (document_id, export_id, exported_at)
                  SELECT document_id, ?, ? FROM ' . self::ITEMS . ' WHERE run_id = ? AND state IN (?, ?)',
-                [$exportId, self::now(), $runId, self::STATE_OK, self::STATE_WARNING]
+                [$exportId, $now, $runId, self::STATE_OK, self::STATE_WARNING]
             );
             $this->documentLog?->write(
                 DocumentLog::EXPORTED,
@@ -715,71 +773,49 @@ class DatevRuns
                 'DATEV ' . $exportId,
                 $userName
             );
-            // Customer accounts as delivered: later exports only contain new or changed ones
+            // Customer accounts as delivered: later exports only contain new or changed ones. An unchanged account keeps
+            // the export that delivered it, so that reversing that export delivers it again.
             $this->connection->executeStatement(
                 'INSERT INTO ' . self::DEBTORS . ' (account, hash, export_id, exported_at)
                  SELECT account, hash, ?, ? FROM ' . self::RUN_DEBTORS . ' WHERE run_id = ?
-                 ON DUPLICATE KEY UPDATE hash = VALUES(hash), export_id = VALUES(export_id), exported_at = VALUES(exported_at)',
-                [$exportId, self::now(), $runId]
+                 ON DUPLICATE KEY UPDATE export_id = IF(' . self::DEBTORS . '.hash = VALUES(hash), ' . self::DEBTORS . '.export_id, VALUES(export_id)),
+                     exported_at = IF(' . self::DEBTORS . '.hash = VALUES(hash), ' . self::DEBTORS . '.exported_at, VALUES(exported_at)), hash = VALUES(hash)',
+                [$exportId, $now, $runId]
             );
-            $this->connection->update(self::RUNS, ['status' => 'done', 'finished_at' => self::now(), 'files' => self::json($files), 'export_id' => $exportId], ['id' => $runId]);
+            $this->connection->update(self::RUNS, ['status' => 'done', 'finished_at' => $now, 'files' => self::json($files), 'export_id' => $exportId], ['id' => $runId]);
+            $this->evidence->store($exportId, $run, $summary, DatevSettings::fromStored(self::decode($run['settings'])), $files, $now);
             $this->store->log('finalize', $userName, $exportId, sprintf('Zeitraum %s bis %s, Datei %s, SHA-256 %s', $run['period_from'], $run['period_to'], $extf['name'], $extf['sha256']));
             $this->connection->commit();
         } catch (Throwable $exception) {
             $this->connection->rollBack();
             $this->logger->error('DATEV export: final export could not be locked.', ['run' => $runId, 'exception' => $exception]);
-            $this->fail($runId, 'Festschreiben fehlgeschlagen (z. B. Belege gleichzeitig von einem anderen Export festgeschrieben). Nichts wurde festgeschrieben.');
+            $this->fail($runId, 'Der Export konnte nicht als endgültig vermerkt werden (z. B. weil ein anderer Export dieselben Belege übernommen hat oder der Nachweis nicht geschrieben werden konnte). Kein Beleg gilt als übergeben.');
         }
-    }
-
-    /**
-     * Gaps in the numbers of the documents of a run, per document type (only numbers without letters; numbers of
-     * documents outside the period cannot be seen). At most GAP_LIMIT gaps.
-     *
-     * @return list<array{type: string, from: int, to: int}>
-     */
-    private function gaps(int $runId): array
-    {
-        $result = $this->connection->executeQuery(
-            'SELECT t.`key` AS type_key, CAST(i.doc_number AS UNSIGNED) AS number
-             FROM ' . self::ITEMS . " i
-             JOIN s_order_documents d ON d.id = i.document_id
-             JOIN s_core_documents t ON t.id = d.type
-             WHERE i.run_id = ? AND i.doc_number REGEXP '^[0-9]{1,18}$'
-             ORDER BY t.`key`, number",
-            [$runId]
-        );
-        $gaps = [];
-        $type = '';
-        $previous = null;
-        foreach ($result->iterateAssociative() as $row) {
-            $number = (int) $row['number'];
-            if ((string) $row['type_key'] !== $type || $previous === null) {
-                $type = (string) $row['type_key'];
-                $previous = $number;
-                continue;
-            }
-            if ($number > $previous + 1) {
-                $gaps[] = ['type' => $type, 'from' => $previous + 1, 'to' => $number - 1];
-                if (\count($gaps) >= self::GAP_LIMIT) {
-                    break;
-                }
-            }
-            $previous = $number;
-        }
-        $result->free();
-
-        return $gaps;
     }
 
     /**
      * Ends a run as failed. Its files are of no use any more and are deleted at once: after a full disk the next export
-     * needs their space. The run stays with its documents and messages.
+     * needs their space. The run stays with its documents and messages until the cleanup; a failed final export is logged for
+     * good, with the first documents that had errors.
      */
     private function fail(int $runId, string $message): void
     {
         $this->connection->update(self::RUNS, ['status' => 'failed', 'finished_at' => self::now(), 'message' => $message], ['id' => $runId]);
+        $run = $this->run($runId);
+        if ($run['kind'] === self::KIND_FINAL) {
+            $errors = $this->items($runId, [self::STATE_ERROR], 1, self::LOGGED_ERRORS);
+            $documents = array_map(static fn (array $item): string => "\n" . (ExportDocumentList::TYPE_NAMES[$item['type']] ?? $item['typeName']) . ' ' . $item['number'] . ': ' . implode(' ', $item['errors']), $errors['items']);
+            $this->store->log('failed', (string) $run['user_name'], null, self::attempt($run) . $message . implode('', $documents) . ($errors['total'] > self::LOGGED_ERRORS ? "\n…" : ''));
+        }
         $this->removeFiles($runId);
+    }
+
+    /**
+     * @param array<string, mixed> $run
+     */
+    private static function attempt(array $run): string
+    {
+        return sprintf('Lauf %d, Zeitraum %s bis %s: ', $run['id'], $run['period_from'], $run['period_to']);
     }
 
     private function failWriting(int $runId, DatevFileException $exception): void
@@ -1032,7 +1068,7 @@ class DatevRuns
      * @param array{number: int, count: int, bytes: int} $package
      * @param list<array{string, list<mixed>}>           $statements
      *
-     * @return array{temp: string, guid: string}|null
+     * @return array{temp: string, guid: string, file: array{package: int, name: string, size: int, sha256: string}}|null
      */
     private function addPdf(array &$zips, array &$package, array &$statements, int $runId, DatevDocument $document, string $hash, ?string &$warning): ?array
     {
@@ -1044,14 +1080,14 @@ class DatevRuns
         }
         $guid = $this->guidFor($document->id);
         $file = DocumentPackage::fileName($document->type, $document->number, $document->id);
-        $this->addToPackage($zips, $package, $runId, self::packageFile(...), $temp, $file);
+        $this->addToPackage($zips, $package, $runId, self::packageFile(...), $temp['path'], $file);
         $statements[] = [
             'INSERT INTO ' . self::RUN_FILES . ' (run_id, document_id, package, file_name, guid) VALUES (?, ?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE package = VALUES(package), file_name = VALUES(file_name), guid = VALUES(guid)',
             [$runId, $document->id, $package['number'], $file, $guid],
         ];
 
-        return ['temp' => $temp, 'guid' => $guid];
+        return ['temp' => $temp['path'], 'guid' => $guid, 'file' => ['package' => $package['number'], 'name' => $file, 'size' => $temp['size'], 'sha256' => $temp['sha256']]];
     }
 
     /**
@@ -1060,8 +1096,10 @@ class DatevRuns
      *
      * @param array<string, ZipArchive>                  $zips
      * @param array{number: int, count: int, bytes: int} $package
+     *
+     * @return array{temp: string, file: array{package: int, name: string, size: int, sha256: string}}|null
      */
-    private function addXml(array &$zips, array &$package, int $runId, DatevDocument $document, string $hash, ?string &$warning): ?string
+    private function addXml(array &$zips, array &$package, int $runId, DatevDocument $document, string $hash, ?string &$warning): ?array
     {
         $temp = $this->copy(EInvoiceService::path($hash), $runId, 'xml-' . $document->id . '.tmp');
         if ($temp === null) {
@@ -1069,9 +1107,10 @@ class DatevRuns
 
             return null;
         }
-        $this->addToPackage($zips, $package, $runId, self::xmlPackageFile(...), $temp, DocumentPackage::fileName($document->type, $document->number, $document->id, 'xml'));
+        $file = DocumentPackage::fileName($document->type, $document->number, $document->id, 'xml');
+        $this->addToPackage($zips, $package, $runId, self::xmlPackageFile(...), $temp['path'], $file);
 
-        return $temp;
+        return ['temp' => $temp['path'], 'file' => ['package' => $package['number'], 'name' => $file, 'size' => $temp['size'], 'sha256' => $temp['sha256']]];
     }
 
     /**
@@ -1097,9 +1136,12 @@ class DatevRuns
     /**
      * Copies a private file into the directory of the run; null (logged) if it cannot be read completely. If the copy
      * cannot be written, that is no fault of the document: the run fails (DatevFileException).
+     *
+     * @return array{path: string, size: int, sha256: string}|null
      */
-    private function copy(string $path, int $runId, string $name): ?string
+    private function copy(string $path, int $runId, string $name): ?array
     {
+        $hash = hash_init('sha256');
         $temp = $this->directory . '/' . $runId . '/' . $name;
         $target = $this->open($runId, $name, 'wb');
         try {
@@ -1112,6 +1154,7 @@ class DatevRuns
                         break;
                     }
                     self::put($target, $data);
+                    hash_update($hash, $data);
                     $bytes += \strlen($data);
                 }
             } finally {
@@ -1133,7 +1176,7 @@ class DatevRuns
             fclose($target);
         }
 
-        return $temp;
+        return ['path' => $temp, 'size' => $bytes, 'sha256' => hash_final($hash)];
     }
 
     /**

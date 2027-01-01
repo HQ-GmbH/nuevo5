@@ -1458,6 +1458,29 @@
             <argument type="service" id="corelogger"/>
             <argument type="service" id="Nuevo5\Components\Document\DocumentLog"/>
         </service>
+        <service id="Nuevo5\Components\Datev\ExportDocumentList" class="Nuevo5\Components\Datev\ExportDocumentList">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+        <service id="Nuevo5\Components\Datev\ExportEvidence" class="Nuevo5\Components\Datev\ExportEvidence">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+        <service id="Nuevo5\Components\Datev\ExportConfirmations" class="Nuevo5\Components\Datev\ExportConfirmations" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Datev\DatevSettingsStore"/>
+        </service>
+        <service id="Nuevo5\Components\Datev\ExportDetails" class="Nuevo5\Components\Datev\ExportDetails" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\Components\Datev\DatevRuns"/>
+            <argument type="service" id="Nuevo5\Components\Datev\DatevStatus"/>
+            <argument type="service" id="Nuevo5\Components\Datev\DatevSettingsStore"/>
+            <argument type="service" id="Nuevo5\Components\Datev\ExportEvidence"/>
+            <argument type="service" id="Nuevo5\Components\Datev\ExportConfirmations"/>
+        </service>
+        <service id="Nuevo5\Components\Datev\ExportProtocol" class="Nuevo5\Components\Datev\ExportProtocol" public="true">
+            <argument type="service" id="Nuevo5\Components\Datev\ExportDetails"/>
+            <argument type="service" id="Nuevo5\Components\Datev\ExportDocumentList"/>
+            <argument type="service" id="Shopware\Components\Pdf\HtmlToPdfRenderer"/>
+        </service>
         <service id="Nuevo5\Components\Datev\DatevBackgroundRunHandler" class="Nuevo5\Components\Datev\DatevBackgroundRunHandler">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="Nuevo5\Components\Datev\DatevRuns"/>

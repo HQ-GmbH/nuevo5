@@ -54,7 +54,8 @@ class DatevLock
     }
 
     /**
-     * Lifts the lock of a final export: its documents are exported again. Returns the number of documents.
+     * Reverses a final export: its documents are exported again with the next one. The export with its evidence stays.
+     * Returns the number of documents.
      */
     public function unlock(int $exportId, string $userName, string $reason, DatevSettingsStore $store): int
     {
@@ -63,11 +64,13 @@ class DatevLock
             throw new RuntimeException('Unbekannter Export.');
         }
         if ($export['unlocked_at'] !== null) {
-            throw new RuntimeException('Die Festschreibung dieses Exports ist bereits aufgehoben.');
+            throw new RuntimeException('Dieser Export ist bereits aufgehoben.');
         }
         $this->connection->beginTransaction();
         try {
             $count = (int) $this->connection->executeStatement('DELETE FROM ' . self::DOCUMENTS . ' WHERE export_id = ?', [$exportId]);
+            // The customer accounts of this export are delivered again with the next one
+            $this->connection->executeStatement('DELETE FROM ' . DatevRuns::DEBTORS . ' WHERE export_id = ?', [$exportId]);
             $this->connection->update(self::EXPORTS, [
                 'unlocked_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s'),
                 'unlocked_by' => mb_substr($userName, 0, 255),

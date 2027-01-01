@@ -33,6 +33,9 @@ use Nuevo5\Components\Datev\DatevRuns;
 use Nuevo5\Components\Datev\DatevSettings;
 use Nuevo5\Components\Datev\DatevSettingsStore;
 use Nuevo5\Components\Datev\DatevStatus;
+use Nuevo5\Components\Datev\ExportConfirmations;
+use Nuevo5\Components\Datev\ExportDetails;
+use Nuevo5\Components\Datev\ExportProtocol;
 use Nuevo5\Components\Datev\OssTaxRules;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -43,10 +46,10 @@ use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 /**
  * DATEV export (docs/ROADMAP.md, "DATEV-Export"; docs/handbuch/datev-export.md): settings with the defaults of
  * SKR 03 and SKR 04, OSS threshold, background runs (preview, trial export, final export) and the protocol of the
- * final exports with lifting the lock.
+ * final exports with their evidence, the confirmation of the import and lifting the lock.
  *
  * Privileges of the resource "datev" (migration 3190): read (status, settings, runs, OSS), settings (change them),
- * preview (preview runs), export (trial exports, downloads, deleting runs), finalize (final exports), unlock (lifting
+ * preview (preview runs), export (trial exports, downloads, handover protocol, confirmation of the import, deleting runs), finalize (final exports), unlock (lifting
  * the lock of a final export). Runs are worked on in steps (POST …/runs/{id}/step), like the mass editing of articles
  * (C3c12); the console command nuevo5:datev:export runs them without the browser.
  */
@@ -69,6 +72,9 @@ final class DatevController
         private readonly DatevLock $lock,
         private readonly OssTaxRules $ossRules,
         private readonly ContentRefresh $contentRefresh,
+        private readonly ExportDetails $details,
+        private readonly ExportProtocol $protocol,
+        private readonly ExportConfirmations $confirmations,
     ) {
     }
 
@@ -196,6 +202,126 @@ final class DatevController
     public function exports(Request $request): Response
     {
         return ResponseFactory::json(['data' => $this->status->exports(self::intQuery($request, 'limit', 50, 1, 500))]);
+    }
+
+    /**
+     * Protocol of the DATEV export, newest first: changed settings, final, failed and cancelled exports, downloads,
+     * reversals and confirmations.
+     */
+    #[AdminRoute(path: '/datev/log', methods: ['GET'], name: 'datev.log', acl: 'datev:read', query: ['limit', 'page'])]
+    public function log(Request $request): Response
+    {
+        $page = self::intQuery($request, 'page', 1, 1, 100000);
+        $limit = self::intQuery($request, 'limit', 20, 1, 200);
+
+        return ResponseFactory::json($this->store->entries(null, $page, $limit) + ['page' => $page, 'limit' => $limit]);
+    }
+
+    /**
+     * A final export with its evidence and what happened since; for exports made before the evidence "missing" names
+     * what is not known.
+     */
+    #[AdminRoute(path: '/datev/exports/{id}', methods: ['GET'], name: 'datev.exports.detail', acl: 'datev:read', requirements: self::ID)]
+    public function export(Request $request): Response
+    {
+        return ResponseFactory::json($this->ofExport(fn (int $id): array => $this->details->of($id), $request));
+    }
+
+    /**
+     * Compares a final export with the files on the server and the documents in the shop.
+     */
+    #[AdminRoute(path: '/datev/exports/{id}/check', methods: ['GET'], name: 'datev.exports.check', acl: 'datev:read', requirements: self::ID)]
+    public function check(Request $request): Response
+    {
+        return ResponseFactory::json($this->ofExport(fn (int $id): array => $this->details->check($id), $request));
+    }
+
+    /**
+     * Handover protocol of a final export: ?format=pdf&lang=de|en, or ?format=csv with all documents (always German).
+     */
+    #[AdminRoute(path: '/datev/exports/{id}/protocol', methods: ['GET'], name: 'datev.exports.protocol', acl: 'datev:export', requirements: self::ID, query: ['format', 'lang'])]
+    public function protocol(Request $request): Response
+    {
+        $format = $request->query->get('format', 'pdf');
+        $language = $request->query->get('lang', 'de');
+        $errors = [];
+        if (!\in_array($format, ['pdf', 'csv'], true)) {
+            $errors[] = ['field' => 'format', 'code' => 'choice'];
+        }
+        if (!\is_string($language) || !\in_array($language, ExportProtocol::LANGUAGES, true)) {
+            $errors[] = ['field' => 'lang', 'code' => 'choice'];
+        }
+        if ($errors !== [] || !\is_string($language)) {
+            throw ProblemException::invalidFields($errors);
+        }
+        if ($format === 'csv') {
+            $file = $this->ofExport(fn (int $id): array => $this->protocol->csv($id), $request);
+            $response = new BinaryFileResponse($file['path'], 200, ['Content-Type' => 'text/csv; charset=UTF-8'], false);
+            $response->deleteFileAfterSend(true);
+        } else {
+            $file = $this->ofExport(fn (int $id): array => $this->protocol->pdf($id, $language), $request);
+            $response = new Response($file['content'], 200, ['Content-Type' => 'application/pdf']);
+        }
+        $response->headers->set('Content-Disposition', $response->headers->makeDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $file['name']));
+
+        return ResponseFactory::secure($response);
+    }
+
+    /**
+     * Enters what the accounting software reported after the import: {"confirmedOn": "YYYY-MM-DD", "confirmedBy": "…",
+     * "countKind": "documents"|"bookings", "count": 79, "sumKind": "balance"|"debit"|"credit", "sumCents": 1336450,
+     * "note": "…"}. Number or sum is required. Entries cannot be changed; a correction is a new entry.
+     */
+    #[AdminRoute(path: '/datev/exports/{id}/confirmations', methods: ['POST'], name: 'datev.exports.confirm', acl: 'datev:export', requirements: self::ID)]
+    public function confirm(Request $request, AdminApiContext $context): Response
+    {
+        $export = $this->ofExport(fn (int $id): array => $this->details->of($id), $request)['export'];
+        $body = JsonBody::decode($request);
+        $errors = [];
+        foreach (array_keys($body) as $key) {
+            if (!\in_array($key, ['confirmedOn', 'confirmedBy', 'countKind', 'count', 'sumKind', 'sumCents', 'note'], true)) {
+                $errors[] = ['field' => (string) $key, 'code' => 'unknown'];
+            }
+        }
+        $on = self::date($body['confirmedOn'] ?? null);
+        if ($on === null) {
+            $errors[] = ['field' => 'confirmedOn', 'code' => 'format'];
+        } elseif ($on > new DateTimeImmutable('today') || $on->format('Y-m-d') < substr((string) $export['createdAt'], 0, 10)) {
+            $errors[] = ['field' => 'confirmedOn', 'code' => 'range'];
+        }
+        $by = \is_string($body['confirmedBy'] ?? null) ? trim($body['confirmedBy']) : '';
+        if ($by === '') {
+            $errors[] = ['field' => 'confirmedBy', 'code' => 'required'];
+        }
+        $count = $body['count'] ?? null;
+        $sum = $body['sumCents'] ?? null;
+        if ($count !== null && (!\is_int($count) || $count < 0 || $count > 2147483647)) {
+            $errors[] = ['field' => 'count', 'code' => 'range'];
+        }
+        if ($sum !== null && (!\is_int($sum) || abs($sum) > 100_000_000_000_00)) {
+            $errors[] = ['field' => 'sumCents', 'code' => 'range'];
+        }
+        if ($count === null && $sum === null) {
+            $errors[] = ['field' => 'count', 'code' => 'required'];
+        }
+        $countKind = $body['countKind'] ?? ExportConfirmations::COUNT_KINDS[0];
+        $sumKind = $body['sumKind'] ?? ExportConfirmations::SUM_KINDS[0];
+        if (!\in_array($countKind, ExportConfirmations::COUNT_KINDS, true)) {
+            $errors[] = ['field' => 'countKind', 'code' => 'choice'];
+        }
+        if (!\in_array($sumKind, ExportConfirmations::SUM_KINDS, true)) {
+            $errors[] = ['field' => 'sumKind', 'code' => 'choice'];
+        }
+        $note = $body['note'] ?? '';
+        if (!\is_string($note)) {
+            $errors[] = ['field' => 'note', 'code' => 'type'];
+        }
+        if ($errors !== [] || $on === null || !\is_string($note)) {
+            throw ProblemException::invalidFields($errors);
+        }
+        $this->confirmations->add((int) $export['id'], $on, $by, (string) $countKind, \is_int($count) ? $count : null, (string) $sumKind, \is_int($sum) ? $sum : null, trim($note), self::userName($context));
+
+        return ResponseFactory::json($this->details->of((int) $export['id']), Response::HTTP_CREATED);
     }
 
     /**
@@ -330,7 +456,7 @@ final class DatevController
         $run = $this->find($request);
         self::require($context, self::KIND_PRIVILEGE[(string) $run['kind']] ?? 'finalize');
         try {
-            $this->runs->cancel((int) $run['id']);
+            $this->runs->cancel((int) $run['id'], self::userName($context));
         } catch (DatevException $exception) {
             throw self::conflict($exception->getMessage(), $exception->reason);
         }
@@ -339,7 +465,8 @@ final class DatevController
     }
 
     /**
-     * Documents of a run with bookings and messages: ?state=error,warning&page=1&limit=50.
+     * Documents of a run with bookings and messages: ?state=error,warning&page=1&limit=50. State "left" lists the
+     * documents of the period that a final export does not contain.
      */
     #[AdminRoute(path: '/datev/runs/{id}/items', methods: ['GET'], name: 'datev.runs.items', acl: 'datev:read', requirements: self::ID, query: ['limit', 'page', 'state'])]
     public function items(Request $request): Response
@@ -361,16 +488,20 @@ final class DatevController
     }
 
     /**
-     * File of a finished export run: extf (EXTF booking batch), pdfs (DATEV document package; further packages pdfs_2, …), xmls (ZIP with the e-invoices that are XML files of their own; further ones xmls_2, …), debtors (EXTF "Debitoren/Kreditoren").
+     * File of a finished export run: extf (EXTF booking batch), pdfs (DATEV document package; further packages pdfs_2, …), xmls (ZIP with the e-invoices that are XML files of their own; further ones xmls_2, …), debtors (EXTF "Debitoren/Kreditoren"). Files of a final export are noted in the protocol.
      */
     #[AdminRoute(path: '/datev/runs/{id}/download/{file}', methods: ['GET'], name: 'datev.runs.file', acl: 'datev:export', requirements: self::FILE)]
-    public function file(Request $request): Response
+    public function file(Request $request, AdminApiContext $context): Response
     {
         $run = $this->find($request);
         try {
             $file = $this->runs->file((int) $run['id'], (string) $request->attributes->get('file'));
         } catch (DatevException $exception) {
             throw ProblemException::notFound($exception->getMessage());
+        }
+        // A continued download is not a new one
+        if (!$request->headers->has('Range') || str_starts_with((string) $request->headers->get('Range'), 'bytes=0-')) {
+            $this->details->downloaded((int) $run['id'], (string) $request->attributes->get('file'), self::userName($context));
         }
         $response = new BinaryFileResponse($file['path'], 200, ['Content-Type' => $file['type']], false);
         $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $file['name'], (string) preg_replace('/[^A-Za-z0-9._-]/', '_', $file['name']));
@@ -379,7 +510,7 @@ final class DatevController
     }
 
     /**
-     * Deletes a run with its files. The protocol and the lock of a final export stay.
+     * Deletes a run with its files. A finished final export is kept (409 final_kept).
      */
     #[AdminRoute(path: '/datev/runs/{id}', methods: ['DELETE'], name: 'datev.runs.delete', acl: 'datev:export', requirements: self::ID)]
     public function delete(Request $request): Response
@@ -423,6 +554,20 @@ final class DatevController
             return $this->runs->run((int) $request->attributes->get('id'));
         } catch (DatevException) {
             throw ProblemException::notFound('Unknown run.');
+        }
+    }
+
+    /**
+     * @param callable(int): array<string, mixed> $work
+     *
+     * @return array<string, mixed>
+     */
+    private function ofExport(callable $work, Request $request): array
+    {
+        try {
+            return $work((int) $request->attributes->get('id'));
+        } catch (DatevException $exception) {
+            throw ProblemException::notFound($exception->getMessage());
         }
     }
 

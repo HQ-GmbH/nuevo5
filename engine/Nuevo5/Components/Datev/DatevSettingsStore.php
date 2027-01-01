@@ -73,4 +73,28 @@ class DatevSettingsStore
             'details' => mb_substr($details, 0, 60000),
         ]);
     }
+
+    /**
+     * Entries of the protocol, newest first: of one export, or all of them. Entries are never changed or deleted.
+     *
+     * @return array{data: list<array{id: int, createdAt: string, userName: string, action: string, exportId: int|null, details: string}>, total: int}
+     */
+    public function entries(?int $exportId, int $page, int $limit): array
+    {
+        $where = $exportId !== null ? ' WHERE export_id = ?' : '';
+        $parameters = $exportId !== null ? [$exportId] : [];
+        $limit = max(1, $limit);
+
+        return [
+            'total' => (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . self::LOG . $where, $parameters),
+            'data' => array_map(static fn (array $row): array => [
+                'id' => (int) $row['id'],
+                'createdAt' => (string) $row['created_at'],
+                'userName' => (string) $row['user_name'],
+                'action' => (string) $row['action'],
+                'exportId' => $row['export_id'] !== null ? (int) $row['export_id'] : null,
+                'details' => (string) $row['details'],
+            ], $this->connection->fetchAllAssociative('SELECT * FROM ' . self::LOG . $where . ' ORDER BY id DESC LIMIT ' . $limit . ' OFFSET ' . (max(0, $page - 1) * $limit), $parameters)),
+        ];
+    }
 }

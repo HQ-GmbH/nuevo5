@@ -19,6 +19,9 @@
             <argument type="service" id="Nuevo5\Components\Datev\DatevLock"/>
             <argument type="service" id="Nuevo5\Components\Datev\OssTaxRules"/>
             <argument type="service" id="Nuevo5\AdminApi\Cache\ContentRefresh"/>
+            <argument type="service" id="Nuevo5\Components\Datev\ExportDetails"/>
+            <argument type="service" id="Nuevo5\Components\Datev\ExportProtocol"/>
+            <argument type="service" id="Nuevo5\Components\Datev\ExportConfirmations"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
     </services>
