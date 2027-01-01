@@ -27,11 +27,15 @@
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\OptimisticLockException;
+use Nuevo5\Components\Document\CorrectionException;
 use Nuevo5\Components\Document\DocumentBusyException;
+use Nuevo5\Components\Document\DocumentCorrections;
 use Nuevo5\Components\Document\DocumentLock;
 use Nuevo5\Components\Document\DocumentLockedException;
 use Nuevo5\Components\Document\DocumentLog;
+use Nuevo5\Components\Document\DocumentPositions;
 use Nuevo5\Components\Document\LogoText;
+use Nuevo5\Components\Document\PreparedCorrection;
 use Nuevo5\Components\EInvoice\EInvoiceService;
 use Nuevo5\Components\Pdf\DocumentLanguage;
 use Nuevo5\Components\Template\StoredTemplates;
@@ -208,6 +212,11 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
     public $translationComponent;
 
     /**
+     * nuevo5: invoice and positions of a cancellation or credit note
+     */
+    private ?PreparedCorrection $correction = null;
+
+    /**
      * nuevo5: the document replaced an existing one (delivery notes only)
      */
     private bool $replacesDocument = false;
@@ -252,8 +261,21 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
             ]
         );
 
+        // nuevo5: a cancellation or credit note has the positions of its invoice, or the chosen parts of them
+        $correction = empty($orderID) || !empty($config['_previewSample'])
+            ? null
+            : Shopware()->Container()->get(DocumentCorrections::class)->prepare((int) $orderID, (int) $documentID, $config);
+        if ($correction !== null) {
+            $config = $correction->config($config);
+        }
+
         /** @var Shopware_Models_Document_Order $documentOrder */
         $documentOrder = Enlight_Class::Instance('Shopware_Models_Document_Order', [$orderID, $config]);
+        // A plugin that chooses the positions of the document itself keeps its choice
+        if ($correction !== null && $correction->content !== null && ($correction->chosen || !$documentOrder->isChangedByPlugin())) {
+            $documentOrder->useDocumentContent($correction->content);
+        }
+        $document->correction = $correction;
 
         $document->setOrder($documentOrder);
 
@@ -325,6 +347,7 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
      *
      * @throws DocumentBusyException                                                     if another request is creating or deleting documents of the order for too long
      * @throws DocumentLockedException                                                   if the order has an accounting document of the type already
+     * @throws CorrectionException                                                       if more is cancelled or credited than is left of the invoice
      * @throws Enlight_Event_Exception
      * @throws \Symfony\Component\DependencyInjection\Exception\InvalidArgumentException
      */
@@ -822,12 +845,29 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
 
         $orderId = $this->_order->id;
 
-        // nuevo5: accounting documents are never replaced, only delivery notes (Nuevo5\Components\Document\DocumentLock)
-        $existingDocument = $this->_allowMultipleDocuments
-            ? null
-            : Shopware()->Container()->get(DocumentLock::class)->replaceable((int) $orderId, (int) $typID);
+        // nuevo5: accounting documents are never replaced, only delivery notes (Nuevo5\Components\Document\DocumentLock).
+        // Of an invoice, several parts can be cancelled or credited.
+        $typeKey = (string) ($this->_document['key'] ?? '');
+        $unlimited = (bool) $this->_allowMultipleDocuments;
+        try {
+            $existingDocument = $unlimited || $this->correction?->chosen
+                ? null
+                : Shopware()->Container()->get(DocumentLock::class)->replaceable((int) $orderId, (int) $typID);
+        } catch (DocumentLockedException $exception) {
+            // Another cancellation or credit note is possible if something is left of the invoice
+            throw DocumentCorrections::isCorrection($typeKey) && $exception->reason === DocumentLockedException::EXISTS
+                ? new DocumentLockedException(DocumentLockedException::CORRECTED, $exception->numbers)
+                : $exception;
+        }
 
-        $amount = ($this->_order->order->taxfree ? true : $this->_config['netto']) ? Rounding::round($this->_order->amountNetto, 2) : Rounding::round($this->_order->amount, 2);
+        $amountIsNet = (bool) ($this->_order->order->taxfree ? true : ($this->_config['netto'] ?? false));
+        $amount = $amountIsNet ? Rounding::round($this->_order->amountNetto, 2) : Rounding::round($this->_order->amount, 2);
+
+        // nuevo5: what the document says is stored with it
+        $content = DocumentLock::isAccounting($typeKey) ? $this->_order->documentContent($amountIsNet) : null;
+        if ($content !== null && DocumentCorrections::isCorrection($typeKey)) {
+            $content = Shopware()->Container()->get(DocumentCorrections::class)->check((int) $orderId, $content, $this->correction, (int) round($amount * 100), $unlimited, $this->_order->isChangedByPlugin());
+        }
         if ($typID == DocumentLock::CANCELLATION_ID) {
             $amount *= -1;
         }
@@ -915,6 +955,10 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
             Shopware()->Db()->query('
                 UPDATE `s_order_documents` SET `docID` = ? WHERE `id` = ? LIMIT 1 ;
             ', [$number, $rowID]);
+        }
+
+        if ($content !== null) {
+            Shopware()->Container()->get(DocumentPositions::class)->save((int) $rowID, $content, $existingDocument !== null);
         }
 
         // nuevo5: tells plugins about the change (plugin SDK)
@@ -1019,7 +1063,7 @@ class Shopware_Components_Document extends Enlight_Class implements Enlight_Hook
 
     private function refersToInvoice(): bool
     {
-        return \in_array($this->_document['key'] ?? '', ['credit', 'cancellation'], true);
+        return DocumentCorrections::isCorrection($this->_document['key'] ?? '');
     }
 
     /**

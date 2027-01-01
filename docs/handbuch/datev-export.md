@@ -106,7 +106,8 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
 
 - **Belege:**
   - Es gehen Rechnungen, Gutschriften und Stornorechnungen mit Belegdatum im Zeitraum hinein.
-  - Die Positionen kommen aus derselben Quelle wie PDF und E-Rechnung (Versandkosten als Position).
+  - Die Positionen sind die gespeicherten Positionen des Belegs, auch wenn die Bestellung später geändert wurde. Ältere Belege ohne gespeicherte Positionen nutzen wie bisher die Bestellung.
+  - Jede Teilstornorechnung und jede Teilgutschrift ist ein eigener Beleg mit eigener Nummer.
   - Der Steuerfall wird nach denselben Regeln bestimmt wie bei der E-Rechnung (R3): steuerfreie Bestellung, USt-IdNr., Land, Reverse-Charge-Einstellungen.
 - **OSS:**
   - Ein Beleg gilt als OSS-Fall, wenn das Lieferland in der EU liegt, nicht das Land des Verkäufers ist und der Shop für dieses Land eine aktive Steuerregel hat.
@@ -115,7 +116,7 @@ Die Vorschau meldet konkret, welches Konto für welchen Beleg fehlt. Die Einstel
   - Eine Buchung je Gegenkonto, BU-Schlüssel, Steuerfall, Land und Steuersatz.
   - Der Betrag ist brutto. Das Konto ist der Debitor; Soll bei Rechnungen, Haben bei Gutschriften und Stornos.
   - **Beleglink (Feld 20):** `BEDI "<GUID>"`, wenn das Belegpaket dabei ist. Die GUID bleibt je Beleg gleich, auch in späteren Exporten.
-  - Die Steuer wird je Steuersatz aus den Positionen gerechnet und auf die Buchungen verteilt; die Summe stimmt auf den Cent.
+  - Die Steuer wird je Steuersatz aus den Positionen gerechnet und auf die Buchungen verteilt; die Summe stimmt auf den Cent. Bei Belegen mit gespeicherten Positionen ist es genau die Steuer, die auf dem Beleg steht.
 - **Belegfeld 1:**
   - Enthält die Belegnummer mit den von DATEV erlaubten Zeichen, höchstens 36.
   - Eine ältere Stornorechnung ohne eigene Nummer trägt die Rechnungsnummer, mit Hinweis.

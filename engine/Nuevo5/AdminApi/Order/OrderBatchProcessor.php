@@ -165,13 +165,18 @@ final class OrderBatchProcessor
 
                         return;
                     }
-                    throw $exception;
+                    // The invoice has a credit note or cancellation of the other type: it keeps its documents
+                    if (!$exception instanceof ProblemException || ($exception->toArray()['code'] ?? null) !== 'accounting_document_exists') {
+                        throw $exception;
+                    }
+                    $item->documentSkipped = 'accounting_document_exists';
+                    $document = null;
                 }
-                $item->documentId = $document['id'];
-                $item->documentNumber = $document['number'];
+                $item->documentId = $document['id'] ?? null;
+                $item->documentNumber = $document['number'] ?? null;
             }
             if ($operations->attachDocument) {
-                $newest = $this->actions->documents($item->orderId, $type['id'])[0] ?? null;
+                $newest = OrderDocuments::attachment($this->actions->documents($item->orderId, $type['id']), $type['key'], $item->documentId);
                 $item->attachments = $newest === null ? [] : [$newest['id']];
             }
             $item->step = OrderBatchItem::STEP_DOCUMENT_DONE;
@@ -186,7 +191,8 @@ final class OrderBatchProcessor
 
             return;
         }
-        if ($operations->leavesNothingToTell($item->mailTemplate, $item->documentId !== null, $item->attachments)) {
+        $exists = $operations->type !== null && $this->actions->documents($item->orderId, $operations->type['id']) !== [];
+        if ($operations->leavesNothingToTell($item->mailTemplate, $item->documentId !== null, $item->attachments, $exists)) {
             $item->mailState = OrderBatchItem::MAIL_NOTHING_CHANGED;
             $this->finish($item, OrderBatchItem::STATE_DONE);
 

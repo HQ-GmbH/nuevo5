@@ -25,6 +25,8 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Document\DocumentContent;
+use Nuevo5\Components\Document\DocumentPosition;
 use Nuevo5\Components\Payment\PaymentTable;
 use Nuevo5\Math\Rounding;
 use Shopware\Bundle\CartBundle\CartKey;
@@ -192,6 +194,8 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
      * @var TaxRepository|null
      */
     protected $_taxRepository;
+
+    private bool $changedByPlugin = false;
 
     private ShopContextInterface $context;
 
@@ -388,7 +392,7 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
                 (int) $this->_shipping['country']['areaID'],
                 (int) $this->_shipping['countryID'],
                 (int) $this->_shipping['stateID'],
-                (int) $this->_user['customergroupID']
+                (int) ($this->_user['customergroupID'] ?? 0)
             );
         } else {
             $taxShipping = 0.0;
@@ -559,7 +563,7 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
                         $this->_shipping['country']['areaID'],
                         $this->_shipping['countryID'],
                         $this->_shipping['stateID'],
-                        $this->_user['customergroupID']
+                        $this->_user['customergroupID'] ?? 0
                     );
                 }
                 if ($getTax > $maxTax) {
@@ -620,7 +624,7 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
                             $this->_shipping['country']['areaID'],
                             $this->_shipping['countryID'],
                             $this->_shipping['stateID'],
-                            $this->_user['customergroupID']
+                            $this->_user['customergroupID'] ?? 0
                         );
                     } else {
                         $position['tax'] = $position['tax_rate'];
@@ -634,7 +638,7 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
                             $this->_shipping['country']['areaID'],
                             $this->_shipping['countryID'],
                             $this->_shipping['stateID'],
-                            $this->_user['customergroupID']
+                            $this->_user['customergroupID'] ?? 0
                         );
                     }
                 }
@@ -713,6 +717,7 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
 
         $this->_tax = $positionsTaxSum ?? [];
 
+        $amounts = $this->amounts();
         $parameters = Shopware()->Container()->get('events')->filter(
             'Shopware_Models_Order_Document_Filter_Parameters',
             $this->getParameters(),
@@ -720,6 +725,83 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
         );
 
         $this->setParameters($parameters);
+        $this->changedByPlugin = $amounts !== $this->amounts();
+    }
+
+    /**
+     * nuevo5: true if a plugin has changed quantities or amounts for this document
+     * (Shopware_Models_Order_Document_Filter_Parameters).
+     */
+    public function isChangedByPlugin(): bool
+    {
+        return $this->changedByPlugin;
+    }
+
+    /**
+     * nuevo5: true if a document of the order would have this gross or net amount.
+     */
+    public function hasAmount(int $cents): bool
+    {
+        return \in_array($cents, [(int) round((float) $this->_amount * 100), (int) round((float) $this->_amountNetto * 100)], true);
+    }
+
+    /**
+     * nuevo5: positions as the document has or gets them, for accounting documents.
+     */
+    public function documentContent(bool $amountIsNet, string $source = DocumentContent::CREATED): DocumentContent
+    {
+        return DocumentContent::capture(
+            array_values(array_map(
+                static fn (mixed $position): array => $position instanceof ArrayObject ? $position->getArrayCopy() : (array) $position,
+                $this->_positions->getArrayCopy()
+            )),
+            $this->_order->getArrayCopy(),
+            (float) $this->_amountNetto,
+            (float) $this->_amount,
+            $amountIsNet,
+            $source
+        );
+    }
+
+    /**
+     * nuevo5: the document gets these positions instead of the current ones of the order: a cancellation or credit note has
+     * those of its invoice, or parts of them. Attributes come from the positions of the order as far as they still exist.
+     */
+    public function useDocumentContent(DocumentContent $content): void
+    {
+        $ofOrder = [];
+        foreach ($this->_positions as $position) {
+            if (isset($position['id'])) {
+                $ofOrder[(int) $position['id']] = $position instanceof ArrayObject ? $position->getArrayCopy() : (array) $position;
+            }
+        }
+        $positions = [];
+        $this->_discount = 0.0;
+        $shippingCosts = 0;
+        foreach ($content->positions as $position) {
+            $positions[] = array_replace(
+                ['attributes' => [], 'articleID' => 0],
+                $position->orderDetailId === null ? [] : ($ofOrder[$position->orderDetailId] ?? []) + ['id' => $position->orderDetailId],
+                $position->toModel()
+            );
+            if ($position->kind === DocumentPosition::SHIPPING) {
+                $shippingCosts += $position->cents($content->taxFree);
+            } elseif ($position->grossCents <= 0) {
+                $this->_discount += $position->grossCents / 100;
+            }
+        }
+        $this->_positions = new ArrayObject($positions, ArrayObject::ARRAY_AS_PROPS);
+        $this->_shippingCosts = $shippingCosts / 100;
+        $this->_amountNetto = $content->sum(true) / 100;
+        $this->_amount = $content->sum(false) / 100;
+        $this->_tax = [];
+        foreach ($content->taxes() as $tax) {
+            if ($tax['rate'] > 0 && $tax['tax'] !== 0) {
+                $this->_tax[number_format($tax['rate'], 2)] = $tax['tax'] / 100;
+            }
+        }
+        $this->_order['taxfree'] = (int) $content->taxFree;
+        $this->_order['currencyFactor'] = $content->currencyFactor;
     }
 
     /**
@@ -757,7 +839,7 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
              LEFT JOIN s_user u ON u.id = sub.user_id
              WHERE sob.userID = ? AND sob.orderID = ?",
             [
-                $this->_user['default_billing_address_id'],
+                $this->_user['default_billing_address_id'] ?? 0,
                 $this->_userID,
                 $this->_id,
             ]
@@ -914,6 +996,21 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
         }
         Shopware()->Container()->get(ShopRegistrationServiceInterface::class)->registerShop($shop);
         $this->context = Shopware()->Container()->get(ContextServiceInterface::class)->getShopContext();
+    }
+
+    /**
+     * Quantities and amounts of the positions and the sums, to see whether a plugin changes them.
+     *
+     * @return list<mixed>
+     */
+    private function amounts(): array
+    {
+        $amounts = [(float) $this->_amount, (float) $this->_amountNetto];
+        foreach ($this->_positions as $position) {
+            $amounts[] = [(int) ($position['id'] ?? 0), (float) ($position['quantity'] ?? 0), (float) ($position['amount'] ?? 0), (float) ($position['amount_netto'] ?? 0)];
+        }
+
+        return $amounts;
     }
 
     /**

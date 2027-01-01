@@ -51,6 +51,11 @@ final class DocumentLockedException extends RuntimeException
     public const CHANGE = 'change';
 
     /**
+     * The invoice has a cancellation or credit note already, maybe over a part of it
+     */
+    public const CORRECTED = 'corrected';
+
+    /**
      * German texts; %s are the numbers of the documents
      */
     public const MESSAGES = [
@@ -58,6 +63,7 @@ final class DocumentLockedException extends RuntimeException
         self::FILE_MISSING => 'Die PDF-Datei des Belegs Nr. %s fehlt. Sie wird nicht neu erstellt, weil der Inhalt vom ursprünglichen Beleg abweichen könnte. Stelle die Datei aus einer Datensicherung wieder her oder erstelle für eine Korrektur eine Stornorechnung oder Gutschrift.',
         self::DELETE => 'Der Beleg Nr. %s kann nicht gelöscht werden. Rechnungen, Gutschriften, Stornorechnungen und andere Buchungsbelege werden aufbewahrt. Erstelle für eine Korrektur eine Stornorechnung oder Gutschrift.',
         self::DELETE_ORDER => 'Die Bestellung hat Belege, die aufbewahrt werden (Nr. %s), und kann nicht gelöscht werden. Setze sie auf „Storniert“ und erstelle eine Stornorechnung oder Gutschrift.',
+        self::CORRECTED => 'Zur Rechnung gibt es schon eine Stornorechnung oder Gutschrift (Nr. %s). Ist noch etwas offen, erstellst du weitere im neuen Backend an der Bestellung mit „Storno oder Gutschrift“.',
         self::CHANGE => 'Der Beleg Nr. %s kann nicht geändert werden. Rechnungen, Gutschriften, Stornorechnungen und andere Buchungsbelege bleiben, wie sie erstellt wurden. Erstelle für eine Korrektur eine Stornorechnung oder Gutschrift.',
     ];
 

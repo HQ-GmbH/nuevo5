@@ -20,14 +20,19 @@ namespace Nuevo5\Components\Document;
 use Shopware_Components_Snippet_Manager;
 
 /**
- * Texts of {@see DocumentLockedException} in the language of the user of the classic backend.
+ * Texts of {@see DocumentLockedException} and {@see CorrectionException} in the language of the user of the classic backend.
  */
 final class DocumentLockMessages
 {
     public const NAMESPACE = 'backend/order/document_lock';
 
-    public static function translate(Shopware_Components_Snippet_Manager $snippets, DocumentLockedException $exception): string
+    public const CORRECTION_NAMESPACE = 'backend/order/document_correction';
+
+    public static function translate(Shopware_Components_Snippet_Manager $snippets, DocumentLockedException|CorrectionException $exception): string
     {
+        if ($exception instanceof CorrectionException) {
+            return (string) $snippets->getNamespace(self::CORRECTION_NAMESPACE)->get($exception->reason, $exception->getMessage());
+        }
         $text = (string) $snippets->getNamespace(self::NAMESPACE)->get($exception->reason, DocumentLockedException::MESSAGES[$exception->reason]);
 
         return str_replace('%s', $exception->numberList(), $text);

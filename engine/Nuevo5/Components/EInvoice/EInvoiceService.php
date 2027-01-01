@@ -157,14 +157,19 @@ class EInvoiceService
                 'buyerReference' => $buyerReference,
                 'baseCurrency' => (string) $this->connection->fetchOne('SELECT currency FROM s_core_currencies WHERE standard = 1 ORDER BY id LIMIT 1'),
             ];
+            if ($info['shippingIncluded']) {
+                // The positions of the document may be those of its invoice, or a part of them
+                $amount = $orderModel->__get(!empty($order['taxfree']) ? 'amountNetto' : 'amount');
+                $info['amount'] = is_numeric($amount) ? (float) $amount : 0.0;
+            }
             if ($typeKey !== 'invoice') {
-                // The invoice entered for the cancellation ("bid"), otherwise the last invoice of the order
-                $bid = trim((string) ($config['bid'] ?? ''));
+                // The invoice that is cancelled or credited ("bid"), otherwise the last invoice of the order
+                $bid = trim((string) ($document->_documentBid ?? $config['bid'] ?? ''));
                 $preceding = $this->connection->fetchAssociative(
                     "SELECT d.docID, d.date FROM s_order_documents d
                      JOIN s_core_documents t ON t.id = d.type AND t.`key` = 'invoice'
                      WHERE d.orderID = :orderId AND (:bid = '' OR d.docID = :bid) ORDER BY d.date DESC, d.id DESC LIMIT 1",
-                    ['orderId' => (int) ($order['id'] ?? 0), 'bid' => $typeKey === 'cancellation' ? $bid : '']
+                    ['orderId' => (int) ($order['id'] ?? 0), 'bid' => $bid]
                 );
                 $info['precedingInvoiceNumber'] = (string) ($preceding['docID'] ?? '');
                 $info['precedingInvoiceDate'] = (string) ($preceding['date'] ?? '');

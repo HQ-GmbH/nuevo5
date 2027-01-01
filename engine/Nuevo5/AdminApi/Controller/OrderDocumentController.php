@@ -171,7 +171,7 @@ final class OrderDocumentController
             return $this->documents->create($id, $type['id'], $options, $context);
         });
 
-        $items = $this->list($id, $context);
+        $items = $this->documents->list($id, $this->labels->forUser($context));
         $created = array_values(array_filter($items, static fn (array $item): bool => $item['id'] === $documentId));
 
         return ResponseFactory::json(['document' => $created[0] ?? null, 'items' => $items], Response::HTTP_CREATED);
@@ -361,36 +361,6 @@ final class OrderDocumentController
             'voucherId' => \is_int($voucherId) ? $voucherId : null,
             'forceTaxCheck' => false,
         ], ($body['overwrite'] ?? false) === true];
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    private function list(int $orderId, AdminApiContext $context): array
-    {
-        $labels = $this->labels->forUser($context);
-
-        return array_map(static fn (array $row): array => [
-            'id' => (int) $row['id'],
-            'date' => (string) $row['date'],
-            'type' => [
-                'id' => (int) $row['type'],
-                'key' => $row['type_key'] === null ? null : (string) $row['type_key'],
-                'name' => $labels->name('documents', (int) $row['type'], (string) ($row['type_name'] ?? $row['type'])),
-            ],
-            'number' => (string) $row['docID'],
-            'amount' => round((float) $row['amount'], 2),
-            'accounting' => OrderDocuments::isAccounting($row['type_key'] === null ? null : (string) $row['type_key']),
-            'referenceNumber' => (string) ($row['reference_number'] ?? ''),
-        ], $this->connection->fetchAllAssociative(
-            'SELECT doc.id, doc.date, doc.type, t.`key` AS type_key, t.name AS type_name, doc.docID, doc.amount, document_meta.reference_number
-             FROM s_order_documents doc
-             LEFT JOIN s_core_documents t ON t.id = doc.type
-             LEFT JOIN s_nuevo5_documents document_meta ON document_meta.document_id = doc.id
-             WHERE doc.orderID = ?
-             ORDER BY doc.date DESC, doc.id DESC',
-            [$orderId]
-        ));
     }
 
     /**

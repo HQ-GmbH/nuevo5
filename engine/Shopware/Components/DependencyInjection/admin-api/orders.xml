@@ -74,6 +74,21 @@
             <argument type="service" id="snippets"/>
             <argument type="service" id="Nuevo5\Components\Document\DocumentLock"/>
             <argument type="service" id="Nuevo5\Components\Document\DocumentLog"/>
+            <argument type="service" id="Nuevo5\Components\Document\InvoiceBalances"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Order\OrderCorrections" class="Nuevo5\AdminApi\Order\OrderCorrections">
+            <argument type="service" id="Nuevo5\Components\Document\InvoiceBalances"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderDocuments"/>
+            <argument type="service" id="Nuevo5\Components\Withdrawal\WithdrawalService"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Controller\OrderCorrectionController" class="Nuevo5\AdminApi\Controller\OrderCorrectionController">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderCorrections"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderDocuments"/>
+            <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
+            <tag name="nuevo5.admin_api.controller"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Controller\OrderDocumentController" class="Nuevo5\AdminApi\Controller\OrderDocumentController">

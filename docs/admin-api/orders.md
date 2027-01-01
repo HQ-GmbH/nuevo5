@@ -42,11 +42,27 @@ Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. `{
 
 ## `GET /v1/orders/{id}/documents` – Dokumente einer Bestellung
 
-Angemeldet, Recht `order` / `read`. `items` mit `id`, `date`, `type` (`id`, `key`, `name` in der Sprache des Benutzers), `number`, `amount` und `accounting` (Buchungsbeleg: alle Dokumentarten außer dem Lieferschein; solche Dokumente bleiben unverändert erhalten, siehe unten) und `referenceNumber` (Rechnung, auf die sich eine Gutschrift oder Stornorechnung bezieht; leer bei Dokumenten von vor dem 31.12.2026), neueste zuerst. `404` bei unbekannter Bestellung.
+Angemeldet, Recht `order` / `read`. `items` mit `id`, `date`, `type` (`id`, `key`, `name` in der Sprache des Benutzers), `number`, `amount` und `accounting` (Buchungsbeleg: alle Dokumentarten außer dem Lieferschein; solche Dokumente bleiben unverändert erhalten, siehe unten) und `referenceNumber` (Rechnung, auf die sich eine Gutschrift oder Stornorechnung bezieht; leer bei Dokumenten von vor dem 31.12.2026) und `openAmount` (was von einer Rechnung noch storniert oder gutgeschrieben werden kann; `null` bei anderen Dokumentarten und wenn es nicht bekannt ist), neueste zuerst. `404` bei unbekannter Bestellung.
 
 ## `GET /v1/orders/{id}/documents/numbers` – Nummern für das Dokumentformular
 
-Angemeldet, Recht `order` / `read`. `types`: je Dokumentart (`id`) die Nummer, die das nächste Dokument beim Erzeugen aus seinem Nummernkreis bekommt (`nextNumber`, aus `s_order_number` wie in der Dokumentkomponente des Kerns). Nur gelesen, nichts wird reserviert: Ein zwischenzeitlich erzeugtes Dokument kann die Nummer bekommen. `kept`: Die Bestellung hat schon ein Dokument dieser Art (ein neu erzeugter Lieferschein behält dessen Nummer). `null`, wenn der Nummernkreis fehlt. `invoices`: die Rechnungen der Bestellung (`id`, `number`, `date`), neueste zuerst, als Auswahl für den Bezug einer Gutschrift oder Stornorechnung. `404` bei unbekannter Bestellung.
+Angemeldet, Recht `order` / `read`. `types`: je Dokumentart (`id`) die Nummer, die das nächste Dokument beim Erzeugen aus seinem Nummernkreis bekommt (`nextNumber`, aus `s_order_number` wie in der Dokumentkomponente des Kerns). Nur gelesen, nichts wird reserviert: Ein zwischenzeitlich erzeugtes Dokument kann die Nummer bekommen. `kept`: Die Bestellung hat schon ein Dokument dieser Art (ein neu erzeugter Lieferschein behält dessen Nummer). Bei Gutschrift und Stornorechnung steht hier immer die nächste Nummer, denn zu einer Rechnung sind mehrere möglich. `null`, wenn der Nummernkreis fehlt. `invoices`: die Rechnungen der Bestellung (`id`, `number`, `date`), neueste zuerst, als Auswahl für den Bezug einer Gutschrift oder Stornorechnung. `404` bei unbekannter Bestellung.
+
+## `GET /v1/orders/{id}/corrections` – Was von den Rechnungen noch offen ist
+
+Angemeldet, Recht `order` / `read`. `invoices`: die Rechnungen der Bestellung, neueste zuerst, mit ihren Positionen, wie sie berechnet wurden, und was davon nach den Stornorechnungen und Gutschriften noch offen ist (`openQuantity`, `openAmount`). `net`: Beträge der Positionen ohne Steuer. `corrections`: die Belege dazu. `state` gehört zu den gezeigten Beträgen und geht bei den Aufrufen unten wieder mit. `derived`: ältere Rechnung ohne gespeicherte Positionen, sie stammen aus der Bestellung mit noch genau gleichem Betrag. `problem`: `whole_only` (Positionen ergeben nicht genau den Betrag; möglich ist nur ein Beleg über die ganze Rechnung, siehe `POST /v1/orders/{id}/documents`), `positions_unknown` (ältere Rechnung, die Bestellung hat inzwischen einen anderen Betrag) und `positions_changed` (Prüfsumme stimmt nicht); bei den beiden letzten geht nichts, bis die Ursache behoben ist. `types`: Stornorechnung und Gutschrift mit der nächsten Nummer. `withdrawals`: noch nicht bearbeitete Widerrufe mit den Mengen je Rechnung, ohne das, was seit ihrem Eingang schon storniert oder gutgeschrieben wurde; freie Angaben stehen nur als Text in `scope`.
+
+## `POST /v1/orders/{id}/corrections/proposal` – Beträge berechnen
+
+Angemeldet, Recht `order` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Pflicht: `invoiceId` und `state`. Dazu `everything` (alles noch Offene) oder `positions`: je Position der Rechnung (`position`) bei Artikeln `quantity`, bei Gutscheinen, Rabatten, Zuschlägen und Versandkosten `amount` mit dem Vorzeichen der Rechnung. Gutscheine, Rabatte und Zuschläge ohne `amount` werden nach dem Warenwert verteilt, Versandkosten ohne `amount` bleiben. Antwort: `positions`, `net`, `gross`, `taxes`, `left` (danach noch offen). Gespeichert wird nichts.
+
+## `POST /v1/orders/{id}/corrections/preview` – Vorschau eines Teilbelegs
+
+Wie das Erstellen, Antwort als PDF. Keine Nummer, nichts gespeichert.
+
+## `POST /v1/orders/{id}/corrections` – Rechnung ganz oder teilweise stornieren oder gutschreiben
+
+Wie die Berechnung, zusätzlich Pflicht `typeId` (Stornorechnung oder Gutschrift), wahlweise `displayDate` und `comment`. Jeder Beleg bekommt eine eigene Nummer und nennt die Rechnung. Alle zusammen sind nie mehr als die Rechnung; der letzte übernimmt Rundungsreste. Lagerbestand, Zahlungsstatus und Erstattung ändern sich nicht. Antwort `201` wie beim Erzeugen eines Dokuments. Fehler: `409` mit `code` `correction_changed` (seit `state` ist ein weiterer Beleg entstanden, auch nach einem Doppelklick) oder `correction_nothing_left`; `422` mit `correction_exceeds` (`position` nennt die Position), `correction_not_positive`, `correction_positions_unknown`, `correction_positions_changed`, `correction_whole_only` oder `correction_unknown_invoice`.
 
 ## `GET /v1/orders/{id}/documents/history` – Protokoll der Dokumente
 
@@ -160,7 +176,7 @@ Angemeldet, Recht `order` / `update` (wie `batchProcess` im Ext-JS-Modul); mit S
 
 - Vorhandene Dokumente der Art bleiben: Buchungsbelege immer (`documentSkipped: accounting_document_exists`, GoBD), Lieferscheine ohne `overwrite` (`document_exists`). Das Ext-JS-Modul überschrieb im Modus „alle neu erzeugen“ auch Rechnungen.
 - Stornorechnung: mit eigener Nummer und Bezug auf die neueste Rechnung der Bestellung; ohne Rechnung `error.code: invoice_missing`. Das Ext-JS-Modul fragte die Nummer einmal für alle Bestellungen ab.
-- Mail: Vorlage des neuen Status, sonst `document_<key>` der Dokumentart, sonst `sORDERDOCUMENTS`. Hatte die Bestellung den gewählten Status schon, wurde kein Dokument erzeugt und hängt keines an, gibt es keine Mail; dann steht in `mailSkipped` `nothing_changed`. Ein Stapel ohne Statuswechsel ist davon nicht betroffen. Gesendet wird mit `POST /v1/orders/{id}/mail` (mit `attachments` aus dem Ergebnis, wenn `attachDocument: true`); so gelten dieselben Prüfungen und Ereignisse wie bei einer einzelnen Bestellung.
+- Mail: Vorlage des neuen Status, sonst `document_<key>` der Dokumentart, sonst `sORDERDOCUMENTS`. Hat sich der Status nicht geändert, wurde kein Dokument erzeugt und hängt keines an, gibt es keine Mail, wenn ein Status gewählt war, ein Anhang verlangt ist oder die Bestellung kein Dokument der Art hat; dann steht in `mailSkipped` `nothing_changed`. Hat die Bestellung schon mehrere Stornorechnungen oder Gutschriften, hängt keine an. Gesendet wird mit `POST /v1/orders/{id}/mail` (mit `attachments` aus dem Ergebnis, wenn `attachDocument: true`); so gelten dieselben Prüfungen und Ereignisse wie bei einer einzelnen Bestellung.
 - Abgebrochene Bestellungen (Status −1) und Bestellungen ohne Nummer: `error.code: not_found`.
 
 ## `POST /v1/orders/batch/runs` – Stapel im Hintergrund anlegen

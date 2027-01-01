@@ -1,7 +1,7 @@
 <!-- nuevo5 – Copyright (c) 2026 HQ GmbH and contributors – SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception -->
 # Belege: Schutz, Nummern und Protokoll
 
-Stand: 31.12.2026. Gemeinsame Regeln für die Belege der Bestellungen, `engine/Nuevo5/Components/Document/`. Ob ein Betrieb die GoBD einhält, hängt auch von seinen Abläufen und seinem Archiv ab; dieser Teil allein genügt dafür nicht.
+Stand: 01.01.2027. Gemeinsame Regeln für die Belege der Bestellungen, `engine/Nuevo5/Components/Document/`. Ob ein Betrieb die GoBD einhält, hängt auch von seinen Abläufen und seinem Archiv ab; dieser Teil allein genügt dafür nicht.
 
 ## Regel
 
@@ -11,7 +11,7 @@ Buchungsbelege sind alle Dokumentarten außer dem Lieferschein (`s_core_document
 |---|---|
 | Dokumentkomponente (`Shopware_Components_Document`), auch für Plugins | Neuer Beleg wie bisher. Gibt es schon einen Beleg der Art, folgt `DocumentLockedException`, auch wenn nur die PDF-Datei fehlt. `_allowMultipleDocuments` legt weiterhin einen weiteren Beleg an. Vorschau unverändert. |
 | Klassisches Backend | Erzeugen, Löschen von Beleg und Bestellung mit verständlicher Meldung (`snippets/backend/order/document_lock.ini`). Im Stapel bleiben vorhandene Belege erhalten. HTML-Ausgabe nur als Vorschau. |
-| Neues Backend, Admin-API | `409` mit `code` wie zuvor, dieselbe Regel |
+| Neues Backend, Admin-API | Mehrere Teilbelege zu einer Rechnung über `/orders/{id}/corrections`; sonst `409` mit `code` wie zuvor, dieselbe Regel |
 | Doctrine (Plugins, REST-API) | `DocumentGuard` lehnt das Löschen und das Ändern von Nummer, Datum, Betrag, Art, Bestellung, Kunde und Datei ab. Freitextfelder bleiben frei. |
 | Aufräumen abgebrochener Bestellungen, erneute Kasse | Bestellungen mit Buchungsbelegen bleiben stehen |
 | SQL eines Plugins, Datenbank- und Serverzugriff | nicht zu verhindern; eine geänderte Datei fällt durch die Prüfsumme auf |
@@ -29,6 +29,26 @@ Ein neu erstellter Lieferschein bekommt eine neue Datei (neuer `hash`) unter sei
 Ausnahme: Speichert ein Plugin einen Beleg ohne PDF-Ausgabe (`render('html')` oder `renderHtml()` ohne `_preview`), entstehen Zeile und Nummer wie in Shopware 5, aber ohne Sperre je Bestellung, gemeinsame Transaktion, Protokolleintrag „erstellt“, Prüfsumme und E-Rechnung. Der Zustand der Datei ist dann `unknown`, ohne Datei `missing`. Der Schutz vor Überschreiben und Löschen gilt auch hier. Plugins nehmen für gespeicherte Belege `render()` mit `_renderer` = `pdf` und für reines HTML `_preview`.
 
 Wer `render()` in einer eigenen Transaktion aufruft, liest darin vorher nichts; sonst kann Fehler 1020 wieder auftreten.
+
+## Gespeicherte Positionen
+
+Jeder neue Buchungsbeleg speichert beim Erstellen, was auf ihm steht: `s_nuevo5_document_contents` (Bezug zur Rechnung, netto oder brutto, Währung, Kurs, Prüfsumme) und `s_nuevo5_document_positions` (Menge, Einzel- und Gesamtbeträge, Steuersatz, Nummer, Bezeichnung, Bezug zur Rechnungsposition; Vorzeichen wie auf der Rechnung). `DocumentPositions` ist die einzige Stelle, die dort schreibt; es gibt kein Ändern, kein Doctrine-Modell und keine Schnittstelle. `nuevo5:documents:verify` und der DATEV-Export prüfen die Prüfsumme. Plugins, die Positionen über `Shopware_Models_Order_Document_Filter_Parameters` ändern, landen mit ihren Werten im Speicher.
+
+Ältere Belege haben keine gespeicherten Positionen. Die Migration leitet nichts ab, weil die Bestellung geändert sein kann.
+
+## Stornorechnungen und Gutschriften zu einer Rechnung
+
+- Zu einer Rechnung sind beliebig viele möglich, solange etwas offen ist. Ohne Auswahl (Dokumentformular, Stapel, klassisches Backend, Plugins) umfasst der Beleg die ganze Rechnung und wird abgelehnt (`DocumentLockedException::CORRECTED`), wenn es schon einen gibt. Teile wählt `DocumentCorrections::SELECTION` in der Konfiguration von `initDocument()`.
+- Der Beleg übernimmt Positionen, Währung, Kurs und netto/brutto von seiner Rechnung (`Shopware_Models_Document_Order::useDocumentContent()`), nicht von der Bestellung. PDF, E-Rechnung und DATEV lesen dieselben Werte. Anschrift und Umsatzsteuer-ID kommen wie bisher aus der Bestellung.
+- `CorrectionCalculator` rechnet in Cent und immer mit dem Rest: Ware nach Menge, Rabatte, Gutscheine und Zuschläge nach Warenwert (bei Aufteilung nach Steuersatz nur die Ware desselben Satzes), Versandkosten nur auf Wunsch. Der letzte Beleg gleicht Rundungen aus; die Summe stimmt je Position und damit je Steuersatz mit der Rechnung überein.
+- Grenzen: je Position Menge und Betrag, dazu netto und brutto der ganze Rest. Geprüft wird beim Auswählen und noch einmal unter der Sperre der Bestellung (`DocumentCorrections::check()`). Ein zweiter Auftrag mit demselben Stand wird abgelehnt.
+- Bestand: Eine Stornorechnung oder Gutschrift ohne gespeicherte Positionen zählt für die ganze Rechnung. Sie gehört zur genannten Rechnung, sonst zu der mit derselben Nummer, sonst zur neuesten bis zu ihrem Datum (`InvoiceBalances`).
+- Alte Rechnung ohne Positionen: Ergibt die Bestellung centgenau den Betrag der Rechnung, gelten deren Positionen; sie werden mit der ersten Stornorechnung oder Gutschrift gespeichert und als `derived` gekennzeichnet. Hat die Bestellung inzwischen einen anderen Betrag, wird auch der volle Beleg abgelehnt (`CorrectionException::POSITIONS_UNKNOWN`), sonst wäre er höher oder niedriger als die Rechnung. Ausweg: die Positionen der Bestellung wieder auf den Stand der Rechnung bringen.
+- Positionen ergeben nicht genau den Betrag (`WHOLE_ONLY`, etwa durch ein Plugin): nur der volle Beleg, und nur mit dem Betrag der Rechnung. Stimmt die Prüfsumme der Rechnung nicht, gibt es keinen Beleg (`POSITIONS_CHANGED`).
+- Widerruf: Der Dialog schlägt nur vor, was seit dem Eingang noch nicht storniert oder gutgeschrieben wurde; bei mehreren Widerrufen zählt ein Beleg zuerst für den ältesten.
+- Auswertungen, Übersicht und Umsatz am Kundenkonto lesen die Bestellungen, nicht die Belege: Eine Stornorechnung oder Gutschrift senkt dort keinen Umsatz.
+- Plugins: `_allowMultipleDocuments` bleibt ohne Grenze und behält die Positionen der Bestellung; passt das Ergebnis nicht zur Rechnung, steht ein Hinweis im Systemprotokoll. Ändert ein Plugin im Filter Mengen oder Beträge, gelten seine Positionen, bei unbekannten Positionen der Rechnung nur bis zu ihrem Betrag.
+- Lagerbestand, Zahlungsstatus und Erstattung ändern sich nicht.
 
 ## Nummern
 

@@ -5,6 +5,7 @@ import type { Problem } from '../../api/client';
 import type { FieldValue } from '../../api/types/common';
 import type { OrderAddress, OrderBatchResult, OrderDetail, OrderDocument, OrderDocumentHistory, OrderPosition } from '../../api/types/orders';
 import { ADDRESS_TEXT_FIELDS, addressBody, addressState, type AddressEdit } from '../customers/customers';
+import { correctionProblem } from './corrections';
 
 export interface OrderFilterState {
   from: string;
@@ -461,16 +462,19 @@ export function documentPreviewQuery(form: DocumentForm, typeKey: string | null 
  * What to do with a failed creation: ask before overwriting a delivery note, explain that accounting documents are
  * kept, or show a message.
  */
-export function documentCreateError(problem: Problem | null): { kind: 'confirm' | 'message'; key: string; params: Record<string, string> } {
+export function documentCreateError(problem: Problem | null, typeKey: string | null = null): { kind: 'confirm' | 'message'; key: string; params: Record<string, string> } {
   const documents = (problem?.documents ?? []).join(', ');
   if (problem?.status === 409 && problem.code === 'document_exists') {
     return { kind: 'confirm', key: 'orderDocument.overwriteText', params: { documents } };
   }
   if (problem?.status === 409 && problem.code === 'accounting_document_exists') {
-    return { kind: 'message', key: 'orderDocument.accountingExists', params: { documents } };
+    return { kind: 'message', key: refersToInvoice(typeKey) ? 'orderDocument.correctionExists' : 'orderDocument.accountingExists', params: { documents } };
   }
   if (problem?.status === 403) {
     return { kind: 'message', key: 'order.forbidden', params: {} };
+  }
+  if (problem?.code?.startsWith('correction_')) {
+    return { kind: 'message', key: correctionProblem(problem), params: {} };
   }
   if (problem?.status === 422) {
     return { kind: 'message', key: 'order.invalid', params: {} };
