@@ -44,7 +44,8 @@ final class DirectorySwap
     }
 
     /**
-     * Copies the new files next to their place, without following links.
+     * Copies the new files next to their place, without following links. Files keep their permissions, as far as the umask
+     * allows; those of an archive get the usual ones before, see makeReadable().
      *
      * @return string the temporary directory for swap() or discard()
      */
@@ -53,7 +54,6 @@ final class DirectorySwap
         $temporary = rtrim($this->base, '/') . '/.nuevo5-new-' . bin2hex(random_bytes(6));
         try {
             $this->filesystem->mirror($source, $temporary);
-            self::makeReadable($temporary);
         } catch (Throwable $exception) {
             self::discard($temporary);
             throw $exception;
@@ -75,6 +75,32 @@ final class DirectorySwap
         foreach ($files as $file) {
             if (!$file->isLink()) {
                 chmod($file->getPathname(), ($file->isDir() ? 0777 : 0666) & ~$umask);
+            }
+        }
+    }
+
+    /**
+     * Adds the files and links of the old directory that the new one does not have.
+     */
+    public function keepOthers(string $path, string $temporary): void
+    {
+        if (!is_dir($path)) {
+            return;
+        }
+        /** @var iterable<SplFileInfo> $files */
+        $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST);
+        foreach ($files as $file) {
+            $target = $temporary . substr($file->getPathname(), \strlen($path));
+            // What is a file in one of them and a directory in the other is taken from the new one
+            if (file_exists($target) || is_link($target) || is_link(\dirname($target)) || !is_dir(\dirname($target))) {
+                continue;
+            }
+            if ($file->isLink()) {
+                $this->filesystem->symlink((string) $file->getLinkTarget(), $target);
+            } elseif ($file->isDir()) {
+                $this->filesystem->mkdir($target);
+            } else {
+                $this->filesystem->copy($file->getPathname(), $target);
             }
         }
     }

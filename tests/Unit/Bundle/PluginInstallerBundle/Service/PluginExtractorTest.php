@@ -73,9 +73,21 @@ class PluginExtractorTest extends TestCase
         $extract = function (array $files): void {
             (new LegacyPluginExtractor())->extract($this->open($files), $this->directory . '/plugins');
         };
-        $extract(['Frontend/N5Example/Bootstrap.php' => '1', 'Frontend/N5Example/old.php' => '1']);
-        $extract(['Frontend/N5Example/Bootstrap.php' => '2']);
-        static::assertSame(['.', '..', 'Bootstrap.php'], scandir($this->directory . '/plugins/Frontend/N5Example'));
+        $plugin = $this->directory . '/plugins/Frontend/N5Example';
+        $extract(['Frontend/N5Example/Bootstrap.php' => '1', 'Frontend/N5Example/Views/a.tpl' => '1', 'Frontend/N5Example/data' => '1']);
+
+        // Files of the operator stay as before, also in a directory of their own
+        $files = new Filesystem();
+        $files->dumpFile($plugin . '/Views/own.tpl', 'own');
+        $files->dumpFile($plugin . '/keys/own.key', 'own');
+        $files->chmod($plugin . '/keys/own.key', 0600);
+        $files->dumpFile($this->directory . '/elsewhere/file', 'elsewhere');
+        $files->symlink($this->directory . '/elsewhere', $plugin . '/link');
+        $extract(['Frontend/N5Example/Bootstrap.php' => '2', 'Frontend/N5Example/Views/a.tpl' => '2', 'Frontend/N5Example/data/new' => '2']);
+        static::assertSame(['.', '..', 'Bootstrap.php', 'Views', 'data', 'keys', 'link'], scandir($plugin));
+        static::assertSame(['2', '2', '2', 'own', 'own'], array_map(static fn (string $file): string => (string) file_get_contents($plugin . '/' . $file), ['Bootstrap.php', 'Views/a.tpl', 'data/new', 'Views/own.tpl', 'keys/own.key']));
+        static::assertSame(0600, (int) fileperms($plugin . '/keys/own.key') & 0777);
+        static::assertSame($this->directory . '/elsewhere', readlink($plugin . '/link'));
         static::assertSame(['.', '..', 'Frontend'], scandir($this->directory . '/plugins'));
 
         $this->expectException(RuntimeException::class);

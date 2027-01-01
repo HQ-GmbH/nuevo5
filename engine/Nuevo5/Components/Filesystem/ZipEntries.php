@@ -54,9 +54,11 @@ final class ZipEntries
      * Extracts this directory to the same place below $root. An existing directory is replaced as a whole, and only
      * after everything was extracted; after an error it is unchanged.
      *
+     * @param bool $keepOthers keep files of the existing directory that are not in the archive
+     *
      * @throws ExtractionException|RuntimeException
      */
-    public static function install(string $zipFile, string $directory, string $root): void
+    public static function install(string $zipFile, string $directory, string $root, bool $keepOthers = false): void
     {
         $path = rtrim($root, '/') . '/' . $directory;
         if (is_link($path)) {
@@ -68,7 +70,11 @@ final class ZipEntries
         $temporary = null;
         try {
             (new SafeZipExtractor())->extract($zipFile, $extracted);
+            DirectorySwap::makeReadable($extracted . '/' . $directory);
             $temporary = $swap->prepare($extracted . '/' . $directory);
+            if ($keepOthers) {
+                $swap->keepOthers($path, $temporary);
+            }
             $swap->swap($temporary, $path);
         } catch (Throwable $exception) {
             DirectorySwap::discard($temporary);

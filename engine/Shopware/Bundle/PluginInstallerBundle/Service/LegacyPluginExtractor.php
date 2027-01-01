@@ -53,7 +53,8 @@ class LegacyPluginExtractor
         if (!\in_array(explode('/', $directory)[0], ['Frontend', 'Backend', 'Core'], true)) {
             throw new RuntimeException('Uploaded zip archive contains no plugin namespace directory');
         }
-        ZipEntries::install($archive->filename, $directory, $destination);
+        // Plugins of the former system can have files of the operator in their directory; an update always left them there
+        ZipEntries::install($archive->filename, $directory, $destination, true);
 
         $this->clearOpcodeCache();
     }
