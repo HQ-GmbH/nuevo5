@@ -25,6 +25,9 @@
  * @subpackage Model
  * @version    $Id$
  * @author shopware AG
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2027-01-01; see CHANGELOG.md and the Git history for details.
  */
 
 /**
@@ -51,6 +54,8 @@ Ext.define('Shopware.apps.NewsletterManager.model.Mailing', {
         { name: 'subject', type: 'string' },
         { name: 'status', type: 'int' },
         { name: 'addresses', type: 'int' },
+        // Why sending is halted, empty otherwise
+        { name: 'problem', type: 'string', persist: false },
         { name: 'customerGroup', type: 'string' },
         { name: 'senderName', type: 'string' },
         { name: 'senderMail', type: 'string' },

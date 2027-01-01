@@ -69,14 +69,14 @@ class NewsletterSender
 
     /**
      * Stops early if the newsletter is withdrawn (even if it is released again at once: its text may be another one), the
-     * limit is reached or the mail server refuses everything.
+     * limit is reached, the mail server refuses everything or the voucher has no code for the next recipient.
      *
      * @param array<string, mixed> $mailing row of the newsletter with its template, from initMailing()
      * @param list<string>         $emails
      * @param float|null           $seconds time limit, null for none
      * @param int|null             $limit   most addresses to claim, null for all
      *
-     * @return array{claimed: int, sent: int, refused: bool, complete: bool, messages: list<string>} claimed: addresses nobody else had; complete: none of the given addresses is left
+     * @return array{claimed: int, sent: int, refused: bool, halted: string|null, complete: bool, messages: list<string>} claimed: addresses nobody else had; halted: reason from NewsletterVouchers; complete: none of the given addresses is left
      */
     public function send(Shopware_Controllers_Backend_Newsletter $controller, array $mailing, array $emails, ?float $seconds = null, ?int $limit = null): array
     {
@@ -85,7 +85,7 @@ class NewsletterSender
             // Released past both backends: nobody knows any more who has it. The caller ends the newsletter.
             $this->logger->warning('A newsletter was released again after its deliveries were replaced by sums, nothing was sent.', ['newsletter' => $id]);
 
-            return ['claimed' => 0, 'sent' => 0, 'refused' => false, 'complete' => true, 'messages' => []];
+            return ['claimed' => 0, 'sent' => 0, 'refused' => false, 'halted' => null, 'complete' => true, 'messages' => []];
         }
         $release = $this->release($id);
         $template = $controller->initTemplate($mailing);
@@ -95,7 +95,7 @@ class NewsletterSender
 
         // Making the template may take long the first time and does not count
         $end = $seconds !== null ? microtime(true) + $seconds : null;
-        $result = ['claimed' => 0, 'sent' => 0, 'refused' => false, 'complete' => false, 'messages' => []];
+        $result = ['claimed' => 0, 'sent' => 0, 'refused' => false, 'halted' => null, 'complete' => false, 'messages' => []];
         $failures = 0;
         foreach ($emails as $email) {
             if (($end !== null && microtime(true) >= $end) || ($limit !== null && $result['claimed'] >= $limit)) {
@@ -116,6 +116,14 @@ class NewsletterSender
                     $this->addUnsubscribing($mail, $template, $user);
                     $controller->fillMail($mail, $template, $mailing, $user);
                 }
+            } catch (NewsletterVoucherException $exception) {
+                $this->deliveries->release($id, $email);
+                --$result['claimed'];
+                $this->halt($mailing, $exception->reason);
+                $result['halted'] = $exception->reason;
+                $result['messages'][] = 'Sending is halted: ' . $exception->getMessage();
+
+                return $result;
             } catch (Throwable $exception) {
                 // Nothing was sent. The reason is the same for the next address, so the newsletter has to be changed
                 $this->deliveries->release($id, $email);
@@ -145,7 +153,9 @@ class NewsletterSender
             }
             $failures = 0;
             $this->finish($id, $email, NewsletterDeliveries::SENT);
-            ++$result['sent'];
+            if (++$result['sent'] === 1) {
+                $this->goOn($id);
+            }
         }
         $result['complete'] = true;
 
@@ -176,6 +186,43 @@ class NewsletterSender
         );
 
         return $reached;
+    }
+
+    /**
+     * Stores the reason in the run, where both backends find it; a newsletter released in the classic backend gets one.
+     * The cron address tries again with every call and goes on by itself as soon as there are codes.
+     *
+     * @param array<string, mixed>                                     $mailing
+     * @param NewsletterVouchers::INVALID|NewsletterVouchers::NO_CODES $reason
+     */
+    private function halt(array $mailing, string $reason): void
+    {
+        $id = (int) $mailing['id'];
+        $now = date('Y-m-d H:i:s');
+        // Other halted newsletters get their turn
+        $this->connection->update('s_campaigns_mailings', ['locked' => $now], ['id' => $id]);
+        $run = $this->connection->fetchAssociative('SELECT id, background, background_error FROM ' . NewsletterRuns::TABLE . ' WHERE newsletter_id = ? AND status = ? ORDER BY id DESC LIMIT 1', [$id, NewsletterRuns::SENDING]);
+        if ($run !== false && (int) $run['background'] === 0 && $run['background_error'] === $reason) {
+            return;
+        }
+        $values = ['background' => 0, 'background_error' => $reason];
+        if ($run !== false) {
+            $this->connection->update(NewsletterRuns::TABLE, $values, ['id' => (int) $run['id']]);
+        } else {
+            $this->connection->insert(NewsletterRuns::TABLE, $values + ['newsletter_id' => $id, 'status' => NewsletterRuns::SENDING, 'total' => (int) $mailing['recipients'], 'created_at' => $now]);
+        }
+        $this->logger->error('Sending a newsletter is halted, the remaining recipients wait: ' . NewsletterVouchers::MESSAGES[$reason], ['newsletter' => $id, 'subject' => $mailing['subject']]);
+    }
+
+    /**
+     * There are codes again: the background worker may help, too.
+     */
+    private function goOn(int $id): void
+    {
+        $this->connection->executeStatement(
+            'UPDATE ' . NewsletterRuns::TABLE . ' SET background = 1, background_error = NULL WHERE newsletter_id = ? AND status = ? AND background_error IN (?, ?)',
+            [$id, NewsletterRuns::SENDING, NewsletterVouchers::INVALID, NewsletterVouchers::NO_CODES]
+        );
     }
 
     /**

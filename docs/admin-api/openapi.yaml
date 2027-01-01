@@ -13851,7 +13851,7 @@ paths:
       operationId: newsletters.release
       summary: Release a newsletter for sending
       description: >-
-        Needs the privilege newslettermanager/write. Sending starts at once or at its term, by the background worker and by the cron address. Every address gets it at most once. 422 with no_recipients, required, inactive (shop), voucher_invalid or voucher_codes (too few free codes) if it cannot be sent, 409 with code sent, template_error or deliveries_summed (the deliveries were replaced by sums; duplicate the newsletter instead). For a released newsletter: goes on after an error.
+        Needs the privilege newslettermanager/write. Sending starts at once or at its term, by the background worker and by the cron address. Every address gets it at most once. 422 with no_recipients, required, inactive (shop), voucher_invalid or voucher_codes (too few free codes) if it cannot be sent, 409 with code sent, template_error or deliveries_summed (the deliveries were replaced by sums; duplicate the newsletter instead). For a released newsletter: goes on after an error, e.g. when run.backgroundError is voucher_codes (no free code left) or voucher_invalid.
       parameters:
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
         - {$ref: '#/components/parameters/CsrfToken'}

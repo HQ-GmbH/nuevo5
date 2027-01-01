@@ -19,7 +19,9 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Newsletter;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Enlight_Controller_Request_RequestHttp;
 use Enlight_Controller_Response_ResponseHttp;
 use Nuevo5\AdminApi\Http\ProblemException;
@@ -29,6 +31,7 @@ use Nuevo5\AdminApi\Runs\RunProgressProvider;
 use Nuevo5\Components\Dbal\ShopLock;
 use Nuevo5\Components\Newsletter\NewsletterDeliveries;
 use Nuevo5\Components\Newsletter\NewsletterSender;
+use Nuevo5\Components\Newsletter\NewsletterVouchers;
 use Shopware\Components\DependencyInjection\Container;
 use Shopware_Controllers_Backend_Newsletter;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -91,6 +94,38 @@ class NewsletterRuns implements OwnTableRunHandler, RunProgressProvider
             return;
         }
         $this->connection->insert(self::TABLE, $values + ['newsletter_id' => $newsletterId, 'status' => self::SENDING, 'created_at' => self::now()]);
+    }
+
+    /**
+     * Goes on with a run that stopped with an error, after a release in the classic backend.
+     */
+    public function resume(int $newsletterId): void
+    {
+        $this->connection->executeStatement(
+            'UPDATE ' . self::TABLE . ' SET background = 1, background_error = NULL WHERE newsletter_id = ? AND status = ? AND background_error IS NOT NULL',
+            [$newsletterId, self::SENDING]
+        );
+    }
+
+    /**
+     * Newsletters that wait for codes of their voucher.
+     *
+     * @param list<int> $newsletterIds
+     *
+     * @return array<int, string> reason from NewsletterVouchers by id
+     */
+    public function halted(array $newsletterIds): array
+    {
+        $halted = [];
+        foreach ($this->connection->fetchAllKeyValue(
+            'SELECT newsletter_id, background_error FROM ' . self::TABLE . ' WHERE newsletter_id IN (?) AND status = ? AND background_error IN (?)',
+            [$newsletterIds, self::SENDING, array_keys(NewsletterVouchers::MESSAGES)],
+            [ArrayParameterType::INTEGER, ParameterType::STRING, ArrayParameterType::STRING]
+        ) as $id => $reason) {
+            $halted[(int) $id] = (string) $reason;
+        }
+
+        return $halted;
     }
 
     public function cancel(int $newsletterId): void
@@ -242,6 +277,9 @@ class NewsletterRuns implements OwnTableRunHandler, RunProgressProvider
         $result = $this->sender->send($controller, $mailing, $emails, self::STEP_SECONDS, $limit);
         if ($result['refused']) {
             throw self::problem('send_failed', 'The mail server does not accept the mails.');
+        }
+        if ($result['halted'] !== null) {
+            throw self::problem($result['halted'], 'There is no voucher code for the next recipient.');
         }
 
         // Plugins may name addresses that have the newsletter already: without a new one it is finished

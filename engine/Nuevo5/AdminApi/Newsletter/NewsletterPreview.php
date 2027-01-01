@@ -30,6 +30,7 @@ use Nuevo5\AdminApi\MailTemplate\MailStringCompiler;
 use Nuevo5\AdminApi\MailTemplate\MailTemplateError;
 use Nuevo5\AdminApi\MailTemplate\RenderedMail;
 use Nuevo5\Components\Mail\MailTemplateEngine;
+use Nuevo5\Components\Newsletter\NewsletterHeadline;
 use Nuevo5\Components\Newsletter\NewsletterTracking;
 use Shopware\Components\DependencyInjection\Container as ShopContainer;
 use Shopware\Models\Newsletter\Container;
@@ -127,7 +128,7 @@ class NewsletterPreview
             'sUser' => self::recipient(),
             'sCampaignHash' => '',
             'sRecommendations' => [],
-            'sVoucher' => $voucherId !== null ? $controller->findVoucher($voucherId) : false,
+            'sVoucher' => $voucherId !== null ? $controller->findVoucher($voucherId, $fields['scheduledAt']) : false,
             'sCampaign' => $campaign,
             'sConfig' => $settings,
             'sBasefile' => $settings->get('BaseFile'),
@@ -175,7 +176,7 @@ class NewsletterPreview
                 NewsletterElements::VOUCHER => ['value' => (string) $element['voucherId']] + self::text($element['headline'], $element['content'], $container),
                 NewsletterElements::ARTICLES => [
                     'type' => Container::TYPE_PRODUCTS,
-                    'description' => $element['headline'],
+                    'description' => NewsletterHeadline::html($element['headline']),
                     'data' => $this->products($element['articles'], $shop),
                 ] + $container,
                 default => $container,

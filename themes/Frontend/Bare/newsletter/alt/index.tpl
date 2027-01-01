@@ -19,7 +19,7 @@
 {$sRecommendations.description|strip_tags|strip}
 #################################################################
 {foreach from=$sRecommendations.data item=sArticle name="artikelListe"}
-{$sArticle.articleName|truncate:40:"[..]"|strip_tags}
+{$sArticle.articleName|truncate:40:"[..]"|escape}
 
 {$sArticle.description_long|truncate:50:"..."|strip_tags|trim}
 
@@ -45,7 +45,7 @@
 {include file="string:{$sCampaignContainer.description|strip_tags}"}
 #################################################################
 {foreach from=$sCampaignContainer.data item=sArticle name="artikelListe"}
-{$sArticle.articleName|truncate:40:"[..]"|strip_tags}
+{$sArticle.articleName|truncate:40:"[..]"|escape}
 
 {$sArticle.description_long|truncate:50:"..."|strip_tags|trim}
 

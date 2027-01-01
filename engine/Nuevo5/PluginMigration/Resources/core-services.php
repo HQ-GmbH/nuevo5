@@ -707,6 +707,7 @@ return [
         'Nuevo5\Components\Newsletter\NewsletterTracking',
         'Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks',
         'Nuevo5\Components\Newsletter\NewsletterUnsubscriber',
+        'Nuevo5\Components\Newsletter\NewsletterVouchers',
         'Nuevo5\Components\Newsletter\OneClickUnsubscribe',
         'Nuevo5\Components\Order\IncompleteOrders',
         'Nuevo5\Components\Partner\PartnerAttribution',

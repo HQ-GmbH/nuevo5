@@ -26,6 +26,7 @@
  */
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Newsletter\NewsletterRuns;
 use Nuevo5\Components\Dbal\ShopLock;
 use Nuevo5\Components\Mail\MailTemplateEngine;
 use Nuevo5\Components\Newsletter\NewsletterDeliveries;
@@ -34,6 +35,8 @@ use Nuevo5\Components\Newsletter\NewsletterSender;
 use Nuevo5\Components\Newsletter\NewsletterTracking;
 use Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks;
 use Nuevo5\Components\Newsletter\NewsletterViewSignature;
+use Nuevo5\Components\Newsletter\NewsletterVoucherException;
+use Nuevo5\Components\Newsletter\NewsletterVouchers;
 use Shopware\Bundle\MailBundle\Service\Filter\NewsletterMailFilter;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Components\CSRFWhitelistAware;
@@ -229,6 +232,8 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
      * @param array<string, mixed>     $mailing
      * @param array<string, mixed>     $user         data of {@see getMailingUserByEmail()}
      * @param bool                     $drawVouchers whether the recipient gets a code of the voucher
+     *
+     * @throws NewsletterVoucherException if there is no code for the recipient
      */
     public function fillMail(Enlight_Components_Mail $mail, $template, array $mailing, array $user, bool $drawVouchers = true): void
     {
@@ -237,25 +242,31 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
         $template->assign('sCampaignHash', $hash, true);
         $template->assign('sRecommendations', $this->getMailingSuggest($mailing['id'], $user['userID']), true);
 
-        $voucher = $template->getTemplateVars('sVoucher');
-        if ($drawVouchers && !empty($voucher['id'])) {
-            $voucher['code'] = $this->getVoucherCode($voucher['id']);
+        $voucher = $drawVouchers ? $this->drawVoucher($template, (int) $mailing['languageID']) : null;
+        if ($voucher !== null) {
             $template->assign('sVoucher', $voucher, true);
         }
 
-        if (empty($mailing['plaintext'])) {
-            $body = $template->fetch('newsletter/index/' . $mailing['template'], $template);
-            if (!empty($body)) {
-                $mail->setBodyHtml($this->trackFilter($body, $mailing['id']));
+        try {
+            if (empty($mailing['plaintext'])) {
+                $body = $template->fetch('newsletter/index/' . $mailing['template'], $template);
+                if (!empty($body)) {
+                    $mail->setBodyHtml($this->trackFilter($body, $mailing['id']));
+                }
             }
-        }
-        $bodyText = $template->fetch('newsletter/alt/' . $mailing['template'], $template);
-        if (!empty($bodyText)) {
-            $mail->setBodyText($this->altFilter($bodyText));
-        }
+            $bodyText = $template->fetch('newsletter/alt/' . $mailing['template'], $template);
+            if (!empty($bodyText)) {
+                $mail->setBodyText($this->altFilter($bodyText));
+            }
 
-        $mail->clearSubject();
-        $mail->setSubject($template->fetch('string:' . $mailing['subject'], $template));
+            $mail->clearSubject();
+            $mail->setSubject($template->fetch('string:' . $mailing['subject'], $template));
+        } catch (Throwable $exception) {
+            if ($voucher !== null) {
+                $this->get(NewsletterVouchers::class)->giveBack((int) $voucher['id'], $voucher['code']);
+            }
+            throw $exception;
+        }
     }
 
     /**
@@ -433,12 +444,16 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
         } else {
             $where = 'cm.status=1 ';
         }
+        // Those that wait for codes of their voucher come last and in turn, so that they do not hold up the others
         $sql = 'SELECT cm.*, ct.path as template
-        FROM s_campaigns_mailings cm, s_campaigns_templates ct
-        WHERE ct.id=cm.templateID
-        AND ' . $where . '
+        FROM s_campaigns_mailings cm
+        INNER JOIN s_campaigns_templates ct ON ct.id=cm.templateID
+        LEFT JOIN ' . NewsletterRuns::TABLE . " halted ON halted.newsletter_id=cm.id AND halted.status='" . NewsletterRuns::SENDING . "'
+            AND halted.background_error IN ('" . NewsletterVouchers::INVALID . "', '" . NewsletterVouchers::NO_CODES . "')
+        WHERE " . $where . '
         AND (`timed_delivery` <= ?
-        OR `timed_delivery` IS NULL)';
+        OR `timed_delivery` IS NULL)
+        ORDER BY halted.id IS NOT NULL, IF(halted.id IS NULL, NULL, cm.locked), cm.id';
 
         // The time of PHP, as in the term: the clock of the database may have another time zone
         return Shopware()->Db()->fetchRow($sql, [date('Y-m-d H:i:s')]);
@@ -527,31 +542,34 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
     {
         trigger_error(sprintf('%s:%s is deprecated since Shopware 5.6 and will be private with 5.8.', __CLASS__, __METHOD__), E_USER_DEPRECATED);
 
-        $sql = 'SELECT value FROM s_campaigns_containers WHERE type=? AND promotionID=?';
-        $voucherID = Shopware()->Db()->fetchOne($sql, [Container::TYPE_VOUCHER, $id]);
-        if (empty($voucherID)) {
+        $sql = 'SELECT c.value, m.timed_delivery FROM s_campaigns_containers c LEFT JOIN s_campaigns_mailings m ON m.id=c.promotionID WHERE c.type=? AND c.promotionID=? ORDER BY c.id LIMIT 1';
+        $voucher = Shopware()->Db()->fetchRow($sql, [Container::TYPE_VOUCHER, $id]);
+        if (empty($voucher['value'])) {
             return false;
         }
 
-        return $this->findVoucher((int) $voucherID);
+        return $this->findVoucher((int) $voucher['value'], $voucher['timed_delivery']);
     }
 
     /**
-     * Voucher with an example code, false if it is not valid today or has no individual codes.
+     * Voucher with an example code, false if it is not valid on the day of sending or has no individual codes.
+     *
+     * @param string|null $scheduledAt term of the newsletter
      *
      * @return array<string, mixed>|false
      */
-    public function findVoucher(int $voucherId): array|false
+    public function findVoucher(int $voucherId, ?string $scheduledAt = null): array|false
     {
+        $day = NewsletterVouchers::day($scheduledAt);
         $sql = "
             SELECT ev.*, 'VOUCHER123' as code
             FROM s_emarketing_vouchers ev
-            WHERE  ev.modus = 1 AND (ev.valid_to >= CURDATE() OR ev.valid_to IS NULL)
-            AND (ev.valid_from <= CURDATE() OR ev.valid_from IS NULL)
+            WHERE  ev.modus = 1 AND (ev.valid_to >= ? OR ev.valid_to IS NULL)
+            AND (ev.valid_from <= ? OR ev.valid_from IS NULL)
             AND ev.id=?
         ";
 
-        return Shopware()->Db()->fetchRow($sql, [$voucherId]) ?: false;
+        return Shopware()->Db()->fetchRow($sql, [$day, $day, $voucherId]) ?: false;
     }
 
     /**
@@ -595,21 +613,7 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
     {
         trigger_error(sprintf('%s:%s is deprecated since Shopware 5.6 and will be private with 5.8.', __CLASS__, __METHOD__), E_USER_DEPRECATED);
 
-        $sql = '
-            SELECT id, code
-            FROM s_emarketing_voucher_codes evc
-            WHERE evc.voucherID=? AND evc.userID IS NULL AND evc.cashed=0
-            LIMIT 1
-            FOR UPDATE
-        ';
-        $code = Shopware()->Db()->fetchRow($sql, [$voucherID]);
-        if (empty($code)) {
-            return false;
-        }
-        $sql = 'UPDATE `s_emarketing_voucher_codes` SET `cashed`=2 WHERE `id`=?';
-        Shopware()->Db()->query($sql, [$code['id']]);
-
-        return $code['code'];
+        return Shopware()->Container()->get(NewsletterVouchers::class)->draw((int) $voucherID) ?? false;
     }
 
     /**
@@ -775,6 +779,38 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
         return (new NewsletterViewSignature($this->get('dbal_connection')))->sign(\func_get_args());
     }
 
+    /**
+     * Voucher with a code of its own for the next recipient, null if the newsletter needs none.
+     *
+     * @param Enlight_Template_Manager $template
+     *
+     * @throws NewsletterVoucherException
+     *
+     * @return array<string, mixed>|null
+     */
+    private function drawVoucher($template, int $shopId): ?array
+    {
+        $voucher = $template->getTemplateVars('sVoucher');
+        if (empty($voucher['id'])) {
+            // Chosen, but not valid any more; a plugin may give a code without a voucher
+            if (empty($voucher['code']) && !empty($template->getTemplateVars('sCampaign')['voucher'])) {
+                throw new NewsletterVoucherException(NewsletterVouchers::INVALID);
+            }
+
+            return null;
+        }
+        // Again for every recipient: a batch may last beyond midnight, and somebody may change the voucher
+        if (!$this->get(NewsletterVouchers::class)->isValid((int) $voucher['id'], $shopId, NewsletterVouchers::day(null))) {
+            throw new NewsletterVoucherException(NewsletterVouchers::INVALID);
+        }
+        $code = (string) $this->getVoucherCode($voucher['id']);
+        if ($code === '') {
+            throw new NewsletterVoucherException(NewsletterVouchers::NO_CODES);
+        }
+
+        return ['code' => $code] + $voucher;
+    }
+
     private function isHash(string $expected): bool
     {
         $hash = $this->Request()->getParam('hash');
@@ -829,8 +865,8 @@ class Shopware_Controllers_Backend_Newsletter extends Enlight_Controller_Action 
 
                 return;
             }
-            if ($result['refused']) {
-                // The sender has set a longer break
+            if ($result['refused'] || $result['halted'] !== null) {
+                // The sender has set the break
                 return;
             }
 

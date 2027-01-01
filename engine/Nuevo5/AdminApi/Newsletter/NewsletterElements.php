@@ -187,32 +187,6 @@ class NewsletterElements
     }
 
     /**
-     * Why the voucher of a newsletter could not be sent, null if everything is fine.
-     *
-     * @param list<Element> $elements
-     * @param int           $recipients who do not have the newsletter yet
-     *
-     * @return 'voucher_invalid'|'voucher_codes'|null
-     */
-    public function voucherProblem(array $elements, int $shopId, ?string $scheduledAt, int $recipients): ?string
-    {
-        $id = self::voucherId($elements);
-        if ($id === null) {
-            return null;
-        }
-        $day = substr(max((string) $scheduledAt, date('Y-m-d H:i:s')), 0, 10);
-        if ($this->connection->fetchOne(
-            'SELECT 1 FROM s_emarketing_vouchers WHERE id = ? AND modus = 1 AND COALESCE(subshopID, 0) IN (0, ?) AND (valid_from IS NULL OR valid_from <= ?) AND (valid_to IS NULL OR valid_to >= ?)',
-            [$id, $shopId, $day, $day]
-        ) === false) {
-            return 'voucher_invalid';
-        }
-
-        // As Shopware_Controllers_Backend_Newsletter::getVoucherCode()
-        return (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_emarketing_voucher_codes WHERE voucherID = ? AND userID IS NULL AND cashed = 0', [$id]) < $recipients ? 'voucher_codes' : null;
-    }
-
-    /**
      * Voucher whose codes are sent, null without one.
      *
      * @param list<Element> $elements

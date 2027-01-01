@@ -33,9 +33,12 @@ use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\Query;
 use Nuevo5\AdminApi\Form\MailTemplateInput;
 use Nuevo5\AdminApi\Newsletter\NewsletterDetails;
+use Nuevo5\AdminApi\Newsletter\NewsletterElements;
+use Nuevo5\AdminApi\Newsletter\NewsletterRuns;
 use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\Newsletter\NewsletterDeliveries;
 use Nuevo5\Components\Newsletter\NewsletterRecipients;
+use Nuevo5\Components\Newsletter\NewsletterVouchers;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Newsletter\Address;
 use Shopware\Models\Newsletter\Container;
@@ -714,6 +717,8 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
             $addresses = Shopware()->Db()->fetchAssoc($sql);
         }
 
+        $halted = $this->get(NewsletterRuns::class)->halted(array_map(intval(...), array_column($result, 'id')));
+
         // Join newsletters and corrsponding revenues
         foreach ($result as $key => $value) {
             // The editor shows the first container: the text, also if articles or a voucher stand above it
@@ -731,6 +736,12 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
             // An address counts for its latest newsletter only, the deliveries keep every one
             $deliveries = $this->get(NewsletterDeliveries::class)->counts((int) $value['id']);
             $result[$key]['addresses'] = max($result[$key]['addresses'], $deliveries[NewsletterDeliveries::SENT] ?? 0);
+
+            $result[$key]['problem'] = match ((int) $value['status'] === 1 ? $halted[(int) $value['id']] ?? null : null) {
+                NewsletterVouchers::NO_CODES => $this->translateMessage('state/halted_voucher_codes', 'Halted: the voucher has no free codes left. Create more codes under Vouchers. The cron address then goes on by itself. Without it, cancel the sending and release the newsletter again.'),
+                NewsletterVouchers::INVALID => $this->translateMessage('state/halted_voucher_invalid', 'Halted: the voucher is not valid at the moment. Check its period, its shop and whether it has individual codes. The cron address then goes on by itself. Without it, cancel the sending and release the newsletter again.'),
+                default => '',
+            };
 
             $revenue = $revenues['sCampaign' . $value['id']]['revenue'];
             if ($revenue !== null) {
@@ -817,7 +828,7 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
 
     /**
      * Saves nothing if the newsletter is released and nobody would get it, because sending would end at once, or if
-     * nobody knows any more who has it already.
+     * nobody knows any more who has it already, or if its voucher has not enough codes.
      *
      * @return string|null message, null if the newsletter was saved
      */
@@ -831,6 +842,9 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
             $models->flush();
             $error = $this->updateRecipientCount((int) $newsletter->getId());
             if ($error === null) {
+                if ((int) $newsletter->getStatus() === 1) {
+                    $this->get(NewsletterRuns::class)->resume((int) $newsletter->getId());
+                }
                 $connection->commit();
 
                 return null;
@@ -846,12 +860,12 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
     }
 
     /**
-     * @return string|null message, null if the newsletter has recipients or is not released
+     * @return string|null message, null if the newsletter can be sent or is not released
      */
     private function updateRecipientCount(int $id): ?string
     {
         $connection = $this->get(Connection::class);
-        $row = $connection->fetchAssociative('SELECT `groups`, languageID, status FROM s_campaigns_mailings WHERE id = ? AND status IN (0, 1)', [$id]);
+        $row = $connection->fetchAssociative('SELECT * FROM s_campaigns_mailings WHERE id = ? AND status IN (0, 1)', [$id]);
         if ($row === false) {
             return null;
         }
@@ -867,11 +881,36 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
                 ? $this->translateMessage('error_msg/no_confirmed_recipients', 'None of the selected addresses has confirmed the subscription by email')
                 : $this->translateMessage('error_msg/no_newsletter_recipients', 'The newsletter has no recipients');
         }
+        $error = (int) $row['status'] === 1 ? $this->getVoucherError($row, $count['total']) : null;
+        if ($error !== null) {
+            return $error;
+        }
         if ($confirmedOnly) {
             $connection->update('s_campaigns_mailings', ['recipients' => $count['total']], ['id' => $id]);
         }
 
         return null;
+    }
+
+    /**
+     * The editor does not show the voucher, but the mails need its codes.
+     *
+     * @param array<string, mixed> $row
+     */
+    private function getVoucherError(array $row, int $recipients): ?string
+    {
+        $fields = $this->get(NewsletterDetails::class)->fields($row);
+        $voucherId = NewsletterElements::voucherId($fields['elements']);
+        if (empty($voucherId)) {
+            return null;
+        }
+        $open = $recipients - array_sum($this->get(NewsletterDeliveries::class)->counts((int) $row['id']));
+
+        return match ($this->get(NewsletterVouchers::class)->problem($voucherId, $fields['shopId'], $fields['scheduledAt'], $open)) {
+            NewsletterVouchers::NO_CODES => $this->translateMessage('error_msg/voucher_codes', 'The voucher of the newsletter has fewer free codes than there are recipients. Create more codes under Vouchers.'),
+            NewsletterVouchers::INVALID => $this->translateMessage('error_msg/voucher_invalid', 'The voucher of the newsletter is not valid when it is sent. Check its period, its shop and whether it has individual codes.'),
+            default => null,
+        };
     }
 
     private function isConfirmedOnly(int $id): bool

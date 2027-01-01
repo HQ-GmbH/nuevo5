@@ -160,6 +160,9 @@ Ext.define('Shopware.apps.NewsletterManager.view.tabs.Overview', {
                     var currentDate = new Date();
 
                     if (status == 1){
+                        if (record.get('problem')) {
+                            return '<span style="white-space: normal">' + Ext.String.htmlEncode(record.get('problem')) + '</span>';
+                        }
                         if (currentDate < timedDelivery) {
                             return '{s name="state/willBeSent"}Will be send{/s}'
                         }

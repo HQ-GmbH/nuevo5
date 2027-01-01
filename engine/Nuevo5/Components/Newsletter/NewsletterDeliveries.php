@@ -28,7 +28,8 @@ use Doctrine\DBAL\Connection;
  * is not repeated, as the mail may have been sent.
  *
  * Only a hash of the address is stored. NewsletterDeliveryRetention replaces the entries of a sent newsletter by their
- * sums (migration 3361); it can no longer be sent then, since nobody knows who has it.
+ * sums (migration 3361); it can no longer be sent then, since nobody knows who has it. The last newsletter of the
+ * addresses (s_campaigns_mailaddresses) would still tell it and is reset, too.
  */
 class NewsletterDeliveries
 {
@@ -131,6 +132,9 @@ class NewsletterDeliveries
         $this->connection->delete(self::SUMS, ['newsletter_id' => $newsletterId]);
         $this->connection->insert(self::SUMS, ['newsletter_id' => $newsletterId, 'created_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s')] + $counts);
         $this->connection->delete(self::TABLE, ['newsletter_id' => $newsletterId]);
+        foreach (['lastmailing', 'lastread'] as $column) {
+            $this->connection->update('s_campaigns_mailaddresses', [$column => 0], [$column => $newsletterId]);
+        }
     }
 
     /**

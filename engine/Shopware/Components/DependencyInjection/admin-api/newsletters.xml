@@ -23,6 +23,10 @@
             <argument type="service" id="dbal_connection"/>
         </service>
 
+        <service id="Nuevo5\Components\Newsletter\NewsletterVouchers" class="Nuevo5\Components\Newsletter\NewsletterVouchers" public="true">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
         <service id="Nuevo5\Components\Newsletter\NewsletterDeliveryRetention" class="Nuevo5\Components\Newsletter\NewsletterDeliveryRetention" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="Nuevo5\Components\Newsletter\NewsletterDeliveries"/>
@@ -111,6 +115,7 @@
             <argument type="service" id="Nuevo5\Components\Newsletter\NewsletterDeliveries"/>
             <argument type="service" id="Nuevo5\AdminApi\Newsletter\NewsletterRuns"/>
             <argument type="service" id="Nuevo5\AdminApi\Newsletter\NewsletterElements"/>
+            <argument type="service" id="Nuevo5\Components\Newsletter\NewsletterVouchers"/>
         </service>
 
         <service id="Nuevo5\AdminApi\Controller\NewsletterController" class="Nuevo5\AdminApi\Controller\NewsletterController">

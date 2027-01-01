@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2026-12-20; see CHANGELOG.md and the Git history for details. *}
 <h2 style="color:#e14900; font-size:18px; font-weight:normal; margin:15px 0 15px 0;text-transform:uppercase;">
     {include file="string:`$sCampaignContainer.description`"}
 </h2>
@@ -37,7 +39,7 @@
                             </tr>
                             <tr>
                                 <td height="35" valign="top" style="color:#000; font-size:13px; background-color:#fff; height: 35px; padding: 10px 10px 5px 10px; font-weight:bold;">
-                                    <a href="{url controller=detail sArticle=$sArticle.articleID}" target="_blank" title="{$sArticle.articleName|escape}" style="color:#000000;text-decoration:underline;font-size:13px;">{$sArticle.articleName}</a>
+                                    <a href="{url controller=detail sArticle=$sArticle.articleID}" target="_blank" title="{$sArticle.articleName|escape}" style="color:#000000;text-decoration:underline;font-size:13px;">{$sArticle.articleName|escape}</a>
                                 </td>
                             </tr>
                             <tr>

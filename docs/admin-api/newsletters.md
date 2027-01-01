@@ -71,7 +71,7 @@ Angemeldet, Recht `newslettermanager` / `read`; mit Sitzung zusätzlich `X-CSRF-
 
 ## `GET /v1/newsletters/{id}/preview` – Vorschau des gespeicherten Newsletters
 
-Angemeldet, Recht `newslettermanager` / `read`. Mit erfundenem Empfänger und Beispielcode statt eines Gutscheincodes. Antwort wie bei den [E-Mail-Vorlagen](./mail-templates.md): `subject`, `fromMail`, `fromName`, `text`, `html`, `hiddenSettings` und `error`.
+Angemeldet, Recht `newslettermanager` / `read`. Mit erfundenem Empfänger und, wenn der Gutschein am Versandtag gilt, einem Beispielcode statt eines Gutscheincodes. Antwort wie bei den [E-Mail-Vorlagen](./mail-templates.md): `subject`, `fromMail`, `fromName`, `text`, `html`, `hiddenSettings` und `error`.
 
 ## `POST /v1/newsletters/preview` – Vorschau ohne Speichern
 
@@ -83,7 +83,7 @@ Angemeldet, Recht `newslettermanager` / `write`; mit Sitzung zusätzlich `X-CSRF
 
 ## `POST /v1/newsletters/{id}/release` – Newsletter freigeben
 
-Angemeldet, Recht `newslettermanager` / `write`; mit Sitzung zusätzlich `X-CSRF-Token`. Body `{"changed": "…"}`. Der Versand beginnt sofort oder zum Termin, über die Hintergrundverarbeitung und die Cron-Adresse. Jede Adresse erhält den Newsletter höchstens einmal. `422`: `content` / `required`, `shopId` / `inactive`, `recipients` / `no_recipients`, `voucher` / `voucher_invalid` (zum Termin nicht gültig) oder `voucher_codes` (weniger freie Codes als Empfänger). `409`: `changed`, `sent`, `template_error`. Bei einem freigegebenen Newsletter, dessen Versand nach einem Fehler steht, geht es damit weiter. Fortschritt: `/v1/background-runs/newsletters/{id}` mit der ID aus `run`. `409` mit `deliveries_summed`, wenn die Zustelldaten nach der eingestellten Frist durch Summen ersetzt sind (`statistics.summedAt`); dann bleibt nur `duplicate`.
+Angemeldet, Recht `newslettermanager` / `write`; mit Sitzung zusätzlich `X-CSRF-Token`. Body `{"changed": "…"}`. Der Versand beginnt sofort oder zum Termin, über die Hintergrundverarbeitung und die Cron-Adresse. Jede Adresse erhält den Newsletter höchstens einmal. `422`: `content` / `required`, `shopId` / `inactive`, `recipients` / `no_recipients`, `voucher` / `voucher_invalid` (zum Termin nicht gültig) oder `voucher_codes` (weniger freie Codes als Empfänger). `409`: `changed`, `sent`, `template_error`. Bei einem freigegebenen Newsletter, dessen Versand nach einem Fehler steht, geht es damit weiter. Gehen beim Versand die Codes aus oder gilt der Gutschein nicht mehr, hält er an und `run.backgroundError` ist `voucher_codes` oder `voucher_invalid`. Fortschritt: `/v1/background-runs/newsletters/{id}` mit der ID aus `run`. `409` mit `deliveries_summed`, wenn die Zustelldaten nach der eingestellten Frist durch Summen ersetzt sind (`statistics.summedAt`); dann bleibt nur `duplicate`.
 
 ## `POST /v1/newsletters/{id}/withdraw` – Freigabe zurücknehmen
 
@@ -91,7 +91,7 @@ Angemeldet, Recht `newslettermanager` / `write`; mit Sitzung zusätzlich `X-CSRF
 
 ## `GET /v1/newsletters/recipients` – Empfänger
 
-Angemeldet, Recht `newslettermanager` / `read`. Liste nach den Regeln unter „Listen“; Suche (`q`) in der Adresse. Je Eintrag `email`, `name`, `isCustomer`, `customerId`, `groupId`, `group`, `confirmed` mit `confirmedAt` (Anmeldung per E-Mail bestätigt), `addedAt` und der letzte Newsletter. Der Export gilt als Export mit personenbezogenen Daten und wird protokolliert.
+Angemeldet, Recht `newslettermanager` / `read`. Liste nach den Regeln unter „Listen“; Suche (`q`) in der Adresse. Je Eintrag `email`, `name`, `isCustomer`, `customerId`, `groupId`, `group`, `confirmed` mit `confirmedAt` (Anmeldung per E-Mail bestätigt), `addedAt` und der letzte Newsletter (`null`, sobald dessen Zustelldaten durch Summen ersetzt sind). Der Export gilt als Export mit personenbezogenen Daten und wird protokolliert.
 
 ## `GET /v1/newsletters/recipients/schema` – Spalten der Empfänger
 

@@ -26,6 +26,7 @@ use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\MailTemplate\MailTemplateError;
 use Nuevo5\Components\Newsletter\NewsletterDeliveries;
 use Nuevo5\Components\Newsletter\NewsletterRecipients;
+use Nuevo5\Components\Newsletter\NewsletterVouchers;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Newsletter\Container;
 use Shopware\Models\Newsletter\ContainerType\Text;
@@ -70,6 +71,7 @@ class NewsletterWriter
         private readonly NewsletterDeliveries $deliveries,
         private readonly NewsletterRuns $runs,
         private readonly NewsletterElements $elements,
+        private readonly NewsletterVouchers $vouchers,
     ) {
     }
 
@@ -186,7 +188,8 @@ class NewsletterWriter
                 $errors[] = ['field' => 'recipients', 'code' => 'no_recipients'];
             }
             // Those who had it before a stop have their code
-            $voucher = $this->elements->voucherProblem($fields['elements'], $fields['shopId'], $fields['scheduledAt'], $count - array_sum($this->deliveries->counts($id)));
+            $voucherId = NewsletterElements::voucherId($fields['elements']);
+            $voucher = $voucherId !== null ? $this->vouchers->problem($voucherId, $fields['shopId'], $fields['scheduledAt'], $count - array_sum($this->deliveries->counts($id))) : null;
             if ($voucher !== null) {
                 $errors[] = ['field' => 'voucher', 'code' => $voucher];
             }

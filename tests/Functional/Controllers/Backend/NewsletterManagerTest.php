@@ -234,6 +234,37 @@ class NewsletterManagerTest extends Enlight_Components_Test_Plugin_TestCase
         static::assertSame('5', $connection->fetchOne('SELECT value FROM s_campaigns_containers WHERE id = ?', [$voucher]));
     }
 
+    public function testReleaseNeedsVoucherCodes(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $connection->insert('s_emarketing_vouchers', ['description' => 'N5', 'vouchercode' => '', 'modus' => 1, 'numberofunits' => 9, 'value' => 5, 'minimumcharge' => 0, 'shippingfree' => 0, 'ordercode' => 'N5-V', 'percental' => 0, 'numorder' => 1, 'restrictarticles' => '', 'strict' => 0, 'taxconfig' => 'default']);
+        $voucher = (int) $connection->lastInsertId();
+        $connection->insert('s_campaigns_containers', ['promotionID' => 1, 'value' => (string) $voucher, 'type' => 'ctVoucher', 'description' => '', 'position' => 9]);
+        $connection->update('s_campaigns_mailings', ['status' => 0], ['id' => 1]);
+        $release = fn (): array => $this->callBackend('NewsletterManager/releaseNewsletter', ['id' => 1, 'status' => 1]);
+        $status = static fn (): int => (int) $connection->fetchOne('SELECT status FROM s_campaigns_mailings WHERE id = 1');
+
+        $refused = $release();
+        static::assertSame([false, 0], [$refused['success'], $status()]);
+        static::assertStringContainsString('freie Codes', $refused['message']);
+        for ($number = 0; $number < 50; ++$number) {
+            $connection->insert('s_emarketing_voucher_codes', ['voucherID' => $voucher, 'code' => 'N5-' . $number, 'cashed' => 0]);
+        }
+        $connection->update('s_emarketing_vouchers', ['valid_to' => '2026-01-01'], ['id' => $voucher]);
+        static::assertStringContainsString('nicht gültig', $release()['message']);
+        $connection->update('s_emarketing_vouchers', ['valid_to' => null], ['id' => $voucher]);
+
+        // Halted while sending: the list says why, and a new release goes on
+        $connection->insert('s_nuevo5_newsletter_runs', ['newsletter_id' => 1, 'status' => 'sending', 'background' => 0, 'background_error' => 'voucher_codes', 'total' => 5, 'created_at' => '2027-01-01 08:00:00']);
+        $problem = fn (): string => array_column($this->callBackend('NewsletterManager/listNewsletters', ['limit' => 20])['data'], 'problem', 'id')[1];
+        static::assertSame('', $problem());
+        $connection->update('s_campaigns_mailings', ['status' => 1], ['id' => 1]);
+        static::assertStringContainsString('keine freien Codes', $problem());
+        static::assertTrue($release()['success']);
+        static::assertSame(['', 1], [$problem(), $status()]);
+        static::assertEquals([1, null], $connection->fetchNumeric('SELECT background, background_error FROM s_nuevo5_newsletter_runs WHERE newsletter_id = 1'));
+    }
+
     /**
      * From before the setting: goes to unconfirmed addresses, too, and keeps the number of the client.
      */

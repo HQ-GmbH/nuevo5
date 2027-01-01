@@ -400,6 +400,124 @@ class NewsletterApiTest extends TestCase
         static::assertEqualsCanonicalizing(['N5-CODE-1', 'N5-CODE-2', 'N5-CODE-3'], $codes);
     }
 
+    public function testSendingHaltsWithoutAVoucherCode(): void
+    {
+        $this->signIn();
+        $this->connection->executeStatement('UPDATE s_campaigns_mailings SET status = 0 WHERE status = 1');
+        $voucher = $this->voucher(['N5-CODE-1', 'N5-CODE-2', 'N5-CODE-3']);
+        $elements = [['id' => null, 'type' => 'text'], ['id' => null, 'type' => 'voucher', 'voucherId' => $voucher, 'headline' => '', 'content' => '<p>Code {$sVoucher.code}!</p>']];
+        $emails = ['n5-a@example.org', 'n5-b@example.org', 'n5-c@example.org'];
+        [$id, $changed] = $this->createForGroup($emails, ['elements' => $elements]);
+        $runId = (int) $this->requestJson(200, 'POST', '/v1/newsletters/' . $id . '/release', ['changed' => $changed])['run']['id'];
+        // Somebody else takes codes in the meantime
+        $this->connection->executeStatement("UPDATE s_emarketing_voucher_codes SET cashed = 1 WHERE code IN ('N5-CODE-1', 'N5-CODE-2')");
+
+        static::assertSame('voucher_codes', $this->problemOfStep($runId));
+        $this->runs()->stopRun($runId, 'voucher_codes');
+        static::assertCount(1, $this->recipients());
+        $stopped = $this->requestJson(200, 'GET', '/v1/newsletters/' . $id);
+        static::assertSame(['sending', false, 'voucher_codes', 1], [$stopped['status'], $stopped['run']['background'], $stopped['run']['backgroundError'], array_sum($stopped['statistics']['deliveries'])]);
+        static::assertSame([['field' => 'voucher', 'code' => 'voucher_codes']], $this->requestJson(422, 'POST', '/v1/newsletters/' . $id . '/release', ['changed' => $stopped['changed']])['errors']);
+
+        foreach (['N5-CODE-4', 'N5-CODE-5'] as $code) {
+            $this->connection->insert('s_emarketing_voucher_codes', ['voucherID' => $voucher, 'code' => $code, 'cashed' => 0]);
+        }
+        $this->requestJson(200, 'POST', '/v1/newsletters/' . $id . '/release', ['changed' => $stopped['changed']]);
+        // No longer valid in spite of the release
+        $this->connection->update('s_emarketing_vouchers', ['valid_to' => '2026-01-01'], ['id' => $voucher]);
+        static::assertSame('voucher_invalid', $this->problemOfStep($runId));
+        static::assertCount(1, $this->recipients());
+        $this->connection->update('s_emarketing_vouchers', ['valid_to' => null], ['id' => $voucher]);
+        $this->requestJson(200, 'POST', '/v1/newsletters/' . $id . '/release', ['changed' => $stopped['changed']]);
+        static::assertSame(2, $this->runs()->workStep($runId, NewsletterRuns::SENDING));
+        static::assertEqualsCanonicalizing($emails, $this->recipients());
+        static::assertEqualsCanonicalizing(['N5-CODE-3', 'N5-CODE-4', 'N5-CODE-5'], $this->sentCodes());
+    }
+
+    /**
+     * Released in the classic backend, so there is no run until the sending is halted.
+     */
+    public function testCronAddressHaltsWithoutACodeAndGoesOnByItself(): void
+    {
+        $this->signIn();
+        $this->connection->executeStatement('UPDATE s_campaigns_mailings SET status = 0 WHERE status = 1');
+        $voucher = $this->voucher([]);
+        $elements = [['id' => null, 'type' => 'text'], ['id' => null, 'type' => 'voucher', 'voucherId' => $voucher, 'headline' => '', 'content' => '<p>Code {$sVoucher.code}!</p>']];
+        [$id] = $this->createForGroup(['n5-a@example.org'], ['elements' => $elements]);
+        [$second] = $this->createForGroup(['n5-b@example.org'], ['elements' => $elements]);
+        [$other] = $this->createForGroup(['n5-c@example.org']);
+        $this->connection->executeStatement('UPDATE s_campaigns_mailings SET status = 1 WHERE id IN (?, ?, ?)', [$id, $second, $other]);
+
+        static::assertStringContainsString('Sending is halted: The voucher of the newsletter has no free code left.', $this->cron());
+        static::assertSame([0, []], [array_sum($this->deliveries()->counts($id)), $this->recipients()]);
+        $halted = $this->requestJson(200, 'GET', '/v1/newsletters/' . $id);
+        static::assertSame(['sending', 'voucher_codes', false, false], [$halted['status'], $halted['run']['backgroundError'], $halted['run']['background'], $halted['run']['finished']]);
+
+        // The others do not wait for it
+        $this->cron();
+        static::assertSame([$id => 'voucher_codes', $second => 'voucher_codes'], $this->runs()->halted([$id, $second, $other]));
+        $this->cron();
+        static::assertSame(['n5-c@example.org'], $this->recipients());
+        $this->connection->update('s_campaigns_mailings', ['locked' => null], ['id' => $other]);
+        static::assertStringContainsString('Mailing completed', $this->cron());
+
+        // One code for both: only one gets it
+        $this->connection->insert('s_emarketing_voucher_codes', ['voucherID' => $voucher, 'code' => 'N5-CODE-1', 'cashed' => 0]);
+        $waiting = [$id, $second];
+        foreach ($waiting as $index => $newsletter) {
+            $this->connection->update('s_campaigns_mailings', ['locked' => '2026-01-01 00:00:0' . $index], ['id' => $newsletter]);
+        }
+        static::assertStringContainsString('1 out of 1 Mails sent successfully', $this->cron());
+        static::assertSame([$second => 'voucher_codes'], $this->runs()->halted($waiting));
+        $goesOn = $this->requestJson(200, 'GET', '/v1/newsletters/' . $id)['run'];
+        static::assertSame([null, true], [$goesOn['backgroundError'], $goesOn['background']]);
+        $this->connection->update('s_campaigns_mailings', ['locked' => null], ['id' => $id]);
+        $this->cron();
+        static::assertSame('sent', $this->requestJson(200, 'GET', '/v1/newsletters/' . $id)['status']);
+        static::assertStringContainsString('Sending is halted', $this->cron());
+        static::assertSame(['N5-CODE-1'], $this->sentCodes());
+        static::assertSame(['n5-c@example.org', 'n5-a@example.org'], $this->recipients());
+    }
+
+    public function testVoucherOfALaterDayHasAnExampleCode(): void
+    {
+        $this->signIn();
+        $voucher = $this->voucher(['N5-CODE-1']);
+        $day = date('Y-m-d', time() + 5 * 86400);
+        $this->connection->update('s_emarketing_vouchers', ['valid_from' => $day, 'valid_to' => $day], ['id' => $voucher]);
+        $elements = [['id' => null, 'type' => 'text'], ['id' => null, 'type' => 'voucher', 'voucherId' => $voucher, 'headline' => '', 'content' => '<p>Code {$sVoucher.code}!</p>']];
+        $created = $this->create(['elements' => $elements, 'scheduledAt' => $day . ' 08:00']);
+        static::assertStringContainsString('Code VOUCHER123!', $this->requestJson(200, 'GET', '/v1/newsletters/' . $created['id'] . '/preview')['html']);
+        $this->requestJson(200, 'POST', '/v1/newsletters/test-mail', ['recipient' => 'test@example.org', 'id' => $created['id']]);
+        static::assertStringContainsString('Code VOUCHER123!', $this->transport->bodies[0]);
+        foreach ([null, date('Y-m-d H:i', time() + 6 * 86400)] as $time) {
+            $preview = $this->requestJson(200, 'POST', '/v1/newsletters/preview', ['id' => $created['id'], 'values' => ['scheduledAt' => $time]]);
+            static::assertStringNotContainsString('VOUCHER123', $preview['html']);
+        }
+    }
+
+    public function testHeadlineAndNamesOfArticlesAreSafe(): void
+    {
+        $this->signIn();
+        $this->connection->executeStatement("UPDATE s_articles a INNER JOIN s_articles_details d ON d.articleID = a.id SET a.name = 'Tuch <80 cm & <i>Co</i>' WHERE d.ordernumber = 'SW10178'");
+        $articles = ['id' => null, 'type' => 'articles', 'headline' => 'Alles <50 Euro & <M>', 'articles' => [['mode' => 'fix', 'number' => 'SW10178']]];
+        $id = (int) $this->create(['elements' => [$articles, ['id' => null, 'type' => 'text']]])['id'];
+        $preview = $this->requestJson(200, 'GET', '/v1/newsletters/' . $id . '/preview');
+        static::assertStringContainsString('Alles &lt;50 Euro &amp; &lt;M&gt;', $preview['html']);
+        static::assertStringContainsString('>Tuch &lt;80 cm &amp; &lt;i&gt;Co&lt;/i&gt;</a>', $preview['html']);
+        static::assertStringContainsString('Alles <50 Euro & <M>', $preview['text']);
+        static::assertStringContainsString('Tuch <80 cm & <i>Co</i>', $preview['text']);
+
+        // Markup of older versions and plugins keeps working
+        $this->connection->update('s_campaigns_containers', ['description' => 'Top <b>Preise</b> &amp; mehr'], ['promotionID' => $id, 'type' => 'ctArticles']);
+        $preview = $this->requestJson(200, 'GET', '/v1/newsletters/' . $id . '/preview');
+        static::assertStringContainsString('Top <b>Preise</b> &amp; mehr', $preview['html']);
+        static::assertMatchesRegularExpression('/Top\s+Preise\s+& mehr/', $preview['text']);
+        $details = $this->getContainer()->get('modules')->Marketing()->sMailCampaignsGetDetail($id);
+        static::assertIsArray($details);
+        static::assertSame('Top <b>Preise</b> &amp; mehr', $details['containers'][0]['description']);
+    }
+
     public function testDeliveriesOfSentNewslettersBecomeSums(): void
     {
         $this->signIn();
@@ -425,6 +543,9 @@ class NewsletterApiTest extends TestCase
                 ]);
             }
         }
+        foreach ($newsletters as $name => $id) {
+            $this->connection->update('s_campaigns_mailaddresses', ['lastmailing' => $id, 'lastread' => $id], ['email' => 'n5-' . $name . '@example.org']);
+        }
         $state = fn (string $name): array => $this->requestJson(200, 'GET', '/v1/newsletters/' . $newsletters[$name]);
         $before = array_map($state, array_combine(array_keys($newsletters), array_keys($newsletters)));
         $retention = $this->getContainer()->get(NewsletterDeliveryRetention::class);
@@ -441,6 +562,8 @@ class NewsletterApiTest extends TestCase
         foreach ($newsletters as $name => $id) {
             $summed = \in_array($name, ['sent', 'cron'], true);
             static::assertSame($summed ? 0 : 4, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM ' . NewsletterDeliveries::TABLE . ' WHERE newsletter_id = ?', [$id]), $name);
+            // Who got or opened it cannot be read from the addresses either
+            static::assertEquals($summed ? [0, 0] : [$id, $id], $this->connection->fetchNumeric('SELECT lastmailing, lastread FROM s_campaigns_mailaddresses WHERE email = ?', ['n5-' . $name . '@example.org']), $name);
             $after = $state($name);
             static::assertSame($summed, $after['statistics']['summedAt'] !== null, $name);
             unset($before[$name]['statistics']['summedAt'], $after['statistics']['summedAt']);
@@ -458,7 +581,9 @@ class NewsletterApiTest extends TestCase
         static::assertSame('sending', $this->requestJson(200, 'POST', '/v1/newsletters/' . $copy['id'] . '/release', ['changed' => $copy['changed']])['status']);
         $this->requestJson(200, 'POST', '/v1/newsletters/' . $copy['id'] . '/withdraw');
 
-        // Released by a plugin: ends without a mail
+        // Released by a plugin: ends without a mail, and nobody is named as a recipient
+        $selection = ['customerGroups' => [], 'recipientGroups' => $before['sent']['recipientGroups'], 'customerStreams' => []];
+        static::assertSame([], $this->getContainer()->get(NewsletterRecipients::class)->open($id, $selection, 1, 10));
         $this->connection->update('s_campaigns_mailings', ['status' => 0], ['status' => 1]);
         $this->connection->update('s_campaigns_mailings', ['status' => 1], ['id' => $id]);
         static::assertStringContainsString('Mailing completed', $this->cron());
@@ -698,6 +823,28 @@ class NewsletterApiTest extends TestCase
         static::assertSame(0, array_sum($this->deliveries()->counts($id)));
     }
 
+    public function testMistakeInTheTextLosesNoVoucherCode(): void
+    {
+        $this->signIn();
+        $voucher = $this->voucher(['N5-CODE-1']);
+        [$id, $changed] = $this->createForGroup(['n5-a@example.org'], ['elements' => [['id' => null, 'type' => 'text'], ['id' => null, 'type' => 'voucher', 'voucherId' => $voucher, 'headline' => '', 'content' => '<p>{$sVoucher.code}</p>']]]);
+        $runId = (int) $this->requestJson(200, 'POST', '/v1/newsletters/' . $id . '/release', ['changed' => $changed])['run']['id'];
+        $this->connection->update('s_campaigns_mailings', ['subject' => '{foreach}'], ['id' => $id]);
+        $failed = false;
+        $level = ob_get_level();
+        try {
+            $this->runs()->workStep($runId, NewsletterRuns::SENDING);
+        } catch (Throwable) {
+            $failed = true;
+        }
+        while (ob_get_level() > $level) {
+            ob_end_clean();
+        }
+        static::assertTrue($failed);
+        static::assertSame(0, array_sum($this->deliveries()->counts($id)));
+        static::assertSame('0', (string) $this->connection->fetchOne('SELECT cashed FROM s_emarketing_voucher_codes WHERE voucherID = ?', [$voucher]));
+    }
+
     public function testTrackingIsOptional(): void
     {
         $this->signIn();
@@ -879,6 +1026,18 @@ class NewsletterApiTest extends TestCase
         }
 
         return $id;
+    }
+
+    /**
+     * Voucher codes of the mails sent, without test mails.
+     *
+     * @return list<string>
+     */
+    private function sentCodes(): array
+    {
+        preg_match_all('/Code (N5-CODE-\d)!/', implode("\n", $this->transport->bodies), $matches);
+
+        return array_values(array_unique($matches[1]));
     }
 
     /**

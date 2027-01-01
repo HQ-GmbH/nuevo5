@@ -29,6 +29,7 @@ declare(strict_types=1);
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Newsletter\NewsletterHeadline;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\AdditionalTextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
@@ -763,6 +764,7 @@ SQL;
                             ORDER BY position';
 
                     $getProducts = $this->connection->fetchAllAssociative($sql, ['parentId' => $parentId]);
+                    $getCampaignContainers[$campaignKey]['description'] = NewsletterHeadline::html((string) $campaignValue['description']);
                     $getCampaignContainers[$campaignKey]['data'] = $this->sGetMailCampaignsProducts($getProducts);
                     break;
                 case Container::TYPE_TEXT:

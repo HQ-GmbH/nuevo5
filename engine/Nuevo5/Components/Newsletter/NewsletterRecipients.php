@@ -73,7 +73,7 @@ class NewsletterRecipients
     }
 
     /**
-     * Addresses that have not got the newsletter yet, each once.
+     * Addresses that have not got the newsletter yet, each once. None if nobody knows any more who has it.
      *
      * @param Selection $selection
      * @param bool      $confirmedOnly leave out addresses without a confirmed subscription
@@ -90,9 +90,10 @@ class NewsletterRecipients
         return array_map(strval(...), $this->connection->fetchFirstColumn(
             'SELECT sc.email ' . self::FROM . ' WHERE sc.lastmailing != ? AND ' . $condition . ($confirmedOnly ? ' AND ' . self::CONFIRMED : '') . '
              AND NOT EXISTS (SELECT 1 FROM ' . NewsletterDeliveries::TABLE . ' d WHERE d.newsletter_id = ? AND d.email_hash = ' . \sprintf(NewsletterDeliveries::HASH, 'sc.email') . ')
+             AND NOT EXISTS (SELECT 1 FROM ' . NewsletterDeliveries::SUMS . ' s WHERE s.newsletter_id = ?)
              GROUP BY sc.email LIMIT ' . max(1, $limit),
-            [$newsletterId, ...$params, $newsletterId],
-            [ParameterType::INTEGER, ...$types, ParameterType::INTEGER]
+            [$newsletterId, ...$params, $newsletterId, $newsletterId],
+            [ParameterType::INTEGER, ...$types, ParameterType::INTEGER, ParameterType::INTEGER]
         ));
     }
 
