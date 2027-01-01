@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\Components\Newsletter;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception\RetryableException;
 
 /**
  * The voucher of a newsletter: whether it can be sent, and one code for each recipient.
@@ -44,6 +45,8 @@ class NewsletterVouchers
      * SQL of the codes nobody has
      */
     private const FREE = "voucherID = ? AND userID IS NULL AND cashed = 0 AND code <> ''";
+
+    private const ATTEMPTS = 5;
 
     public function __construct(private readonly Connection $connection)
     {
@@ -83,9 +86,25 @@ class NewsletterVouchers
 
     /**
      * Takes a free code, null if there is none. Somebody else may take the code found at the same moment (without a
-     * transaction its lock ends at once): only who changes the row has it.
+     * transaction its lock ends at once): only who changes the row has it. The database may also refuse one of two
+     * statements at the same moment, then it is tried again.
      */
     public function draw(int $voucherId): ?string
+    {
+        for ($attempt = 1; ; ++$attempt) {
+            try {
+                return $this->drawOnce($voucherId);
+            } catch (RetryableException $exception) {
+                // Inside a transaction the database has already undone what came before
+                if ($attempt === self::ATTEMPTS || $this->connection->isTransactionActive()) {
+                    throw $exception;
+                }
+                usleep(20000 * $attempt);
+            }
+        }
+    }
+
+    private function drawOnce(int $voucherId): ?string
     {
         $last = 0;
         while ($row = $this->connection->fetchAssociative('SELECT id, code FROM s_emarketing_voucher_codes WHERE ' . self::FREE . ' AND id > ? ORDER BY id LIMIT 1 FOR UPDATE', [$voucherId, $last])) {

@@ -40,6 +40,8 @@ class NewsletterHeadlineTest extends TestCase
         yield ['Größe <M> "neu"', 'Größe &lt;M&gt; &quot;neu&quot;'];
         yield ['<b>Top</b><br/>A &amp; B', '<b>Top</b><br/>A &amp; B'];
         yield ['<span style="color:red">Neu</span> <5', '<span style="color:red">Neu</span> &lt;5'];
+        yield ['<blockquote>Neu</blockquote>', '<blockquote>Neu</blockquote>'];
+        yield ['<style>p > b {color: red}</style>A > B', '<style>p > b {color: red}</style>A &gt; B'];
         yield ['<script>x</script>', '&lt;script&gt;x&lt;/script&gt;'];
         yield ['Für {$sUser.firstname|default:"dich"} {if $a->b && $c > 1}<1{/if}', 'Für {$sUser.firstname|default:"dich"} {if $a->b && $c > 1}&lt;1{/if}'];
     }

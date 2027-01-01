@@ -19,6 +19,9 @@ declare(strict_types=1);
 namespace Shopware\Tests\Unit\Components\Newsletter;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Driver\Exception as DriverException;
+use Doctrine\DBAL\Exception\DeadlockException;
+use Exception;
 use Nuevo5\Components\Newsletter\NewsletterVouchers;
 use PHPUnit\Framework\TestCase;
 
@@ -43,10 +46,45 @@ class NewsletterVouchersTest extends TestCase
         static::assertNull((new NewsletterVouchers($connection))->draw(5));
     }
 
+    public function testConflictInTheDatabaseIsTriedAgain(): void
+    {
+        $calls = 0;
+        $connection = static::createStub(Connection::class);
+        $connection->method('fetchAssociative')->willReturnCallback(static function () use (&$calls): array {
+            if (++$calls < 3) {
+                throw self::deadlock();
+            }
+
+            return ['id' => 7, 'code' => 'A'];
+        });
+        $connection->method('executeStatement')->willReturn(1);
+        static::assertSame('A', (new NewsletterVouchers($connection))->draw(5));
+        static::assertSame(3, $calls);
+    }
+
+    public function testConflictInsideATransactionIsNotTriedAgain(): void
+    {
+        $connection = $this->createMock(Connection::class);
+        $connection->method('isTransactionActive')->willReturn(true);
+        $connection->expects(static::once())->method('fetchAssociative')->willThrowException(self::deadlock());
+        $this->expectException(DeadlockException::class);
+        (new NewsletterVouchers($connection))->draw(5);
+    }
+
     public function testDayOfSending(): void
     {
         static::assertSame('2099-05-01', NewsletterVouchers::day('2099-05-01 08:00:00'));
         static::assertSame(date('Y-m-d'), NewsletterVouchers::day('2026-01-01 08:00:00'));
         static::assertSame(date('Y-m-d'), NewsletterVouchers::day(null));
+    }
+
+    private static function deadlock(): DeadlockException
+    {
+        return new DeadlockException(new class('Deadlock') extends Exception implements DriverException {
+            public function getSQLState(): string
+            {
+                return '40001';
+            }
+        }, null);
     }
 }

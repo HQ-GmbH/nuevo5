@@ -2505,7 +2505,7 @@ return [
         'Shopware_Controllers_Backend_ExtJs' => ['addAclPermissionAnyOf' => '2 void', 'addAclPermissions' => '3 void', 'allowForSignedInUsers' => '1 void', 'denyUnlessActionAllowed' => '1 void', 'denyUnlessAllowed' => '2 void', 'denyUnlessAnyAllowed' => '1 void', 'denyUnlessMaySave' => '2 void', 'getAclResourceName' => '0 ?string', 'setAclResourceName' => '1 void'],
         'Shopware_Controllers_Backend_FirstRunWizard' => ['getWhitelistedCSRFActions' => '0 array', 'payPalStartViewAction' => '0 void'],
         'Shopware_Controllers_Backend_FirstRunWizardPluginManager' => ['saveConfigurationAction' => '0 void'],
-        'Shopware_Controllers_Backend_Newsletter' => ['fillMail' => '5 void', 'findVoucher' => '1 array|false', 'visibleContainers' => '1 array'],
+        'Shopware_Controllers_Backend_Newsletter' => ['fillMail' => '5 void', 'findVoucher' => '2 array|false', 'visibleContainers' => '1 array'],
         'Shopware_Controllers_Backend_Seo' => ['seoContentTypeAction' => '0 void'],
         'Shopware_Controllers_Backend_Systeminfo' => ['getIncompleteOrdersAction' => '0 void'],
         'Shopware_Controllers_Backend_Widgets' => ['getUnverifiedRatingsAction' => '0 void'],

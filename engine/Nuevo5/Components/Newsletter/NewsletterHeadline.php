@@ -27,7 +27,7 @@ final class NewsletterHeadline
     /**
      * Smarty tags, comments and elements that format a text
      */
-    private const MARKUP = '#(\{(?![\s{}])[^{}]*\}|<!--.*?-->|</?(?:a|abbr|b|big|br|center|code|del|div|em|font|h[1-6]|hr|i|img|ins|li|mark|ol|p|s|small|span|strike|strong|sub|sup|table|tbody|td|th|thead|tr|tt|u|ul|wbr)(?:\s(?:\{[^{}]*\}|[^<>{}])*)?/?>)#is';
+    private const MARKUP = '#(\{(?![\s{}])[^{}]*\}|<!--.*?-->|<style\b[^>]*>.*?</style>|</?(?:a|abbr|address|article|b|big|blockquote|br|caption|center|cite|code|col|colgroup|dd|del|div|dl|dt|em|figcaption|figure|font|footer|h[1-6]|header|hr|i|img|ins|li|mark|ol|p|picture|pre|q|s|section|small|source|span|strike|strong|sub|sup|table|tbody|td|tfoot|th|thead|tr|tt|u|ul|wbr)(?:\s(?:\{[^{}]*\}|[^<>{}])*)?/?>)#is';
 
     public static function html(string $headline): string
     {
