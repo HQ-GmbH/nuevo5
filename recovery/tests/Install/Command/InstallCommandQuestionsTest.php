@@ -41,9 +41,10 @@ class InstallCommandQuestionsTest extends TestCase
 
     public function testAsksAgainInsteadOfSuggestingAnything(): void
     {
-        [$admin, $shown] = $this->askAdmin(new AdminUser(), ['', 'erika', '', 'Erika', '', 'erika@example.org', '', 'short', 'n5-secret', 'de_DE']);
+        [$admin, $shown] = $this->askAdmin(new AdminUser(), ['', 'erika', '', 'Erika', '', 'erika', 'erika@example.org', '', 'short', 'n5-secret', 'de_DE']);
         static::assertSame(['erika', 'Erika', 'erika@example.org', 'n5-secret'], [$admin->username, $admin->name, $admin->email, $admin->password]);
-        static::assertSame(3, substr_count($shown, 'Please enter a value.'));
+        static::assertSame(2, substr_count($shown, 'Please enter a value.'));
+        static::assertSame(2, substr_count($shown, 'Please enter an e-mail address.'));
         static::assertSame(2, substr_count($shown, 'needs at least 8 characters.'));
         static::assertDoesNotMatchRegularExpression('/demo|your\.email/i', $shown);
     }
