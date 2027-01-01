@@ -5,7 +5,7 @@
 <IfModule mod_rewrite.c>
 RewriteEngine on
 
-#RewriteBase /shopware/
+#RewriteBase /nuevo5/
 
 # Fix for office 365 autodiscover feature to prevent CSRF errors
 RewriteRule ^autodiscover/autodiscover.xml$ - [F,L,NC]
@@ -79,10 +79,10 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization},L]
 </IfModule>
 
 # Staging environment
-#SetEnvIf Host "staging.test.shopware.in" SHOPWARE_ENV=staging
+#SetEnvIf Host "staging.example.com" SHOPWARE_ENV=staging
 
 # Development environment
-#SetEnvIf Host "dev.shopware.in" SHOPWARE_ENV=dev
+#SetEnvIf Host "dev.example.com" SHOPWARE_ENV=dev
 #SetEnv SHOPWARE_ENV dev
 
 DirectoryIndex index.html

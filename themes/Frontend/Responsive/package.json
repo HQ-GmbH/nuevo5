@@ -1,7 +1,7 @@
 {
-    "name": "shopwareresponsivetheme",
+    "name": "nuevo5responsivetheme",
     "version": "1.0.0",
-    "description": "The default responsive theme for Shopware",
+    "description": "The default responsive theme for nuevo5",
     "private": true,
     "directories": {
         "test": "tests"
@@ -12,10 +12,10 @@
     },
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/shopware5/shopware.git"
+        "url": "git+https://github.com/HQ-GmbH/nuevo5.git"
     },
     "keywords": [
-        "shopware",
+        "nuevo5",
         "theme",
         "responsive",
         "default",
@@ -26,7 +26,7 @@
     "bugs": {
         "url": "https://github.com/HQ-GmbH/nuevo5/issues"
     },
-    "homepage": "https://github.com/shopware5/shopware#readme",
+    "homepage": "https://github.com/HQ-GmbH/nuevo5#readme",
     "dependencies": {
         "flatpickr": "2.6.3",
         "jquery": "3.6.0",
