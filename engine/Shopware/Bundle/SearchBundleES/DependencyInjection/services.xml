@@ -23,6 +23,7 @@
             <argument type="service" id="shopware_elastic_search.index_factory"/>
             <argument type="service" id="Shopware\Bundle\SearchBundleES\HandlerRegistry"/>
             <argument type="service" id="Shopware\Bundle\SearchBundleES\VariantSelector"/>
+            <argument>%shopware.es.index_settings.max_result_window%</argument>
         </service>
 
         <service id="Shopware\Bundle\SearchBundleES\VariantListing">

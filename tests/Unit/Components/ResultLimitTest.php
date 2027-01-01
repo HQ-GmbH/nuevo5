@@ -105,4 +105,17 @@ class ResultLimitTest extends TestCase
         static::assertSame(0, ResultLimit::toNullableInt('0'));
         static::assertSame(7, ResultLimit::toNullableInt(7));
     }
+
+    public function testPage(): void
+    {
+        $pages = [[1, '1'], [25, '25'], [1, null], [1, '0'], [1, '-5'], [1, 'abc'], [1, ['2']], [7, '7abc']];
+        foreach ($pages as [$expected, $value]) {
+            static::assertSame($expected, ResultLimit::page($value, 12));
+        }
+        foreach ([1, 12, 1000] as $perPage) {
+            static::assertLessThanOrEqual(ResultLimit::MAX_OFFSET, ResultLimit::page(PHP_INT_MAX, $perPage) * $perPage);
+            static::assertSame(1000000, ResultLimit::page('1000000', $perPage));
+        }
+        static::assertSame(3, ResultLimit::page(3, 0));
+    }
 }

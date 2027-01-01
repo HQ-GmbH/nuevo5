@@ -30,8 +30,24 @@ use TypeError;
  */
 final class ResultLimit
 {
+    /**
+     * Largest offset that the database and the search server take. Both are signed 32-bit numbers at the least.
+     */
+    public const MAX_OFFSET = 2147483647;
+
     private function __construct()
     {
+    }
+
+    /**
+     * Number of a page as a visitor may have typed it: at least 1, and small enough that its offset can be calculated.
+     * A number behind the last page stays one, so that the list answers as to any other missing page.
+     */
+    public static function page(mixed $page, int $perPage): int
+    {
+        $perPage = max(1, $perPage);
+
+        return max(1, min(\is_scalar($page) ? (int) $page : 1, intdiv(self::MAX_OFFSET, $perPage)));
     }
 
     /**

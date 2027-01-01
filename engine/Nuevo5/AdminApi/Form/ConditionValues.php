@@ -17,8 +17,6 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Form;
 
-use DateTimeImmutable;
-
 /**
  * Checks of single values that the conditions of customer streams and of product streams have in common.
  */
@@ -101,9 +99,7 @@ final class ConditionValues
 
     public static function isDate(mixed $value): bool
     {
-        $date = \is_string($value) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value) === 1 ? DateTimeImmutable::createFromFormat('!Y-m-d', $value) : false;
-
-        return $date !== false && $date->format('Y-m-d') === $value;
+        return DateInput::exact($value) !== null;
     }
 
     private static function isScalar(mixed $value): bool

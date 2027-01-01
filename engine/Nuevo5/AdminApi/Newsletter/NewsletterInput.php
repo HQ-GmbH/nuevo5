@@ -18,8 +18,8 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Newsletter;
 
-use DateTimeImmutable;
 use Nuevo5\AdminApi\Form\ArticleInput;
+use Nuevo5\AdminApi\Form\DateInput;
 use Nuevo5\AdminApi\Form\MailTemplateInput;
 use Nuevo5\AdminApi\Translation\TranslationStore;
 
@@ -140,8 +140,8 @@ final class NewsletterInput
         if ($value === null) {
             return [null, null];
         }
-        $time = \is_string($value) ? DateTimeImmutable::createFromFormat('!Y-m-d H:i', substr(str_replace('T', ' ', $value), 0, 16)) : false;
-        if ($time === false || $time->format('Y-m-d H:i') !== substr(str_replace('T', ' ', (string) $value), 0, 16) || (int) $time->format('Y') > 9999) {
+        $time = \is_string($value) ? DateInput::exact(substr(str_replace('T', ' ', $value), 0, 16), 'Y-m-d H:i') : null;
+        if ($time === null || (int) $time->format('Y') > 9999) {
             return [null, 'invalid'];
         }
 

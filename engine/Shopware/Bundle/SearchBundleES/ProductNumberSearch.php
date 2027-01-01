@@ -46,6 +46,12 @@ use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 class ProductNumberSearch implements ProductNumberSearchInterface
 {
     /**
+     * Values of the search server for a setting or request that names none
+     */
+    private const DEFAULT_RESULT_WINDOW = 10000;
+    private const DEFAULT_SIZE = 10;
+
+    /**
      * @var Client
      */
     private $client;
@@ -62,16 +68,20 @@ class ProductNumberSearch implements ProductNumberSearchInterface
 
     private ?VariantSelector $variantSelector;
 
+    private int $maxResultWindow;
+
     public function __construct(
         Client $client,
         IndexFactoryInterface $indexFactory,
         HandlerRegistry $handlerRegistry,
-        ?VariantSelector $variantSelector = null
+        ?VariantSelector $variantSelector = null,
+        int|string|null $maxResultWindow = null
     ) {
         $this->client = $client;
         $this->indexFactory = $indexFactory;
         $this->handlerRegistry = $handlerRegistry;
         $this->variantSelector = $variantSelector;
+        $this->maxResultWindow = (int) $maxResultWindow ?: self::DEFAULT_RESULT_WINDOW;
     }
 
     /**
@@ -129,16 +139,35 @@ class ProductNumberSearch implements ProductNumberSearchInterface
         $this->addCriteriaParts($criteria, $context, $search, $criteria->getSortings());
         $this->addCriteriaParts($criteria, $context, $search, $criteria->getFacets());
 
-        if ($criteria->getOffset() !== null) {
-            $search->setFrom($criteria->getOffset());
-        }
-        if ($criteria->getLimit() !== null) {
-            $search->setSize($criteria->getLimit());
-        }
+        $this->addRange($criteria, $search);
 
         $this->addLastSorting($criteria, $search);
 
         return $search;
+    }
+
+    /**
+     * The search server refuses to go further than the setting "index.max_result_window" of the index. Products behind
+     * it cannot be read, so their pages are empty as those behind the last product; total and facets stay.
+     */
+    private function addRange(Criteria $criteria, EsSearch $search): void
+    {
+        $offset = $criteria->getOffset();
+        $limit = $criteria->getLimit();
+
+        if ($offset >= $this->maxResultWindow) {
+            $offset = 0;
+            $limit = 0;
+        } elseif ($offset > 0) {
+            $limit = min($limit ?? self::DEFAULT_SIZE, $this->maxResultWindow - $offset);
+        }
+
+        if ($offset !== null) {
+            $search->setFrom($offset);
+        }
+        if ($limit !== null) {
+            $search->setSize($limit);
+        }
     }
 
     /**

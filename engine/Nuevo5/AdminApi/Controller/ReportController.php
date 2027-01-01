@@ -21,6 +21,7 @@ namespace Nuevo5\AdminApi\Controller;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Attribute\AdminRoute;
+use Nuevo5\AdminApi\Form\DateInput;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Http\QueryValue;
 use Nuevo5\AdminApi\ImportExport\TableException;
@@ -258,8 +259,8 @@ final class ReportController
         if ($value === null) {
             return null;
         }
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-        if ($date === false || $date->format('Y-m-d') !== $value || $date->format('Y') < '1000') {
+        $date = DateInput::exact($value);
+        if ($date === null || $date->format('Y') < '1000') {
             throw ProblemException::badRequest(sprintf('"%s" must be a date like 2026-12-21.', $name));
         }
 

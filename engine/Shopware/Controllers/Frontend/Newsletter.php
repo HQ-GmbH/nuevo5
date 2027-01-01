@@ -29,6 +29,7 @@ use Doctrine\DBAL\Connection;
 use Nuevo5\Components\Form\EvenDuration;
 use Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks;
 use Nuevo5\Components\Newsletter\NewsletterViewSignature;
+use Nuevo5\Components\ResultLimit;
 use Shopware\Components\Captcha\HoneypotCaptcha;
 
 class Shopware_Controllers_Frontend_Newsletter extends Enlight_Controller_Action
@@ -167,8 +168,8 @@ class Shopware_Controllers_Frontend_Newsletter extends Enlight_Controller_Action
         $customergroups = Shopware()->Db()->quote($customergroups);
         $context = $this->container->get(\Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface::class)->getShopContext();
 
-        $page = (int) $this->Request()->getQuery('sPage', 1);
         $perPage = (int) Shopware()->Config()->get('contentPerPage', 12);
+        $page = ResultLimit::page($this->Request()->getQuery('sPage', 1), $perPage);
 
         $sql = "
             SELECT SQL_CALC_FOUND_ROWS id, IF(datum IS NULL,'',datum) as `date`, subject as description, sendermail, sendername

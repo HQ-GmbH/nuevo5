@@ -17,7 +17,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Theme;
 
-use DateTimeImmutable;
+use Nuevo5\AdminApi\Form\DateInput;
 
 /**
  * One setting of a theme: which input it gets and whether a value fits. Values are stored as the classic theme manager
@@ -228,9 +228,8 @@ final class ThemeConfigValue
         if ($value === '') {
             return ['', null];
         }
-        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
 
-        return $date !== false && $date->format('Y-m-d') === $value ? [$value, null] : [null, 'format'];
+        return DateInput::exact($value) !== null ? [$value, null] : [null, 'format'];
     }
 
     /**
