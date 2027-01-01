@@ -108,6 +108,9 @@ class ChangePlacesTest extends TestCase
             'Shopware/Core/sOrder.php:sCreateTemporaryOrder',
             'Shopware/Core/sOrder.php:sDeleteTemporaryOrder',
         ],
+        'part of an order that is being saved and reported then' => [
+            'Nuevo5/Components/Order/ShippingTaxStore.php:rebuild',
+        ],
         'only the time of the last change' => [
             'Nuevo5/AdminApi/Maintenance/SeoTask.php:batch',
             'Shopware/Core/sRewriteTable.php:sCreateRewriteTableArticles',

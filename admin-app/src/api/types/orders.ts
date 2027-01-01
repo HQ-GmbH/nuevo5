@@ -79,10 +79,18 @@ export interface OrderProduct {
   price: number | null;
 }
 
+/** Shipping costs of an order with one tax rate. */
+export interface ShippingTax {
+  taxRate: number;
+  gross: number;
+  net: number;
+  tax: number;
+}
+
 /** Answer of adding, changing and deleting positions (C3b5). */
 export interface OrderPositionsResult {
   items: OrderPosition[];
-  order: { changed: string | null; invoiceAmount: number; invoiceAmountNet: number; invoiceShipping: number; invoiceShippingNet: number };
+  order: { changed: string | null; invoiceAmount: number; invoiceAmountNet: number; invoiceShipping: number; invoiceShippingNet: number; invoiceShippingTaxRate: number | null; proportionalTaxCalculation: boolean; shippingTaxes: ShippingTax[] };
   id?: number;
 }
 
@@ -219,6 +227,8 @@ export interface OrderDetail {
   invoiceShippingNet: number;
   invoiceShippingTaxRate: number | null;
   proportionalTaxCalculation: boolean;
+  /** Empty for orders from before the lines were stored. */
+  shippingTaxes: ShippingTax[];
   currency: string;
   currencyFactor: number;
   net: boolean;

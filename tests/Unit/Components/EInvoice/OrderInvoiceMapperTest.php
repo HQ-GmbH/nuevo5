@@ -128,6 +128,38 @@ class OrderInvoiceMapperTest extends TestCase
         static::assertSame(0, (new InvoiceCalculator())->calculate($invoice)->roundingCents);
     }
 
+    public function testStoredShippingTaxesBecomeOneLinePerRate(): void
+    {
+        $invoice = $this->map(
+            positions: [$this->position('Artikel', 1, 11.90, 10.0, 19.0), $this->position('Buch', 1, 10.70, 10.0, 7.0)],
+            order: [
+                'invoice_amount' => 27.50, 'invoice_shipping' => 4.90, 'invoice_shipping_net' => 4.35, 'invoice_shipping_tax_rate' => 0,
+                'shippingTaxes' => [['taxRate' => 7.0, 'gross' => 2.45, 'net' => 2.29, 'tax' => 0.16], ['taxRate' => 19.0, 'gross' => 2.45, 'net' => 2.06, 'tax' => 0.39]],
+            ],
+            document: ['shippingIncluded' => false]
+        );
+
+        static::assertSame([7.0, 229, TaxCategory::STANDARD], [$invoice->lines[2]->taxRate, $invoice->lines[2]->netAmountCents, $invoice->lines[2]->taxCategory]);
+        static::assertSame([19.0, 206, TaxCategory::STANDARD], [$invoice->lines[3]->taxRate, $invoice->lines[3]->netAmountCents, $invoice->lines[3]->taxCategory]);
+        static::assertSame([16, 39], [$invoice->lines[2]->taxCents, $invoice->lines[3]->taxCents], 'The stored tax is not calculated again.');
+        static::assertSame(0, (new InvoiceCalculator())->calculate($invoice)->roundingCents);
+    }
+
+    public function testStoredShippingCostsOfATaxFreeOrderHaveNoTax(): void
+    {
+        $invoice = $this->map(
+            positions: [$this->position('Artikel', 1, 10.00, 10.0, 0.0)],
+            order: [
+                'taxfree' => 1, 'invoice_amount' => 14.90, 'invoice_shipping' => 4.90, 'invoice_shipping_net' => 4.90, 'invoice_shipping_tax_rate' => 0,
+                'shippingTaxes' => [['taxRate' => 0.0, 'gross' => 4.90, 'net' => 4.90, 'tax' => 0.0]],
+            ],
+            document: ['shippingIncluded' => false]
+        );
+
+        static::assertSame([490, 0], [$invoice->lines[1]->netAmountCents, $invoice->lines[1]->taxCents]);
+        static::assertSame(0, (new InvoiceCalculator())->calculate($invoice)->roundingCents);
+    }
+
     public function testCreditNoteReferencesTheInvoice(): void
     {
         $invoice = $this->map(document: ['typeKey' => 'credit', 'number' => '30001', 'precedingInvoiceNumber' => '20001', 'precedingInvoiceDate' => '2027-01-15 10:00:00']);

@@ -238,10 +238,12 @@ paths:
       description: >-
         Needs the privilege order/update. Only the fields sent are changed. "changed" (value of the last read) is
         required; if the order was saved in the meantime the answer is 409 (code "changed") unless "force" is true.
-        New shipping costs recalculate the order totals like the Ext JS backend. With proportional tax calculation the
-        tax rate of the shipping costs cannot be changed (422, code "readOnly"). Shop, payment and dispatch method
-        (also inactive ones) and the addresses (C3b4) do not change the totals. An address is always sent whole;
-        fields left out are emptied. 422 with code "missing" if the order has no such address.
+        New shipping costs recalculate the tax per rate ("shippingTaxes") and the order totals; if only the gross or
+        only the net amount is sent, the other one follows. With proportional tax calculation the tax rate of the
+        shipping costs cannot be changed, and with several lines in "shippingTaxes" neither can the net amount (422,
+        code "readOnly"). Shop, payment and dispatch method (also inactive ones) and the addresses (C3b4) do not
+        change the totals. An address is always sent whole; fields left out are emptied. 422 with code "missing" if
+        the order has no such address.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
@@ -1807,13 +1809,25 @@ components:
           items: {$ref: '#/components/schemas/OrderPosition'}
         order:
           type: object
-          required: [changed, invoiceAmount, invoiceAmountNet, invoiceShipping, invoiceShippingNet]
+          required: [changed, invoiceAmount, invoiceAmountNet, invoiceShipping, invoiceShippingNet, invoiceShippingTaxRate, proportionalTaxCalculation, shippingTaxes]
           properties:
             changed: {type: [string, 'null']}
             invoiceAmount: {type: number}
             invoiceAmountNet: {type: number}
             invoiceShipping: {type: number}
             invoiceShippingNet: {type: number}
+            invoiceShippingTaxRate: {type: [number, 'null']}
+            proportionalTaxCalculation: {type: boolean}
+            shippingTaxes: {type: array, items: {$ref: '#/components/schemas/ShippingTax'}}
+    ShippingTax:
+      type: object
+      description: Shipping costs of an order with one tax rate, as on its documents
+      required: [taxRate, gross, net, tax]
+      properties:
+        taxRate: {type: number}
+        gross: {type: number}
+        net: {type: number}
+        tax: {type: number}
     OrderDocument:
       type: object
       required: [id, date, type, number, amount, accounting, referenceNumber, openAmount]
@@ -1941,7 +1955,7 @@ components:
         processedBy: {type: [string, 'null'], description: Name of the backend user or access key that marked it}
     OrderDetail:
       type: object
-      required: [id, number, orderTime, changed, invoiceAmount, invoiceAmountNet, invoiceShipping, invoiceShippingNet, invoiceShippingTaxRate, proportionalTaxCalculation, currency, currencyFactor, net, taxFree, transactionId, clearedDate, trackingCode, comment, customerComment, internalComment, referer, remoteAddress, deviceType, partnerId, shop, languageShop, payment, dispatch, orderStatus, paymentStatus, customer, billingAddress, shippingAddress, attributes]
+      required: [id, number, orderTime, changed, invoiceAmount, invoiceAmountNet, invoiceShipping, invoiceShippingNet, invoiceShippingTaxRate, proportionalTaxCalculation, shippingTaxes, currency, currencyFactor, net, taxFree, transactionId, clearedDate, trackingCode, comment, customerComment, internalComment, referer, remoteAddress, deviceType, partnerId, shop, languageShop, payment, dispatch, orderStatus, paymentStatus, customer, billingAddress, shippingAddress, attributes]
       properties:
         id: {type: integer}
         number: {type: string}
@@ -1953,6 +1967,7 @@ components:
         invoiceShippingNet: {type: number}
         invoiceShippingTaxRate: {type: [number, 'null']}
         proportionalTaxCalculation: {type: boolean}
+        shippingTaxes: {type: array, description: 'shipping costs per tax rate; empty for orders from before they were stored', items: {$ref: '#/components/schemas/ShippingTax'}}
         currency: {type: string}
         currencyFactor: {type: number}
         net: {type: boolean}

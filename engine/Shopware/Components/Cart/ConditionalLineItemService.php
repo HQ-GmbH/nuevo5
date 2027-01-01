@@ -74,16 +74,17 @@ class ConditionalLineItemService implements ConditionalLineItemServiceInterface
     public function addConditionalLineItem(string $name, string $orderNumber, float $price, float $tax, int $mode): void
     {
         $currencyFactor = empty($this->system->sCurrency['factor']) ? 1 : $this->system->sCurrency['factor'];
-        $taxFree = empty($this->system->sUSERGROUPDATA['tax']) && !empty($this->system->sUSERGROUPDATA['id']);
+        $isNetPrice = empty($this->system->sUSERGROUPDATA['tax']) && !empty($this->system->sUSERGROUPDATA['id']);
         $sessionId = $this->session->get('sessionId');
 
-        if ($taxFree) {
+        if ($isNetPrice) {
             $netPrice = $price;
         } else {
             $netPrice = Rounding::round($price / (100 + $tax) * 100, 2);
         }
 
-        if (!$taxFree && $this->config->get('proportionalTaxCalculation')) {
+        // nuevo5: also for customer groups with net prices, as vouchers and surcharges in sBasket
+        if ($this->config->get('proportionalTaxCalculation') && !$this->session->get('taxFree')) {
             $this->basketHelper->addProportionalDiscount(
                 new DiscountContext(
                     $sessionId,
@@ -93,7 +94,7 @@ class ConditionalLineItemService implements ConditionalLineItemServiceInterface
                     $orderNumber,
                     $mode,
                     $currencyFactor,
-                    $taxFree
+                    $isNetPrice
                 )
             );
         } else {

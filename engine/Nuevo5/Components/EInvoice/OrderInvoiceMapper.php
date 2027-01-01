@@ -68,7 +68,8 @@ class OrderInvoiceMapper
     public const PAYMENT_STATUS_COMPLETELY_PAID = 12;
 
     /**
-     * @param array<mixed>       $order     row of s_order (with "taxfree", "invoice_amount", "ordernumber", ...)
+     * @param array<mixed>       $order     row of s_order (with "taxfree", "invoice_amount", "ordernumber", ...) and
+     *                                      "shippingTaxes" (shipping costs per tax rate as stored with the order)
      * @param list<array<mixed>> $positions processed positions of Shopware_Models_Document_Order
      * @param array<mixed>       $billing   billing address with "country" => ["countryiso" => ...]
      * @param array<mixed>|null  $shipping  shipping address, same structure
@@ -125,17 +126,17 @@ class OrderInvoiceMapper
 
         $shippingCosts = (float) ($order['invoice_shipping'] ?? 0);
         if (!($document['shippingIncluded'] ?? true) && $shippingCosts > 0) {
-            $taxFree = $category !== null;
-            $net = $taxFree ? $shippingCosts : (float) ($order['invoice_shipping_net'] ?? 0);
-            $rate = $taxFree || $net === 0.0 ? 0.0 : (float) ($order['invoice_shipping_tax_rate'] ?? round(($shippingCosts / $net - 1) * 100, 2));
-            $lines[] = new InvoiceLine(
-                'Versandkosten',
-                1.0,
-                round($net, 4),
-                self::cents($net),
-                $category ?? ($rate > 0 ? TaxCategory::STANDARD : TaxCategory::ZERO),
-                $rate
-            );
+            foreach (self::shippingShares($order, $shippingCosts, $category !== null) as [$rate, $net, $taxCents]) {
+                $lines[] = new InvoiceLine(
+                    'Versandkosten',
+                    1.0,
+                    round($net, 4),
+                    self::cents($net),
+                    $category ?? ($rate > 0 ? TaxCategory::STANDARD : TaxCategory::ZERO),
+                    $rate,
+                    taxCents: $taxCents
+                );
+            }
         }
 
         $usedCategories = [];
@@ -333,6 +334,26 @@ class OrderInvoiceMapper
         }
 
         return [TaxCategory::EXPORT, $reasons];
+    }
+
+    /**
+     * Shipping costs per tax rate for documents without them as positions: as stored with the order, for older orders
+     * from its fields.
+     *
+     * @param array<mixed> $order
+     *
+     * @return list<array{float, float, int|null}> tax rate, net amount and tax in cents (null: not stored)
+     */
+    private static function shippingShares(array $order, float $shippingCosts, bool $taxFree): array
+    {
+        $stored = $order['shippingTaxes'] ?? null;
+        if (\is_array($stored) && $stored !== []) {
+            return array_values(array_map(static fn (array $line): array => [(float) $line['taxRate'], (float) $line['net'], $taxFree ? 0 : self::cents((float) $line['tax'])], $stored));
+        }
+        $net = $taxFree ? $shippingCosts : (float) ($order['invoice_shipping_net'] ?? 0);
+        $rate = $taxFree || $net === 0.0 ? 0.0 : (float) ($order['invoice_shipping_tax_rate'] ?? round(($shippingCosts / $net - 1) * 100, 2));
+
+        return [[$rate, $net, null]];
     }
 
     /**

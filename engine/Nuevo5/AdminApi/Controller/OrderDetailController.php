@@ -26,6 +26,7 @@ use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Order\OrderLabels;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\Components\Order\ShippingTaxStore;
 use Shopware\Bundle\OrderBundle\Service\CalculationServiceInterface;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Country\Country;
@@ -91,6 +92,7 @@ final class OrderDetailController
         private readonly OrderLabels $labels,
         private readonly CustomerAddressInput $addressInput,
         private readonly Shopware_Components_Snippet_Manager $snippets,
+        private readonly ShippingTaxStore $shippingTaxes,
     ) {
     }
 
@@ -157,7 +159,7 @@ final class OrderDetailController
         }
         unset($body['changed'], $body['force']);
 
-        $checked = $this->check($body, $id, (int) $current['is_proportional_calculation'] === 1, $context);
+        $checked = $this->check($body, $id, (int) $current['is_proportional_calculation'] === 1, $this->shippingTaxes->load($id)?->isDivided() ?? false, $context);
 
         $order = $this->models->find(Order::class, $id);
         if (!$order instanceof Order) {
@@ -297,7 +299,7 @@ final class OrderDetailController
      *
      * @return array{order: array<string, mixed>, attributes: array<string, mixed>, addresses: array<string, array{address: array<string, mixed>, attributes: array<string, mixed>}>}
      */
-    private function check(array $body, int $orderId, bool $proportional, AdminApiContext $context): array
+    private function check(array $body, int $orderId, bool $proportional, bool $divided, AdminApiContext $context): array
     {
         $errors = [];
         $order = [];
@@ -336,8 +338,9 @@ final class OrderDetailController
                 continue;
             }
             $value = $body[$name];
-            if ($name === 'invoiceShippingTaxRate' && $proportional) {
-                // with proportional tax calculation the rate follows from the positions, as in the Ext JS backend
+            if (($name === 'invoiceShippingTaxRate' && $proportional) || ($name === 'invoiceShippingNet' && $divided)) {
+                // With proportional tax calculation the rate follows from the positions, as in the Ext JS backend, and
+                // with the stored division also the net amount
                 $errors[] = ['field' => $name, 'code' => 'readOnly'];
             } elseif ((!\is_int($value) && !\is_float($value)) || !is_finite((float) $value)) {
                 $errors[] = ['field' => $name, 'code' => 'type'];
@@ -446,6 +449,7 @@ final class OrderDetailController
             'invoiceShippingNet' => round((float) $row['invoice_shipping_net'], 2),
             'invoiceShippingTaxRate' => $row['invoice_shipping_tax_rate'] !== null ? (float) $row['invoice_shipping_tax_rate'] : null,
             'proportionalTaxCalculation' => (int) $row['is_proportional_calculation'] === 1,
+            'shippingTaxes' => $this->shippingTaxes->load($id, $row)?->lines() ?? [],
             'currency' => (string) $row['currency'],
             'currencyFactor' => (float) $row['currencyFactor'],
             'net' => (int) $row['net'] === 1,

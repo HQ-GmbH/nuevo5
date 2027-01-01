@@ -566,6 +566,43 @@ class OrderTest extends TestCase
         static::assertSame($order['invoiceShippingTaxRate'], $newOrder->getInvoiceShippingTaxRate());
     }
 
+    public function testShippingTaxesOfCreatedOrders(): void
+    {
+        $this->resource->setResultMode(Resource::HYDRATE_ARRAY);
+        $order = $this->resource->getOne($this->order['id']);
+        static::assertIsArray($order);
+        static::assertSame([], $order['shippingTaxes'], 'orders from before have none');
+        $order = $this->filterOrderId($order);
+        $order['taxFree'] = 0;
+        $order['net'] = 0;
+        $order['details'] = [
+            ['mode' => 0, 'price' => 50.0, 'quantity' => 1, 'taxRate' => 19.0] + $order['details'][0],
+            ['mode' => 0, 'price' => 50.0, 'quantity' => 1, 'taxRate' => 7.0] + $order['details'][0],
+        ];
+        $order['invoiceShipping'] = 8.9;
+        $order['invoiceShippingNet'] = 7.92;
+
+        $shippingTaxes = function (array $changes) use ($order): array {
+            $created = $this->resource->create($changes + $order);
+            $stored = $this->resource->getOne($created->getId());
+            static::assertIsArray($stored);
+            static::assertSame(\count($stored['shippingTaxes']) > 1, (bool) $stored['isProportionalCalculation']);
+            static::assertEquals($changes['invoiceShippingNet'] ?? 7.92, $stored['invoiceShippingNet'], 'amounts stay as sent');
+
+            return array_map(static fn (array $line): array => [$line['taxRate'], $line['net']], $stored['shippingTaxes']);
+        };
+        // 7.92 is the former division, as connected systems still may send it
+        $divided = [[7.0, 4.38], [19.0, 3.54]];
+        static::assertSame($divided, $shippingTaxes(['isProportionalCalculation' => true, 'invoiceShippingTaxRate' => 0]));
+        static::assertSame($divided, $shippingTaxes(['isProportionalCalculation' => false, 'invoiceShippingTaxRate' => null]), 'found by the amounts');
+        $now = [[7.0, 4.16], [19.0, 3.74]];
+        static::assertSame($now, $shippingTaxes(['isProportionalCalculation' => true, 'invoiceShippingTaxRate' => 0, 'invoiceShippingNet' => 7.9]));
+        static::assertSame($now, $shippingTaxes(['isProportionalCalculation' => false, 'invoiceShippingTaxRate' => null, 'invoiceShippingNet' => 7.9]));
+        static::assertSame([[19.0, 7.48]], $shippingTaxes(['isProportionalCalculation' => false, 'invoiceShippingTaxRate' => 19.0, 'invoiceShippingNet' => 7.48]));
+        static::assertSame([[7.0, 8.32]], $shippingTaxes(['isProportionalCalculation' => false, 'invoiceShippingTaxRate' => null, 'invoiceShippingNet' => 8.32]));
+        static::assertSame([], $shippingTaxes(['isProportionalCalculation' => false, 'invoiceShippingTaxRate' => null, 'invoiceShippingNet' => 1.0]), 'nothing is guessed');
+    }
+
     public function testUpdateOrderPositionStatusShouldBeSuccessful(): void
     {
         // Get existing order

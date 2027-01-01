@@ -34,7 +34,7 @@ import { changedValues, errorsByField, initialValues } from '../../forms';
 import { findMenuItemByController } from '../../legacy';
 import type { AddressEdit } from '../customers/customers';
 import {
-  addressChanged, addressErrors, decimalSeparator, orderAddressBody, orderAddressState, orderChanges, orderEditState, type OrderEdit,
+  addressChanged, addressErrors, decimalSeparator, orderAddressBody, orderAddressState, orderChanges, orderEditState, withNewShipping, type OrderEdit,
 } from './orders';
 import { formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
@@ -220,10 +220,16 @@ function statusUpdated(result: OrderStatusResult): void {
   void loadHistory();
 }
 
-/** A change of the positions keeps the unsaved edits of the page; only totals and the "changed" mark are taken over. */
+/** Divided by tax rate: net amount and tax rate follow from the gross amount and the positions. */
+const shippingDivided = computed(() => (order.value?.shippingTaxes.length ?? 0) > 1);
+
+/** A change of the positions keeps the unsaved edits of the page; only totals, shipping costs and the "changed" mark are taken over. */
 function positionsUpdated(result: OrderPositionsResult['order']): void {
   if (order.value) {
     order.value = { ...order.value, ...result };
+    if (original.value && edit.value) {
+      [original.value, edit.value] = withNewShipping(original.value, edit.value, orderEditState(order.value, decimalSeparator(locale.value)));
+    }
   }
   conflict.value = false;
 }
@@ -309,7 +315,15 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
             <v-text-field v-model="edit.clearedDate" type="date" :label="t('order.clearedDate')" clearable :error-messages="errorText(errors.clearedDate)" />
             <v-text-field v-model="edit.trackingCode" :label="t('order.trackingCode')" maxlength="255" :error-messages="errorText(errors.trackingCode)" />
             <v-text-field v-model="edit.invoiceShipping" :label="t('order.shipping', { currency: order.currency })" inputmode="decimal" :error-messages="errorText(errors.invoiceShipping)" />
-            <v-text-field v-model="edit.invoiceShippingNet" :label="t('order.shippingNet', { currency: order.currency })" inputmode="decimal" :error-messages="errorText(errors.invoiceShippingNet)" />
+            <v-text-field
+              v-model="edit.invoiceShippingNet"
+              :label="t('order.shippingNet', { currency: order.currency })"
+              inputmode="decimal"
+              :disabled="shippingDivided"
+              :hint="shippingDivided ? t('order.shippingNetHint') : undefined"
+              :persistent-hint="shippingDivided"
+              :error-messages="errorText(errors.invoiceShippingNet)"
+            />
             <v-text-field
               v-model="edit.invoiceShippingTaxRate"
               :label="t('order.shippingTaxRate')"
@@ -320,7 +334,26 @@ function statusChange(previous: { name: string } | null, next: { name: string } 
               :error-messages="errorText(errors.invoiceShippingTaxRate)"
             />
           </div>
-          <p class="text-caption text-medium-emphasis mt-2">{{ t('order.shippingNote') }}</p>
+          <v-table v-if="shippingDivided" density="compact" class="mt-2">
+            <caption class="text-caption text-left">{{ t('order.shippingTaxes') }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{{ t('order.shippingTaxesRate') }}</th>
+                <th scope="col" class="text-right">{{ t('order.shippingTaxesGross') }}</th>
+                <th scope="col" class="text-right">{{ t('order.shippingTaxesNet') }}</th>
+                <th scope="col" class="text-right">{{ t('order.shippingTaxesTax') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="line in order.shippingTaxes" :key="line.taxRate">
+                <td>{{ line.taxRate.toLocaleString(locale) }} %</td>
+                <td class="text-right">{{ formatMoney(line.gross, order.currency, locale) }}</td>
+                <td class="text-right">{{ formatMoney(line.net, order.currency, locale) }}</td>
+                <td class="text-right">{{ formatMoney(line.tax, order.currency, locale) }}</td>
+              </tr>
+            </tbody>
+          </v-table>
+          <p class="text-caption text-medium-emphasis mt-2">{{ t(order.shippingTaxes.length > 0 ? 'order.shippingNote' : 'order.shippingNoteOld') }}</p>
         </v-card-text>
       </v-card>
 

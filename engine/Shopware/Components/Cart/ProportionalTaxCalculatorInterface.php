@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2027-01-01; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components\Cart;
@@ -31,9 +34,11 @@ interface ProportionalTaxCalculatorInterface
     /**
      * Used to calculate proportional taxes of a dynamic calculated price.
      *
-     * @param float   $discount   - Price which calculated percentage by the provided prices array. Example: -10€ voucher
+     * @param float   $discount   - Price which calculated percentage by the provided prices array. Example: -10€ voucher.
+     *                            Net if $isNetPrice is set, otherwise gross; the shares add up to it
      * @param Price[] $prices     - Prices array which used for the "discount" calculation
-     * @param bool    $isNetPrice - Net price state of customergroup
+     * @param bool    $isNetPrice - Net price state of customergroup: the prices of its cart are net. Shipping costs are
+     *                            always given gross
      *
      * @return Price[]
      */

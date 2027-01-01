@@ -187,6 +187,22 @@ export function orderChanges(original: OrderEdit, edited: OrderEdit): Record<str
   return changes;
 }
 
+/**
+ * Shipping costs after a change of the positions, which can change net amount and tax rate: new values for the fields
+ * that are not being edited.
+ */
+export function withNewShipping(original: OrderEdit, edited: OrderEdit, saved: OrderEdit): [OrderEdit, OrderEdit] {
+  const [nextOriginal, nextEdited] = [{ ...original }, { ...edited }];
+  for (const name of ['invoiceShipping', 'invoiceShippingNet', 'invoiceShippingTaxRate'] as const) {
+    if (edited[name] === original[name]) {
+      nextEdited[name] = saved[name];
+    }
+    nextOriginal[name] = saved[name];
+  }
+
+  return [nextOriginal, nextEdited];
+}
+
 /** Lines of an address for display; empty parts are left out. */
 export function addressLines(address: OrderAddress): string[] {
   return [

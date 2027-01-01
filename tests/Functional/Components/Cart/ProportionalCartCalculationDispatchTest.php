@@ -103,7 +103,7 @@ class ProportionalCartCalculationDispatchTest extends CheckoutTest
         static::assertEquals(8.9000000000000004, $sBasket['sShippingcosts']);
         static::assertEquals(8.9000000000000004, $sBasket['sShippingcostsWithTax']);
         static::assertEquals(19.0, $sBasket['sShippingcostsTax']);
-        static::assertEquals(7.9206424112941871, $sBasket['sShippingcostsNet']);
+        static::assertEquals(7.9, $sBasket['sShippingcostsNet']);
 
         static::assertTrue(isset($sBasket['sShippingcostsTaxProportional']));
         static::assertCount(2, $sBasket['sTaxRates']);
@@ -162,14 +162,14 @@ class ProportionalCartCalculationDispatchTest extends CheckoutTest
         static::assertEquals(3.9, $sBasket['sShippingcosts']);
         static::assertEquals(3.9, $sBasket['sShippingcostsWithTax']);
         static::assertEquals(19.0, $sBasket['sShippingcostsTax']);
-        static::assertEquals(3.470843303825543, $sBasket['sShippingcostsNet']);
+        static::assertEquals(3.46, $sBasket['sShippingcostsNet']);
 
         static::assertTrue(isset($sBasket['sShippingcostsTaxProportional']));
         static::assertCount(2, $sBasket['sTaxRates']);
 
         static::assertCount(4, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], 'Warenkorbrabatt (19%)', -0.95, -0.79571651669517, 'SHIPPINGDISCOUNT');
-        $this->hasBasketItem($sBasket['content'], 'Warenkorbrabatt (7%)', -1.05, -0.98420312629229, 'SHIPPINGDISCOUNT');
+        $this->hasBasketItem($sBasket['content'], 'Warenkorbrabatt (19%)', -1, -0.84033613445378, 'SHIPPINGDISCOUNT');
+        $this->hasBasketItem($sBasket['content'], 'Warenkorbrabatt (7%)', -1, -0.93457943925234, 'SHIPPINGDISCOUNT');
     }
 }

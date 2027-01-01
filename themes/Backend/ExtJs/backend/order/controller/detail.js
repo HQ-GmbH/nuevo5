@@ -238,7 +238,8 @@ Ext.define('Shopware.apps.Order.controller.Detail', {
             overview = window.down('order-overview-panel'),
             communication = window.down('order-communication-panel'),
             history = window.down('order-history-list'),
-            detail = window.down('order-detail-panel');
+            detail = window.down('order-detail-panel'),
+            shippingTaxRate = overview.editForm.getForm().findField('invoiceShippingTaxRate');
 
         overview.record = order;
         communication.record = order;
@@ -247,6 +248,9 @@ Ext.define('Shopware.apps.Order.controller.Detail', {
 
         overview.detailsForm.loadRecord(order);
         overview.editForm.loadRecord(order);
+        if (shippingTaxRate) {
+            shippingTaxRate.setDisabled(order.get('isProportionalCalculation'));
+        }
         detail.loadRecord(order);
         communication.loadRecord(order);
     },
@@ -319,6 +323,7 @@ Ext.define('Shopware.apps.Order.controller.Detail', {
                 if ( operation.success === true ) {
                     Shopware.Notification.createGrowlMessage(me.snippets.successTitle, me.snippets.positions.successMessage, me.snippets.growlMessage);
                     order.set('invoiceAmount', rawData.invoiceAmount);
+                    order.updateShippingCosts(rawData);
                     order.set('changed', rawData.changed);
                     if (options !== Ext.undefined && Ext.isFunction(options.callback)) {
                         options.callback(order);
@@ -450,6 +455,7 @@ Ext.define('Shopware.apps.Order.controller.Detail', {
                         Shopware.Notification.createGrowlMessage(me.snippets.successTitle, me.snippets.delete.successMessage, me.snippets.growlMessage);
 
                         order.set('invoiceAmount', rawData.data.invoiceAmount);
+                        order.updateShippingCosts(rawData.data);
                         order.set('changed', rawData.data.changed);
                         if (options !== Ext.undefined && Ext.isFunction(options.callback)) {
                             options.callback(order);

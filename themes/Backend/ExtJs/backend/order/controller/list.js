@@ -349,6 +349,7 @@ Ext.define('Shopware.apps.Order.controller.List', {
 
                         store.remove(position);
                         order.set('invoiceAmount', rawData.data.invoiceAmount);
+                        order.updateShippingCosts(rawData.data);
                         order.set('changed', rawData.data.changed);
 
                         orderPositionGrid.setLoading(false);

@@ -27,6 +27,8 @@
 
 use Nuevo5\Components\Document\DocumentContent;
 use Nuevo5\Components\Document\DocumentPosition;
+use Nuevo5\Components\Order\FormerTaxDivision;
+use Nuevo5\Components\Order\ShippingTaxStore;
 use Nuevo5\Components\Payment\PaymentTable;
 use Nuevo5\Math\Rounding;
 use Shopware\Bundle\CartBundle\CartKey;
@@ -403,6 +405,17 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
 
         $this->_shippingCosts = $this->_order['invoice_shipping'];
 
+        $shippingTaxes = $this->storedShippingTaxes();
+        if ($shippingTaxes !== null) {
+            $this->_order['shippingTaxes'] = $shippingTaxes;
+            if ($this->_shippingCostsAsPosition === true && !empty($this->_shippingCosts)) {
+                $this->addShippingPositions($shippingTaxes, $shippingName);
+            }
+
+            return;
+        }
+
+        // Orders from before the tax of the shipping costs was stored
         if ($this->_shippingCostsAsPosition === true && !empty($this->_shippingCosts)) {
             $taxes = [];
 
@@ -410,7 +423,11 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
                 $this->_amountNetto += $this->_order['invoice_shipping'];
             } else {
                 if ($this->_order['is_proportional_calculation']) {
-                    $taxes = Shopware()->Container()->get('shopware.cart.proportional_tax_calculator')->calculate($this->_order['invoice_shipping'], $this->getPricePositions(), false);
+                    $shippingCosts = (float) $this->_order['invoice_shipping'];
+                    // the values of the purchase; only if the stored lines no longer fit it is an order of today
+                    $taxes = Shopware()->Container()->get(ShippingTaxStore::class)->hasLines((int) $this->_id)
+                        ? Shopware()->Container()->get('shopware.cart.proportional_tax_calculator')->calculate($shippingCosts, $this->getPricePositions(), false)
+                        : FormerTaxDivision::divide($shippingCosts, $this->getPricePositions());
                     $taxNet = 0;
 
                     foreach ($taxes as $tax) {
@@ -986,6 +1003,52 @@ class Shopware_Models_Document_Order extends Enlight_Class implements Enlight_Ho
             [$this->_id]
         );
         $this->_paymentInstances = new ArrayObject($paymentInstances, ArrayObject::ARRAY_AS_PROPS);
+    }
+
+    /**
+     * Shipping costs per tax rate as stored with the order
+     *
+     * @return list<array{taxRate: float, gross: float, net: float, tax: float}>|null null for older orders
+     */
+    private function storedShippingTaxes(): ?array
+    {
+        if ((int) $this->_id <= 0) {
+            return null;
+        }
+        $lines = Shopware()->Container()->get(ShippingTaxStore::class)->load((int) $this->_id)?->lines();
+        if ($lines === null) {
+            return null;
+        }
+        // with small shipping costs a tax rate can have no share
+        $shares = array_values(array_filter($lines, static fn (array $line): bool => $line['gross'] !== 0.0));
+
+        return $shares === [] ? [$lines[0]] : $shares;
+    }
+
+    /**
+     * @param list<array{taxRate: float, gross: float, net: float, tax: float}> $shippingTaxes
+     */
+    private function addShippingPositions(array $shippingTaxes, string $shippingName): void
+    {
+        foreach ($shippingTaxes as $line) {
+            $this->_amount += $line['gross'];
+            $this->_amountNetto += $line['net'];
+            if ($line['taxRate'] > 0) {
+                $key = number_format($line['taxRate'], 2);
+                $this->_tax[$key] = ($this->_tax[$key] ?? 0.0) + $line['tax'];
+            }
+            $this->_positions[] = [
+                'quantity' => 1,
+                'netto' => $line['net'],
+                'tax' => $line['taxRate'],
+                'price' => $line['gross'],
+                'amount' => $line['gross'],
+                'modus' => 1,
+                'amount_netto' => $line['net'],
+                'articleordernumber' => '',
+                'name' => $shippingName . (\count($shippingTaxes) > 1 ? ' (' . $line['taxRate'] . '%)' : ''),
+            ];
+        }
     }
 
     private function initializeShopContext(int $shopId): void

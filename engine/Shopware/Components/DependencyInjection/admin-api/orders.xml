@@ -42,6 +42,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Form\AttributeForm"/>
             <argument type="service" id="shopware_storefront.shop_context_factory"/>
             <argument type="service" id="translation"/>
+            <argument type="service" id="Nuevo5\Components\Order\ShippingTaxStore"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 
@@ -53,6 +54,7 @@
             <argument type="service" id="Nuevo5\AdminApi\Order\OrderLabels"/>
             <argument type="service" id="Nuevo5\AdminApi\Form\CustomerAddressInput"/>
             <argument type="service" id="snippets"/>
+            <argument type="service" id="Nuevo5\Components\Order\ShippingTaxStore"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
 

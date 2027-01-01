@@ -33,41 +33,40 @@ use Shopware\Components\Cart\Struct\Price;
 class ProportionalTaxCalculator implements ProportionalTaxCalculatorInterface
 {
     /**
+     * Sums of net prices below this are only differences of floating point numbers
+     */
+    private const NOTHING = 1e-9;
+
+    /**
+     * nuevo5: calculated from the net amounts, the tax is added afterwards: the net amount is divided by the net value of
+     * the products per tax rate. With a gross amount the net amount is the one whose shares plus tax give that gross
+     * amount again. Shopware 5 divided the gross amount by the net values.
+     *
      * {@inheritdoc}
      */
     public function calculate($discount, $prices, $isNetPrice)
     {
         $sumByTaxes = $this->sumByTax($prices);
-
-        $total = array_sum($sumByTaxes);
-
-        if ((float) $total === 0.0) {
+        if ($sumByTaxes !== [] && max($sumByTaxes) > self::NOTHING) {
+            // a tax rate with more credits than products gets no share, otherwise it would have the opposite sign
+            $sumByTaxes = array_filter($sumByTaxes, static fn (float $net): bool => $net > -self::NOTHING);
+        }
+        if (abs(array_sum($sumByTaxes)) < self::NOTHING) {
             // Nothing to divide by, e.g. only free products: the whole amount at the highest rate, so that it is not lost
-            $taxRate = $sumByTaxes === [] ? 0.0 : max(array_map(floatval(...), array_keys($sumByTaxes)));
-            $net = $discount / ((100 + $taxRate) / 100);
+            $sumByTaxes = [(string) ($sumByTaxes === [] ? 0.0 : max(array_map(floatval(...), array_keys($sumByTaxes)))) => 1.0];
+        }
 
-            return [new Price($isNetPrice ? $net : $discount, $net, $taxRate, $net * ($taxRate / 100))];
+        $value = 0.0;
+        foreach ($sumByTaxes as $taxRate => $net) {
+            $value += $isNetPrice ? $net : $net * (100 + (float) $taxRate) / 100;
         }
 
         $taxes = [];
-
-        foreach ($sumByTaxes as $taxRate => $price) {
+        foreach ($sumByTaxes as $taxRate => $productsNet) {
             $taxRate = (float) $taxRate;
-
-            if ((float) $price === 0.0) {
-                $taxes[] = new Price(0.0, 0.0, $taxRate, 0.0);
-                continue;
-            }
-
-            $proportion = $price / $total * 100;
-
-            $priceForTax = $discount / 100 * $proportion;
-
-            $net = $priceForTax / ((100 + $taxRate) / 100);
-
-            $tax = $net * ($taxRate / 100);
-
-            $taxes[] = new Price($isNetPrice ? $net : $priceForTax, $net, $taxRate, $tax);
+            $net = $discount * $productsNet / $value;
+            $tax = $net * $taxRate / 100;
+            $taxes[] = new Price($isNetPrice ? $net : $net + $tax, $net, $taxRate, $tax);
         }
 
         return $taxes;
@@ -126,7 +125,7 @@ class ProportionalTaxCalculator implements ProportionalTaxCalculatorInterface
         $sum = [];
         foreach ($prices as $price) {
             $key = (string) $price->getTaxRate();
-            $taxPrice = 0;
+            $taxPrice = 0.0;
             if (\array_key_exists($key, $sum)) {
                 $taxPrice = $sum[$key];
             }

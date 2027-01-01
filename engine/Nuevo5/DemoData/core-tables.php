@@ -59,7 +59,7 @@ return [
     's_nuevo5_datev_export_confirmations', 's_nuevo5_datev_exports', 's_nuevo5_datev_log', 's_nuevo5_datev_oss_rules', 's_nuevo5_datev_run_debtors', 's_nuevo5_datev_run_files', 's_nuevo5_datev_run_items',
     's_nuevo5_datev_runs', 's_nuevo5_datev_settings', 's_nuevo5_demo_records', 's_nuevo5_document_contents', 's_nuevo5_document_log', 's_nuevo5_document_positions', 's_nuevo5_documents', 's_nuevo5_e_invoice', 's_nuevo5_emotion_import_runs',
     's_nuevo5_list_exports', 's_nuevo5_maintenance_runs', 's_nuevo5_media_run_items', 's_nuevo5_media_runs', 's_nuevo5_missing_media', 's_nuevo5_newsletter_deliveries',
-    's_nuevo5_newsletter_delivery_sums', 's_nuevo5_newsletter_runs', 's_nuevo5_not_found', 's_nuevo5_order_batch_items', 's_nuevo5_order_batch_runs',
+    's_nuevo5_newsletter_delivery_sums', 's_nuevo5_newsletter_runs', 's_nuevo5_not_found', 's_nuevo5_order_batch_items', 's_nuevo5_order_batch_runs', 's_nuevo5_order_shipping_taxes',
     's_nuevo5_plugin_migration_runs', 's_nuevo5_price_history', 's_nuevo5_product_export_runs', 's_nuevo5_review_token_used', 's_nuevo5_search_filler_words',
     's_nuevo5_search_index_changes', 's_nuevo5_search_index_runs', 's_nuevo5_secret', 's_nuevo5_stock_booking', 's_nuevo5_system_check_acknowledgements',
     's_nuevo5_system_check_results', 's_nuevo5_update_history', 's_nuevo5_update_settings', 's_nuevo5_voucher_code_runs', 's_nuevo5_webhook', 's_nuevo5_webhook_delivery',

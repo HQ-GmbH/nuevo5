@@ -25,6 +25,7 @@ use Nuevo5\AdminApi\Form\AttributeForm;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\Components\Order\ShippingTaxStore;
 use Nuevo5\Math\Rounding;
 use Shopware\Bundle\OrderBundle\Service\CalculationServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\Core\ShopContextFactoryInterface;
@@ -83,6 +84,7 @@ final class OrderPositionController
         private readonly AttributeForm $attributeForm,
         private readonly ShopContextFactoryInterface $contextFactory,
         private readonly Shopware_Components_Translation $translation,
+        private readonly ShippingTaxStore $shippingTaxes,
     ) {
     }
 
@@ -529,7 +531,11 @@ final class OrderPositionController
      */
     private function answer(int $id, AdminApiContext $context): array
     {
-        $order = $this->connection->fetchAssociative('SELECT changed, invoice_amount, invoice_amount_net, invoice_shipping, invoice_shipping_net FROM s_order WHERE id = ?', [$id]);
+        $order = $this->connection->fetchAssociative(
+            'SELECT changed, invoice_amount, invoice_amount_net, invoice_shipping, invoice_shipping_net, invoice_shipping_tax_rate, taxfree, is_proportional_calculation
+             FROM s_order WHERE id = ?',
+            [$id]
+        );
         if ($order === false) {
             throw ProblemException::notFound('Unknown order.');
         }
@@ -542,6 +548,9 @@ final class OrderPositionController
                 'invoiceAmountNet' => round((float) $order['invoice_amount_net'], 2),
                 'invoiceShipping' => round((float) $order['invoice_shipping'], 2),
                 'invoiceShippingNet' => round((float) $order['invoice_shipping_net'], 2),
+                'invoiceShippingTaxRate' => $order['invoice_shipping_tax_rate'] !== null ? (float) $order['invoice_shipping_tax_rate'] : null,
+                'proportionalTaxCalculation' => (int) $order['is_proportional_calculation'] === 1,
+                'shippingTaxes' => $this->shippingTaxes->load($id, $order)?->lines() ?? [],
             ],
         ];
     }

@@ -108,17 +108,54 @@ class ProportionalTaxCalculatorTest extends Enlight_Components_Test_TestCase
 
         static::assertCount(2, $calculatedProportional);
 
-        // 19%
-        static::assertEquals(4.734272300469484, $calculatedProportional[0]->getPrice());
-        static::assertEquals(3.978380084428138, $calculatedProportional[0]->getNetPrice());
-        static::assertEquals(19, $calculatedProportional[0]->getTaxRate());
-        static::assertEquals(0.7558922160413462, $calculatedProportional[0]->getTax());
+        // net amounts in proportion to 25.21 and 28.04, the tax comes on top
+        $total = 10 / (25.21 * 1.19 + 28.04 * 1.07);
+        foreach ([[19, 25.21], [7, 28.04]] as $index => [$rate, $productsNet]) {
+            $net = $total * $productsNet;
+            static::assertEquals($rate, $calculatedProportional[$index]->getTaxRate());
+            static::assertEqualsWithDelta($net, $calculatedProportional[$index]->getNetPrice(), 1e-9);
+            static::assertEqualsWithDelta($net * $rate / 100, $calculatedProportional[$index]->getTax(), 1e-9);
+            static::assertEqualsWithDelta($net * (100 + $rate) / 100, $calculatedProportional[$index]->getPrice(), 1e-9);
+        }
+        static::assertEqualsWithDelta(10.0, $this->sum($calculatedProportional), 1e-9);
+    }
 
-        // 7%
-        static::assertEquals(5.265727699530516, $calculatedProportional[1]->getPrice());
-        static::assertEquals(4.921240840682725, $calculatedProportional[1]->getNetPrice());
-        static::assertEquals(7, $calculatedProportional[1]->getTaxRate());
-        static::assertEquals(0.3444868588477908, $calculatedProportional[1]->getTax());
+    /**
+     * @return iterable<string, array{list<array{float, float}>, list<float>, list<float>}>
+     */
+    public static function divisions(): iterable
+    {
+        // net value and tax rate of the products, expected tax rates, expected net shares of 100 net
+        yield 'only 0 %' => [[[30.0, 0.0]], [0.0], [100.0]];
+        yield '0 and 19 %' => [[[25.0, 0.0], [75.0, 19.0]], [0.0, 19.0], [25.0, 75.0]];
+        yield 'free products' => [[[0.0, 7.0], [0.0, 19.0]], [19.0], [100.0]];
+        yield 'no products' => [[], [0.0], [100.0]];
+        yield 'credit smaller than the products of its rate' => [[[50.0, 7.0], [60.0, 19.0], [-10.0, 19.0]], [7.0, 19.0], [50.0, 50.0]];
+        yield 'credit with its own rate' => [[[100.0, 7.0], [-99.0, 19.0]], [7.0], [100.0]];
+        yield 'only credits' => [[[-50.0, 7.0], [-50.0, 19.0]], [7.0, 19.0], [50.0, 50.0]];
+    }
+
+    /**
+     * @param list<array{float, float}> $products
+     * @param list<float>               $rates
+     * @param list<float>               $netShares
+     */
+    #[DataProvider('divisions')]
+    public function testSharesAddUpAndFollowTheNetValues(array $products, array $rates, array $netShares): void
+    {
+        $prices = array_map(static fn (array $product): Price => new Price($product[0] * (100 + $product[1]) / 100, $product[0], $product[1], null), $products);
+        foreach ([8.9, -5.0, 0.01] as $amount) {
+            foreach ([false, true] as $isNetPrice) {
+                $shares = $this->taxCalculator->calculate($amount, $prices, $isNetPrice);
+                static::assertEquals($rates, array_map(static fn (Price $price): float => $price->getTaxRate(), $shares));
+                static::assertEqualsWithDelta($amount, $this->sum($shares), 1e-9);
+                $net = array_sum(array_map(static fn (Price $price): float => $price->getNetPrice(), $shares));
+                foreach ($shares as $index => $share) {
+                    static::assertEqualsWithDelta($netShares[$index], $share->getNetPrice() / $net * 100, 1e-6);
+                    static::assertEqualsWithDelta($share->getNetPrice() * $share->getTaxRate() / 100, $share->getTax(), 1e-9);
+                }
+            }
+        }
     }
 
     public function testPercentCalculationWithOneTax(): void
@@ -170,6 +207,9 @@ class ProportionalTaxCalculatorTest extends Enlight_Components_Test_TestCase
         foreach ($calculatedProportional as $item) {
             static::assertEquals($item->getPrice(), $item->getNetPrice());
         }
+        // the amount is net: it is divided completely
+        static::assertEqualsWithDelta(10.0, $this->sum($calculatedProportional), 1e-9);
+        static::assertEqualsWithDelta(10 * 25.21 / 53.25, $calculatedProportional[0]->getNetPrice(), 1e-9);
     }
 
     public function testNetPercentCalculation(): void
@@ -226,5 +266,13 @@ class ProportionalTaxCalculatorTest extends Enlight_Components_Test_TestCase
             [new Price('5,5', '4,0', 11, '1,1')],
             [new Price('0.51954864', '0.41954864', 13, '0.1')],
         ];
+    }
+
+    /**
+     * @param Price[] $prices
+     */
+    private function sum(array $prices): float
+    {
+        return (float) array_sum(array_map(static fn (Price $price): float => $price->getPrice(), $prices));
     }
 }

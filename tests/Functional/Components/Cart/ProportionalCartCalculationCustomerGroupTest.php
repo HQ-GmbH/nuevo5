@@ -103,15 +103,15 @@ class ProportionalCartCalculationCustomerGroupTest extends CheckoutTest
         static::assertEquals(3.9, $sBasket['sShippingcosts']);
         static::assertEquals(3.9, $sBasket['sShippingcostsWithTax']);
         static::assertEquals(19.0, $sBasket['sShippingcostsTax']);
-        static::assertEquals(3.424412889920227, $sBasket['sShippingcostsNet']);
+        static::assertEquals(3.41, $sBasket['sShippingcostsNet']);
 
         static::assertTrue(isset($sBasket['sShippingcostsTaxProportional']));
         static::assertCount(2, $sBasket['sTaxRates']);
 
         static::assertCount(4, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], 'Mindermengenzuschlag (7%)', 2, 1.870206613302, 'sw-surcharge');
-        $this->hasBasketItem($sBasket['content'], 'Mindermengenzuschlag (19%)', 3, 2.5200663224931, 'sw-surcharge');
+        $this->hasBasketItem($sBasket['content'], 'Mindermengenzuschlag (7%)', 1.87, 1.7476635514019, 'sw-surcharge');
+        $this->hasBasketItem($sBasket['content'], 'Mindermengenzuschlag (19%)', 3.13, 2.6302521008403, 'sw-surcharge');
     }
 
     public function testCustomerGroupDiscountNormal()
@@ -163,7 +163,7 @@ class ProportionalCartCalculationCustomerGroupTest extends CheckoutTest
         static::assertEquals(3.9, $sBasket['sShippingcosts']);
         static::assertEquals(3.9, $sBasket['sShippingcostsWithTax']);
         static::assertEquals(19.0, $sBasket['sShippingcostsTax']);
-        static::assertEquals(3.4708433038255415, $sBasket['sShippingcostsNet']);
+        static::assertEquals(3.46, $sBasket['sShippingcostsNet']);
 
         static::assertTrue(isset($sBasket['sShippingcostsTaxProportional']));
         static::assertCount(2, $sBasket['sTaxRates']);
