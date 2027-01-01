@@ -332,7 +332,7 @@ class DocumentBookingBuilderTest extends TestCase
     /**
      * A part of an invoice: position numbers of the document and of the invoice, tax as stored, not calculated again.
      */
-    public function testStoredPositionsOfAPart(): void
+    public function testNumbersOfThePositionsOfAPart(): void
     {
         $result = $this->build(self::document(type: DatevDocument::TYPE_CANCELLATION, positions: [
             ['position' => 1, 'invoicePosition' => 4, 'quantity' => 2, 'amount' => 0.99] + self::position(0.83, 19),
