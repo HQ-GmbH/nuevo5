@@ -24,13 +24,13 @@ namespace Nuevo5\Components\Document;
 final class DocumentParties
 {
     /**
+     * Without the addresses in documents from before they were stored; those of the order apply then.
+     *
      * @param string $billingCountry  ISO code of the billing address, '' if it is not known
      * @param string $shippingCountry ISO code of the shipping address, otherwise of the billing address
      * @param string $taxCountry      country whose tax the document has: the one of the delivery if the shop charges its
      *                                tax (OSS), otherwise the one of the seller; '' for tax-free documents
      * @param string $vatId           VAT ID of the customer as printed on the document
-     *
-     * Without the addresses in documents from before they were stored; those of the order apply then.
      */
     public function __construct(
         public readonly string $billingCountry,
