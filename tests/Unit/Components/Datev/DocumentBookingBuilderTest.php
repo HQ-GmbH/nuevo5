@@ -26,6 +26,7 @@ use Nuevo5\Components\Datev\DocumentResult;
 use Nuevo5\Components\Datev\Extf\Booking;
 use Nuevo5\Components\Datev\Extf\ExtfFormat;
 use Nuevo5\Components\EInvoice\EInvoiceSettings;
+use Nuevo5\Math\Rounding;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -56,15 +57,17 @@ class DocumentBookingBuilderTest extends TestCase
 
         static::assertSame([], $result->errors);
         $rows = self::rows($result);
-        // Tax 19 % of 94,20 = 17,90 spread: goods and shipping 124,00 on the revenue account, discount 11,90; 7 %: 53,50
+        // One booking per position. Tax 19 % of 94,20 = 17,90 spread: goods 119,00 and shipping 5,00 on the revenue
+        // account, discount 11,90; 7 %: 53,50
         static::assertSame([
-            ['12400', 'S', $accounts['goods19'], ''],
+            ['11900', 'S', $accounts['goods19'], ''],
+            ['500', 'S', $accounts['goods19'], ''],
             ['1190', 'H', $accounts['discount19'], ''],
             ['5350', 'S', $accounts['goods7'], ''],
         ], $rows);
         static::assertSame('10000', $result->bookings[0]->account);
         static::assertSame('RE-2026-1001', $result->bookings[0]->documentNumber);
-        static::assertSame('RE RE-2026-1001 Beispiel GmbH', $result->bookings[0]->text);
+        static::assertSame('RE RE-2026-1001 SW10001 Position', $result->bookings[0]->text);
         static::assertSame([], ExtfFormat::check($result->bookings[0]));
     }
 
@@ -125,7 +128,7 @@ class DocumentBookingBuilderTest extends TestCase
         static::assertStringContainsString('ohne USt-IdNr.', implode(' ', $withoutVatId->warnings));
 
         $export = $this->build(self::document(billing: 'CH', shipping: 'CH', taxFree: true, positions: [self::position(80.0, 0), self::position(5.0, 0, shipping: true)], amountCents: 8500), self::settings($chart));
-        static::assertSame([['8500', 'S', $accounts['export'], '']], self::rows($export));
+        static::assertSame([['8000', 'S', $accounts['export'], ''], ['500', 'S', $accounts['export'], '']], self::rows($export));
     }
 
     /**
@@ -233,6 +236,173 @@ class DocumentBookingBuilderTest extends TestCase
         static::assertSame('13000', $builder->debtor(self::document(group: 'H'), $collective, $errors));
         static::assertSame('10000', $builder->debtor(self::document(), $collective, $errors));
         static::assertSame([], $errors);
+    }
+
+    /**
+     * The same article twice and a surcharge on the same account: three bookings with the text of their position, never
+     * one sum. The odd cent of the tax goes to the largest remainder.
+     */
+    public function testEveryPositionIsABookingOfItsOwn(): void
+    {
+        $result = $this->build(self::document(positions: [
+            ['name' => 'Schraube M4 &amp; Mutter', 'quantity' => 3] + self::position(0.33, 19),
+            ['name' => 'Schraube M4 &amp; Mutter'] + self::position(0.33, 19),
+            ['name' => 'Zuschlag <b>für</b> Łódź'] + self::position(0.34, 19, modus: 4, code: 'sw-surcharge'),
+            ['name' => str_repeat('Lange Bezeichnung ', 10)] + self::position(10.0, 19),
+        ], amountCents: 1309), self::settings('SKR03'));
+
+        static::assertSame([], $result->errors);
+        static::assertSame([['39', 'S', '8400', ''], ['39', 'S', '8400', ''], ['41', 'S', '8400', ''], ['1190', 'S', '8400', '']], self::rows($result));
+        static::assertSame(
+            ['RE RE-2026-1001 SW10001 Schraube M4 & Mutter', 'RE RE-2026-1001 SW10001 Schraube M4 & Mutter', 'RE RE-2026-1001 sw-surcharge Zuschlag für Lódz', 'RE RE-2026-1001 SW10001 Lange Bezeichnung Lange Bezeichnung'],
+            array_map(static fn (Booking $booking): string => $booking->text, $result->bookings)
+        );
+        foreach ($result->bookings as $booking) {
+            static::assertSame(['10000', 'RE-2026-1001', '2026-11-05'], [$booking->account, $booking->documentNumber, $booking->documentDate->format('Y-m-d')]);
+        }
+        static::assertSame([1, 2, 3, 4], array_column($result->details, 'position'));
+        static::assertSame(
+            ['position' => 1, 'code' => 'SW10001', 'name' => 'Schraube M4 & Mutter', 'quantity' => 3.0, 'net' => 33, 'rate' => 19.0, 'tax' => 6, 'gross' => 39, 'account' => '8400', 'booked' => true],
+            $result->positions[0]
+        );
+    }
+
+    public function testPositionsWithoutAmountAreReportedNotBooked(): void
+    {
+        $free = ['name' => 'Gratisartikel'] + self::position(0.0, 0, modus: 1, code: 'GRATIS');
+        $result = $this->build(self::document(positions: [self::position(100.0, 19), $free, ['quantity' => 0] + self::position(5.0, 19)], amountCents: 11900), self::settings('SKR03'));
+        static::assertSame([], $result->errors);
+        static::assertSame([], $result->warnings);
+        static::assertCount(1, $result->bookings);
+        static::assertSame([true, false, false], array_column($result->positions, 'booked'));
+        static::assertSame('GRATIS', $result->positions[1]['code']);
+
+        // Only free articles: nothing to book, but no error that stops the final export
+        $nothing = $this->build(self::document(positions: [$free], amountCents: 0), self::settings('SKR03'));
+        static::assertSame([], $nothing->errors);
+        static::assertSame([], $nothing->bookings);
+        static::assertStringContainsString('keine Buchung', implode(' ', $nothing->warnings));
+        static::assertSame(['Beleg ohne Beträge.'], $this->build(self::document(positions: [], amountCents: 0), self::settings('SKR03'))->errors);
+
+        // A document with errors is not exported, none of its positions counts as booked
+        $changed = $this->build(self::document(positions: [self::position(100.0, 19)], amountCents: 15000), self::settings('SKR03'));
+        static::assertSame([false], array_column($changed->positions, 'booked'));
+    }
+
+    /**
+     * Goods and discounts that (nearly) cancel each other out: the share of the net amounts says nothing about the tax
+     * then, every position gets the tax of its own amount.
+     */
+    public function testGoodsAndDiscountsThatCancelEachOtherOut(): void
+    {
+        $zero = $this->build(self::document(positions: [self::position(60.0, 19), self::position(40.0, 19), self::position(-100.0, 19, modus: 2, code: 'ALLES')], amountCents: 0), self::settings('SKR03'));
+        static::assertSame([], $zero->errors);
+        static::assertSame([['7140', 'S', '8400', ''], ['4760', 'S', '8400', ''], ['11900', 'H', '8790', '']], self::rows($zero));
+
+        // Net 0,10, tax 0,02: by share the goods would get 20,00 tax instead of 19,00
+        $nearly = $this->build(self::document(positions: [self::position(100.0, 19), self::position(-99.9, 19, modus: 2, code: 'FAST')], amountCents: 12), self::settings('SKR03'));
+        static::assertSame([], $nearly->errors);
+        static::assertSame([['11900', 'S', '8400', ''], ['11888', 'H', '8790', '']], self::rows($nearly));
+    }
+
+    /**
+     * One booking per position against the sums per account the export had before ({@see SummedBookings}): the same
+     * amounts per document, account and rate, for all kinds of documents.
+     */
+    public function testSumsPerAccountStayTheSame(): void
+    {
+        mt_srand(20270101);
+        $reference = new SummedBookings();
+        $taxSettings = new EInvoiceSettings(sellerCountry: 'DE');
+        $settings = [
+            self::settings('SKR03', ['multiPurposeVouchers' => ['GESCHENK']]),
+            // Discounts on the revenue account, credit notes on accounts of their own
+            DatevSettings::fromStored(['accounts' => array_filter(self::settings('SKR04')->accounts, static fn (string $slot): bool => !str_starts_with($slot, 'discount.'), \ARRAY_FILTER_USE_KEY), 'creditNotes' => DatevSettings::CREDIT_NOTES_REDUCTION] + self::settings('SKR04')->toArray()),
+        ];
+        // billing country, tax-free, rates, currency, factor
+        $kinds = [
+            'domestic' => ['DE', false, [19.0, 7.0], 'EUR', 1.0],
+            'oss' => ['FR', false, [20.0, 5.5], 'EUR', 1.0],
+            'intra-community' => ['FR', true, [0.0], 'EUR', 1.0],
+            'export' => ['CH', true, [0.0], 'CHF', 1.07],
+            'foreign currency' => ['DE', false, [19.0, 7.0], 'CZK', 24.685],
+        ];
+        $compared = 0;
+        foreach ($kinds as $kind => [$country, $taxFree, $rates, $currency, $factor]) {
+            for ($i = 0; $i < 400; ++$i) {
+                // Small amounts on an account of their own have no base amount in EUR (an error, as before)
+                $positions = [self::position(10.0, $rates[0])];
+                foreach ($rates as $rate) {
+                    $goods = 1000;
+                    $positions[] = self::position(10.0, $rate);
+                    for ($n = mt_rand(1, 6); $n > 0; --$n) {
+                        $net = mt_rand(1, mt_rand(0, 1) === 1 ? 300 : 90000);
+                        $goods += $net;
+                        $positions[] = self::position($net / 100, $rate, modus: mt_rand(0, 4) === 0 ? 4 : 0);
+                    }
+                    $positions[] = self::position(mt_rand(0, 900) / 100, $rate, modus: 1, shipping: true);
+                    for ($n = mt_rand(0, 2); $n > 0; --$n) {
+                        $positions[] = self::position(-mt_rand(100, intdiv($goods, 4)) / 100, $rate, modus: mt_rand(2, 3), code: 'RABATT');
+                    }
+                }
+                if (mt_rand(0, 3) === 0) {
+                    $positions[] = self::position(-5.0, 0, modus: 2, code: 'GESCHENK');
+                }
+                shuffle($positions);
+                $type = DatevDocument::TYPES[$i % 3];
+                $sum = 0;
+                foreach ($rates as $rate) {
+                    $net = (int) round(array_sum(array_column(array_filter($positions, static fn (array $position): bool => (float) $position['tax'] === $rate), 'amount_netto')) * 100);
+                    $sum += $net + (int) Rounding::round($net * $rate / 100);
+                }
+                $sum -= $rates !== [0.0] && array_filter($positions, static fn (array $position): bool => $position['articleordernumber'] === 'GESCHENK') !== [] ? 500 : 0;
+                // Every second document with a rounding difference, if it is worth a cent in EUR
+                $document = self::document($type, $positions, $sum + ($factor < 2 ? $i % 2 : 0) * mt_rand(-3, 3), $country, $country, 'FR12345678901', $taxFree, $currency, $factor);
+                $result = $this->build($document, $settings[$i % 2], ['FR']);
+                static::assertSame([], $result->errors, $kind . ' ' . $i);
+
+                $booked = array_values(array_filter($result->positions, static fn (array $position): bool => $position['booked']));
+                static::assertCount(\count($result->bookings), $booked);
+                $sums = [];
+                foreach ($result->bookings as $index => $booking) {
+                    $detail = $result->details[$index];
+                    $key = SummedBookings::key($booking->contraAccount, $booking->taxKey, $detail['case'], $detail['case'] === 'oss' ? $booking->euCountryVatId : '', $detail['rate']);
+                    $sign = ($booking->debitCredit === Booking::DEBIT) !== $document->isCredit() ? 1 : -1;
+                    $sums[$key] ??= ['gross' => 0, 'net' => 0, 'tax' => 0, 'base' => 0];
+                    $sums[$key]['gross'] += $sign * $booking->amountCents;
+                    $sums[$key]['net'] += $booked[$index]['net'];
+                    $sums[$key]['tax'] += $booked[$index]['tax'];
+                    $sums[$key]['base'] += $sign * ($booking->baseAmountCents ?? $booking->amountCents);
+                    static::assertSame($sign * $booking->amountCents, $booked[$index]['gross']);
+                }
+                $expected = $reference->of($document, $settings[$i % 2], $taxSettings, ['FR']);
+                ksort($expected);
+                ksort($sums);
+                static::assertSame($expected, $sums, $kind . ' ' . $i);
+                ++$compared;
+            }
+        }
+        static::assertSame(2000, $compared);
+    }
+
+    public function testSmallPositionsInForeignCurrencyKeepABaseAmount(): void
+    {
+        // 0,10 CZK are 0,004 EUR; DATEV needs a base amount above 0, the sum stays 40,51 EUR
+        $result = $this->build(self::document(currency: 'CZK', factor: 24.69, taxFree: true, billing: 'CH', shipping: 'CH', positions: [
+            self::position(0.1, 0), self::position(1000.0, 0), self::position(0.1, 0),
+        ], amountCents: 100020), self::settings('SKR03'));
+
+        static::assertSame([], $result->errors);
+        static::assertSame([1, 4049, 1], array_map(static fn (Booking $booking): ?int => $booking->baseAmountCents, $result->bookings));
+    }
+
+    public function testApportionAddsUpToTheTotal(): void
+    {
+        static::assertSame([7, 6, 6], DocumentBookingBuilder::apportion(19, [6.333333, 6.333333, 6.333333]));
+        static::assertSame([-7, 20], DocumentBookingBuilder::apportion(13, [-6.6, 19.6]));
+        static::assertSame([1, 1, 3], DocumentBookingBuilder::apportion(5, [1.0, 1.0, 4.0]), 'Too much: from the largest');
+        static::assertSame([0, 0], DocumentBookingBuilder::apportion(0, [0.0, 0.0]));
+        static::assertSame([], DocumentBookingBuilder::apportion(0, []));
     }
 
     public function testSpreadKeepsTheTotal(): void

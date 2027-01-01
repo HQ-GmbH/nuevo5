@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\Components\Datev\Extf;
 
 use DateTimeImmutable;
+use Normalizer;
 
 /**
  * DATEV-Format, booking batch ("Buchungsstapel"): rows, encoding and checks of a single row.
@@ -235,7 +236,25 @@ final class ExtfFormat
     {
         $value = trim((string) preg_replace('/[\s\x00-\x1F\x7F]+/u', ' ', $value));
 
-        return mb_substr($value, 0, self::TEXT_MAX);
+        return rtrim(mb_substr($value, 0, self::TEXT_MAX));
+    }
+
+    /**
+     * Text with characters of Windows-1252 only, e.g. names of articles: others become the next similar one ("ł": "l")
+     * or "?", so that a special character in a name does not keep a document out of the export.
+     */
+    public static function printable(string $value): string
+    {
+        $value = Normalizer::normalize($value, Normalizer::FORM_C) ?: $value;
+
+        return (string) preg_replace_callback('/[^\x00-\x7F]/u', static function (array $match): string {
+            if (self::fitsCharset($match[0])) {
+                return $match[0];
+            }
+            $similar = transliterator_transliterate('Any-Latin; Latin-ASCII', $match[0]);
+
+            return \is_string($similar) && preg_match('/^[\x20-\x7E]+$/', $similar) === 1 ? $similar : '?';
+        }, $value);
     }
 
     /**
