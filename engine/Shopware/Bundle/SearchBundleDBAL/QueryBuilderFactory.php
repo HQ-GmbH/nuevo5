@@ -33,7 +33,15 @@ use Enlight_Event_EventManager;
 use Exception;
 use IteratorAggregate;
 use RuntimeException;
+use Shopware\Bundle\SearchBundle\Condition\HasPseudoPriceCondition;
+use Shopware\Bundle\SearchBundle\Condition\HeightCondition;
+use Shopware\Bundle\SearchBundle\Condition\ImmediateDeliveryCondition;
+use Shopware\Bundle\SearchBundle\Condition\IsAvailableCondition;
+use Shopware\Bundle\SearchBundle\Condition\LengthCondition;
+use Shopware\Bundle\SearchBundle\Condition\PriceCondition;
 use Shopware\Bundle\SearchBundle\Condition\VariantCondition;
+use Shopware\Bundle\SearchBundle\Condition\WeightCondition;
+use Shopware\Bundle\SearchBundle\Condition\WidthCondition;
 use Shopware\Bundle\SearchBundle\ConditionInterface;
 use Shopware\Bundle\SearchBundle\Criteria;
 use Shopware\Bundle\SearchBundle\SortingInterface;
@@ -42,6 +50,15 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 class QueryBuilderFactory implements QueryBuilderFactoryInterface
 {
+    private const SAME_FOR_ALL_VARIANTS = [
+        HasPseudoPriceCondition::class,
+        HeightCondition::class,
+        LengthCondition::class,
+        PriceCondition::class,
+        WeightCondition::class,
+        WidthCondition::class,
+    ];
+
     /**
      * @var Connection
      */
@@ -98,7 +115,9 @@ class QueryBuilderFactory implements QueryBuilderFactoryInterface
      */
     public function createProductQuery(Criteria $criteria, ShopContextInterface $context)
     {
-        $query = $this->createQueryWithSorting($criteria, $context);
+        $query = $criteria->hasConditionOfClass(VariantCondition::class)
+            ? $this->createFirstVariantsQuery($criteria, $context)
+            : $this->createQueryWithSorting($criteria, $context);
 
         $select = $query->getSelectExpressions();
 
@@ -182,6 +201,69 @@ class QueryBuilderFactory implements QueryBuilderFactoryInterface
     public function createQueryBuilder()
     {
         return new QueryBuilder($this->connection);
+    }
+
+    /**
+     * A list that shows the first variant of every entry, the one with the lowest id that meets all conditions. Several
+     * variants of an entry can meet them, and the database does not define which one of a group it returns: that depends
+     * on the order in which it reads the tables and is not the same in MySQL and MariaDB. The search server uses the same
+     * rule (VariantSelector).
+     */
+    private function createFirstVariantsQuery(Criteria $criteria, ShopContextInterface $context): QueryBuilder
+    {
+        $first = $this->createQueryWithSorting($this->getVariantCriteria($criteria), $context);
+        $query = $this->createQueryWithSorting($criteria, $context);
+
+        if ($query->hasState(VariantHelper::ONLY_AVAILABLE_VARIANTS)) {
+            $first->andWhere(VariantHelper::ONLY_AVAILABLE_VARIANTS);
+        }
+        // MAX(), although it is the grouped column: otherwise MariaDB can calculate the sub query again for every row
+        $first->select('MAX(product.id) AS product_id', 'MIN(variant.id) AS id');
+        $first->addGroupBy('product.id');
+        $first->resetHaving();
+        $first->resetOrderBy();
+
+        // With the product the database only reads the first variants and not all of them a second time
+        $query->innerJoin('variant', '(' . $first->getSQL() . ')', 'firstVariant', 'firstVariant.product_id = product.id AND firstVariant.id = variant.id');
+        foreach ($first->getParameters() as $name => $value) {
+            $query->setParameter($name, $value, $first->getParameterType($name));
+        }
+
+        return $query;
+    }
+
+    /**
+     * Only what decides between the variants of an entry. Prices of the list and conditions that any variant of the product
+     * can meet are the same for all of them, and expensive: they would repeat every variant as often as the product has
+     * variants. Sortings of plugins stay, they can leave out variants.
+     */
+    private function getVariantCriteria(Criteria $criteria): Criteria
+    {
+        $sameForAllVariants = self::SAME_FOR_ALL_VARIANTS;
+        $expanded = array_filter($criteria->getConditionsByClass(VariantCondition::class), static fn (VariantCondition $condition): bool => $condition->expandVariants());
+        if ($expanded === []) {
+            array_push($sameForAllVariants, ImmediateDeliveryCondition::class, IsAvailableCondition::class);
+        }
+
+        $result = clone $criteria;
+        foreach ($criteria->getBaseConditions() as $name => $condition) {
+            if (\in_array($condition::class, $sameForAllVariants, true)) {
+                $result->removeBaseCondition($name);
+            }
+        }
+        foreach ($criteria->getUserConditions() as $name => $condition) {
+            if (\in_array($condition::class, $sameForAllVariants, true)) {
+                $result->removeCondition($name);
+            }
+        }
+        $result->resetSorting();
+        foreach ($criteria->getSortings() as $sorting) {
+            if (!str_starts_with($sorting::class, 'Shopware\\Bundle\\SearchBundle\\Sorting\\')) {
+                $result->addSorting($sorting);
+            }
+        }
+
+        return $result;
     }
 
     private function addConditions(Criteria $criteria, QueryBuilder $query, ShopContextInterface $context)
