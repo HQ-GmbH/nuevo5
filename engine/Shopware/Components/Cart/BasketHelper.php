@@ -27,6 +27,7 @@
 
 namespace Shopware\Components\Cart;
 
+use Nuevo5\Components\Order\DividedPrices;
 use Shopware\Components\Cart\Struct\DiscountContext;
 use Shopware\Components\Cart\Struct\Price;
 
@@ -59,10 +60,14 @@ class BasketHelper implements BasketHelperInterface
         $hasMultipleTaxes = $this->calculator->hasDifferentTaxes($prices);
 
         if ($discountContext->getDiscountType() === self::DISCOUNT_ABSOLUTE) {
-            $discounts = $this->calculator->calculate(
-                $discountContext->getDiscountValue(),
-                $prices,
-                $discountContext->isNetPrice()
+            $discounts = DividedPrices::inCents(
+                $this->calculator->calculate(
+                    $discountContext->getDiscountValue(),
+                    $prices,
+                    $discountContext->isNetPrice()
+                ),
+                (float) $discountContext->getDiscountValue(),
+                (bool) $discountContext->isNetPrice()
             );
         } else {
             $discounts = $this->calculator->recalculatePercentageDiscount(

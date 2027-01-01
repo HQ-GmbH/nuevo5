@@ -108,7 +108,7 @@ class ProportionalCartCalculationVoucherTest extends CheckoutTest
         static::assertEquals(3.9, $sBasket['sShippingcosts']);
         static::assertEquals(3.9, $sBasket['sShippingcostsWithTax']);
         static::assertEquals(19.0, $sBasket['sShippingcostsTax']);
-        static::assertEquals(3.470843303825543, $sBasket['sShippingcostsNet']);
+        static::assertEquals(3.47, $sBasket['sShippingcostsNet']);
 
         static::assertTrue(isset($sBasket['sShippingcostsTaxProportional']));
         static::assertCount(2, $sBasket['sTaxRates']);
@@ -139,15 +139,15 @@ class ProportionalCartCalculationVoucherTest extends CheckoutTest
         static::assertEquals(3.9, $sBasket['sShippingcosts']);
         static::assertEquals(3.9, $sBasket['sShippingcostsWithTax']);
         static::assertEquals(19.0, $sBasket['sShippingcostsTax']);
-        static::assertEquals(3.470843303825543, $sBasket['sShippingcostsNet']);
+        static::assertEquals(3.47, $sBasket['sShippingcostsNet']);
 
         static::assertTrue(isset($sBasket['sShippingcostsTaxProportional']));
         static::assertCount(2, $sBasket['sTaxRates']);
 
         static::assertCount(4, $sBasket['content']);
 
-        $this->hasBasketItem($sBasket['content'], 'Gutschein (7%)', -2.63, -2.4605078157307, 'GUTABS');
-        $this->hasBasketItem($sBasket['content'], 'Gutschein (19%)', -2.37, -1.9892912917379, 'GUTABS');
+        $this->hasBasketItem($sBasket['content'], 'Gutschein (7%)', -2.63, -2.4579439252336, 'GUTABS');
+        $this->hasBasketItem($sBasket['content'], 'Gutschein (19%)', -2.37, -1.9915966386555, 'GUTABS');
     }
 
     public function testPercentVoucher(): void
@@ -231,7 +231,7 @@ class ProportionalCartCalculationVoucherTest extends CheckoutTest
         static::assertEquals(3.9, $sBasket['sShippingcosts']);
         static::assertEquals(3.9, $sBasket['sShippingcostsWithTax']);
         static::assertEquals(19.0, $sBasket['sShippingcostsTax']);
-        static::assertEquals(3.470843303825543, $sBasket['sShippingcostsNet']);
+        static::assertEquals(3.47, $sBasket['sShippingcostsNet']);
 
         static::assertTrue(isset($sBasket['sShippingcostsTaxProportional']));
         static::assertCount(2, $sBasket['sTaxRates']);

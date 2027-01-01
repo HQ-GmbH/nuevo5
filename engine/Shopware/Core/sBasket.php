@@ -30,6 +30,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Nuevo5\Components\Dbal\GroupedResult;
+use Nuevo5\Components\Order\DividedPrices;
 use Nuevo5\Components\Template\StorefrontTexts;
 use Nuevo5\Math\Rounding;
 use Shopware\Bundle\CartBundle\CartKey;
@@ -951,7 +952,12 @@ class sBasket implements \Enlight_Hook
             if ($voucherDetails['percental']) {
                 $voucherPrices = $taxCalculator->recalculatePercentageDiscount(-$voucherValue, $prices, !$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id']);
             } else {
-                $voucherPrices = $taxCalculator->calculate($voucherDetails['value'], $prices, !$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id']);
+                $isNetPrice = !$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id'];
+                $voucherPrices = DividedPrices::inCents(
+                    $taxCalculator->calculate($voucherDetails['value'], $prices, $isNetPrice),
+                    (float) $voucherDetails['value'],
+                    $isNetPrice
+                );
             }
 
             $voucherPrices = $this->eventManager->filter(
