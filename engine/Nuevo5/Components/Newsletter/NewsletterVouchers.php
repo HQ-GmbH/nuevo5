@@ -91,7 +91,7 @@ class NewsletterVouchers
      */
     public function draw(int $voucherId): ?string
     {
-        for ($attempt = 1; ; ++$attempt) {
+        for ($attempt = 1;; ++$attempt) {
             try {
                 return $this->drawOnce($voucherId);
             } catch (RetryableException $exception) {
@@ -102,6 +102,14 @@ class NewsletterVouchers
                 usleep(20000 * $attempt);
             }
         }
+    }
+
+    /**
+     * Frees a drawn code whose mail was never made.
+     */
+    public function giveBack(int $voucherId, string $code): void
+    {
+        $this->connection->executeStatement('UPDATE s_emarketing_voucher_codes SET cashed = 0 WHERE voucherID = ? AND code = ? AND userID IS NULL AND cashed = 2', [$voucherId, $code]);
     }
 
     private function drawOnce(int $voucherId): ?string
@@ -115,13 +123,5 @@ class NewsletterVouchers
         }
 
         return null;
-    }
-
-    /**
-     * Frees a drawn code whose mail was never made.
-     */
-    public function giveBack(int $voucherId, string $code): void
-    {
-        $this->connection->executeStatement('UPDATE s_emarketing_voucher_codes SET cashed = 0 WHERE voucherID = ? AND code = ? AND userID IS NULL AND cashed = 2', [$voucherId, $code]);
     }
 }
