@@ -46,9 +46,9 @@ class VariantHelper implements VariantHelperInterface
     public const VARIANT_LISTING_PRICE_JOINED = 'variant_listing_price';
 
     /**
-     * State of a query that leaves out variants that are sold out, and its condition.
+     * State of a query whose price is the same for all variants of an entry. Not set if a plugin replaces the methods.
      */
-    public const ONLY_AVAILABLE_VARIANTS = 'variant.laststock * variant.instock >= variant.laststock * variant.minpurchase';
+    public const LISTING_PRICE_OF_ENTRY = 'listing_price_of_entry';
 
     /**
      * @var Connection
@@ -240,8 +240,7 @@ class VariantHelper implements VariantHelperInterface
         $query->addSelect('listing_price.*');
         $query->leftJoin('variant', '(' . $priceTable->getSQL() . ')', 'listing_price', implode(' AND ', $variantCondition));
 
-        $query->andWhere(self::ONLY_AVAILABLE_VARIANTS);
-        $query->addState(self::ONLY_AVAILABLE_VARIANTS);
+        $query->andWhere('variant.laststock * variant.instock >= variant.laststock * variant.minpurchase');
 
         $query->andWhere('variant.active = 1');
 
@@ -253,6 +252,7 @@ class VariantHelper implements VariantHelperInterface
         }
 
         $query->addState(self::VARIANT_LISTING_PRICE_JOINED);
+        $query->addState(self::LISTING_PRICE_OF_ENTRY);
     }
 
     /**
@@ -327,6 +327,7 @@ class VariantHelper implements VariantHelperInterface
         }
 
         $query->addState(self::VARIANT_LISTING_PRICE_JOINED);
+        $query->addState(self::LISTING_PRICE_OF_ENTRY);
     }
 
     /**
@@ -511,15 +512,18 @@ class VariantHelper implements VariantHelperInterface
 
     /**
      * Columns of ListingPriceHelper::getPriceTable() for a grouped query. The pseudo price is the one of the first row
-     * in the given order; it has to belong to the price of the group.
+     * in the given order; it has to belong to the price of the group. The price without tax and discounts is the lowest
+     * one. The other columns are those of any row, the shop does not use them.
      */
     private function getPriceTableColumns(string $order): string
     {
         $columns = [];
         foreach ([...$this->listingPriceHelper->getPriceColumns(), '`product_id`', '`variant_id`'] as $column) {
-            $columns[] = $column === '`pseudoprice`'
-                ? 'SUBSTRING_INDEX(GROUP_CONCAT(IFNULL(prices.pseudoprice, 0) ORDER BY ' . $order . " SEPARATOR ','), ',', 1) + 0 AS pseudoprice"
-                : 'prices.' . $column;
+            $columns[] = match ($column) {
+                '`price`' => 'MIN(prices.price) AS `price`',
+                '`pseudoprice`' => 'SUBSTRING_INDEX(GROUP_CONCAT(IFNULL(prices.pseudoprice, 0) ORDER BY ' . $order . " SEPARATOR ','), ',', 1) + 0 AS pseudoprice",
+                default => 'prices.' . $column,
+            };
         }
 
         return implode(', ', $columns);

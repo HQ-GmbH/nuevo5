@@ -57,6 +57,6 @@ class ProductAttributeSortingHandler implements SortingHandlerInterface
 
     private function addSorting(ProductAttributeSorting $sorting, QueryBuilder $query): void
     {
-        $query->addOrderBy(ProductAttributeColumn::of($query, $sorting->getField()), $sorting->getDirection());
+        $query->addOrderBy($query->ofShownVariant(ProductAttributeColumn::of($query, $sorting->getField())), $sorting->getDirection());
     }
 }

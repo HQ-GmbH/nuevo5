@@ -31,6 +31,12 @@ use Doctrine\DBAL\Connection;
 
 class QueryBuilder extends \Nuevo5\Components\Dbal\QueryBuilder
 {
+    /**
+     * State of a query that groups all matching variants of an entry and shows the one with the lowest id. Outside of
+     * aggregate functions the columns of "variant" and "productAttribute" are then those of any of these variants.
+     */
+    public const SHOWS_FIRST_OF_GROUP = 'shows_first_variant_of_group';
+
     private readonly Connection $searchConnection;
 
     /**
@@ -77,5 +83,22 @@ class QueryBuilder extends \Nuevo5\Components\Dbal\QueryBuilder
     public function hasState($state)
     {
         return \in_array($state, $this->states);
+    }
+
+    /**
+     * Expression with columns of "variant" and "productAttribute" for the variant that the entry shows, for a sorting or
+     * selection of a handler.
+     */
+    public function ofShownVariant(string $expression): string
+    {
+        if (!$this->hasState(self::SHOWS_FIRST_OF_GROUP)) {
+            return $expression;
+        }
+
+        $result = strtr($expression, ['variant.' => 'shownVariant.', 'productAttribute.' => 'shownAttribute.']);
+
+        return '(SELECT ' . $result . ' FROM s_articles_details shownVariant'
+            . (str_contains($result, 'shownAttribute.') ? ' INNER JOIN s_articles_attributes shownAttribute ON shownAttribute.articledetailsID = shownVariant.id' : '')
+            . ' WHERE shownVariant.id = MIN(variant.id))';
     }
 }

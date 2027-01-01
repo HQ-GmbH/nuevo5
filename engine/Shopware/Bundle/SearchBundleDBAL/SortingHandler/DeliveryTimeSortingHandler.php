@@ -47,6 +47,6 @@ class DeliveryTimeSortingHandler implements SortingHandlerInterface
     private function addSorting(DeliveryTimeSorting $sorting, QueryBuilder $query): void
     {
         $descending = strtoupper($sorting->getDirection()) === SortingInterface::SORT_DESC;
-        $query->addOrderBy(DeliveryTimeKey::forSorting($descending, new DateTimeImmutable()), 'ASC');
+        $query->addOrderBy($query->ofShownVariant(DeliveryTimeKey::forSorting($descending, new DateTimeImmutable())), 'ASC');
     }
 }
