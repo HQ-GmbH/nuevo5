@@ -78,6 +78,24 @@ class MediaReferenceScannerTest extends TestCase
     }
 
     /**
+     * PHP names the class of such a field after the one it extends.
+     */
+    public function testFieldOfAPluginWithoutClassName(): void
+    {
+        $field = new Field();
+        $field->setName('year');
+        $field->setType(new class() extends IntegerField {
+        });
+        $type = new Type();
+        $type->setInternalName('n5scan');
+        $type->setFields([$field]);
+        $types = static::createStub(TypeProvider::class);
+        $types->method('getTypes')->willReturn(['n5scan' => $type]);
+
+        static::assertContains(2020, (new MediaReferenceScanner($this->connection, $types))->scan(self::TABLE, [])['ids']);
+    }
+
+    /**
      * E.g. of a plugin that is not active: every number may be a medium.
      */
     public function testEveryNumberOfAnUnknownType(): void

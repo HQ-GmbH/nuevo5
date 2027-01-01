@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace Nuevo5\PluginSdk\Internal;
 
+use Nuevo5\Components\ClassOrigin;
+
 /**
  * Classes of the services of plugins with a tag of the SDK, by service id. Filled by {@see PluginServiceClassPass} when
  * the container is built, so that the plugin of a service is known before the service is created and its class loaded.
@@ -92,12 +94,19 @@ final class ServiceClasses
     }
 
     /**
-     * First part of a class name, null for classes of the core.
+     * First part of a class name, null for classes of the core. Anonymous classes count as those of a plugin, its name is
+     * empty if the file is in no folder of a plugin.
      */
     public static function pluginOf(string $class): ?string
     {
         $namespace = explode('\\', ltrim($class, '\\'))[0];
+        $isCore = \in_array($namespace, self::CORE, true);
+        if (!ClassOrigin::isAnonymous($class)) {
+            return $isCore ? null : $namespace;
+        }
+        $folder = ClassOrigin::pluginOfAnonymous($class);
 
-        return \in_array($namespace, self::CORE, true) ? null : $namespace;
+        // Without a namespace it is the name of an interface of PHP
+        return $folder !== '' || $isCore || ClassOrigin::isAnonymous($namespace) ? $folder : $namespace;
     }
 }
