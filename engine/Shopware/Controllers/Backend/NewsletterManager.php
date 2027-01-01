@@ -35,6 +35,7 @@ use Nuevo5\AdminApi\Form\MailTemplateInput;
 use Nuevo5\AdminApi\Newsletter\NewsletterDetails;
 use Nuevo5\AdminApi\Newsletter\NewsletterElements;
 use Nuevo5\AdminApi\Newsletter\NewsletterRuns;
+use Nuevo5\Components\Dbal\RequestedSorting;
 use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\Newsletter\NewsletterDeliveries;
 use Nuevo5\Components\Newsletter\NewsletterRecipients;
@@ -140,14 +141,8 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
         $offset = (int) $this->Request()->getParam('start', 0);
 
         // The grid sends the field of its grouping as well, the chosen column comes last
-        $field = 'name';
-        $direction = 'ASC';
-        foreach (\is_array($sort) ? $sort : [] as $entry) {
-            if (\in_array($entry['property'] ?? null, ['name', 'number', 'internalId'], true) && \in_array($entry['direction'] ?? null, ['ASC', 'DESC'], true)) {
-                $field = $entry['property'];
-                $direction = $entry['direction'];
-            }
-        }
+        $sortings = RequestedSorting::of($sort, ['name' => '`name`', 'number' => '`number`', 'internalId' => '`internalId`']);
+        $order = end($sortings) ?: ['column' => '`name`', 'direction' => 'ASC'];
 
         $sql = 'SELECT SQL_CALC_FOUND_ROWS * FROM
         (SELECT campaignGroup.id as internalId, COUNT(groupID) as number, campaignGroup.name, NULL as groupkey, FALSE as isCustomerGroup
@@ -171,7 +166,7 @@ class Shopware_Controllers_Backend_NewsletterManager extends Shopware_Controller
             JOIN s_core_customergroups AS campaignGroup ON users.customergroup = campaignGroup.groupkey
             WHERE customer=1
             GROUP BY campaignGroup.groupkey) as t
-            ORDER BY isCustomerGroup, `' . $field . '` ' . $direction . ' LIMIT :limit OFFSET :offset';
+            ORDER BY isCustomerGroup, ' . $order['column'] . ' ' . $order['direction'] . ' LIMIT :limit OFFSET :offset';
 
         /** @var Connection $db */
         $db = $this->get(Connection::class);

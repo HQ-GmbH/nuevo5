@@ -17,6 +17,9 @@
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-25; see CHANGELOG.md and the Git history for details.
+
 /**
  * With this plugin can be decoded in the json data request.
  * This plugin can be activated in the init method of the plugin.
@@ -108,7 +111,8 @@ class Enlight_Controller_Plugins_JsonRequest_Bootstrap extends Enlight_Plugin_Bo
                     } catch (Zend_Json_Exception $exception) {
                         throw new Enlight_Controller_Exception(sprintf('The parameter "%s" is no valid JSON.', $Param), 400, $exception);
                     }
-                    $request->setParam($Param, $value);
+                    // The query builders check the names in a list, but take a text as an expression of the query
+                    $request->setParam($Param, $Param === 'sort' && !\is_array($value) ? [] : $value);
                 }
             }
         }

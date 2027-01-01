@@ -28,6 +28,7 @@
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Nuevo5\AdminApi\ImportExport\TableValues;
+use Nuevo5\Components\Dbal\RequestedSorting;
 use Nuevo5\Components\Model\FieldNames;
 use Shopware\Components\CSRFWhitelistAware;
 use Shopware\Components\Model\Exception\ModelNotFoundException;
@@ -113,15 +114,9 @@ class Shopware_Controllers_Backend_Voucher extends Shopware_Controllers_Backend_
             $sqlBindings['filter'] = '%' . $filter . '%';
         }
         // Sorting data
-        $sortData = $this->Request()->getParam('sort');
-        $sortField = $sortData[0]['property'];
-        $dir = $sortData[0]['direction'];
-        $sort = '';
-        if ((!empty($sortField) && $dir === 'ASC') || $dir === 'DESC') {
-            // To prevent sql-injections
-            $sortField = Shopware()->Db()->quoteIdentifier($sortField);
-            $sort = 'ORDER BY ' . $sortField . ' ' . $dir;
-        }
+        $columns = ['id', 'description', 'voucherCode', 'numberOfUnits', 'validFrom', 'validTo', 'value', 'modus', 'percental', 'checkedIn'];
+        $order = RequestedSorting::of($this->Request()->getParam('sort'), array_combine($columns, $columns))[0] ?? null;
+        $sort = $order !== null ? 'ORDER BY ' . $order['column'] . ' ' . $order['direction'] : '';
 
         $sql = "
                 SELECT SQL_CALC_FOUND_ROWS v.id,

@@ -30,6 +30,7 @@ namespace Shopware\Models\Dispatch;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\Query;
 use Doctrine\ORM\Query\Expr\Join;
+use Nuevo5\Components\Dbal\RequestedSorting;
 use Shopware\Components\Model\ModelRepository;
 use Shopware\Components\Model\QueryBuilder;
 use Shopware\Models\Country\Country;
@@ -465,19 +466,15 @@ class Repository extends ModelRepository
      */
     protected function sortOrderQuery(QueryBuilder $builder, $modelPrefix, $orderBy)
     {
-        // order the query with the passed orderBy parameter
-        if (!empty($orderBy)) {
-            foreach ($orderBy as $order) {
-                if (!isset($order['direction'])) {
-                    $order['direction'] = 'ASC';
-                }
-                if (isset($order['property'])) {
-                    $builder->addOrderBy($modelPrefix . '.' . $order['property'], $order['direction']);
-                }
+        $sortings = [];
+        foreach ($orderBy ?? [] as $order) {
+            if (isset($order['property'])) {
+                $sortings[] = ['property' => $modelPrefix . '.' . $order['property'], 'direction' => RequestedSorting::direction($order['direction'] ?? null)];
             }
         }
 
-        return $builder;
+        // As an array: the query builder checks the names
+        return $builder->addOrderBy($sortings);
     }
 
     /**

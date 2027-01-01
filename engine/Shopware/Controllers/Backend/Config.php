@@ -51,6 +51,7 @@ use Nuevo5\AdminApi\Usage\UsageCheck;
 use Nuevo5\Components\Config\CredentialRights;
 use Nuevo5\Components\Config\Secret\SettingSecrets;
 use Nuevo5\Components\Config\SecretSetting;
+use Nuevo5\Components\Dbal\RequestedSorting;
 use Nuevo5\Components\Document\DocumentTypes;
 use Nuevo5\Components\Model\FieldNames;
 use Nuevo5\Components\ResultLimit;
@@ -333,7 +334,7 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
         $filter = $this->getConditionsOn(self::FORM_FIELDS, 'filter');
         $builder->addFilter($filter);
         foreach ($this->getConditionsOn(self::FORM_FIELDS, 'sort') as $sort) {
-            $builder->addOrderBy($sort['property'], strcasecmp($sort['direction'] ?? '', 'DESC') === 0 ? 'DESC' : 'ASC');
+            $builder->addOrderBy($sort['property'], RequestedSorting::direction($sort['direction'] ?? null));
         }
 
         $data = $filter !== [] ? $builder->getQuery()->getOneOrNullResult(AbstractQuery::HYDRATE_ARRAY) : null;

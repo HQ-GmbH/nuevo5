@@ -27,6 +27,7 @@
 
 namespace Shopware\Bundle\SearchBundle\Sorting;
 
+use Nuevo5\Components\Dbal\RequestedSorting;
 use Shopware\Bundle\SearchBundle\SortingInterface;
 
 abstract class Sorting implements SortingInterface
@@ -60,7 +61,7 @@ abstract class Sorting implements SortingInterface
     public function getDirection()
     {
         // nuevo5: stored sortings contain it as text, and it becomes part of the query
-        return strtoupper(trim((string) $this->direction)) === SortingInterface::SORT_DESC ? SortingInterface::SORT_DESC : SortingInterface::SORT_ASC;
+        return RequestedSorting::direction($this->direction);
     }
 
     public function getName()

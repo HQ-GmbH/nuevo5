@@ -29,6 +29,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Nuevo5\Components\Acl\EntityAccess;
+use Nuevo5\Components\Dbal\RequestedSorting;
 use Nuevo5\Components\ResultLimit;
 use Nuevo5\Math\Rounding;
 use Shopware\Components\CSRFWhitelistAware;
@@ -656,14 +657,18 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
             }
         }
 
-        $properties = $this->prepareVariantParam($this->Request()->getParam('sort', []), $fields);
-        foreach ($properties as $property) {
-            $builder->addOrderBy($property['property'], $property['direction']);
+        $columns = [];
+        foreach ($fields as $field) {
+            $parts = explode(self::AS_STRING, $field);
+            $columns[$parts[1] ?? substr((string) strrchr($field, '.'), 1)] = $parts[0];
+        }
+        foreach (RequestedSorting::of($this->Request()->getParam('sort'), $columns) as $sort) {
+            $builder->addOrderBy($sort['column'], $sort['direction']);
         }
 
         $builder->setFirstResult((int) $this->Request()->getParam('start'))
             ->setMaxResults(ResultLimit::toNullableInt($this->Request()->getParam('limit')))
-            ->orderBy('details.id', 'ASC');
+            ->addOrderBy('details.id', 'ASC');
 
         $result = $builder->executeQuery()->fetchAllAssociative();
 
@@ -1243,33 +1248,6 @@ class Shopware_Controllers_Backend_Base extends Shopware_Controllers_Backend_Ext
 
         // Maps the associative data array back to a normal indexed array
         return array_values($tmpVariant);
-    }
-
-    /**
-     * Prepares the sort params for the variant search
-     */
-    private function prepareVariantParam(array $properties, array $fields): array
-    {
-        // Maps the fields to the correct table
-        foreach ($properties as $key => $property) {
-            foreach ($fields as $field) {
-                $asStr = self::AS_STRING;
-                $dotPos = strpos($field, '.');
-                $asPos = strpos($field, $asStr, 1);
-
-                if ($asPos) {
-                    $fieldName = substr($field, $asPos + \strlen($asStr));
-                } else {
-                    $fieldName = substr($field, $dotPos + 1);
-                }
-
-                if ($fieldName == $property['property']) {
-                    $properties[$key]['property'] = $field;
-                }
-            }
-        }
-
-        return $properties;
     }
 
     /**

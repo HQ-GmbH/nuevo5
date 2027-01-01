@@ -32,6 +32,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder as DBALQueryBuilder;
 use Enlight_Event_EventManager;
+use Nuevo5\Components\Dbal\RequestedSorting;
 use Nuevo5\Components\ResultLimit;
 use PDO;
 use Shopware\Components\Model\DBAL\Result;
@@ -1541,8 +1542,7 @@ class Repository
                 continue;
             }
 
-            $direction = $condition['direction'] ?? null;
-            $builder->addOrderBy($property, \is_string($direction) && strtoupper($direction) === 'DESC' ? 'DESC' : 'ASC');
+            $builder->addOrderBy($property, RequestedSorting::direction($condition['direction'] ?? null));
         }
 
         return $this;

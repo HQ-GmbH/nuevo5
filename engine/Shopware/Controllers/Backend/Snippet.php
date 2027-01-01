@@ -27,6 +27,7 @@
 
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Enlight_Components_Db_Adapter_Pdo_Mysql as PdoConnection;
+use Nuevo5\Components\Dbal\RequestedSorting;
 use Nuevo5\Components\Http\FileUpload;
 use Nuevo5\Components\Http\FileUploadException;
 use Shopware\Models\Snippet\Snippet;
@@ -1047,15 +1048,9 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
      */
     private function getSnippetOrder(mixed $sort): string
     {
-        $sorter = \is_array($sort) ? end($sort) : null;
-        if (!\is_array($sorter) || !\in_array($sorter['property'] ?? null, self::SORT_COLUMNS, true)) {
-            return 'namespace ASC';
-        }
+        $order = RequestedSorting::of(\is_array($sort) ? \array_slice($sort, -1) : [], array_combine(self::SORT_COLUMNS, self::SORT_COLUMNS))[0] ?? null;
 
-        $direction = $sorter['direction'] ?? null;
-        $isDescending = \is_string($direction) && strtoupper($direction) === 'DESC';
-
-        return $sorter['property'] . ($isDescending ? ' DESC' : ' ASC');
+        return $order !== null ? $order['column'] . ' ' . $order['direction'] : 'namespace ASC';
     }
 
     /**

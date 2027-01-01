@@ -56,6 +56,8 @@ use Shopware\Models\Tax\Tax;
  */
 class DqlHelper
 {
+    private const OPERATORS = ['(', ')', ',', 'AND', 'OR', 'IN', 'NOT IN', '=', '!=', '<', '<=', '>', '>=', '~', '!~'];
+
     /**
      * Reference to the PDO object
      *
@@ -782,7 +784,7 @@ class DqlHelper
                 }
             }
 
-            $newTokens[] = $token['token'];
+            $newTokens[] = $this->getKnownOperator($token['token']);
         }
 
         // Allow users to modify the token array afterwards
@@ -795,6 +797,33 @@ class DqlHelper
         $params = $filteredArray['params'];
 
         return [implode(' ', $newTokens), $params];
+    }
+
+    /**
+     * Operators, brackets and commas become part of the query as they are, so they must be some of the grammar. The
+     * grammar also contains those of plugins.
+     *
+     * @throws RuntimeException
+     */
+    private function getKnownOperator(mixed $token): string
+    {
+        $operator = \is_string($token) ? strtoupper(trim($token)) : '';
+        if (\in_array($operator, self::OPERATORS, true)) {
+            return $operator;
+        }
+        $grammar = (new Grammar($this, $this->getEventManager()))->getGrammar();
+        foreach (['nullaryOperators', 'unaryOperators', 'binaryOperators'] as $type) {
+            if ($operator !== '' && isset($grammar[$type][$operator])) {
+                return $operator;
+            }
+        }
+        foreach (['subOperators', 'boolOperators'] as $type) {
+            if (\in_array($operator, $grammar[$type] ?? [], true)) {
+                return $operator;
+            }
+        }
+
+        throw new RuntimeException('The filter contains an unknown operator');
     }
 
     /**
