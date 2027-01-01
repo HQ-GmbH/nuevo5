@@ -119,9 +119,11 @@ final class DocumentContent
             if ($taxed === [] && $rest['net'] !== $rest['gross']) {
                 $rest = ['net' => 0, 'gross' => 0];
             }
-            foreach ($rest as $key => $value) {
-                $cents[$last][$key] += abs($value) <= \count($shipping) ? $value : 0;
-            }
+            $limit = \count($shipping);
+            $cents[$last] = [
+                'net' => $cents[$last]['net'] + (abs($rest['net']) <= $limit ? $rest['net'] : 0),
+                'gross' => $cents[$last]['gross'] + (abs($rest['gross']) <= $limit ? $rest['gross'] : 0),
+            ];
         }
 
         return new self(

@@ -81,7 +81,7 @@ final class ExportEvidence
             'creditCents' => (int) ($summary['creditCents'] ?? 0),
             'notBooked' => ['documents' => (int) ($summary['notBooked']['documents'] ?? 0), 'positions' => (int) ($summary['notBooked']['positions'] ?? 0)]
                 // Missing in exports that were started before the amounts were added up
-                + (isset($summary['notBooked']['amounts']) ? ['amounts' => array_map(static fn (string $currency, int $cents): array => ['currency' => $currency, 'cents' => $cents], array_keys($summary['notBooked']['amounts']), array_values($summary['notBooked']['amounts']))] : []),
+                + (isset($summary['notBooked']['amounts']) ? ['amounts' => array_map(static fn (int|string $currency, mixed $cents): array => ['currency' => (string) $currency, 'cents' => (int) $cents], array_keys($summary['notBooked']['amounts']), array_values($summary['notBooked']['amounts']))] : []),
             'missingEInvoices' => (int) ($summary['eInvoices']['missing'] ?? 0),
             'missingPdfs' => (bool) ($options['pdfs'] ?? false) ? $this->withoutPdf($runId) : null,
             'comparison' => $this->reconciliation->compare($runId, $exportId, $from, $to),

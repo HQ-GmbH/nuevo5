@@ -85,12 +85,13 @@ final class LogMessage
      */
     public static function text(?array $message, string $german, string $language): string
     {
-        $text = $language === 'en' ? self::TEXTS_EN[\is_string($message['code'] ?? null) ? $message['code'] : ''] ?? null : null;
+        $code = \is_string($message['code'] ?? null) ? $message['code'] : '';
+        $text = $language === 'en' ? self::TEXTS_EN[$code] ?? null : null;
         if ($text === null) {
             return $german;
         }
         $values = \is_array($message['values'] ?? null) ? $message['values'] : [];
-        if ($message['code'] === self::CONFIRMATION) {
+        if ($code === self::CONFIRMATION) {
             $reported = [];
             if (isset($values['count'])) {
                 $reported[] = $values['count'] . ' ' . (self::KINDS_EN[$values['countKind'] ?? ''] ?? '');

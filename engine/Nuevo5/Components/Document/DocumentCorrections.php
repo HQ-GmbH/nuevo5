@@ -35,7 +35,9 @@ final class DocumentCorrections
      */
     public const SELECTION = 'nuevo5Correction';
 
-    public const TYPES = ['credit', 'cancellation'];
+    public const CANCELLATION = 'cancellation';
+
+    public const TYPES = ['credit', self::CANCELLATION];
 
     public function __construct(
         private readonly Connection $connection,
@@ -103,7 +105,7 @@ final class DocumentCorrections
             if (!$unlimited && $others !== []) {
                 throw new DocumentLockedException(DocumentLockedException::CORRECTED, $others);
             }
-            if (!$unlimited && $typeKey === DocumentTypes::CANCELLATION) {
+            if (!$unlimited && $typeKey === self::CANCELLATION) {
                 // It would name no invoice, and the next invoice would count as cancelled
                 throw new CorrectionException(CorrectionException::INVOICE_MISSING);
             }

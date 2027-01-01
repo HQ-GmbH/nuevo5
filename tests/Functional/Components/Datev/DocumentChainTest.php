@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Functional\Components\Datev;
 
+use ArrayObject;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use DOMDocument;
@@ -254,12 +255,14 @@ class DocumentChainTest extends TestCase
      */
     public function testTheInvoiceShowsTheAmountsStoredWithIt(): void
     {
+        $this->connection->insert('s_core_tax', ['tax' => '0', 'description' => '0 %']);
         $order = $this->insertOrder(
-            positions: [['A', 4, 39.70, 19, 1, 0], ['B', 5, 44.91, 0, 1, 0]],
+            positions: [['A', 4, 39.70, 19, 1, 0], ['B', 5, 44.91, 0, (int) $this->connection->lastInsertId(), 0]],
             changes: ['net' => 1, 'invoice_shipping' => 2.98, 'invoice_shipping_net' => 2.76, 'is_proportional_calculation' => 1]
         );
         $invoice = $this->create($order, 'invoice', []);
         $content = $this->getContainer()->get(DocumentPositions::class)->find([$invoice])[$invoice]['content'];
+        static::assertSame([0.0, 19.0], array_column($content->taxes(), 'rate'));
         foreach ($content->positions as $position) {
             $position->taxRate > 0 || static::assertSame($position->netCents, $position->grossCents);
         }
@@ -293,7 +296,7 @@ class DocumentChainTest extends TestCase
             $this->connection->update('s_order_billingaddress', ['countryID' => $austria, 'ustid' => 'ATU12345678'], ['orderID' => $id]);
             $this->connection->update('s_order_shippingaddress', ['countryID' => $austria], ['orderID' => $id]);
         }
-        $this->connection->insert('s_core_tax_rules', ['groupID' => 1, 'countryID' => $austria, 'customer_groupID' => 1, 'tax' => 20, 'name' => 'AT', 'active' => 1]);
+        $this->connection->insert('s_core_tax_rules', ['groupID' => 1, 'countryID' => $austria, 'customer_groupID' => 1, 'tax' => '20', 'name' => 'AT', 'active' => 1]);
         $cancellation = $this->create($order, 'cancellation', []);
 
         $loader = $this->loader();
@@ -420,7 +423,7 @@ class DocumentChainTest extends TestCase
         $order = $this->insertOrder();
         $listener = new Enlight_Event_Handler_Default('Shopware_Models_Order_Document_Filter_Parameters', static function (Enlight_Event_EventArgs $args): array {
             $parameters = $args->getReturn();
-            $parameters['tax'] = ['19.00' => 9.48, 'Plugin' => 1.0];
+            $parameters['tax'] = ['19.00' => 9.48, '5.00' => 1.0];
 
             return $parameters;
         });
@@ -431,7 +434,7 @@ class DocumentChainTest extends TestCase
         } finally {
             $events->removeListener($listener);
         }
-        static::assertSame(['19.00' => 948 + 78, 'Plugin' => 100], $this->shown['taxes']);
+        static::assertSame(['19.00' => 948 + 78, '5.00' => 100], $this->shown['taxes']);
     }
 
     private function assertRefused(string $reason, callable $work): void
@@ -538,11 +541,14 @@ class DocumentChainTest extends TestCase
         $this->hashes[] = (string) $document->_documentHash;
         $cents = static fn (mixed $amount): int => (int) round((float) $amount * 100);
         $order = $document->_order;
+        [$taxes, $positions] = [$order->__get('tax'), $order->__get('positions')];
+        static::assertIsArray($taxes);
+        static::assertInstanceOf(ArrayObject::class, $positions);
         $this->shown = [
             'net' => $cents($order->__get('amountNetto')),
             'gross' => $cents($order->__get('amount')),
-            'taxes' => array_map($cents, $order->__get('tax')),
-            'positions' => array_values(array_map(static fn (mixed $position): array => [$cents($position['amount_netto']), $cents($position['amount'])], $order->__get('positions')->getArrayCopy())),
+            'taxes' => array_map($cents, $taxes),
+            'positions' => array_values(array_map(static fn (mixed $position): array => [$cents($position['amount_netto']), $cents($position['amount'])], $positions->getArrayCopy())),
         ];
         // A period of its own
         $id = (int) $document->_documentRowID;
