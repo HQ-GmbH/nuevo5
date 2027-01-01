@@ -59,7 +59,7 @@ class MaintenanceRuns implements OwnTableRunHandler, RunProgressProvider
      */
     public function create(string $kind, ?int $shopId = null, array $options = []): int
     {
-        if (!\in_array($kind, MaintenanceKind::ALL, true)) {
+        if (!\in_array($kind, [...MaintenanceKind::ALL, MaintenanceKind::DEMO_DATA], true)) {
             throw new LogicException(sprintf('Unknown kind of maintenance run "%s".', $kind));
         }
         if (!ShopLock::acquire($this->connection, self::CREATE_LOCK, 5)) {
@@ -170,6 +170,18 @@ class MaintenanceRuns implements OwnTableRunHandler, RunProgressProvider
         ];
     }
 
+    /**
+     * What the steps have noted so far.
+     *
+     * @param array<string, mixed> $run
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function notes(array $run): array
+    {
+        return array_values(array_filter(self::decodeList($run['notes']), is_array(...)));
+    }
+
     public function runType(): string
     {
         return self::TYPE;
@@ -206,7 +218,10 @@ class MaintenanceRuns implements OwnTableRunHandler, RunProgressProvider
                 return 1;
             }
             $step = $task->work($job, $stage, (int) $run['stage_position']);
-            $this->save($run, $stage, $step, \count($stages));
+            if ($step->finished && $step->following !== null) {
+                $stages = [...\array_slice($stages, 0, (int) $run['stage_index'] + 1), ...$step->following];
+            }
+            $this->save($run, $stage, $step, $stages);
             if ($this->runStatus($runId) === self::CANCELLED) {
                 // Cancelled during the step: its result came after the clean-up
                 $this->cleanUp($kind);
@@ -249,7 +264,8 @@ class MaintenanceRuns implements OwnTableRunHandler, RunProgressProvider
 
     public function runRights(): array
     {
-        return [['performance', 'read'], ['performance', 'update'], ...CacheCleaner::RIGHTS];
+        // config/read: the page "Setup" shows the run of the demo data
+        return [['performance', 'read'], ['performance', 'update'], ['config', 'read'], ...CacheCleaner::RIGHTS];
     }
 
     public function runProgress(int $runId): ?RunProgress
@@ -309,15 +325,7 @@ class MaintenanceRuns implements OwnTableRunHandler, RunProgressProvider
      */
     private function plan(int $runId, array $stages): void
     {
-        $this->connection->executeStatement(
-            'UPDATE ' . self::TABLE . ' SET stages = ?, total = ? WHERE id = ? AND status = ?',
-            [
-                json_encode(array_map(static fn (MaintenanceStage $stage): array => [$stage->name, $stage->total, $stage->shopId], $stages), \JSON_THROW_ON_ERROR),
-                array_sum(array_map(static fn (MaintenanceStage $stage): int => $stage->total, $stages)),
-                $runId,
-                self::OPEN,
-            ]
-        );
+        $this->connection->update(self::TABLE, self::encodeStages($stages), ['id' => $runId, 'status' => self::OPEN]);
         if ($stages === []) {
             $this->finish($runId);
         }
@@ -326,9 +334,10 @@ class MaintenanceRuns implements OwnTableRunHandler, RunProgressProvider
     /**
      * Leaves a run alone that was cancelled during the step.
      *
-     * @param array<string, mixed> $run
+     * @param array<string, mixed>   $run
+     * @param list<MaintenanceStage> $stages
      */
-    private function save(array $run, MaintenanceStage $stage, MaintenanceStep $step, int $stages): void
+    private function save(array $run, MaintenanceStage $stage, MaintenanceStep $step, array $stages): void
     {
         $index = (int) $run['stage_index'];
         $values = [
@@ -342,8 +351,14 @@ class MaintenanceRuns implements OwnTableRunHandler, RunProgressProvider
         if ($step->failedShops !== []) {
             $values['failed_shops'] = json_encode([...self::failedShops($run), ...$step->failedShops], \JSON_THROW_ON_ERROR);
         }
+        if ($step->notes !== []) {
+            $values['notes'] = json_encode([...self::notes($run), ...$step->notes], \JSON_THROW_ON_ERROR);
+        }
+        if ($step->finished && $step->following !== null) {
+            $values += self::encodeStages($stages);
+        }
         $this->connection->update(self::TABLE, $values, ['id' => (int) $run['id'], 'status' => self::OPEN]);
-        if ($step->finished && $index + 1 >= $stages) {
+        if ($step->finished && $index + 1 >= \count($stages)) {
             $this->finish((int) $run['id']);
         }
     }
@@ -365,6 +380,19 @@ class MaintenanceRuns implements OwnTableRunHandler, RunProgressProvider
     private static function done(array $run, ?MaintenanceStage $stage): int
     {
         return (int) $run['done'] + ($stage !== null ? min((int) $run['stage_done'], $stage->total) : 0);
+    }
+
+    /**
+     * @param list<MaintenanceStage> $stages
+     *
+     * @return array{stages: string, total: int}
+     */
+    private static function encodeStages(array $stages): array
+    {
+        return [
+            'stages' => json_encode(array_map(static fn (MaintenanceStage $stage): array => [$stage->name, $stage->total, $stage->shopId], $stages), \JSON_THROW_ON_ERROR),
+            'total' => array_sum(array_map(static fn (MaintenanceStage $stage): int => $stage->total, $stages)),
+        ];
     }
 
     /**

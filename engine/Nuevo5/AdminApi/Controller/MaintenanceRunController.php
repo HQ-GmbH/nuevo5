@@ -315,7 +315,8 @@ final class MaintenanceRunController
         $run = $this->runs->find($id);
         // Without any of the rights nobody learns which runs there are
         RegisteredRights::assert($context, MaintenanceKind::rights((string) ($run['kind'] ?? MaintenanceKind::THEME)));
-        if ($run === null) {
+        // Runs of the demo data belong to the page "Setup"
+        if ($run === null || !\in_array($run['kind'], MaintenanceKind::ALL, true)) {
             throw ProblemException::notFound('Unknown run.');
         }
         if ($run['status'] !== MaintenanceRuns::OPEN) {

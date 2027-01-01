@@ -16,6 +16,34 @@ Angemeldet, Recht `config` / `read`. Der Stand wird bei jedem Aufruf aus den Dat
 
 Angemeldet, Recht `config` / `update` und das Recht des Punkts; mit Sitzung zusätzlich `X-CSRF-Token`. Rumpf `{"reason": "Verkauf nur auf Rechnung"}`, Pflicht, höchstens 500 Zeichen. Ein neuer Grund ersetzt den alten. Antwort ist die ganze Liste. `404` bei unbekanntem Punkt, `422` bei fehlendem Grund.
 
+## `GET /v1/setup-checklist/demo-data` – Beispieldaten
+
+Angemeldet, Recht `config` / `read`.
+
+- `present`: Es gibt etwas zu entfernen, auch nach einem Abbruch. `unrecorded`: Es gibt Beispielartikel ohne Herkunftsvermerk (ältere Stände oder beim Entfernen geblieben); sie werden nicht entfernt. `incomplete`: Es fehlt etwas, das sich anlegen lässt. `articles` von `articleCount` Beispielartikeln sind da.
+- `own`: eigene Artikel und Bestellungen (ohne Abbrüche). Ist eine Zahl größer 0, verlangt das Anlegen `acceptOwnData`.
+- `themeName`, `themeChanges`: Theme des Standardshops und ob das Anlegen es wechselt.
+- `allowed.install`, `allowed.remove`: Ob dem Benutzer alle Rechte dafür erteilt sind.
+- `run`: letzter Lauf mit `id`, `action` (`install`, `remove`), `status`, `background`, `backgroundError`, `failed`, `kept`, `createdAt`, `finishedAt`, sonst `null`. `kept` nennt nach dem Entfernen, was geblieben ist, mit `type`, `name`, `deactivated` und `reasons`. Fortschritt: `GET /v1/background-runs/maintenance/{id}`.
+
+## `POST /v1/setup-checklist/demo-data/install` – Beispieldaten anlegen
+
+Alle diese Rechte: `config` / `update`, `article` / `save`, `category` / `create`, `emotion` / `create`, `blog` / `create`, `theme` / `changeTheme`. Rumpf `{}` oder `{"acceptOwnData": true}`. Antwort `202` mit dem Stand. Ein stehen gebliebener Lauf geht weiter. `409` mit `own_data`, wenn der Shop eigene Daten hat und die Bestätigung fehlt; `409` mit `running`, solange die Beispieldaten entfernt werden, `409` mit `busy`, solange die Konsole daran arbeitet.
+
+## `GET /v1/setup-checklist/demo-data/removal` – Was beim Entfernen bleibt
+
+Recht `config` / `read` und alle Rechte zum Entfernen. `kept` wie im Lauf: alles, was geändert ist oder benutzt wird.
+
+Gründe (`reasons[].type`): `changed` (inzwischen bearbeitet), `order` (bestellt), sonst die Art der Einträge, die den Datensatz verwenden, z. B. `voucher`.
+
+## `POST /v1/setup-checklist/demo-data/remove` – Beispieldaten entfernen
+
+Alle diese Rechte: `config` / `update`, `article` / `delete`, `category` / `delete`, `emotion` / `delete`, `blog` / `delete`. Ohne Rumpf, Antwort `202` mit dem Stand. Ein stehen gebliebener Lauf zum Anlegen wird beendet, `409` mit `running`, solange er noch arbeitet, `409` mit `busy`, solange die Konsole daran arbeitet.
+
+## `POST /v1/setup-checklist/demo-data/cancel` – Lauf abbrechen
+
+Dieselben Rechte wie zum Starten des Laufs. Was schon angelegt oder entfernt ist, bleibt so. Ohne offenen Lauf geschieht nichts.
+
 ## `POST /v1/setup-checklist/items/{key}/skip/delete` – wieder aufnehmen
 
 Rechte wie beim Kennzeichnen, ohne Rumpf. Antwort ist die ganze Liste.

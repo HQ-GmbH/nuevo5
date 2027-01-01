@@ -20,6 +20,11 @@ declare(strict_types=1);
  */
 return [
     'setup_checklist.read' => ['GET /v1/setup-checklist', 'config:read'],
+    'setup_checklist.demo_data' => ['GET /v1/setup-checklist/demo-data', 'config:read'],
+    'setup_checklist.demo_data.cancel' => ['POST /v1/setup-checklist/demo-data/cancel', 'config:update'],
+    'setup_checklist.demo_data.install' => ['POST /v1/setup-checklist/demo-data/install', 'config:update'],
+    'setup_checklist.demo_data.removal' => ['GET /v1/setup-checklist/demo-data/removal', 'config:read'],
+    'setup_checklist.demo_data.remove' => ['POST /v1/setup-checklist/demo-data/remove', 'config:update'],
     'setup_checklist.skip' => ['POST /v1/setup-checklist/items/{key}/skip', 'config:update'],
     'setup_checklist.skip.delete' => ['POST /v1/setup-checklist/items/{key}/skip/delete', 'config:update'],
 ];

@@ -150,6 +150,7 @@ EOT
     'finish_frontend' => 'Naar Shop-frontend',
     'finish_admin' => 'Nieuwe backend openen',
     'finish_backend' => 'Klassieke backend openen',
+    'finish_demo_data' => 'Om iets uit te proberen zijn er voorbeeldgegevens: artikelen, categorieën en een winkelwereld. Als je ze nodig hebt, maak je ze aan in de <a href="%s" target="_blank">nieuwe backend onder “Setup”</a>; daar verwijder je ze ook weer.',
     'finish_message' => '
 <p>
     <strong>Hartelijk welkom bij nuevo5,</strong>

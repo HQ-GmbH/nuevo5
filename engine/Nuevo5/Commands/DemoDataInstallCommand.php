@@ -18,8 +18,13 @@ declare(strict_types=1);
 
 namespace Nuevo5\Commands;
 
+use Doctrine\DBAL\Connection;
+use Nuevo5\AdminApi\Maintenance\MaintenanceKind;
+use Nuevo5\AdminApi\Maintenance\MaintenanceRuns;
+use Nuevo5\Components\Dbal\ShopLock;
 use Nuevo5\DemoData\DemoDataCatalog;
 use Nuevo5\DemoData\DemoDataInstaller;
+use Nuevo5\DemoData\DemoDataRemoval;
 use Shopware\Commands\ShopwareCommand;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
@@ -44,6 +49,8 @@ The <info>%command.name%</info> command creates neutral demo data with own image
 the default shop. English texts are written to a language shop with locale en_GB, if one exists.
 Existing demo data is detected and not created twice. The default shop gets the theme nuevo5 with the
 conversion header switched on (neutral demo texts); --remove keeps the theme and removes the demo texts.
+--remove deletes only what this command has created, you have not changed and nothing else uses. It deactivates
+ordered articles and lists what is left and why.
 
   <info>php %command.full_path%</info>
   <info>php %command.full_path% --remove</info>
@@ -66,10 +73,40 @@ EOF
             }
         );
 
+        // The lock keeps the steps of a run out, the open run would go on between two commands
+        $connection = $this->container->get(Connection::class);
+        $lock = MaintenanceKind::lock(MaintenanceKind::DEMO_DATA);
+        if (!ShopLock::acquire($connection, $lock)) {
+            $io->error('The demo data are being created or removed in the background or by another command at the moment. Nothing has been changed, please try again later.');
+
+            return 1;
+        }
+        try {
+            $run = $this->container->get(MaintenanceRuns::class)->latest(MaintenanceKind::DEMO_DATA, MaintenanceRuns::OPEN);
+            if ($run !== null) {
+                $io->error('A run in the background that creates or removes the demo data is not finished yet. Nothing has been changed. Wait for it or cancel it in the new backend on the page "Setup".');
+
+                return 1;
+            }
+
+            return $this->work($input, $io, $installer);
+        } finally {
+            ShopLock::release($connection, $lock);
+        }
+    }
+
+    private function work(InputInterface $input, SymfonyStyle $io, DemoDataInstaller $installer): int
+    {
         if ($input->getOption('remove')) {
+            $unknown = $installer->hasUnknownData();
             $stats = $installer->remove();
             $this->printStats($io, $stats);
-            $io->success($stats === [] ? 'No nuevo5 demo data found.' : 'nuevo5 demo data removed.');
+            $this->printKept($io, $installer);
+            if ($stats === [] && $unknown) {
+                $io->warning('The shop has demo articles without a record of their origin. Nothing has been deleted, please delete them yourself.');
+            } else {
+                $io->success($stats === [] ? 'No nuevo5 demo data found.' : 'nuevo5 demo data removed.');
+            }
 
             return 0;
         }
@@ -85,6 +122,23 @@ EOF
         $io->note('Run sw:rebuild:seo:index, sw:refresh:search:index and sw:cache:clear to show the data in the storefront.');
 
         return 0;
+    }
+
+    private function printKept(SymfonyStyle $io, DemoDataInstaller $installer): void
+    {
+        $rows = [];
+        foreach ($installer->kept() as $kept) {
+            $reasons = array_map(static fn (array $reason): string => match ($reason['type']) {
+                DemoDataRemoval::CHANGED => 'changed by you',
+                DemoDataRemoval::ORDERED => 'ordered, now inactive',
+                default => 'used by: ' . ($reason['label'] ?? $reason['type']),
+            }, $kept['reasons']);
+            $rows[] = [$kept['type'], $kept['name'], implode(', ', $reasons)];
+        }
+        if ($rows !== []) {
+            $io->section('Kept');
+            $io->table(['Type', 'Name', 'Reason'], $rows);
+        }
     }
 
     /**

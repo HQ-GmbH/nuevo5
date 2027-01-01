@@ -37,6 +37,11 @@ final class MaintenanceKind
     public const CATEGORIES = 'categories';
     public const IMAGES = 'image-files';
 
+    /**
+     * Started on the page "Setup" only ({@see \Nuevo5\AdminApi\Setup\DemoDataSetup}), so not part of ALL
+     */
+    public const DEMO_DATA = 'demo-data';
+
     public const ALL = [self::SEO, self::SITEMAP, self::TOPSELLER, self::SIMILAR, self::ALSO_BOUGHT, self::PAGES, self::THEME, self::CATEGORIES, self::IMAGES];
 
     /**

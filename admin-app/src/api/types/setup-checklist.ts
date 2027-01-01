@@ -39,3 +39,44 @@ export interface SetupTileData {
   counts: SetupCounts;
   next: string[];
 }
+
+export type DemoDataAction = 'install' | 'remove';
+
+/** Something the removal leaves */
+export interface DemoDataKept {
+  type: string;
+  name: string;
+  /** Ordered article: inactive and without the categories of the sample data */
+  deactivated: boolean;
+  /** "changed", "order" or the type of the records that use it */
+  reasons: { type: string; label: string | null }[];
+}
+
+export interface DemoDataRun {
+  id: number;
+  action: DemoDataAction;
+  status: 'open' | 'done' | 'cancelled';
+  background: boolean;
+  backgroundError: string | null;
+  failed: number;
+  kept: DemoDataKept[];
+  createdAt: string;
+  finishedAt: string | null;
+}
+
+/** GET /v1/setup-checklist/demo-data */
+export interface DemoDataState {
+  /** Something can be removed, also after an aborted installation */
+  present: boolean;
+  /** There are sample articles without a record of their origin: they cannot be removed here */
+  unrecorded: boolean;
+  /** Something can be created, also after an aborted installation */
+  incomplete: boolean;
+  articles: number;
+  articleCount: number;
+  own: { articles: number; orders: number };
+  themeName: string | null;
+  themeChanges: boolean;
+  allowed: { install: boolean; remove: boolean };
+  run: DemoDataRun | null;
+}

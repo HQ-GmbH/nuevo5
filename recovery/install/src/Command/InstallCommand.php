@@ -208,6 +208,10 @@ class InstallCommand extends Command
         $this->IOHelper->writeln('Shop:            ' . $url . '/');
         $this->IOHelper->writeln('New backend:     ' . $url . '/admin/');
         $this->IOHelper->writeln('Classic backend: ' . $url . '/backend/');
+        if ($this->IOHelper->isInteractive()) {
+            // Not an option of the installer: the demo data need the shop itself, which starts only after the installation
+            $this->IOHelper->writeln('Sample data:     "php bin/console nuevo5:demodata:install", or in the new backend under "Setup"');
+        }
         foreach ((new ConfigPermissions(SW_PATH))->hint(SW_PATH . '/config.php') as $line) {
             $this->IOHelper->writeln(OutputFormatter::escape($line));
         }

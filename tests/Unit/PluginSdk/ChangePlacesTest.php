@@ -167,11 +167,6 @@ class ChangePlacesTest extends TestCase
             'Shopware/Models/Article/Repository.php:getRemoveImageQueryBuilder',
             'Shopware/Models/Article/Repository.php:getRemovePricesQueryBuilder',
         ],
-        'demo data' => [
-            'Nuevo5/DemoData/DemoDataInstaller.php:deleteTranslations',
-            'Nuevo5/DemoData/DemoDataInstaller.php:removeArticles',
-            'Nuevo5/DemoData/DemoDataInstaller.php:removePropertyGroup',
-        ],
     ];
 
     public function testEveryPlaceIsKnown(): void

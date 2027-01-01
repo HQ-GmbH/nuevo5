@@ -24,6 +24,114 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '401': {$ref: '#/components/responses/Problem'}
         '403': {$ref: '#/components/responses/Problem'}
+  /v1/setup-checklist/demo-data:
+    get:
+      tags: [setup-checklist]
+      operationId: setup_checklist.demo_data
+      summary: Which demo data the shop has, and the latest run
+      description: Needs the privilege config/read.
+      responses:
+        '200':
+          description: State of the demo data
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DemoDataState'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/setup-checklist/demo-data/install:
+    post:
+      tags: [setup-checklist]
+      operationId: setup_checklist.demo_data.install
+      summary: Create the demo data in the background
+      description: >-
+        Needs the privileges config/update, article/save, category/create, emotion/create, blog/create and
+        theme/changeTheme. Creates articles, categories, a shopping world and a blog post, sets the theme of the default
+        shop to nuevo5 and rebuilds caches, SEO URLs and search index. What exists already is not created twice; a stopped
+        run goes on. If the shop has articles or orders of its own, acceptOwnData is needed, otherwise 409 with the code
+        "own_data" and the numbers in "own". 409 with the code "running" while the demo data are being removed, with the
+        code "busy" while the console creates or removes them. Progress at GET /v1/background-runs/maintenance/{id}.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: false, properties: {acceptOwnData: {type: boolean, default: false}}}
+      responses:
+        '202':
+          description: The run is in the background
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DemoDataState'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+  /v1/setup-checklist/demo-data/removal:
+    get:
+      tags: [setup-checklist]
+      operationId: setup_checklist.demo_data.removal
+      summary: What removing the demo data would leave
+      description: >-
+        For the question before the removal. Needs the privileges config/read, config/update, article/delete,
+        category/delete, emotion/delete and blog/delete. Names everything that stays: what has been
+        changed and what something else uses.
+      responses:
+        '200':
+          description: What stays, and why
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [kept]
+                properties:
+                  kept: {type: array, items: {$ref: '#/components/schemas/DemoDataKept'}}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+  /v1/setup-checklist/demo-data/remove:
+    post:
+      tags: [setup-checklist]
+      operationId: setup_checklist.demo_data.remove
+      summary: Remove the demo data in the background
+      description: >-
+        Needs the privileges config/update, article/delete, category/delete, emotion/delete and blog/delete. Deletes only
+        records that the installation of the demo data has noted, that nobody has changed and that nothing else uses.
+        The theme stays, ordered articles are deactivated. What stays and why is in "kept" of the run. 409 with the code "running" while the demo data are being created, with the code "busy"
+        while the console creates or removes them. Progress at GET /v1/background-runs/maintenance/{id}.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '202':
+          description: The run is in the background
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DemoDataState'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /v1/setup-checklist/demo-data/cancel:
+    post:
+      tags: [setup-checklist]
+      operationId: setup_checklist.demo_data.cancel
+      summary: Cancel the open run of the demo data
+      description: >-
+        Needs the same privileges as starting the run. What the run has created or removed so far stays as it is. Without
+        an open run nothing happens.
+      parameters:
+        - {$ref: '#/components/parameters/CsrfToken'}
+      responses:
+        '200':
+          description: State of the demo data
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DemoDataState'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '401': {$ref: '#/components/responses/Problem'}
+        '403': {$ref: '#/components/responses/Problem'}
   /v1/setup-checklist/items/{key}/skip:
     post:
       tags: [setup-checklist]
@@ -94,6 +202,62 @@ components:
             skipped: {type: integer}
             unknown: {type: integer}
         items: {type: array, items: {$ref: '#/components/schemas/SetupItem'}}
+    DemoDataKept:
+      type: object
+      required: [type, name, deactivated, reasons]
+      properties:
+        type: {type: string, example: article}
+        name: {type: string, example: N5-1001 Kissen}
+        deactivated: {type: boolean, description: 'Ordered article: inactive and without the categories of the demo data'}
+        reasons:
+          type: array
+          items:
+            type: object
+            required: [type, label]
+            properties:
+              type: {type: string, description: 'changed (edited since), order (ordered) or the type of the records that use it', example: voucher}
+              label: {type: [string, 'null'], description: 'Name of the place of use, e.g. of a free text field or from a plugin'}
+    DemoDataState:
+      type: object
+      required: [present, unrecorded, incomplete, articles, articleCount, own, themeName, themeChanges, allowed, run]
+      properties:
+        present: {type: boolean, description: 'There is something to remove, also after an aborted installation'}
+        unrecorded: {type: boolean, description: 'There are demo articles without a note of their origin, from an older version or left by the removal; they are not removed'}
+        incomplete: {type: boolean, description: 'There is something to create, also after an aborted installation'}
+        articles: {type: integer, description: Demo articles in the shop}
+        articleCount: {type: integer, description: Demo articles of a complete installation}
+        own:
+          type: object
+          required: [articles, orders]
+          description: Data of the shop that do not belong to the demo data
+          properties:
+            articles: {type: integer}
+            orders: {type: integer, description: Without cancelled baskets}
+        themeName: {type: [string, 'null'], description: Theme of the default shop}
+        themeChanges: {type: boolean, description: The installation changes the theme of the default shop}
+        allowed:
+          type: object
+          required: [install, remove]
+          description: Whether the user has all privileges
+          properties:
+            install: {type: boolean}
+            remove: {type: boolean}
+        run:
+          description: Latest run
+          oneOf:
+            - {type: 'null'}
+            - type: object
+              required: [id, action, status, background, backgroundError, failed, kept, createdAt, finishedAt]
+              properties:
+                id: {type: integer}
+                action: {enum: [install, remove]}
+                status: {enum: [open, done, cancelled]}
+                background: {type: boolean, description: The background worker continues the run}
+                backgroundError: {type: [string, 'null'], description: Why the run stopped}
+                failed: {type: integer, description: 'Not 0: the theme could not be compiled'}
+                kept: {type: array, description: What the removal has left so far, items: {$ref: '#/components/schemas/DemoDataKept'}}
+                createdAt: {type: string, example: '2026-12-31 12:00:00'}
+                finishedAt: {type: [string, 'null']}
     SetupItem:
       type: object
       required: [key, status, restricted, findings, facts, factCount, skipped]

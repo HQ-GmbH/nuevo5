@@ -44,6 +44,8 @@ public function work(MaintenanceJob $job, MaintenanceStage $stage, int $position
 }
 ```
 
+Hängt der Umfang der folgenden Abschnitte vom Ergebnis eines Abschnitts ab, gibt dessen letzter `MaintenanceStep` sie als `following` mit; Plan und Gesamtzahl gelten dann neu (Beispiel: `DemoDataTask`). Was das Ergebnis nennen soll, sammelt `notes` über alle Schritte (Spalte `notes`, zu lesen mit `MaintenanceRuns::notes()`).
+
 Ein Abschnitt braucht einen Namen in `maintenance.stage`; sonst zeigt die Oberfläche den technischen. Wirft `work()` eine `ProblemException` mit `code: busy`, versucht es der Hintergrund später erneut; bei jedem anderen `code` bleibt der Lauf mit diesem Grund stehen.
 
 ## Theme vorab erzeugen (für andere Module)

@@ -165,6 +165,32 @@ final class UsageCheck
     }
 
     /**
+     * Only what plugins report, e.g. if the caller finds the usages in the shop itself. A plugin that cannot answer counts
+     * as a usage of every record.
+     *
+     * @param list<int> $ids
+     *
+     * @return array<int, list<Usage>> by id; only records in use
+     */
+    public function fromPlugins(string $type, array $ids): array
+    {
+        $usages = [];
+        foreach ($this->providers()[$type] ?? [] as $provider) {
+            if (!str_starts_with($provider::class, 'Nuevo5\\AdminApi\\')) {
+                foreach (array_intersect_key($provider->usages($ids), array_flip($ids)) as $id => $found) {
+                    $usages[$id] = [...($usages[$id] ?? []), ...$found];
+                }
+            }
+        }
+        $silent = $this->silentPlugins($type);
+        foreach ($silent === [] ? [] : $ids as $id) {
+            $usages[$id][] = new Usage(self::PLUGIN_CHECK, \count($silent), Usage::EFFECT_BLOCKS, [], $this->missing?->explain($silent, 'en'));
+        }
+
+        return array_filter($usages);
+    }
+
+    /**
      * Names of the examples whose type the user may read.
      *
      * @param list<Usage> $usages

@@ -35,10 +35,68 @@
             <tag name="nuevo5.admin_api.dashboard_tile"/>
         </service>
 
+        <service id="Nuevo5\DemoData\DemoDataCatalog" class="Nuevo5\DemoData\DemoDataCatalog"/>
+
+        <service id="Nuevo5\DemoData\DemoDataSchema" class="Nuevo5\DemoData\DemoDataSchema">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+
+        <!-- Public: the installer also runs on the console, with the container -->
+        <service id="Nuevo5\DemoData\DemoDataStructure" class="Nuevo5\DemoData\DemoDataStructure" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\DemoData\DemoDataSchema"/>
+        </service>
+
+        <service id="Nuevo5\DemoData\DemoDataRecords" class="Nuevo5\DemoData\DemoDataRecords" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\DemoData\DemoDataSchema"/>
+            <argument type="service" id="Nuevo5\DemoData\DemoDataStructure"/>
+            <argument type="service_closure" id="shopware_media.media_service"/>
+        </service>
+
+        <service id="Nuevo5\DemoData\DemoDataReferences" class="Nuevo5\DemoData\DemoDataReferences">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\DemoData\DemoDataSchema"/>
+            <argument type="service" id="Nuevo5\AdminApi\Entity\ContentTypes"/>
+            <argument type="service" id="models"/>
+        </service>
+
+        <service id="Nuevo5\DemoData\DemoDataRemoval" class="Nuevo5\DemoData\DemoDataRemoval" public="true">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\DemoData\DemoDataStructure"/>
+            <argument type="service" id="Nuevo5\DemoData\DemoDataRecords"/>
+            <argument type="service" id="Nuevo5\DemoData\DemoDataReferences"/>
+            <argument type="service" id="Nuevo5\AdminApi\Usage\UsageCheck"/>
+        </service>
+
+        <!-- Not shared: one step of a run must not know the records of the step before -->
+        <service id="Nuevo5\DemoData\DemoDataInstaller" class="Nuevo5\DemoData\DemoDataInstaller" shared="false">
+            <argument type="service" id="service_container"/>
+            <argument type="service" id="Nuevo5\DemoData\DemoDataCatalog"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Maintenance\DemoDataTask" class="Nuevo5\AdminApi\Maintenance\DemoDataTask">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service_closure" id="Nuevo5\DemoData\DemoDataInstaller"/>
+            <argument type="service" id="Nuevo5\AdminApi\Maintenance\ThemeWarmUpTask"/>
+            <argument type="service" id="Nuevo5\AdminApi\Maintenance\SeoTask"/>
+            <argument type="service_closure" id="shopware_searchdbal.search_indexer"/>
+            <argument type="service" id="Nuevo5\AdminApi\Cache\CacheCleaner"/>
+            <tag name="nuevo5.maintenance_task"/>
+        </service>
+
+        <service id="Nuevo5\AdminApi\Setup\DemoDataSetup" class="Nuevo5\AdminApi\Setup\DemoDataSetup">
+            <argument type="service" id="dbal_connection"/>
+            <argument type="service" id="Nuevo5\AdminApi\Maintenance\MaintenanceRuns"/>
+            <argument type="service_closure" id="Nuevo5\DemoData\DemoDataInstaller"/>
+            <argument type="service" id="Nuevo5\DemoData\DemoDataCatalog"/>
+        </service>
+
         <service id="Nuevo5\AdminApi\Controller\SetupChecklistController" class="Nuevo5\AdminApi\Controller\SetupChecklistController">
             <argument type="service" id="Nuevo5\AdminApi\Setup\SetupChecklist"/>
             <argument type="service" id="Nuevo5\AdminApi\Setup\SetupItems"/>
             <argument type="service" id="Nuevo5\AdminApi\Setup\SetupSkips"/>
+            <argument type="service" id="Nuevo5\AdminApi\Setup\DemoDataSetup"/>
             <tag name="nuevo5.admin_api.controller"/>
         </service>
     </services>

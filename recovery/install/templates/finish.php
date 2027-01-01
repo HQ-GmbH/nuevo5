@@ -10,6 +10,8 @@
 
 <?= $t->t('finish_message'); ?>
 
+<p><?= sprintf($t->t('finish_demo_data'), $url . '/admin/setup-checklist'); ?></p>
+
 <div class="actions clearfix">
     <a class="btn btn-default is--right" href="<?php echo $url; ?>" target="_blank"><?= $t->t('finish_frontend'); ?></a>
     <a class="btn btn-default is--right" href="<?= $t->t('finish_first_steps_url'); ?>" target="_blank"><?= $t->t('finish_first_steps'); ?></a>

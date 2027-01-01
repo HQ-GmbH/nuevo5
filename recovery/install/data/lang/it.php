@@ -150,6 +150,7 @@ EOT
     'finish_frontend' => 'Vai a Shop Front-end',
     'finish_admin' => 'Apri il nuovo back-end',
     'finish_backend' => 'Apri il back-end classico',
+    'finish_demo_data' => 'Per fare delle prove sono disponibili dati di esempio: articoli, categorie e un mondo di acquisti. Se ti servono, puoi crearli nel <a href="%s" target="_blank">nuovo backend alla voce “Setup”</a> e lì anche rimuoverli.',
     'finish_message' => '
 <p>
     <strong>Benvenuto in nuevo5,</strong>

@@ -33,6 +33,55 @@ Modulname `setup-checklist`. Endpunkte: [`../admin-api/setup-checklist.md`](../a
 
 Neuer Punkt: in `SetupItems::all()` eintragen, Texte in `admin-app/src/features/setup-checklist/i18n.ts`, Ziel in `setup.ts`, Schlüssel in `openapi/setup-checklist.yaml`. `setupChecklist.test.ts` vergleicht Texte und Quelltext.
 
+## Beispieldaten
+
+Unter der Liste, kein Punkt davon: Beispieldaten sind freiwillig und zählen nicht zum Stand. Anlegen und Entfernen beginnen erst nach einer Rückfrage.
+
+- `DemoDataSetup` liefert Stand und Rechte und startet den Lauf. Er gehört zu den [Wartungsläufen](./maintenance-runs.md) (Art `demo-data`), steht aber nicht auf deren Seite.
+- `DemoDataTask` ruft `DemoDataInstaller` Schritt für Schritt auf, derselbe Code wie `nuevo5:demodata:install`. Danach leert er Caches, baut das Theme des Standardshops, die SEO-URLs und den Suchindex neu auf. SEO und Suche nehmen die Sperren ihrer eigenen Läufe.
+- Jeder Schritt lässt sich wiederholen. Bleibt der Lauf stehen, geht er mit „Fortsetzen“ weiter, oder die angelegten Daten lassen sich entfernen. Ein wartender oder laufender Lauf lässt sich abbrechen.
+- Der Lauf braucht die [Hintergrundverarbeitung](./background-runs.md). In einem neuen Shop ist oft noch kein Cronjob eingerichtet; dann wartet der Lauf, und die Seite sagt, was fehlt.
+- Hat der Shop eigene Artikel oder Bestellungen, warnt die Seite, der Knopf tritt zurück, und der Server verlangt `acceptOwnData`.
+- Konsole und Lauf überholen sich nicht: `nuevo5:demodata:install` hält die Sperre `MaintenanceKind::DEMO_DATA` bis zum Ende und lehnt ab, solange sie vergeben oder ein Lauf offen ist. Ein neuer Lauf entsteht nur unter dieser Sperre, sonst `409` mit `busy`.
+- „Ergänzen“ gibt es, solange `DemoDataInstaller::isIncomplete()` etwas vermisst, „Entfernen“, solange es vermerkte Datensätze gibt (`hasData()`).
+
+### Was das Entfernen löscht
+
+1. **Herkunft**: Der Installer vermerkt jeden Datensatz, den er anlegt, in `s_nuevo5_demo_records` (Tabelle, ID, Fingerabdruck), in derselben Transaktion. Was es unter der Nummer oder dem Namen schon gab, bekommt keinen Vermerk.
+2. **Unverändert**: Gelöscht wird nur, was vermerkt ist und noch denselben Fingerabdruck hat. Er umfasst alle Werte des Datensatzes und seiner Zeilen: Freitextfelder, Übersetzungen, Preise, Bilder samt Datei, Zuordnungen, Kommentare.
+3. **Nicht benutzt**: Zeigt etwas darauf, das bleibt, bleibt der Datensatz auch. Im Zweifel bleibt er.
+4. **Bestellt**: Unveränderte bestellte Artikel werden deaktiviert und verlieren Kategorien und Zuordnungen der Beispieldaten.
+
+Danach sind alle Vermerke gelöscht: Was geblieben ist, gehört dem Betreiber. Beispielartikel ohne Vermerk (ältere Stände) entfernt niemand mehr automatisch; die Seite sagt das (`unrecorded`).
+
+| Klasse in `Nuevo5\DemoData` | Aufgabe |
+|---|---|
+| `DemoDataStructure` | welche Zeilen zu einem Datensatz gehören, auch fürs Löschen |
+| `DemoDataRecords` | Vermerke und Fingerabdruck, Ausnahmen in `IGNORED` |
+| `DemoDataReferences` | Suche nach Verweisen in der ganzen Datenbank |
+| `DemoDataRemoval` | Entscheidung für Rückfrage, Lauf, Konsole und Ergebnis |
+
+Nicht im Fingerabdruck:
+
+| Spalten | Grund |
+|---|---|
+| IDs und die Spalte, die zum Datensatz gehört | kein Inhalt |
+| `changetime`, `changed`, `modified`, `updated` | schreibt der Shop bei jedem Speichern, auch ohne Änderung |
+| `dirty` an Textbausteinen und Übersetzungen | Merker für Im- und Export |
+| `sales`, `impressions`, `views` | Zähler |
+| `instock` | sinkt bei einer Testbestellung |
+| `left`, `right` der Kategorien | Lage im Baum, ändert sich mit anderen Kategorien |
+| Werte, die der Vorgabe der Spalte entsprechen | sonst gälte nach einem Update mit neuer Spalte alles als geändert |
+| `s_articles_translations`, Vorschaukopien der Einkaufswelt | erzeugt der Shop selbst; werden mitgelöscht |
+
+SEO-URLs, Suchindex und Miniaturbilder zählen ebenfalls nicht, sie entstehen aus den Datensätzen.
+
+**Verweise**: Spalten mit IDs stehen in `DemoDataReferences::COLUMNS`. Dazu durchsucht die Klasse alle Textspalten nach Bestellnummer, Dateiname, SEO-URL und nach IDs, neben denen ein passender Name steht (`sArticle=5`, `{"categoryIds":[5]}`, Feld einer Einkaufswelt). Tabellen von Plugins sind dabei; Plugins können außerdem über `UsageCheck` widersprechen. Nicht durchsucht wird, was `LEFT_OUT` mit Grund nennt, z. B. Warenkörbe, Protokolle und Auswertungen.
+
+Neue Spalte mit einer ID? `DemoDataReferencesTest` schlägt an, bis sie in `COLUMNS`, `NO_REFERENCE` oder `DemoDataStructure` steht.
+
+Kopfzeile des Themes: Ist einer ihrer Werte geändert oder kam im Shop oder einem Sprachshop einer dazu, bleiben alle. Sonst stünde dein Text da, aber die Zeile wäre abgeschaltet.
+
 ## Speicherung
 
 „Nicht nötig“ liegt in `s_nuevo5_system_check_acknowledgements` unter dem Schlüssel `setup-<Punkt>`, mit den Klassen der Systemprüfung und deshalb ohne eigene Tabelle. Eine Systemprüfung darf nicht mit `setup-` beginnen.
@@ -46,7 +95,7 @@ Neuer Punkt: in `SetupItems::all()` eintragen, Texte in `admin-app/src/features/
 | Klassisch | Im neuen Backend |
 |---|---|
 | Sprachpakete | nuevo5 bringt Deutsch und Englisch mit. Sprachen des Shops: „Lokalisierungen“, Texte: „Textbausteine“ |
-| Beispieldaten | `bin/console nuevo5:demodata:install`, wie im Assistenten; die Seite nennt den Befehl |
+| Beispieldaten | Knopf auf der Seite, siehe [Beispieldaten](#beispieldaten); der Assistent nennt nur den Befehl |
 | Logo, Haupt- und Nebenfarbe | „Theme Manager“, für jedes Theme statt nur für „Responsive“ |
 | Logo in PDF-Dokumenten und E-Mails | nicht mehr nebenbei: eigener Punkt „Logo für Belege“, führt zur „PDF-Belegerstellung“; E-Mails nehmen das Logo des Themes, solange die Kopfzeile nicht geändert wurde |
 | Shopname, E-Mail, Anschrift, Bankverbindung, Firma | Einstellungen „Stammdaten“ |

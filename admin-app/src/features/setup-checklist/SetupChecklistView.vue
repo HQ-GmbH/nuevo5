@@ -14,10 +14,9 @@ import PageHeader from '../../components/PageHeader.vue';
 import { problemKey } from '../../composables/useSave';
 import { formatDateTime, formatNumber } from '../../format';
 import { useSessionStore } from '../../stores/session';
+import DemoData from './DemoData.vue';
 import { itemPages, morePages, progress } from './setup';
 import SkipDialog from './SkipDialog.vue';
-
-const DEMO_COMMAND = 'php bin/console nuevo5:demodata:install';
 
 const { t, te } = useI18n();
 const session = useSessionStore();
@@ -203,22 +202,17 @@ onMounted(() => load());
         </ul>
       </section>
 
-      <section aria-labelledby="setup-more">
+      <section class="mb-6" aria-labelledby="setup-more">
         <h2 id="setup-more" class="mb-3">{{ t('setupChecklist.more.title') }}</h2>
         <ul class="rows">
           <li v-for="page in more" :key="page.page">
             <div class="rows__text">{{ t(`setupChecklist.more.${page.page}`) }}</div>
             <v-btn size="small" variant="text" :to="page.to">{{ t(`setupChecklist.page.${page.page}`) }}</v-btn>
           </li>
-          <li>
-            <div class="rows__text">
-              <strong>{{ t('setupChecklist.more.demoTitle') }}</strong>
-              <div>{{ t('setupChecklist.more.demoText') }}</div>
-              <code class="command">{{ DEMO_COMMAND }}</code>
-            </div>
-          </li>
         </ul>
       </section>
+
+      <DemoData @changed="load()" />
     </template>
   </div>
   <SkipDialog v-model:open="dialog" :name="chosen ? title(chosen.key) : ''" :busy="busy" :error="dialogError" @confirm="skip" />
@@ -257,10 +251,5 @@ onMounted(() => load());
 }
 .reason {
   white-space: pre-line;
-}
-.command {
-  display: inline-block;
-  margin-top: 4px;
-  overflow-wrap: anywhere;
 }
 </style>

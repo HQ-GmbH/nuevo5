@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace Nuevo5\DemoData;
 
+use Closure;
 use DateTime;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -27,10 +28,10 @@ use Shopware\Components\Api\Resource\Article as ArticleResource;
 use Shopware\Components\Api\Resource\Category as CategoryResource;
 use Shopware\Components\Api\Resource\Manufacturer as ManufacturerResource;
 use Shopware\Components\Api\Resource\Media as MediaResource;
-use Shopware\Components\Api\Resource\PropertyGroup as PropertyGroupResource;
 use Shopware\Components\DependencyInjection\Container;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Theme\Installer as ThemeInstaller;
+use Shopware\Models\Article\Article as ArticleModel;
 use Shopware_Components_Translation;
 
 /**
@@ -38,19 +39,24 @@ use Shopware_Components_Translation;
  *
  * Everything is created through the API resources of the core (manufacturers, categories, property group, media,
  * articles) or, where no resource exists, with plain SQL (shopping world, blog post, premiums). Existing data is never
- * changed, apart from translations and accessory assignments of the demo articles themselves and the premiums of the
- * old demo data described at UPSTREAM_DEMO_PREMIUMS. The theme of the default shop is set to nuevo5 (DemoTheme).
+ * changed, apart from the premiums of the old demo data described at UPSTREAM_DEMO_PREMIUMS. The theme of the default shop is set to nuevo5 (DemoTheme).
  *
- * The demo data is recognised by
- *  - the order numbers of the catalogue (prefix N5-), also for the entries in s_addon_premiums,
- *  - the category attribute "attribute1" = "nuevo5-demodata:<key>",
- *  - the media name prefix "nuevo5-demo-" in the albums used by the demo data,
- *  - the names of manufacturers, configurator groups, property group, shopping world and configurator sets from the
- *    catalogue (these are only removed if nothing else uses them).
+ * Every record it creates is noted with a fingerprint (DemoDataRecords). remove() deletes only noted records that nobody
+ * has changed and that nothing else uses (DemoDataRemoval); kept() tells what stays and why. What already existed under
+ * the same number or name is used or left alone, and never noted.
+ *
+ * install() and remove() work in steps, so that a run in the background can continue after an abort. Every step can be
+ * repeated without harm. Whoever calls them holds the lock MaintenanceKind::DEMO_DATA.
  *
  * @phpstan-import-type Article from DemoDataCatalog
+ * @phpstan-import-type Blog from DemoDataCatalog
+ * @phpstan-import-type Emotion from DemoDataCatalog
  * @phpstan-import-type Premium from DemoDataCatalog
  * @phpstan-import-type Texts from DemoDataCatalog
+ * @phpstan-import-type Decision from DemoDataRemoval
+ * @phpstan-import-type Reason from DemoDataRemoval
+ *
+ * @phpstan-type Kept array{type: string, name: string, action: string, reasons: list<Reason>}
  */
 class DemoDataInstaller
 {
@@ -60,9 +66,31 @@ class DemoDataInstaller
 
     public const ALBUM_BLOG = -11;
 
-    private const CONFIGURATOR_SET_PREFIX = 'nuevo5-demo-set-';
+    public const CONFIGURATOR_SET_PREFIX = 'nuevo5-demo-set-';
 
     private const CUSTOMER_GROUP = 'EK';
+
+    /**
+     * Articles per step of remove()
+     */
+    private const REMOVED_ARTICLES = 5;
+
+    /**
+     * Table of a record => name in the statistics
+     */
+    private const STATS = [
+        DemoDataStructure::ARTICLE => 'articles',
+        DemoDataStructure::BLOG_POST => 'blog posts',
+        DemoDataStructure::EMOTION => 'shopping worlds',
+        DemoDataStructure::PREMIUM => 'premiums',
+        DemoDataStructure::CATEGORY => 'categories',
+        DemoDataStructure::MANUFACTURER => 'manufacturers',
+        DemoDataStructure::PROPERTY_SET => 'property groups',
+        DemoDataStructure::CONFIGURATOR_GROUP => 'configurator groups',
+        DemoDataStructure::MEDIA => 'media',
+        DemoDataStructure::THEME_VALUE => 'theme settings',
+        DemoDataStructure::SNIPPET => 'text blocks',
+    ];
 
     private const VIEWPORTS = ['xs', 's', 'm', 'l', 'xl'];
 
@@ -100,6 +128,22 @@ class DemoDataInstaller
      */
     private array $stats = [];
 
+    /**
+     * @var array{shopId: int, mainCategoryId: int, englishShopId: int|null, manufacturers: array<string, int>, categories: array<string, int>, propertyGroupId: int}|null
+     */
+    private ?array $base = null;
+
+    private DemoDataStructure $structure;
+
+    private DemoDataRecords $records;
+
+    private DemoDataRemoval $removal;
+
+    /**
+     * @var list<Kept>
+     */
+    private array $kept = [];
+
     public function __construct(Container $container, DemoDataCatalog $catalog, ?callable $logger = null)
     {
         $this->container = $container;
@@ -107,6 +151,9 @@ class DemoDataInstaller
         $this->connection = $container->get(Connection::class);
         $this->models = $container->get(ModelManager::class);
         $this->translation = $container->get(Shopware_Components_Translation::class);
+        $this->structure = $container->get(DemoDataStructure::class);
+        $this->records = $container->get(DemoDataRecords::class);
+        $this->removal = $container->get(DemoDataRemoval::class);
         $this->logger = $logger ?? static function (string $message): void {
         };
     }
@@ -118,78 +165,239 @@ class DemoDataInstaller
      */
     public function install(): array
     {
-        $this->stats = [];
-        $shop = $this->getDefaultShop();
-        $mainCategoryId = $shop['categoryId'];
-        $englishShopId = $this->getEnglishShopId($shop['id']);
-        if ($englishShopId === null) {
-            $this->log('No shop with locale en_GB found, English texts are skipped.');
-        }
-
-        $manufacturerIds = $this->installManufacturers($englishShopId);
-        $categoryIds = $this->installCategories($mainCategoryId, $englishShopId);
-        $propertyGroupId = $this->installPropertyGroup();
-
-        $created = [];
-        foreach ($this->catalog->getArticles() as $article) {
-            if ($this->findArticleId($article['number']) !== null) {
-                continue;
-            }
-            $created[] = $this->installArticle($article, $manufacturerIds, $categoryIds[$article['category']], $propertyGroupId, $englishShopId);
-        }
-        $this->installPremiums($manufacturerIds, $propertyGroupId, $englishShopId);
-        $this->removeOutdatedUpstreamPremiums();
-        $this->installAssignments();
-        $this->translateConfigurator($englishShopId);
-        $this->translateProperties($propertyGroupId, $englishShopId);
-        $this->installEmotion($mainCategoryId, $englishShopId);
-        $this->installBlog($mainCategoryId, $englishShopId);
-        $this->addStats($this->getDemoTheme()->install($shop['id'], $englishShopId));
-        $this->models->clear();
-
-        if ($created === []) {
-            $this->log('All demo articles already exist.');
-        }
-
-        return $this->stats;
+        return $this->run($this->installSteps());
     }
 
     /**
-     * Removes exactly the data created by install().
+     * Removes the data created by install(), except what the operator has changed or uses; see kept().
      *
      * @return array<string, int> number of removed records per type
      */
     public function remove(): array
     {
+        return $this->run($this->removeSteps());
+    }
+
+    public function countInstallSteps(): int
+    {
+        return \count($this->installSteps());
+    }
+
+    public function countRemoveSteps(): int
+    {
+        return \count($this->removeSteps());
+    }
+
+    /**
+     * One step of install(), beginning with 0.
+     */
+    public function installStep(int $step): void
+    {
+        $this->run(\array_slice($this->installSteps(), $step, 1));
+    }
+
+    /**
+     * One step of remove(), beginning with 0.
+     */
+    public function removeStep(int $step): void
+    {
+        $this->run(\array_slice($this->removeSteps(), $step, 1));
+    }
+
+    /**
+     * What remove() or its last step has left and why.
+     *
+     * @return list<Kept>
+     */
+    public function kept(): array
+    {
+        return $this->kept;
+    }
+
+    /**
+     * What remove() would leave.
+     *
+     * @return list<Kept>
+     */
+    public function willKeep(): array
+    {
+        return DemoDataRemoval::kept($this->removal->decisions());
+    }
+
+    /**
+     * Whether there are records that remove() knows. Afterwards there are none: what has stayed belongs to the operator.
+     */
+    public function hasData(): bool
+    {
+        return $this->records->exist();
+    }
+
+    /**
+     * Whether there are demo articles without a note, from before the notes or left by remove().
+     */
+    public function hasUnknownData(): bool
+    {
+        return array_diff($this->demoArticles(), array_keys($this->records->notes()[DemoDataStructure::ARTICLE] ?? [])) !== [];
+    }
+
+    /**
+     * Whether install() would create something, also after an aborted installation.
+     */
+    public function isIncomplete(): bool
+    {
+        foreach ([...$this->catalog->getArticles(), ...$this->catalog->getPremiums()] as $article) {
+            if ($this->findArticleId($article['number']) === null) {
+                return true;
+            }
+        }
+        foreach ($this->catalog->getPremiums() as $premium) {
+            if ($this->needsPremium($premium['number'])) {
+                return true;
+            }
+        }
+        $shop = $this->getDefaultShop();
+
+        return $this->needsEmotion($shop['categoryId'])
+            || !$this->hasBlogPost()
+            || !$this->getDemoTheme()->isInstalled($shop['id']);
+    }
+
+    /**
+     * Number of articles that do not belong to the demo data.
+     */
+    public function countOtherArticles(): int
+    {
+        return (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_articles') - \count($this->demoArticles());
+    }
+
+    /**
+     * Number of demo articles (without premium articles) found in the database.
+     */
+    public function countInstalledArticles(): int
+    {
+        return \count(array_intersect_key($this->demoArticles(), array_flip(array_column($this->catalog->getArticles(), 'number'))));
+    }
+
+    /**
+     * @param list<Closure(): void> $steps
+     *
+     * @return array<string, int>
+     */
+    private function run(array $steps): array
+    {
         $this->stats = [];
-        $this->removeBlog();
-        $this->removeEmotion();
-        $this->removePremiums();
-        $this->removeArticles();
-        $this->removeConfigurator();
-        $this->removePropertyGroup();
-        $this->removeCategories();
-        $this->removeManufacturers();
-        $this->removeMedia();
-        $this->addStats($this->getDemoTheme()->remove());
+        $this->kept = [];
+        $this->base = null;
+        foreach ($steps as $step) {
+            $step();
+        }
         $this->models->clear();
 
         return $this->stats;
     }
 
     /**
-     * Number of demo articles (main articles of the catalogue) found in the database.
+     * @return list<Closure(): void>
      */
-    public function countInstalledArticles(): int
+    private function installSteps(): array
     {
-        $count = 0;
+        $steps = [function (): void {
+            $this->base();
+        }];
         foreach ($this->catalog->getArticles() as $article) {
-            if ($this->findArticleId($article['number']) !== null) {
-                ++$count;
-            }
+            $steps[] = function () use ($article): void {
+                if ($this->findArticleId($article['number']) === null) {
+                    $base = $this->base();
+                    $this->installArticle($article, $base['manufacturers'], $base['categories'][$article['category']], $base['propertyGroupId'], $base['englishShopId']);
+                }
+            };
         }
 
-        return $count;
+        return [
+            ...$steps,
+            function (): void {
+                $base = $this->base();
+                $this->installPremiums($base['manufacturers'], $base['propertyGroupId'], $base['englishShopId']);
+                $this->removeOutdatedUpstreamPremiums();
+            },
+            $this->installAssignments(...),
+            function (): void {
+                $base = $this->base();
+                $this->installEmotion($base['mainCategoryId'], $base['englishShopId']);
+            },
+            function (): void {
+                $base = $this->base();
+                $this->installBlog($base['mainCategoryId'], $base['englishShopId']);
+            },
+            function (): void {
+                $base = $this->base();
+                $this->addStats($this->getDemoTheme()->install($base['shopId'], $base['englishShopId']));
+            },
+        ];
+    }
+
+    /**
+     * @return list<Closure(): void>
+     */
+    private function removeSteps(): array
+    {
+        $articles = (int) ceil((\count($this->catalog->getArticles()) + \count($this->catalog->getPremiums())) / self::REMOVED_ARTICLES);
+
+        return [
+            function (): void {
+                $decisions = $this->removal->decisions();
+                $this->delete($decisions, [DemoDataStructure::THEME_VALUE, DemoDataStructure::SNIPPET, DemoDataStructure::BLOG_POST, DemoDataStructure::EMOTION, DemoDataStructure::PREMIUM]);
+                $this->removeAssignments($decisions);
+            },
+            ...array_fill(0, $articles, fn () => $this->delete($this->removal->decisions(), [DemoDataStructure::ARTICLE], self::REMOVED_ARTICLES)),
+            function (): void {
+                $decisions = $this->removal->decisions();
+                $this->delete($decisions, [
+                    DemoDataStructure::ARTICLE,
+                    DemoDataStructure::CONFIGURATOR_SET,
+                    DemoDataStructure::CONFIGURATOR_OPTION,
+                    DemoDataStructure::CONFIGURATOR_GROUP,
+                    DemoDataStructure::PROPERTY_VALUE,
+                    DemoDataStructure::PROPERTY,
+                    DemoDataStructure::PROPERTY_SET,
+                    DemoDataStructure::CATEGORY,
+                    DemoDataStructure::MANUFACTURER,
+                    DemoDataStructure::MEDIA,
+                ]);
+                $this->kept = DemoDataRemoval::kept($decisions);
+                foreach ($this->kept as $kept) {
+                    $this->log(sprintf('Kept: %s "%s" (%s).', $kept['type'], $kept['name'], implode(', ', array_map(static fn (array $reason): string => $reason['label'] ?? $reason['type'], $kept['reasons']))));
+                }
+                $this->records->forgetAll();
+            },
+        ];
+    }
+
+    /**
+     * What all articles need; created if it is missing.
+     *
+     * @return array{shopId: int, mainCategoryId: int, englishShopId: int|null, manufacturers: array<string, int>, categories: array<string, int>, propertyGroupId: int}
+     */
+    private function base(): array
+    {
+        if ($this->base === null) {
+            $shop = $this->getDefaultShop();
+            $englishShopId = $this->getEnglishShopId($shop['id']);
+            if ($englishShopId === null) {
+                $this->log('No shop with locale en_GB found, English texts are skipped.');
+            }
+            $this->installConfiguratorGroups($englishShopId);
+            $this->base = [
+                'shopId' => $shop['id'],
+                'mainCategoryId' => $shop['categoryId'],
+                'englishShopId' => $englishShopId,
+                'manufacturers' => $this->installManufacturers($englishShopId),
+                'categories' => $this->installCategories($shop['categoryId'], $englishShopId),
+                'propertyGroupId' => $this->installPropertyGroup($englishShopId),
+            ];
+        }
+
+        return $this->base;
     }
 
     /**
@@ -224,7 +432,8 @@ class DemoDataInstaller
 
     /**
      * Premium articles and their entries in s_addon_premiums (for all shops). An entry is only created if none exists
-     * for the order number yet, so a basket value changed by the operator is kept.
+     * for the order number yet, so a basket value changed by the operator is kept. An article of the operator with such
+     * a number gets none: it would be given away.
      *
      * As usual for premium articles, they are inactive and not assigned to a category: they cannot be bought on their
      * own and do not appear in listings, search or on a detail page. sMarketing::sGetPremiums() offers inactive
@@ -238,22 +447,24 @@ class DemoDataInstaller
             if ($this->findArticleId($premium['number']) === null) {
                 $this->installArticle($premium, $manufacturerIds, null, $propertyGroupId, $englishShopId);
             }
-            $existing = $this->connection->fetchOne(
-                'SELECT id FROM s_addon_premiums WHERE ordernumber = :number LIMIT 1',
-                ['number' => $premium['number']]
-            );
-            if ($existing !== false && $existing !== null) {
+            if (!$this->needsPremium($premium['number'])) {
                 continue;
             }
-            $this->connection->insert('s_addon_premiums', [
+            $this->records->create(DemoDataStructure::PREMIUM, fn (): int => $this->insert(DemoDataStructure::PREMIUM, [
                 'startprice' => $premium['startprice'],
                 'ordernumber' => $premium['number'],
                 'ordernumber_export' => $premium['number'],
                 'subshopID' => 0,
-            ]);
+            ]));
             $this->increment('premiums');
             $this->log(sprintf('Premium %s from a basket value of %.2f created.', $premium['number'], $premium['startprice']));
         }
+    }
+
+    private function needsPremium(string $number): bool
+    {
+        return isset($this->demoArticles()[$number])
+            && $this->connection->fetchOne('SELECT 1 FROM s_addon_premiums WHERE ordernumber = ? LIMIT 1', [$number]) === false;
     }
 
     /**
@@ -299,7 +510,7 @@ class DemoDataInstaller
      * @param array<string, int> $manufacturerIds
      * @param int|null           $categoryId      null for premium articles, which are created inactive and without category
      */
-    private function installArticle(array $article, array $manufacturerIds, ?int $categoryId, int $propertyGroupId, ?int $englishShopId): int
+    private function installArticle(array $article, array $manufacturerIds, ?int $categoryId, int $propertyGroupId, ?int $englishShopId): void
     {
         $property = $this->catalog->getPropertyGroup();
         $params = [
@@ -378,15 +589,22 @@ class DemoDataInstaller
             ]];
         }
 
-        $resource = $this->getArticleResource();
-        $product = $resource->create($params);
-        if ($configurator !== null) {
-            $resource->generateVariantImages($product);
-        }
+        $this->connection->transactional(function () use ($params, $configurator): void {
+            $id = $this->records->create(DemoDataStructure::ARTICLE, function () use ($params, $configurator): int {
+                $resource = $this->getArticleResource();
+                $product = $resource->create($params);
+                if ($configurator !== null) {
+                    $resource->generateVariantImages($product);
+                }
+
+                return (int) $product->getId();
+            });
+            if ($configurator !== null) {
+                $this->records->create(DemoDataStructure::CONFIGURATOR_SET, fn (): int => (int) $this->connection->fetchOne('SELECT configurator_set_id FROM s_articles WHERE id = ?', [$id]));
+            }
+        });
         $this->increment('articles');
         $this->log(sprintf('Article %s created.', $article['number']));
-
-        return (int) $product->getId();
     }
 
     /**
@@ -412,25 +630,30 @@ class DemoDataInstaller
     }
 
     /**
-     * Accessories ("related") and similar articles. Runs after all articles exist and replaces the assignments
-     * of the demo articles only. Written with SQL, because the article resource expects a complete main variant on
-     * update.
+     * Accessories ("related") and similar articles. Runs after all articles exist. Written with SQL, because the article
+     * resource expects a complete main variant on update.
      */
     private function installAssignments(): void
     {
+        $noted = $this->records->notes()[DemoDataStructure::ARTICLE] ?? [];
         foreach ($this->catalog->getArticles() as $article) {
             $id = $this->findArticleId($article['number']);
-            if ($id === null) {
+            if ($id === null || !isset($noted[$id])) {
                 continue;
             }
+            $missing = [];
             foreach (['s_articles_similar' => $article['similar'], 's_articles_relationships' => $article['related']] as $table => $numbers) {
-                $this->connection->delete($table, ['articleID' => $id]);
-                foreach ($numbers as $number) {
-                    $relatedId = $this->findArticleId($number);
-                    if ($relatedId !== null && $relatedId !== $id) {
-                        $this->connection->insert($table, ['articleID' => $id, 'relatedarticle' => (string) $relatedId]);
-                    }
+                $wanted = array_diff(array_filter(array_map($this->findArticleId(...), $numbers)), [$id]);
+                foreach (array_diff($wanted, $this->fetchIds('SELECT relatedarticle FROM ' . $table . ' WHERE articleID = :id', ['id' => $id])) as $relatedId) {
+                    $missing[] = [$table, ['articleID' => $id, 'relatedarticle' => (string) $relatedId]];
                 }
+            }
+            if ($missing !== []) {
+                $this->records->change(DemoDataStructure::ARTICLE, $id, function () use ($missing): void {
+                    foreach ($missing as [$table, $row]) {
+                        $this->connection->insert($table, $row);
+                    }
+                });
             }
         }
     }
@@ -444,14 +667,15 @@ class DemoDataInstaller
         foreach ($this->catalog->getManufacturers() as $key => $manufacturer) {
             $id = $this->findManufacturerId($manufacturer['name']);
             if ($id === null) {
-                $model = $this->getManufacturerResource()->create([
-                    'name' => $manufacturer['name'],
-                    'description' => $manufacturer['description']['de'],
-                ]);
-                $id = (int) $model->getId();
-                if ($englishShopId !== null) {
-                    $this->translation->write($englishShopId, 'supplier', $id, ['description' => $manufacturer['description']['en']]);
-                }
+                $id = $this->records->create(DemoDataStructure::MANUFACTURER, function () use ($manufacturer, $englishShopId): int {
+                    $model = $this->getManufacturerResource()->create([
+                        'name' => $manufacturer['name'],
+                        'description' => $manufacturer['description']['de'],
+                    ]);
+                    $this->translate($englishShopId, 'supplier', (int) $model->getId(), ['description' => $manufacturer['description']['en']]);
+
+                    return (int) $model->getId();
+                });
                 $this->increment('manufacturers');
             }
             $ids[$key] = $id;
@@ -481,8 +705,9 @@ class DemoDataInstaller
     {
         $marker = DemoDataCatalog::CATEGORY_MARKER . ':' . $key;
         $id = $this->connection->fetchOne(
-            'SELECT categoryID FROM s_categories_attributes WHERE attribute1 = :marker LIMIT 1',
-            ['marker' => $marker]
+            // A renamed one belongs to the operator by now
+            'SELECT a.categoryID FROM s_categories_attributes a INNER JOIN s_categories c ON c.id = a.categoryID WHERE a.attribute1 = ? AND c.description = ? ORDER BY c.id LIMIT 1',
+            [$marker, $name['de']]
         );
         if ($id !== false && $id !== null) {
             return (int) $id;
@@ -499,89 +724,84 @@ class DemoDataInstaller
         if ($englishShopId !== null) {
             $params['translations'] = [['shopId' => $englishShopId, 'description' => $name['en']]];
         }
-        $category = $this->getCategoryResource()->create($params);
         $this->increment('categories');
 
-        return (int) $category->getId();
-    }
-
-    private function installPropertyGroup(): int
-    {
-        $name = $this->catalog->getPropertyGroup()['name']['de'];
-        $id = $this->connection->fetchOne('SELECT id FROM s_filter WHERE name = :name LIMIT 1', ['name' => $name]);
-        if ($id !== false && $id !== null) {
-            return (int) $id;
-        }
-        $group = $this->getPropertyGroupResource()->create(['name' => $name, 'position' => 99, 'comparable' => true]);
-        $this->increment('property groups');
-
-        return (int) $group->getId();
+        return $this->records->create(DemoDataStructure::CATEGORY, fn (): int => (int) $this->getCategoryResource()->create($params)->getId());
     }
 
     /**
-     * English names for configurator groups and options, only where no translation exists yet.
+     * The set with its property and all values, so that creating an article adds nothing to it.
      */
-    private function translateConfigurator(?int $englishShopId): void
+    private function installPropertyGroup(?int $englishShopId): int
     {
-        if ($englishShopId === null) {
-            return;
+        $property = $this->catalog->getPropertyGroup();
+        $id = $this->findId('SELECT id FROM s_filter WHERE name = ? ORDER BY id LIMIT 1', [$property['name']['de']]);
+        $optionId = $id === null ? null : $this->findId(
+            'SELECT o.id FROM s_filter_options o INNER JOIN s_filter_relations r ON r.optionID = o.id WHERE r.groupID = ? AND o.name = ? ORDER BY o.id LIMIT 1',
+            [$id, $property['option']['de']]
+        );
+        if ($id === null || $optionId === null) {
+            $this->connection->transactional(function () use (&$id, &$optionId, $property, $englishShopId): void {
+                $isNew = $id === null;
+                $id ??= $this->insert(DemoDataStructure::PROPERTY_SET, ['name' => $property['name']['de'], 'position' => 99, 'comparable' => 1, 'sortmode' => 0]);
+                $optionId = $this->insert(DemoDataStructure::PROPERTY, ['name' => $property['option']['de'], 'filterable' => 1]);
+                $this->connection->insert('s_filter_relations', ['groupID' => $id, 'optionID' => $optionId, 'position' => 0]);
+                $this->records->create(DemoDataStructure::PROPERTY, function () use ($optionId, $property, $englishShopId): int {
+                    $this->translate($englishShopId, 'propertyoption', $optionId, ['optionName' => $property['option']['en']]);
+
+                    return $optionId;
+                });
+                if ($isNew) {
+                    $this->records->create(DemoDataStructure::PROPERTY_SET, function () use ($id, $property, $englishShopId): int {
+                        $this->translate($englishShopId, 'propertygroup', $id, ['groupName' => $property['name']['en']]);
+
+                        return $id;
+                    });
+                    $this->increment('property groups');
+                }
+            });
         }
-        foreach ($this->catalog->getArticles() as $article) {
-            foreach ($article['configurator']['groups'] ?? [] as $group) {
-                $groupId = $this->connection->fetchOne(
-                    'SELECT id FROM s_article_configurator_groups WHERE name = :name LIMIT 1',
-                    ['name' => $group['name']['de']]
-                );
-                if ($groupId === false || $groupId === null) {
-                    continue;
-                }
-                $this->writeMissingTranslation($englishShopId, 'configuratorgroup', (int) $groupId, ['name' => $group['name']['en']]);
-                foreach ($group['options'] as $option) {
-                    $optionId = $this->connection->fetchOne(
-                        'SELECT id FROM s_article_configurator_options WHERE group_id = :group AND name = :name LIMIT 1',
-                        ['group' => (int) $groupId, 'name' => $option['de']]
-                    );
-                    if ($optionId !== false && $optionId !== null) {
-                        $this->writeMissingTranslation($englishShopId, 'configuratoroption', (int) $optionId, ['name' => $option['en']]);
-                    }
-                }
+        foreach ([...$this->catalog->getArticles(), ...$this->catalog->getPremiums()] as $article) {
+            if ($this->findId('SELECT id FROM s_filter_values WHERE optionID = ? AND value = ? LIMIT 1', [$optionId, $article['material']['de']]) === null) {
+                $this->records->create(DemoDataStructure::PROPERTY_VALUE, function () use ($optionId, $article, $englishShopId): int {
+                    $valueId = $this->insert(DemoDataStructure::PROPERTY_VALUE, ['optionID' => $optionId, 'value' => $article['material']['de'], 'position' => 0]);
+                    $this->translate($englishShopId, 'propertyvalue', $valueId, ['optionValue' => $article['material']['en']]);
+
+                    return $valueId;
+                });
             }
         }
+
+        return (int) $id;
     }
 
     /**
-     * English names for the property group, its option and values.
+     * Groups and options of the variants, so that creating an article adds none.
      */
-    private function translateProperties(int $propertyGroupId, ?int $englishShopId): void
+    private function installConfiguratorGroups(?int $englishShopId): void
     {
-        if ($englishShopId === null) {
-            return;
-        }
-        $property = $this->catalog->getPropertyGroup();
-        $this->writeMissingTranslation($englishShopId, 'propertygroup', $propertyGroupId, ['groupName' => $property['name']['en']]);
+        foreach ($this->catalog->getArticles() as $article) {
+            foreach ($article['configurator']['groups'] ?? [] as $group) {
+                $groupId = $this->findId('SELECT id FROM s_article_configurator_groups WHERE name = ? ORDER BY id LIMIT 1', [$group['name']['de']]);
+                if ($groupId === null) {
+                    $groupId = $this->records->create(DemoDataStructure::CONFIGURATOR_GROUP, function () use ($group, $englishShopId): int {
+                        $id = $this->insert(DemoDataStructure::CONFIGURATOR_GROUP, ['name' => $group['name']['de'], 'position' => 0]);
+                        $this->translate($englishShopId, 'configuratorgroup', $id, ['name' => $group['name']['en']]);
 
-        $optionId = $this->connection->fetchOne(
-            'SELECT o.id FROM s_filter_options o
-             INNER JOIN s_filter_relations r ON r.optionID = o.id
-             WHERE r.groupID = :group AND o.name = :name LIMIT 1',
-            ['group' => $propertyGroupId, 'name' => $property['option']['de']]
-        );
-        if ($optionId === false || $optionId === null) {
-            return;
-        }
-        $this->writeMissingTranslation($englishShopId, 'propertyoption', (int) $optionId, ['optionName' => $property['option']['en']]);
+                        return $id;
+                    });
+                    $this->increment('configurator groups');
+                }
+                foreach ($group['options'] as $position => $option) {
+                    if ($this->findId('SELECT id FROM s_article_configurator_options WHERE group_id = ? AND name = ? LIMIT 1', [$groupId, $option['de']]) === null) {
+                        $this->records->create(DemoDataStructure::CONFIGURATOR_OPTION, function () use ($groupId, $option, $position, $englishShopId): int {
+                            $id = $this->insert(DemoDataStructure::CONFIGURATOR_OPTION, ['group_id' => $groupId, 'name' => $option['de'], 'position' => $position]);
+                            $this->translate($englishShopId, 'configuratoroption', $id, ['name' => $option['en']]);
 
-        $values = [];
-        foreach (array_merge($this->catalog->getArticles(), $this->catalog->getPremiums()) as $article) {
-            $values[$article['material']['de']] = $article['material']['en'];
-        }
-        foreach ($values as $german => $english) {
-            $valueId = $this->connection->fetchOne(
-                'SELECT id FROM s_filter_values WHERE optionID = :option AND value = :value LIMIT 1',
-                ['option' => (int) $optionId, 'value' => $german]
-            );
-            if ($valueId !== false && $valueId !== null) {
-                $this->writeMissingTranslation($englishShopId, 'propertyvalue', (int) $valueId, ['optionValue' => $english]);
+                            return $id;
+                        });
+                    }
+                }
             }
         }
     }
@@ -593,17 +813,8 @@ class DemoDataInstaller
     private function installEmotion(int $mainCategoryId, ?int $englishShopId): void
     {
         $emotion = $this->catalog->getEmotion();
-        if ($this->findEmotionId($emotion['name']) !== null) {
-            return;
-        }
-        $existing = $this->connection->fetchOne(
-            'SELECT e.id FROM s_emotion e
-             INNER JOIN s_emotion_categories c ON c.emotion_id = e.id
-             WHERE c.category_id = :category AND e.active = 1 AND e.is_landingpage = 0 LIMIT 1',
-            ['category' => $mainCategoryId]
-        );
-        if ($existing !== false && $existing !== null) {
-            $this->log('The start page already has a shopping world, the demo shopping world is skipped.');
+        if (!$this->needsEmotion($mainCategoryId)) {
+            $this->log('The start page already has a shopping world, no other one is created.');
 
             return;
         }
@@ -618,6 +829,28 @@ class DemoDataInstaller
 
         $mediaId = $this->createMedia($emotion['banner'], self::ALBUM_SHOPPING_WORLDS);
         $mediaPath = (string) $this->connection->fetchOne('SELECT path FROM s_media WHERE id = :id', ['id' => $mediaId]);
+        $this->records->create(DemoDataStructure::EMOTION, fn (): int => $this->createEmotion($emotion, $mediaPath, $bannerComponent, $sliderComponent, $mainCategoryId, $englishShopId));
+    }
+
+    /**
+     * Copies made for the preview do not count.
+     */
+    private function needsEmotion(int $mainCategoryId): bool
+    {
+        return $this->connection->fetchOne('SELECT 1 FROM s_emotion WHERE name = ? AND preview_id IS NULL LIMIT 1', [$this->catalog->getEmotion()['name']]) === false
+            && $this->connection->fetchOne(
+                'SELECT 1 FROM s_emotion e
+                 INNER JOIN s_emotion_categories c ON c.emotion_id = e.id
+                 WHERE c.category_id = ? AND e.active = 1 AND e.is_landingpage = 0 AND e.preview_id IS NULL LIMIT 1',
+                [$mainCategoryId]
+            ) === false;
+    }
+
+    /**
+     * @param Emotion $emotion
+     */
+    private function createEmotion(array $emotion, string $mediaPath, int $bannerComponent, int $sliderComponent, int $mainCategoryId, ?int $englishShopId): int
+    {
         $now = (new DateTime())->format('Y-m-d H:i:s');
 
         $this->connection->insert('s_emotion', [
@@ -645,7 +878,7 @@ class DemoDataInstaller
         $emotionId = (int) $this->connection->lastInsertId();
         $this->connection->insert('s_emotion_categories', ['emotion_id' => $emotionId, 'category_id' => $mainCategoryId]);
 
-        $bannerId = $this->insertEmotionElement($emotionId, $bannerComponent, 1, 1, 2, 4, [
+        $this->insertEmotionElement($emotionId, $bannerComponent, 1, 1, 2, 4, [
             'file' => $mediaPath,
             'bannerMapping' => 'null',
             'link' => '',
@@ -662,11 +895,11 @@ class DemoDataInstaller
             'article_slider_rotation' => '',
             'article_slider_rotatespeed' => '5000',
         ]);
-        if ($englishShopId !== null) {
-            $this->translation->write($englishShopId, 'emotionElement', $sliderId, ['article_slider_title' => $emotion['sliderTitle']['en']]);
-        }
+        $this->translate($englishShopId, 'emotionElement', $sliderId, ['article_slider_title' => $emotion['sliderTitle']['en']]);
         $this->increment('shopping worlds');
-        $this->log(sprintf('Shopping world "%s" created (banner element %d).', $emotion['name'], $bannerId));
+        $this->log(sprintf('Shopping world "%s" created.', $emotion['name']));
+
+        return $emotionId;
     }
 
     /**
@@ -722,16 +955,35 @@ class DemoDataInstaller
      */
     private function installBlog(int $mainCategoryId, ?int $englishShopId): void
     {
-        $blog = $this->catalog->getBlog();
-        $categoryId = $this->findOrCreateCategory('blog', $blog['category'], $mainCategoryId, 90, true, $englishShopId);
-        $existing = $this->connection->fetchOne(
-            'SELECT id FROM s_blog WHERE category_id = :category AND title = :title LIMIT 1',
-            ['category' => $categoryId, 'title' => $blog['title']['de']]
-        );
-        if ($existing !== false && $existing !== null) {
+        if ($this->hasBlogPost()) {
             return;
         }
+        $blog = $this->catalog->getBlog();
+        $categoryId = $this->findOrCreateCategory('blog', $blog['category'], $mainCategoryId, 90, true, $englishShopId);
+        $mediaId = $this->createMedia($blog['image'], self::ALBUM_BLOG);
+        $this->records->create(DemoDataStructure::BLOG_POST, fn (): int => $this->createBlogPost($blog, $categoryId, $mediaId, $englishShopId));
+    }
 
+    /**
+     * Also an edited one: with the title or the image of the catalogue in the blog category of the demo data.
+     */
+    private function hasBlogPost(): bool
+    {
+        $blog = $this->catalog->getBlog();
+
+        return $this->connection->fetchOne(
+            'SELECT 1 FROM s_blog b
+             INNER JOIN s_categories_attributes c ON c.categoryID = b.category_id AND c.attribute1 = ?
+             WHERE b.title = ? OR EXISTS (SELECT 1 FROM s_blog_media m INNER JOIN s_media f ON f.id = m.media_id WHERE m.blog_id = b.id AND f.name LIKE ?) LIMIT 1',
+            [DemoDataCatalog::CATEGORY_MARKER . ':blog', $blog['title']['de'], pathinfo($blog['image'], \PATHINFO_FILENAME) . '%']
+        ) !== false;
+    }
+
+    /**
+     * @param Blog $blog
+     */
+    private function createBlogPost(array $blog, int $categoryId, int $mediaId, ?int $englishShopId): int
+    {
         $this->connection->insert('s_blog', [
             'title' => $blog['title']['de'],
             'author_id' => null,
@@ -749,7 +1001,7 @@ class DemoDataInstaller
         $blogId = (int) $this->connection->lastInsertId();
         $this->connection->insert('s_blog_media', [
             'blog_id' => $blogId,
-            'media_id' => $this->createMedia($blog['image'], self::ALBUM_BLOG),
+            'media_id' => $mediaId,
             'preview' => 1,
         ]);
         foreach ($blog['articles'] as $number) {
@@ -758,14 +1010,14 @@ class DemoDataInstaller
                 $this->connection->insert('s_blog_assigned_articles', ['blog_id' => $blogId, 'article_id' => $articleId]);
             }
         }
-        if ($englishShopId !== null) {
-            $this->translation->write($englishShopId, 'blog', $blogId, [
-                'title' => $blog['title']['en'],
-                'shortDescription' => $blog['shortDescription']['en'],
-                'description' => $blog['description']['en'],
-            ]);
-        }
+        $this->translate($englishShopId, 'blog', $blogId, [
+            'title' => $blog['title']['en'],
+            'shortDescription' => $blog['shortDescription']['en'],
+            'description' => $blog['description']['en'],
+        ]);
         $this->increment('blog posts');
+
+        return $blogId;
     }
 
     /**
@@ -792,12 +1044,12 @@ class DemoDataInstaller
             if (!copy($source, $file)) {
                 throw new RuntimeException(sprintf('Could not copy "%s"', $source));
             }
-            $media = $this->getMediaResource()->create([
+            $id = $this->records->create(DemoDataStructure::MEDIA, fn (): int => (int) $this->getMediaResource()->create([
                 'album' => $albumId,
                 'file' => $file,
                 'name' => pathinfo($fileName, PATHINFO_FILENAME),
                 'description' => pathinfo($fileName, PATHINFO_FILENAME),
-            ]);
+            ])->getId());
         } finally {
             if (is_file($file)) {
                 unlink($file);
@@ -808,279 +1060,119 @@ class DemoDataInstaller
         }
         $this->increment('media');
 
-        return (int) $media->getId();
-    }
-
-    private function removeBlog(): void
-    {
-        $blogCategoryId = $this->connection->fetchOne(
-            'SELECT categoryID FROM s_categories_attributes WHERE attribute1 = :marker LIMIT 1',
-            ['marker' => DemoDataCatalog::CATEGORY_MARKER . ':blog']
-        );
-        if ($blogCategoryId === false || $blogCategoryId === null) {
-            return;
-        }
-        $blogIds = $this->fetchIds('SELECT id FROM s_blog WHERE category_id = :category', ['category' => (int) $blogCategoryId]);
-        if ($blogIds === []) {
-            return;
-        }
-        $params = ['ids' => $blogIds];
-        $types = ['ids' => ArrayParameterType::INTEGER];
-        foreach (['s_blog_media', 's_blog_assigned_articles', 's_blog_tags', 's_blog_comments', 's_blog_attributes'] as $table) {
-            $this->connection->executeStatement('DELETE FROM ' . $table . ' WHERE blog_id IN (:ids)', $params, $types);
-        }
-        $this->deleteTranslations('blog', $blogIds);
-        $this->stats['blog posts'] = (int) $this->connection->executeStatement('DELETE FROM s_blog WHERE id IN (:ids)', $params, $types);
-    }
-
-    private function removeEmotion(): void
-    {
-        $emotionId = $this->findEmotionId($this->catalog->getEmotion()['name']);
-        if ($emotionId === null) {
-            return;
-        }
-        $elementIds = $this->fetchIds('SELECT id FROM s_emotion_element WHERE emotionID = :id', ['id' => $emotionId]);
-        $this->deleteTranslations('emotionElement', $elementIds);
-        $this->connection->delete('s_emotion_element_value', ['emotionID' => $emotionId]);
-        $this->connection->delete('s_emotion_element_viewports', ['emotionID' => $emotionId]);
-        $this->connection->delete('s_emotion_element', ['emotionID' => $emotionId]);
-        $this->connection->delete('s_emotion_categories', ['emotion_id' => $emotionId]);
-        $this->connection->delete('s_emotion_shops', ['emotion_id' => $emotionId]);
-        $this->connection->delete('s_emotion_attributes', ['emotionID' => $emotionId]);
-        $this->connection->delete('s_emotion', ['id' => $emotionId]);
-        $this->increment('shopping worlds');
+        return $id;
     }
 
     /**
-     * Entries in s_addon_premiums of the premium articles of the catalogue. Premiums of the old demo data removed by
-     * install() are not restored.
+     * @param list<Decision> $decisions
+     * @param list<string>   $tables    of the records to delete, in this order
+     * @param int|null       $limit     at most so many records
      */
-    private function removePremiums(): void
+    private function delete(array $decisions, array $tables, ?int $limit = null): void
     {
-        $numbers = array_map(static function (array $premium): string {
-            return $premium['number'];
-        }, $this->catalog->getPremiums());
-        $removed = $this->connection->executeStatement(
-            'DELETE FROM s_addon_premiums WHERE ordernumber IN (:numbers)',
-            ['numbers' => $numbers],
-            ['numbers' => ArrayParameterType::STRING]
-        );
-        if ($removed > 0) {
-            $this->stats['premiums'] = (int) $removed;
-        }
-    }
-
-    private function removeArticles(): void
-    {
-        $articleIds = $this->fetchIds(
-            'SELECT DISTINCT articleID FROM s_articles_details WHERE ordernumber IN (:numbers)',
-            ['numbers' => $this->catalog->getAllNumbers()],
-            ['numbers' => ArrayParameterType::STRING]
-        );
-        if ($articleIds === []) {
-            return;
-        }
-        $params = ['ids' => $articleIds];
-        $types = ['ids' => ArrayParameterType::INTEGER];
-
-        // Image mappings and variant images are not removed by the article resource for the main variant.
-        $this->connection->executeStatement(
-            'DELETE rule FROM s_article_img_mapping_rules rule
-             INNER JOIN s_article_img_mappings mapping ON mapping.id = rule.mapping_id
-             INNER JOIN s_articles_img image ON image.id = mapping.image_id
-             WHERE image.articleID IN (:ids)',
-            $params,
-            $types
-        );
-        $this->connection->executeStatement(
-            'DELETE mapping FROM s_article_img_mappings mapping
-             INNER JOIN s_articles_img image ON image.id = mapping.image_id
-             WHERE image.articleID IN (:ids)',
-            $params,
-            $types
-        );
-        $this->connection->executeStatement(
-            'DELETE image FROM s_articles_img image
-             INNER JOIN s_articles_details detail ON detail.id = image.article_detail_id
-             WHERE detail.articleID IN (:ids)',
-            $params,
-            $types
-        );
-        // Assignments of other articles to the demo articles
-        $this->connection->executeStatement('DELETE FROM s_articles_relationships WHERE relatedarticle IN (:ids)', $params, $types);
-        $this->connection->executeStatement('DELETE FROM s_articles_similar WHERE relatedarticle IN (:ids)', $params, $types);
-        $this->connection->executeStatement('DELETE FROM s_blog_assigned_articles WHERE article_id IN (:ids)', $params, $types);
-
-        $resource = $this->getArticleResource();
-        foreach ($articleIds as $id) {
-            $resource->delete($id);
-            $this->increment('articles');
-        }
-        $this->models->clear();
-    }
-
-    /**
-     * Configurator sets of the demo articles, then groups and options from the catalogue that nothing uses anymore.
-     */
-    private function removeConfigurator(): void
-    {
-        $setIds = $this->fetchIds(
-            'SELECT s.id FROM s_article_configurator_sets s
-             LEFT JOIN s_articles a ON a.configurator_set_id = s.id
-             WHERE s.name LIKE :prefix AND a.id IS NULL',
-            ['prefix' => self::CONFIGURATOR_SET_PREFIX . '%']
-        );
-        if ($setIds !== []) {
-            $params = ['ids' => $setIds];
-            $types = ['ids' => ArrayParameterType::INTEGER];
-            $this->connection->executeStatement('DELETE FROM s_article_configurator_set_option_relations WHERE set_id IN (:ids)', $params, $types);
-            $this->connection->executeStatement('DELETE FROM s_article_configurator_set_group_relations WHERE set_id IN (:ids)', $params, $types);
-            $this->connection->executeStatement('DELETE FROM s_article_configurator_sets WHERE id IN (:ids)', $params, $types);
-        }
-
-        foreach ($this->catalog->getArticles() as $article) {
-            foreach ($article['configurator']['groups'] ?? [] as $group) {
-                $groupId = $this->connection->fetchOne(
-                    'SELECT id FROM s_article_configurator_groups WHERE name = :name LIMIT 1',
-                    ['name' => $group['name']['de']]
-                );
-                if ($groupId === false || $groupId === null) {
+        $deleted = 0;
+        foreach ($tables as $table) {
+            // The last ones first: a category after those below it
+            foreach (array_reverse($decisions) as $decision) {
+                if ($decision['table'] !== $table) {
                     continue;
                 }
-                $optionNames = array_map(static function (array $option): string {
-                    return $option['de'];
-                }, $group['options']);
-                $unused = $this->fetchIds(
-                    'SELECT o.id FROM s_article_configurator_options o
-                     WHERE o.group_id = :group AND o.name IN (:names)
-                       AND NOT EXISTS (SELECT 1 FROM s_article_configurator_option_relations r WHERE r.option_id = o.id)
-                       AND NOT EXISTS (SELECT 1 FROM s_article_configurator_set_option_relations s WHERE s.option_id = o.id)',
-                    ['group' => (int) $groupId, 'names' => $optionNames],
-                    ['names' => ArrayParameterType::STRING]
-                );
-                if ($unused !== []) {
-                    $this->deleteTranslations('configuratoroption', $unused);
-                    $this->connection->executeStatement(
-                        'DELETE FROM s_article_configurator_options WHERE id IN (:ids)',
-                        ['ids' => $unused],
-                        ['ids' => ArrayParameterType::INTEGER]
-                    );
-                }
-                $inUse = $this->connection->fetchOne(
-                    'SELECT (SELECT COUNT(*) FROM s_article_configurator_options WHERE group_id = :optionGroup)
-                          + (SELECT COUNT(*) FROM s_article_configurator_set_group_relations WHERE group_id = :setGroup)',
-                    ['optionGroup' => (int) $groupId, 'setGroup' => (int) $groupId]
-                );
-                if ((int) $inUse === 0) {
-                    $this->deleteTranslations('configuratorgroup', [(int) $groupId]);
-                    $this->connection->delete('s_article_configurator_groups', ['id' => (int) $groupId]);
-                    $this->increment('configurator groups');
+                if ($decision['action'] === DemoDataRemoval::DEACTIVATE) {
+                    $this->deactivateArticle($decision['id']);
+                } elseif ($decision['action'] === DemoDataRemoval::DELETE && ($limit === null || $deleted < $limit)) {
+                    $this->connection->transactional(fn () => $this->deleteRecord($decision));
+                    ++$deleted;
+                    if (isset(self::STATS[$table])) {
+                        $this->increment(self::STATS[$table]);
+                    }
                 }
             }
-        }
-    }
-
-    private function removePropertyGroup(): void
-    {
-        $groupId = $this->connection->fetchOne(
-            'SELECT id FROM s_filter WHERE name = :name LIMIT 1',
-            ['name' => $this->catalog->getPropertyGroup()['name']['de']]
-        );
-        if ($groupId === false || $groupId === null) {
-            return;
-        }
-        $groupId = (int) $groupId;
-        // Options that belong to the demo group only
-        $optionIds = $this->fetchIds(
-            'SELECT r.optionID FROM s_filter_relations r
-             WHERE r.groupID = :group
-               AND NOT EXISTS (SELECT 1 FROM s_filter_relations other WHERE other.optionID = r.optionID AND other.groupID <> :otherGroup)',
-            ['group' => $groupId, 'otherGroup' => $groupId]
-        );
-        if ($optionIds !== []) {
-            $params = ['ids' => $optionIds];
-            $types = ['ids' => ArrayParameterType::INTEGER];
-            $valueIds = $this->fetchIds('SELECT id FROM s_filter_values WHERE optionID IN (:ids)', $params, $types);
-            if ($valueIds !== []) {
-                $this->deleteTranslations('propertyvalue', $valueIds);
-                $this->connection->executeStatement(
-                    'DELETE FROM s_filter_articles WHERE valueID IN (:ids)',
-                    ['ids' => $valueIds],
-                    ['ids' => ArrayParameterType::INTEGER]
-                );
-                $this->connection->executeStatement('DELETE FROM s_filter_values WHERE optionID IN (:ids)', $params, $types);
-            }
-            $this->deleteTranslations('propertyoption', $optionIds);
-            $this->connection->executeStatement('DELETE FROM s_filter_options WHERE id IN (:ids)', $params, $types);
-        }
-        $this->connection->delete('s_filter_relations', ['groupID' => $groupId]);
-        $this->connection->executeStatement('UPDATE s_articles SET filtergroupID = NULL WHERE filtergroupID = :group', ['group' => $groupId]);
-        $this->deleteTranslations('propertygroup', [$groupId]);
-        $this->connection->delete('s_filter', ['id' => $groupId]);
-        $this->increment('property groups');
-    }
-
-    private function removeCategories(): void
-    {
-        $categoryIds = $this->fetchIds(
-            'SELECT categoryID FROM s_categories_attributes WHERE attribute1 LIKE :marker',
-            ['marker' => DemoDataCatalog::CATEGORY_MARKER . ':%']
-        );
-        $resource = $this->getCategoryResource();
-        foreach ($categoryIds as $id) {
-            // A parent removed before may already have taken this category with it.
-            if ($this->connection->fetchOne('SELECT id FROM s_categories WHERE id = :id', ['id' => $id]) === false) {
-                continue;
-            }
-            $resource->delete($id);
-            $this->increment('categories');
-        }
-        $this->models->clear();
-    }
-
-    private function removeManufacturers(): void
-    {
-        $resource = $this->getManufacturerResource();
-        foreach ($this->catalog->getManufacturers() as $manufacturer) {
-            $id = $this->findManufacturerId($manufacturer['name']);
-            if ($id === null) {
-                continue;
-            }
-            $used = $this->connection->fetchOne('SELECT 1 FROM s_articles WHERE supplierID = :id LIMIT 1', ['id' => $id]);
-            if ($used !== false) {
-                $this->log(sprintf('Manufacturer "%s" is still used by other articles and is kept.', $manufacturer['name']));
-
-                continue;
-            }
-            $resource->delete($id);
-            $this->deleteTranslations('supplier', [$id]);
-            $this->increment('manufacturers');
         }
         $this->models->clear();
     }
 
     /**
-     * Media of the demo data, recognised by the name prefix in the albums used by install().
+     * Before the articles themselves: deleting one takes the assignments to it along, and the others would look changed.
+     *
+     * @param list<Decision> $decisions
      */
-    private function removeMedia(): void
+    private function removeAssignments(array $decisions): void
     {
-        $mediaIds = $this->fetchIds(
-            'SELECT id FROM s_media WHERE name LIKE :name AND albumID IN (:albums)',
-            ['name' => '%' . DemoDataCatalog::MEDIA_PREFIX . '%', 'albums' => [self::ALBUM_ARTICLES, self::ALBUM_SHOPPING_WORLDS, self::ALBUM_BLOG]],
-            ['albums' => ArrayParameterType::INTEGER]
-        );
-        $resource = $this->getMediaResource();
-        foreach ($mediaIds as $id) {
-            $used = $this->connection->fetchOne('SELECT 1 FROM s_articles_img WHERE media_id = :id LIMIT 1', ['id' => $id]);
-            if ($used !== false) {
-                $this->log(sprintf('Media %d is still used by an article and is kept.', $id));
-
-                continue;
-            }
-            $resource->delete($id);
-            $this->increment('media');
+        $articles = array_filter($decisions, static fn (array $decision): bool => $decision['table'] === DemoDataStructure::ARTICLE);
+        $deleted = array_column(array_filter($articles, static fn (array $decision): bool => $decision['action'] === DemoDataRemoval::DELETE), 'id');
+        foreach ($deleted === [] ? [] : $articles as ['id' => $id]) {
+            $this->records->change(DemoDataStructure::ARTICLE, $id, function () use ($id, $deleted): void {
+                foreach (['s_articles_similar', 's_articles_relationships'] as $table) {
+                    $this->connection->executeStatement('DELETE FROM ' . $table . ' WHERE articleID = ? AND relatedarticle IN (?)', [$id, array_map(strval(...), $deleted)], [1 => ArrayParameterType::STRING]);
+                }
+            });
         }
+    }
+
+    /**
+     * Articles, categories, manufacturers and media are deleted by their resource, so that plugins hear of it and the
+     * files go as well. It leaves some of the rows, e.g. the images of variants.
+     *
+     * @param Decision $decision
+     */
+    private function deleteRecord(array $decision): void
+    {
         $this->models->clear();
+        $resource = match ($decision['table']) {
+            DemoDataStructure::ARTICLE => $this->getArticleResource(),
+            DemoDataStructure::CATEGORY => $this->getCategoryResource(),
+            DemoDataStructure::MANUFACTURER => $this->getManufacturerResource(),
+            DemoDataStructure::MEDIA => $this->getMediaResource(),
+            default => null,
+        };
+        if ($resource !== null) {
+            $this->structure->delete(array_values(array_filter($decision['rows'], static fn (array $row): bool => !\in_array($row['table'], [$decision['table'], DemoDataStructure::VARIANT], true))));
+            $resource->delete($decision['id']);
+        }
+        $this->structure->delete($decision['rows']);
+        $this->records->forget($decision['table'], [$decision['id']]);
+    }
+
+    /**
+     * An ordered article stays for the order, out of sight: inactive and without what install() has assigned to it.
+     */
+    private function deactivateArticle(int $id): void
+    {
+        $this->records->change(DemoDataStructure::ARTICLE, $id, function () use ($id): void {
+            $params = ['id' => $id, 'categories' => array_keys($this->records->notes()[DemoDataStructure::CATEGORY] ?? []) ?: [0]];
+            $types = ['categories' => ArrayParameterType::INTEGER];
+            foreach (['s_articles_categories' => ['articleID', 'categoryID'], 's_articles_categories_ro' => ['articleID', 'parentCategoryID'], 's_articles_categories_seo' => ['article_id', 'category_id'], 's_categories_manual_sorting' => ['product_id', 'category_id']] as $table => [$article, $category]) {
+                $this->connection->executeStatement(sprintf('DELETE FROM %s WHERE %s = :id AND %s IN (:categories)', $table, $article, $category), $params, $types);
+            }
+            foreach (['s_articles_similar', 's_articles_relationships'] as $table) {
+                $this->connection->delete($table, ['articleID' => $id]);
+            }
+            $this->models->clear();
+            $article = $this->models->find(ArticleModel::class, $id);
+            if ($article instanceof ArticleModel && $article->getActive()) {
+                $article->setActive(false);
+                $this->models->flush();
+                $this->increment('articles deactivated');
+            }
+        });
+    }
+
+    /**
+     * Ids of the demo articles by order number of the catalogue. One with another name belongs to the operator.
+     *
+     * @return array<string, int>
+     */
+    private function demoArticles(): array
+    {
+        $articles = [];
+        foreach ([...$this->catalog->getArticles(), ...$this->catalog->getPremiums()] as $article) {
+            $id = $this->findId('SELECT a.id FROM s_articles a INNER JOIN s_articles_details d ON d.articleID = a.id WHERE d.ordernumber = ? AND a.name = ? LIMIT 1', [$article['number'], $article['name']['de']]);
+            if ($id !== null) {
+                $articles[$article['number']] = $id;
+            }
+        }
+
+        return $articles;
     }
 
     private function findArticleId(string $number): ?int
@@ -1093,13 +1185,6 @@ class DemoDataInstaller
     private function findManufacturerId(string $name): ?int
     {
         $id = $this->connection->fetchOne('SELECT id FROM s_articles_supplier WHERE name = :name LIMIT 1', ['name' => $name]);
-
-        return $id === false || $id === null ? null : (int) $id;
-    }
-
-    private function findEmotionId(string $name): ?int
-    {
-        $id = $this->connection->fetchOne('SELECT id FROM s_emotion WHERE name = :name LIMIT 1', ['name' => $name]);
 
         return $id === false || $id === null ? null : (int) $id;
     }
@@ -1132,28 +1217,34 @@ class DemoDataInstaller
     /**
      * @param array<string, string> $data
      */
-    private function writeMissingTranslation(int $shopId, string $type, int $key, array $data): void
+    private function translate(?int $shopId, string $type, int $key, array $data): void
     {
-        $existing = $this->translation->read($shopId, $type, $key);
-        if (\is_array($existing) && $existing !== []) {
-            return;
+        if ($shopId !== null) {
+            $this->translation->write($shopId, $type, $key, $data);
         }
-        $this->translation->write($shopId, $type, $key, $data);
     }
 
     /**
-     * @param list<int> $keys
+     * @param array<string, mixed> $row
      */
-    private function deleteTranslations(string $type, array $keys): void
+    private function insert(string $table, array $row): int
     {
-        if ($keys === []) {
-            return;
-        }
         $this->connection->executeStatement(
-            'DELETE FROM s_core_translations WHERE objecttype = :type AND objectkey IN (:keys)',
-            ['type' => $type, 'keys' => $keys],
-            ['keys' => ArrayParameterType::INTEGER]
+            sprintf('INSERT INTO %s (`%s`) VALUES (%s)', $table, implode('`, `', array_keys($row)), implode(', ', array_fill(0, \count($row), '?'))),
+            array_values($row)
         );
+
+        return (int) $this->connection->lastInsertId();
+    }
+
+    /**
+     * @param list<mixed> $params
+     */
+    private function findId(string $sql, array $params): ?int
+    {
+        $id = $this->connection->fetchOne($sql, $params);
+
+        return $id === false || $id === null ? null : (int) $id;
     }
 
     /**
@@ -1179,7 +1270,7 @@ class DemoDataInstaller
 
     private function getDemoTheme(): DemoTheme
     {
-        return new DemoTheme($this->connection, $this->container->get(ThemeInstaller::class));
+        return new DemoTheme($this->connection, $this->container->get(ThemeInstaller::class), $this->records);
     }
 
     private function increment(string $type): void
@@ -1210,10 +1301,5 @@ class DemoDataInstaller
     private function getMediaResource(): MediaResource
     {
         return $this->container->get(MediaResource::class);
-    }
-
-    private function getPropertyGroupResource(): PropertyGroupResource
-    {
-        return $this->container->get(PropertyGroupResource::class);
     }
 }

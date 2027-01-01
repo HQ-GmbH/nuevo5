@@ -18,7 +18,9 @@ declare(strict_types=1);
 
 namespace Nuevo5\DemoData;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use RuntimeException;
 use Shopware\Components\Theme\Installer as ThemeInstaller;
 
@@ -26,8 +28,8 @@ use Shopware\Components\Theme\Installer as ThemeInstaller;
  * Theme of the demo shop: activates the theme "nuevo5" for the default shop and switches on the conversion header
  * with neutral demo texts (theme configuration in German, text blocks in English for a language shop with en_GB).
  *
- * Values the operator has already set are kept. remove() removes only values that still equal the demo values; the
- * theme of the shop stays "nuevo5".
+ * Values the operator has already set are kept. Every value it creates is noted, so that DemoDataRemoval can tell them
+ * from those of the operator; the theme of the shop stays "nuevo5" afterwards.
  */
 class DemoTheme
 {
@@ -46,6 +48,11 @@ class DemoTheme
         'n5Usp3Icon' => 'icon--service',
     ];
 
+    /**
+     * Beginning of the names of all settings of the conversion header
+     */
+    public const CONFIG_PREFIX = 'n5Usp';
+
     public const SNIPPET_NAMESPACE = 'themes/nuevo5/frontend/index/nuevo5_usp';
 
     /**
@@ -61,10 +68,13 @@ class DemoTheme
 
     private ThemeInstaller $themeInstaller;
 
-    public function __construct(Connection $connection, ThemeInstaller $themeInstaller)
+    private DemoDataRecords $records;
+
+    public function __construct(Connection $connection, ThemeInstaller $themeInstaller, DemoDataRecords $records)
     {
         $this->connection = $connection;
         $this->themeInstaller = $themeInstaller;
+        $this->records = $records;
     }
 
     /**
@@ -92,27 +102,35 @@ class DemoTheme
             if ($exists !== false) {
                 continue;
             }
-            $this->connection->insert('s_core_templates_config_values', [
-                'element_id' => $elementId,
-                'shop_id' => $shopId,
-                'value' => serialize($value),
-            ]);
+            $this->records->create(DemoDataStructure::THEME_VALUE, function () use ($elementId, $shopId, $value): int {
+                $this->connection->insert('s_core_templates_config_values', ['element_id' => $elementId, 'shop_id' => $shopId, 'value' => serialize($value)]);
+
+                return (int) $this->connection->lastInsertId();
+            });
             $stats['theme settings'] = ($stats['theme settings'] ?? 0) + 1;
         }
 
         if ($englishShopId !== null) {
             $localeId = $this->getEnglishLocaleId();
             foreach (self::ENGLISH_SNIPPETS as $name => $value) {
-                // An empty text block (written by the storefront) is filled, an own text is kept.
-                $changed = $this->connection->executeStatement(
-                    'INSERT INTO s_core_snippets (`namespace`, shopID, localeID, `name`, `value`, created, updated, dirty)
-                     VALUES (:namespace, :shopId, :localeId, :name, :value, NOW(), NOW(), 0)
-                     ON DUPLICATE KEY UPDATE `value` = IF(`value` = \'\', VALUES(`value`), `value`)',
-                    ['namespace' => self::SNIPPET_NAMESPACE, 'shopId' => $englishShopId, 'localeId' => $localeId, 'name' => $name, 'value' => $value]
+                $key = ['namespace' => self::SNIPPET_NAMESPACE, 'shop' => $englishShopId, 'locale' => $localeId, 'name' => $name];
+                // An empty text block that the storefront has written is replaced, one of the operator stays
+                $this->connection->executeStatement(
+                    "DELETE FROM s_core_snippets WHERE `namespace` = :namespace AND shopID = :shop AND localeID = :locale AND `name` = :name AND `value` = '' AND dirty = 0",
+                    $key
                 );
-                if ($changed > 0) {
-                    $stats['text blocks'] = ($stats['text blocks'] ?? 0) + 1;
+                if ($this->connection->fetchOne('SELECT 1 FROM s_core_snippets WHERE `namespace` = :namespace AND shopID = :shop AND localeID = :locale AND `name` = :name', $key) !== false) {
+                    continue;
                 }
+                $this->records->create(DemoDataStructure::SNIPPET, function () use ($key, $value): int {
+                    $this->connection->executeStatement(
+                        'INSERT INTO s_core_snippets (`namespace`, shopID, localeID, `name`, `value`, created, updated, dirty) VALUES (:namespace, :shop, :locale, :name, :value, NOW(), NOW(), 0)',
+                        $key + ['value' => $value]
+                    );
+
+                    return (int) $this->connection->lastInsertId();
+                });
+                $stats['text blocks'] = ($stats['text blocks'] ?? 0) + 1;
             }
         }
 
@@ -120,39 +138,19 @@ class DemoTheme
     }
 
     /**
-     * Removes the demo values of the conversion header that were not changed since. The theme stays active.
-     *
-     * @return array<string, int> number of removed records per type
+     * Whether the shop has the theme and a value for the conversion header, whoever entered it.
      */
-    public function remove(): array
+    public function isInstalled(int $shopId): bool
     {
-        $stats = [];
-        $templateId = $this->connection->fetchOne('SELECT id FROM s_core_templates WHERE template = ?', [self::TEMPLATE]);
-        if ($templateId !== false) {
-            foreach (self::CONFIG_VALUES as $name => $value) {
-                $removed = $this->connection->executeStatement(
-                    'DELETE v FROM s_core_templates_config_values v
-                     INNER JOIN s_core_templates_config_elements e ON e.id = v.element_id
-                     WHERE e.template_id = :templateId AND e.name = :name AND v.value = :value',
-                    ['templateId' => (int) $templateId, 'name' => $name, 'value' => serialize($value)]
-                );
-                if ($removed > 0) {
-                    $stats['theme settings'] = ($stats['theme settings'] ?? 0) + $removed;
-                }
-            }
-        }
-
-        foreach (self::ENGLISH_SNIPPETS as $name => $value) {
-            $removed = $this->connection->executeStatement(
-                'DELETE FROM s_core_snippets WHERE `namespace` = :namespace AND `name` = :name AND `value` = :value',
-                ['namespace' => self::SNIPPET_NAMESPACE, 'name' => $name, 'value' => $value]
-            );
-            if ($removed > 0) {
-                $stats['text blocks'] = ($stats['text blocks'] ?? 0) + $removed;
-            }
-        }
-
-        return $stats;
+        return $this->connection->fetchOne(
+            'SELECT 1 FROM s_core_shops s
+             INNER JOIN s_core_templates t ON t.id = s.template_id AND t.template = ?
+             INNER JOIN s_core_templates_config_elements e ON e.template_id = t.id AND e.name IN (?)
+             INNER JOIN s_core_templates_config_values v ON v.element_id = e.id AND v.shop_id = s.id
+             WHERE s.id = ? LIMIT 1',
+            [self::TEMPLATE, array_keys(self::CONFIG_VALUES), $shopId],
+            [ParameterType::STRING, ArrayParameterType::STRING, ParameterType::INTEGER]
+        ) !== false;
     }
 
     /**

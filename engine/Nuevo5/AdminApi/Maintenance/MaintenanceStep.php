@@ -23,12 +23,15 @@ namespace Nuevo5\AdminApi\Maintenance;
 final class MaintenanceStep
 {
     /**
-     * @param int       $position    where the next batch of the stage begins
-     * @param int       $done        records of this batch
-     * @param bool      $finished    the stage is complete
-     * @param int       $failed      records of this batch that did not work
-     * @param int       $removed     records deleted
-     * @param list<int> $failedShops shops that did not work
+     * @param int                         $position    where the next batch of the stage begins
+     * @param int                         $done        records of this batch
+     * @param bool                        $finished    the stage is complete
+     * @param int                         $failed      records of this batch that did not work
+     * @param int                         $removed     records deleted
+     * @param list<int>                   $failedShops shops that did not work
+     * @param list<MaintenanceStage>|null $following   only with $finished: the plan after this stage, if this stage
+     *                                                 changes how much there is to do
+     * @param list<array<string, mixed>>  $notes       for the result of the run, kept in the order of the steps
      */
     public function __construct(
         public readonly int $position,
@@ -37,6 +40,8 @@ final class MaintenanceStep
         public readonly int $failed = 0,
         public readonly int $removed = 0,
         public readonly array $failedShops = [],
+        public readonly ?array $following = null,
+        public readonly array $notes = [],
     ) {
     }
 

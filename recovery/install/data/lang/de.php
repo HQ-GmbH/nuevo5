@@ -146,6 +146,7 @@ return [
     'finish_frontend' => 'Shop öffnen',
     'finish_admin' => 'Neues Backend öffnen',
     'finish_backend' => 'Klassisches Backend öffnen',
+    'finish_demo_data' => 'Zum Ausprobieren gibt es Beispieldaten: Artikel, Kategorien und eine Einkaufswelt. Du legst sie bei Bedarf im <a href="%s" target="_blank">neuen Backend unter „Einrichtung“</a> an und entfernst sie dort auch wieder.',
     'finish_message' => '
 <p>
     Melde dich im Backend an, um deinen Shop weiter einzurichten. Neu bei nuevo5? Dann beginne mit den <a href="https://github.com/HQ-GmbH/nuevo5/blob/main/docs/BETA.md#erste-schritte" target="_blank">ersten Schritten</a>.

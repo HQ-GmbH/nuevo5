@@ -22,22 +22,24 @@ use Nuevo5\AdminApi\Http\ProblemException;
 use RuntimeException;
 
 /**
- * Empties the HTTP cache as a step of a run: a step that did not empty it must not count as done.
+ * Empties caches, by default the HTTP cache, as a step of a run: a step that did not empty them must not count as done.
  */
 final class PageCache
 {
     /**
+     * @param list<string> $names of CacheCleaner::ALL
+     *
      * @throws ProblemException 409 with the code "busy": somebody else clears caches, the worker tries again
      * @throws RuntimeException the reason is in the log
      */
-    public static function clear(CacheCleaner $caches): void
+    public static function clear(CacheCleaner $caches, array $names = [CacheCleaner::HTTP]): void
     {
-        $result = $caches->clear([CacheCleaner::HTTP]);
+        $result = $caches->clear($names);
         if ($result === null) {
             throw new ProblemException(409, 'Conflict', 'Somebody else clears caches at the moment.', extensions: ['code' => 'busy']);
         }
         if ($result['failed'] !== []) {
-            throw new RuntimeException('The HTTP cache could not be cleared.');
+            throw new RuntimeException('These caches could not be cleared: ' . implode(', ', $result['failed']));
         }
     }
 }

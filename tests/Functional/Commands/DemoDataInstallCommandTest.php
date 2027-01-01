@@ -20,9 +20,14 @@ namespace Shopware\Tests\Functional\Commands;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\ParameterType;
+use Nuevo5\AdminApi\Maintenance\MaintenanceKind;
+use Nuevo5\AdminApi\Maintenance\MaintenanceRuns;
 use Nuevo5\Commands\DemoDataInstallCommand;
+use Nuevo5\Components\Dbal\ShopLock;
 use Nuevo5\DemoData\DemoDataCatalog;
+use Nuevo5\DemoData\DemoDataRecords;
 use Nuevo5\DemoData\DemoTheme;
 use PHPUnit\Framework\TestCase;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
@@ -121,10 +126,46 @@ class DemoDataInstallCommandTest extends TestCase
         ));
     }
 
+    public function testRefusesToWorkBesideARun(): void
+    {
+        $tester = new CommandTester($this->getContainer()->get(DemoDataInstallCommand::class));
+        $lock = MaintenanceKind::lock(MaintenanceKind::DEMO_DATA);
+        $articles = $this->countRows('SELECT COUNT(*) FROM s_articles');
+
+        $other = $this->otherConnection();
+        static::assertTrue(ShopLock::acquire($other, $lock));
+        foreach ([[], ['--remove' => true]] as $input) {
+            static::assertSame(1, $tester->execute($input));
+            static::assertStringContainsString('Nothing has been changed', $tester->getDisplay());
+        }
+        ShopLock::release($other, $lock);
+
+        // Between two steps nobody has the lock
+        $runs = $this->getContainer()->get(MaintenanceRuns::class);
+        $runs->create(MaintenanceKind::DEMO_DATA, null, ['action' => 'install']);
+        static::assertSame(1, $tester->execute([]));
+        static::assertMatchesRegularExpression('/not\s+finished yet/', $tester->getDisplay());
+        static::assertSame($articles, $this->countRows('SELECT COUNT(*) FROM s_articles'));
+        static::assertTrue(ShopLock::acquire($other, $lock), 'The command has released the lock');
+        $other->close();
+    }
+
+    public function testListsWhatStays(): void
+    {
+        $this->runCommand([]);
+        static::assertStringNotContainsString('Kept', $this->runCommand([]));
+        $this->connection->executeStatement("UPDATE s_articles a INNER JOIN s_articles_details d ON d.articleID = a.id SET a.name = 'Eigener Artikel' WHERE d.ordernumber = 'N5-1001'");
+        static::assertMatchesRegularExpression('/article\s+N5-1001 Eigener Artikel\s+changed by you/', $this->runCommand(['--remove' => true]));
+
+        // From now on it belongs to the operator, also under its old name
+        $this->connection->executeStatement("UPDATE s_articles SET name = ? WHERE name = 'Eigener Artikel'", [$this->catalog->getArticles()[0]['name']['de']]);
+        static::assertMatchesRegularExpression('/without\s+a\s+record\s+of\s+their\s+origin/', $this->runCommand(['--remove' => true]));
+        static::assertSame(1, $this->countRows("SELECT COUNT(*) FROM s_articles_details WHERE ordernumber = 'N5-1001'"));
+    }
+
     public function testDemoThemeKeepsValuesOfTheOperator(): void
     {
-        $demoTheme = new DemoTheme($this->connection, $this->getContainer()->get(ThemeInstaller::class));
-        $demoTheme->remove();
+        $demoTheme = new DemoTheme($this->connection, $this->getContainer()->get(ThemeInstaller::class), $this->getContainer()->get(DemoDataRecords::class));
         $shopId = (int) $this->connection->fetchOne('SELECT id FROM s_core_shops WHERE `default` = 1');
         $this->connection->insert('s_core_templates_config_values', [
             'element_id' => $this->getHeaderElementId('n5Usp2Text'),
@@ -138,8 +179,26 @@ class DemoDataInstallCommandTest extends TestCase
         static::assertSame(DemoTheme::CONFIG_VALUES['n5Usp1Text'], $values['n5Usp1Text']);
         static::assertTrue($values['n5UspActive']);
 
-        $demoTheme->remove();
-        static::assertSame(['n5Usp2Text' => 'Eigener Text'], $this->getHeaderValues());
+        // The text is his, the others belong to it: without them it would not be shown
+        $this->runCommand(['--remove' => true]);
+        static::assertSame($values, $this->getHeaderValues());
+    }
+
+    private function otherConnection(): Connection
+    {
+        // The connection of the shop wraps the shared PDO instance
+        $config = $this->getContainer()->getParameter('shopware.db');
+        static::assertIsArray($config);
+
+        return DriverManager::getConnection(array_filter([
+            'driver' => 'pdo_mysql',
+            'host' => (string) $config['host'],
+            'port' => (int) ($config['port'] ?? 0),
+            'unix_socket' => (string) ($config['unix_socket'] ?? ''),
+            'dbname' => (string) $config['dbname'],
+            'user' => (string) $config['username'],
+            'password' => (string) $config['password'],
+        ]));
     }
 
     private function assertDemoThemeIsInstalled(): void
