@@ -80,6 +80,17 @@ Ext.define('Shopware.attribute.Form', {
      */
     translationPlugin: null,
 
+    /**
+     * Stored values by field name. Selection fields load the records of their value afterwards. Nobody removed what they
+     * never showed (no permission, deleted record, failed request), so it goes back unchanged when saving, see
+     * getSubmitValues(). The fields, their stores and the way they load are only observed.
+     * @private
+     */
+    storedValues: null,
+
+    /** @private Running requests for the stored values */
+    pendingLoads: 0,
+
     initComponent: function() {
         var me = this;
 
@@ -100,6 +111,7 @@ Ext.define('Shopware.attribute.Form', {
         });
 
         me.callParent(arguments);
+        me.initStoredValues();
     },
 
     initTabChange: function() {
@@ -130,6 +142,8 @@ Ext.define('Shopware.attribute.Form', {
     loadAttribute: function(foreignKey, callback) {
         var me = this;
         callback = callback ? callback : Ext.emptyFn;
+        me.storedValues = { };
+        me.loadFailed = false;
 
         if (!foreignKey) {
             me.disableForm(true);
@@ -156,6 +170,7 @@ Ext.define('Shopware.attribute.Form', {
         me.resetFields();
 
         me.setLoading(true);
+        me.pendingLoads++;
 
         me.load({
             url: '{url controller=AttributeData action=loadData}',
@@ -164,6 +179,8 @@ Ext.define('Shopware.attribute.Form', {
                 _table: me.table
             },
             success: function() {
+                me.pendingLoads--;
+                me.loadFailed = false;
                 me.setLoading(false);
                 try {
                     me.refreshTranslationPlugin(foreignKey);
@@ -172,6 +189,8 @@ Ext.define('Shopware.attribute.Form', {
                 callback();
             },
             failure: function() {
+                me.pendingLoads--;
+                me.loadFailed = true;
                 me.setLoading(false);
                 me.resetFields();
                 callback();
@@ -212,6 +231,13 @@ Ext.define('Shopware.attribute.Form', {
             return;
         }
 
+        if (me.fields.length > 0 && (me.pendingLoads > 0 || me.loadFailed)) {
+            // The fields are still empty, saving them would remove the stored values
+            Shopware.Notification.createGrowlMessage('', '{s name="not_saved"}{/s}');
+            callbackFn(false);
+            return;
+        }
+
         if (!me.getForm().isValid()) {
             callbackFn(false);
             return;
@@ -227,6 +253,9 @@ Ext.define('Shopware.attribute.Form', {
                 _table: me.table,
                 _foreignKey: foreignKey
             },
+            getParams: function() {
+                return Ext.apply({ }, me.getSubmitValues(), Ext.form.action.Action.prototype.getParams.call(this));
+            },
             success: function() {
                 callbackFn(true);
             },
@@ -234,6 +263,174 @@ Ext.define('Shopware.attribute.Form', {
                 callbackFn(false);
             }
         });
+    },
+
+    /** @private */
+    initStoredValues: function() {
+        var me = this, form = me.getForm(), basic = Ext.form.Basic.prototype,
+            observe = function() { Ext.iterate(me.storedValues, me.observeField, me); },
+            listen = function(method) {
+                Ext.each(['mousedown', 'touchstart', 'keydown'], function(name) { document[method](name, observe, true); });
+            };
+
+        me.storedValues = { };
+        me.observedFields = [];
+        form.setValues = function(values) {
+            if (Ext.isArray(values)) {
+                return basic.setValues.call(form, values);
+            }
+            // One after the other: an error in the field of a plugin does not stop the others
+            Ext.iterate(values, me.setStoredValue, me);
+            return form;
+        };
+        form.isValid = function() {
+            try {
+                return basic.isValid.call(form);
+            } catch (e) {
+                // basic.isValid() has suspended the layouts
+                Ext.resumeLayouts(true);
+                return me.getWorkingFields('validate').every(function(field) { return field.validate(); });
+            }
+        };
+        // What the fields show after an answer and before the user does something
+        me.mon(Ext.Ajax, 'requestcomplete', function() { Ext.defer(observe, 1); });
+        listen('addEventListener');
+        me.on('destroy', function() { listen('removeEventListener'); });
+    },
+
+    /** @private */
+    setStoredValue: function(name, value) {
+        var me = this, form = me.getForm(), field = form.findField(name), values = { }, stored;
+
+        if (!field) {
+            return;
+        }
+        stored = me.storedValues[name] = { field: field, value: value, shown: false, shownIds: [] };
+        if (!Ext.Array.contains(me.observedFields, field)) {
+            me.observedFields.push(field);
+            Ext.each([field, field.combo], function(source) {
+                if (source && source.on) {
+                    source.on('change', function(changed, newValue) { me.addShownValue(name, newValue); });
+                }
+            });
+            if (field.store && field.store.isStore) {
+                me.mon(field.store, 'datachanged', function() { me.observeField(name); });
+                me.mon(field.store, 'load', function(store, records) { me.addLoadedRecords(name, store, records || []); });
+            }
+        }
+        values[name] = value;
+        try {
+            Ext.form.Basic.prototype.setValues.call(form, values);
+        } catch (e) {
+            stored.valueAfterError = me.readValue(field);
+            setTimeout(function() { throw e; }, 0);
+        }
+        me.observeField(name);
+    },
+
+    /** @private */
+    readValue: function(field) {
+        try {
+            return field.getValue();
+        } catch (e) { }
+    },
+
+    /** @private */
+    observeField: function(name) {
+        var stored = this.storedValues[name];
+
+        this.addShownValue(name, stored ? this.readValue(stored.field) : null);
+    },
+
+    /** @private */
+    addShownValue: function(name, value) {
+        var stored = this.storedValues[name], combo = stored ? stored.field.combo || stored.field : null;
+
+        // Typed text without a record is only a search
+        if (!stored || Ext.isEmpty(value) || (combo.valueModels === null && String(value) !== String(stored.value))) {
+            return;
+        }
+        stored.shown = true;
+        stored.shownIds = Ext.Array.union(stored.shownIds, String(value).match(/\d+/g) || []);
+    },
+
+    /**
+     * Loaded records count as shown, even if the field of a plugin leaves them out on purpose. Searches do not.
+     * @private
+     */
+    addLoadedRecords: function(name, store, records) {
+        var stored = this.storedValues[name], params = (store.lastOptions || { }).params || { }, ids;
+
+        if (stored && !('query' in params)) {
+            ids = this.getIds(stored.value) || [];
+            stored.shownIds = stored.shownIds.concat(
+                records.map(function(record) { return String(record.get('id')); }),
+                records.length >= ids.length ? ids : []
+            );
+        }
+    },
+
+    /** @private The ids of a list like "|1|2|", null for all other formats */
+    getIds: function(value) {
+        return Ext.isString(value) && /^\|(\d+\|)+$/.test(value) ? value.slice(1, -1).split('|') : null;
+    },
+
+    /** @private */
+    getWorkingFields: function(method) {
+        return this.getForm().getFields().items.filter(function(field) {
+            try {
+                field[method]();
+                return true;
+            } catch (e) { }
+        });
+    },
+
+    /** @private */
+    getSubmitValues: function() {
+        var me = this, form = me.getForm(), values, fields;
+
+        try {
+            values = form.getValues(false, false, true);
+        } catch (e) {
+            fields = me.getWorkingFields('getSubmitData');
+            values = form.getValues.call({ getFields: function() { return { items: fields }; } }, false, false, true);
+        }
+        Ext.iterate(me.storedValues, function(name, stored) {
+            if (fields && !Ext.Array.contains(fields, stored.field)) {
+                values[name] = stored.value;
+            } else if (name in values) {
+                values[name] = me.keepStoredValue(stored, values[name]);
+            }
+        });
+
+        return values;
+    },
+
+    /** @private */
+    keepStoredValue: function(stored, value) {
+        var me = this, field = stored.field, storedIds = me.getIds(stored.value), valueIds = me.getIds(value), ids;
+
+        if ('valueAfterError' in stored && Ext.encode(me.readValue(field)) === Ext.encode(stored.valueAfterError)) {
+            return stored.value;
+        }
+        // Nothing was stored (e.g. "[]" or "0"), or a plain field like text and date: it shows its value at once
+        if (!/[^\s|\[\]{ }"'0:.,-]/.test(stored.value || '') || (field instanceof Ext.form.field.Base && !field.store)) {
+            return value;
+        }
+        if (!storedIds || (!valueIds && !Ext.isEmpty(value))) {
+            // All or nothing
+            return Ext.isEmpty(value) && !stored.shown && !Ext.Array.contains(stored.shownIds, String(stored.value)) ? stored.value : value;
+        }
+        ids = (valueIds || []).slice();
+        Ext.each(storedIds, function(id, index) {
+            if (!Ext.Array.contains(stored.shownIds, id) && !Ext.Array.contains(valueIds || [], id)) {
+                // Behind the entry it followed so far
+                while (--index >= 0 && !Ext.Array.contains(ids, storedIds[index])) { }
+                ids.splice(index < 0 ? 0 : ids.lastIndexOf(storedIds[index]) + 1, 0, id);
+            }
+        });
+
+        return ids.length ? '|' + ids.join('|') + '|' : value;
     },
 
     refreshTranslationPlugin: function(foreignKey) {
