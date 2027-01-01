@@ -3196,8 +3196,8 @@ SQL;
                     )
                 );
             } else {
+                // nuevo5: as without a price group, only the amount of the position is rounded
                 $netPrice = $grossPrice / (100 + $taxRate) * 100;
-                $netPrice = Rounding::numberFormat($netPrice, 3, '.', '');
             }
         }
 
