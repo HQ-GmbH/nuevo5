@@ -22,7 +22,9 @@ use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Plugin_TestCase;
 use Enlight_Event_EventArgs;
 use Enlight_Event_Handler_Default;
+use Nuevo5\Components\Dbal\ShopLock;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Shopware\Components\DependencyInjection\Bridge\Db;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\CustomerLoginTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
@@ -190,6 +192,47 @@ class CheckoutPaymentPageTest extends Enlight_Components_Test_Plugin_TestCase
             static::assertIsString($body);
             static::assertStringContainsString((string) $number, $body);
         }
+    }
+
+    /**
+     * The return of the customer and the message of the payment provider can arrive at the same moment.
+     */
+    public function testOneRequestAfterTheOtherSavesAPayment(): void
+    {
+        $this->setPaymentPage(['action' => 'acme_payment']);
+        $this->openConfirmPage();
+        $orders = $this->countOrders();
+        $config = $this->getContainer()->getParameter('shopware.db');
+        static::assertIsArray($config);
+        $other = Db::createPDO($config);
+        $isFree = static function () use ($other): int {
+            $name = "'nuevo5_payment_" . substr(hash('sha256', 'transaction-2'), 0, 32) . "'";
+            $answer = $other->query('SELECT IS_FREE_LOCK(' . \sprintf(ShopLock::NAME, $name) . ')');
+            static::assertNotFalse($answer);
+
+            return (int) $answer->fetchColumn();
+        };
+        $during = [];
+        foreach (['Shopware_Modules_Order_SaveOrder_ProcessDetails', 'Shopware_Controllers_Backend_OrderState_Notify'] as $event) {
+            $this->getContainer()->get('events')->addListener($event, static function () use (&$during, $isFree, $event): void {
+                $during[$event] = $isFree();
+            });
+        }
+        $payment = new class() extends Shopware_Controllers_Frontend_Payment {};
+        $payment->setContainer($this->getContainer());
+        $payment->setRequest($this->Request());
+
+        static::assertSame(1, $isFree());
+        $number = $payment->saveOrder('transaction-2', 'unique-2', 12);
+        static::assertNotEmpty($number);
+        static::assertSame(0, $during['Shopware_Modules_Order_SaveOrder_ProcessDetails'] ?? null);
+        static::assertSame(1, $isFree());
+
+        // The second request finds the order
+        static::assertSame((string) $number, (string) $payment->saveOrder('transaction-2', 'unique-2', 12));
+        static::assertSame($orders + 1, $this->countOrders());
+        static::assertSame(12, (int) $this->connection->fetchOne('SELECT cleared FROM s_order WHERE ordernumber = ?', [$number]));
+        static::assertSame(1, $isFree());
     }
 
     public function testPaymentWithoutPaymentPageCreatesTheOrder(): void

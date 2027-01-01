@@ -23,7 +23,7 @@ if (!WebhookSignature::verify(
 }
 
 $message = json_decode($body, true, 16, JSON_THROW_ON_ERROR);
-// 1. $id merken und schon bekannte überspringen: Eine Nachricht kann mehrfach ankommen.
+// 1. $id mindestens 30 Tage merken und schon bekannte überspringen: Eine Nachricht kann mehrfach ankommen.
 // 2. $message in eine Warteschlange legen und sofort antworten, der Shop wartet höchstens 10 Sekunden.
 http_response_code(204);
 ```

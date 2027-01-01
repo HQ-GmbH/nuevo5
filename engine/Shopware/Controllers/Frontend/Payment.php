@@ -25,6 +25,7 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\Components\Dbal\ShopLock;
 use Shopware\Bundle\CartBundle\CartKey;
 use Shopware\Bundle\CartBundle\CheckoutKey;
 use Shopware\Bundle\MailBundle\Service\LogEntryBuilder;
@@ -34,6 +35,11 @@ use Shopware\Components\Random;
 
 abstract class Shopware_Controllers_Frontend_Payment extends Enlight_Controller_Action
 {
+    /**
+     * Saving an order also sends its mail, which can take a while
+     */
+    private const LOCK_SECONDS = 30;
+
     /**
      * Returns the current payment short name.
      *
@@ -85,47 +91,8 @@ abstract class Shopware_Controllers_Frontend_Payment extends Enlight_Controller_
             return false;
         }
 
-        $sql = '
-            SELECT ordernumber FROM s_order
-            WHERE transactionID=? AND temporaryID=?
-            AND status!=-1 AND userID=?
-        ';
-        $orderNumber = Shopware()->Db()->fetchOne($sql, [
-            $transactionId,
-            $paymentUniqueId,
-            Shopware()->Session()->get('sUserId'),
-        ]);
-
-        if (empty($orderNumber)) {
-            $user = $this->getUser();
-            $basket = $this->getBasket();
-            if (!\is_array($basket)) {
-                throw new RuntimeException('Cart must not be empty at this point');
-            }
-
-            $order = Shopware()->Modules()->Order();
-            $order->sUserData = $user;
-            $order->sComment = Shopware()->Session()->get('sComment');
-            $order->sBasketData = $basket;
-            $order->sAmount = $basket[CheckoutKey::AMOUNT];
-            $order->sAmountWithTax = !empty($basket[CartKey::AMOUNT_WITH_TAX_NUMERIC]) ? $basket[CartKey::AMOUNT_WITH_TAX_NUMERIC] : $basket[CartKey::AMOUNT_NUMERIC];
-            $order->sAmountNet = $basket[CartKey::AMOUNT_NET_NUMERIC];
-            $order->sShippingcosts = $basket[CheckoutKey::SHIPPING_COSTS];
-            $order->sShippingcostsNumeric = $basket[CheckoutKey::SHIPPING_COSTS_WITH_TAX];
-            $order->sShippingcostsNumericNet = $basket[CheckoutKey::SHIPPING_COSTS_NET];
-            $order->bookingId = $transactionId;
-            $order->dispatchId = Shopware()->Session()->get('sDispatch');
-            $order->sNet = empty($user['additional']['charge_vat']);
-            $order->uniqueID = $paymentUniqueId;
-            $order->deviceType = $this->Request()->getDeviceType();
-            $orderNumber = $order->sSaveOrder();
-        }
-
-        if (!empty($orderNumber) && !empty($paymentStatusId)) {
-            $this->savePaymentStatus($transactionId, $paymentUniqueId, $paymentStatusId, $sendStatusMail);
-        }
-
-        return $orderNumber;
+        // nuevo5: the return of the customer and the message of the payment provider can arrive at the same moment
+        return $this->lockTransaction((string) $transactionId, fn () => $this->saveLockedOrder($transactionId, $paymentUniqueId, $paymentStatusId, $sendStatusMail));
     }
 
     /**
@@ -138,17 +105,19 @@ abstract class Shopware_Controllers_Frontend_Payment extends Enlight_Controller_
      */
     public function savePaymentStatus($transactionId, $paymentUniqueId, $paymentStatusId, $sendStatusMail = false)
     {
-        $sql = '
-            SELECT id FROM s_order
-            WHERE transactionID=? AND temporaryID=?
-            AND status!=-1
-        ';
-        $orderId = (int) Shopware()->Db()->fetchOne($sql, [
-            $transactionId,
-            $paymentUniqueId,
-        ]);
-        $order = Shopware()->Modules()->Order();
-        $order->setPaymentStatus($orderId, $paymentStatusId, $sendStatusMail);
+        $this->lockTransaction((string) $transactionId, static function () use ($transactionId, $paymentUniqueId, $paymentStatusId, $sendStatusMail): void {
+            $sql = '
+                SELECT id FROM s_order
+                WHERE transactionID=? AND temporaryID=?
+                AND status!=-1
+            ';
+            $orderId = (int) Shopware()->Db()->fetchOne($sql, [
+                $transactionId,
+                $paymentUniqueId,
+            ]);
+            $order = Shopware()->Modules()->Order();
+            $order->setPaymentStatus($orderId, $paymentStatusId, $sendStatusMail);
+        });
     }
 
     /**
@@ -341,5 +310,84 @@ EOD;
         /** @var \Shopware\Components\Logger $logger */
         $logger = $this->get('corelogger');
         $logger->log('error', $content);
+    }
+
+    /**
+     * @param string   $transactionId
+     * @param string   $paymentUniqueId
+     * @param int|null $paymentStatusId
+     * @param bool     $sendStatusMail
+     *
+     * @return string|false
+     */
+    private function saveLockedOrder($transactionId, $paymentUniqueId, $paymentStatusId, $sendStatusMail)
+    {
+        $sql = '
+            SELECT ordernumber FROM s_order
+            WHERE transactionID=? AND temporaryID=?
+            AND status!=-1 AND userID=?
+        ';
+        $orderNumber = Shopware()->Db()->fetchOne($sql, [
+            $transactionId,
+            $paymentUniqueId,
+            Shopware()->Session()->get('sUserId'),
+        ]);
+
+        if (empty($orderNumber)) {
+            $user = $this->getUser();
+            $basket = $this->getBasket();
+            if (!\is_array($basket)) {
+                throw new RuntimeException('Cart must not be empty at this point');
+            }
+
+            $order = Shopware()->Modules()->Order();
+            $order->sUserData = $user;
+            $order->sComment = Shopware()->Session()->get('sComment');
+            $order->sBasketData = $basket;
+            $order->sAmount = $basket[CheckoutKey::AMOUNT];
+            $order->sAmountWithTax = !empty($basket[CartKey::AMOUNT_WITH_TAX_NUMERIC]) ? $basket[CartKey::AMOUNT_WITH_TAX_NUMERIC] : $basket[CartKey::AMOUNT_NUMERIC];
+            $order->sAmountNet = $basket[CartKey::AMOUNT_NET_NUMERIC];
+            $order->sShippingcosts = $basket[CheckoutKey::SHIPPING_COSTS];
+            $order->sShippingcostsNumeric = $basket[CheckoutKey::SHIPPING_COSTS_WITH_TAX];
+            $order->sShippingcostsNumericNet = $basket[CheckoutKey::SHIPPING_COSTS_NET];
+            $order->bookingId = $transactionId;
+            $order->dispatchId = Shopware()->Session()->get('sDispatch');
+            $order->sNet = empty($user['additional']['charge_vat']);
+            $order->uniqueID = $paymentUniqueId;
+            $order->deviceType = $this->Request()->getDeviceType();
+            $orderNumber = $order->sSaveOrder();
+        }
+
+        if (!empty($orderNumber) && !empty($paymentStatusId)) {
+            $this->savePaymentStatus($transactionId, $paymentUniqueId, $paymentStatusId, $sendStatusMail);
+        }
+
+        return $orderNumber;
+    }
+
+    /**
+     * nuevo5: one request after the other for the same transaction, so that the second one finds the order and the status
+     * of the first one. The same request may call it again.
+     *
+     * @template T
+     *
+     * @param Closure(): T $work
+     *
+     * @throws RuntimeException if the other request does not end; the payment provider then sends its message again
+     *
+     * @return T
+     */
+    private function lockTransaction(string $transactionId, Closure $work): mixed
+    {
+        $connection = $this->get('dbal_connection');
+        $name = 'nuevo5_payment_' . substr(hash('sha256', $transactionId), 0, 32);
+        if (!ShopLock::acquire($connection, $name, self::LOCK_SECONDS)) {
+            throw new RuntimeException('Another request is still processing this payment.');
+        }
+        try {
+            return $work();
+        } finally {
+            ShopLock::release($connection, $name);
+        }
     }
 }
