@@ -154,7 +154,16 @@ class SoftwareUpdateApiTest extends TestCase
         $state = $this->call($handler, 200, 'PUT', '/settings', ['preReleases' => false, 'changed' => $state['changed']] + $body);
         static::assertSame([null, null], [$state['update'], $state['searchResult']]);
 
+        // GitHub refuses requests for an hour, whatever the shop looks for
+        $this->world->answers['/repos' . UpdateWorld::REPOSITORY . '/releases'] = new Response(429);
+        $state = $this->call($handler, 200, 'POST', '/search', []);
+        $this->call($handler, 200, 'PUT', '/settings', ['changed' => $state['changed']] + $body);
+        $requests = \count($this->world->requests);
+        static::assertSame('limited', $this->call($handler, 200, 'POST', '/search', [])['searchResult']);
+        static::assertCount($requests, $this->world->requests);
+
         // A shop that runs a pre-release needs no choice
+        $this->settings->update(['pre_releases' => 0]);
         $state = $this->call($this->handler('1.2.0-beta.1'), 200, 'GET', '');
         static::assertSame([false, true], [$state['preReleases'], $state['usesPreReleases']]);
     }

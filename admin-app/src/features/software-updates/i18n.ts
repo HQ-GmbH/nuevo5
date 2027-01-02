@@ -59,11 +59,18 @@ export default {
       },
       search: {
         start: 'Jetzt nach Updates suchen',
-        last: 'Zuletzt gesucht: {time}. Der Shop fragt frühestens nach fünf Minuten erneut nach.',
+        last: 'Zuletzt gesucht: {time}.',
+        pause: {
+          current: 'Der Shop fragt frühestens fünf Minuten danach erneut nach.',
+          available: 'Der Shop fragt frühestens fünf Minuten danach erneut nach.',
+          invalid: 'Der Shop fragt frühestens fünf Minuten danach erneut nach.',
+          unreachable: 'Der Shop fragt frühestens eine Minute danach erneut nach.',
+          limited: 'Der Shop fragt frühestens eine Stunde danach erneut nach.',
+        },
         never: 'Bisher wurde nicht gesucht.',
         current: 'Du hast die neueste Version.',
         unreachable: { title: 'Der Server mit den Updates war nicht erreichbar', text: 'Versuche es später noch einmal. Bleibt es dabei, frag deinen Hoster, ob der Shop andere Server aufrufen darf. Der Grund steht im Log des Shops.' },
-        limited: { title: 'GitHub nimmt gerade keine Anfragen mehr an', text: 'GitHub beantwortet je IP-Adresse nur eine bestimmte Zahl von Anfragen pro Stunde. Teilst du dir den Server mit anderen Shops, zählen deren Anfragen mit. Der Shop fragt frühestens in einer Stunde erneut nach.' },
+        limited: { title: 'GitHub nimmt gerade keine Anfragen mehr an', text: 'GitHub beantwortet je IP-Adresse nur eine bestimmte Zahl von Anfragen pro Stunde. Teilst du dir den Server mit anderen Shops, zählen deren Anfragen mit.' },
         invalid: { title: 'Die Angaben zum Update stimmen nicht', text: 'Beim neuesten Release fehlt etwas, oder Beschreibung und Paket passen nicht zusammen. Es wurde nichts übernommen. Versuche es später noch einmal. Bleibt es dabei, melde es beim Projekt nuevo5.' },
       },
       step: {
@@ -73,7 +80,7 @@ export default {
         install: '4. Installieren',
       },
       download: {
-        facts: 'Installiert: {installed}. Veröffentlicht am {released}. Größe: {size}.',
+        facts: 'Installiert: {installed}. Paket vom {released}. Größe: {size}.',
         compared: 'Das Paket kommt aus den Releases des Projekts auf GitHub. Der Shop vergleicht Größe und Prüfsumme mit den Angaben dort, bevor er es öffnet.',
         preRelease: 'Das ist eine Vorabversion zum Testen. Installiere sie nicht in einem Shop, in dem Kunden bestellen.',
         notes: 'Was sich ändert',
@@ -248,11 +255,18 @@ export default {
       },
       search: {
         start: 'Search for updates now',
-        last: 'Last search: {time}. The shop asks again after five minutes at the earliest.',
+        last: 'Last search: {time}.',
+        pause: {
+          current: 'The shop asks again five minutes later at the earliest.',
+          available: 'The shop asks again five minutes later at the earliest.',
+          invalid: 'The shop asks again five minutes later at the earliest.',
+          unreachable: 'The shop asks again one minute later at the earliest.',
+          limited: 'The shop asks again one hour later at the earliest.',
+        },
         never: 'There was no search yet.',
         current: 'You have the latest version.',
         unreachable: { title: 'The server with the updates could not be reached', text: 'Try again later. If it stays like this, ask your hosting provider whether the shop may contact other servers. The log of the shop has the reason.' },
-        limited: { title: 'GitHub accepts no more requests right now', text: 'GitHub only answers a certain number of requests per hour and IP address. If you share the server with other shops, their requests count as well. The shop asks again after an hour at the earliest.' },
+        limited: { title: 'GitHub accepts no more requests right now', text: 'GitHub only answers a certain number of requests per hour and IP address. If you share the server with other shops, their requests count as well.' },
         invalid: { title: 'The information about the update is wrong', text: 'Something is missing in the latest release, or description and package do not belong together. Nothing was taken over. Try again later. If it stays like this, report it to the nuevo5 project.' },
       },
       step: {
@@ -262,7 +276,7 @@ export default {
         install: '4. Install',
       },
       download: {
-        facts: 'Installed: {installed}. Released on {released}. Size: {size}.',
+        facts: 'Installed: {installed}. Package of {released}. Size: {size}.',
         compared: 'The package comes from the releases of the project on GitHub. The shop compares size and checksum with the information there before it opens the package.',
         preRelease: 'This is a pre-release for testing. Do not install it in a shop where customers order.',
         notes: 'What changes',

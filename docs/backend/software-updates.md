@@ -47,7 +47,7 @@ Entschieden am 02.01.2027: Updates laufen ohne Signaturschlüssel, wie in Shopwa
 - Das Paket kommt aus demselben Release. Alle Adressen baut der Code; keine stammt aus einer Antwort.
 - Umleitungen sind nur über `https` und nur auf `github.com`, `api.github.com` und Subdomains von `githubusercontent.com` erlaubt. Dort liegen die Dateien der Releases, derzeit auf `release-assets.githubusercontent.com` (geprüft am 02.01.2027; [`api.github.com/meta`](https://api.github.com/meta) nennt `*.githubusercontent.com`). Die Regel nennt keine einzelne Subdomain, damit ein Wechsel bei GitHub die Updates nicht anhält.
 - Anfragen tragen nur den User-Agent `nuevo5`, keine Angaben zum Shop. GitHub sieht die IP-Adresse des Servers und welche Dateien er lädt.
-- GitHub beantwortet ohne Anmeldung 60 Anfragen je Stunde und IP-Adresse. Deshalb verwendet die Suche ein Ergebnis fünf Minuten lang wieder, nach dem Erreichen der Grenze (`limited`) eine Stunde. War der Server nicht erreichbar, darf sie sofort wiederholt werden.
+- GitHub beantwortet ohne Anmeldung 60 Anfragen je Stunde und IP-Adresse. Deshalb verwendet die Suche ein Ergebnis fünf Minuten lang wieder, nach einem Fehlschlag beim Abruf (`unreachable`) eine Minute, nach dem Erreichen der Grenze (`limited`) eine Stunde. Auch Anfragen, die GitHub mit einem Fehler beantwortet, können mitzählen.
 - Entwürfe und Releases, deren Tag keine Version ist, zählen nicht. Der Tag ist die Version ohne „v“, z. B. `1.0.1`.
 - Scheitert eine Suche, steht der Grund auf der Seite; ein vorher gefundenes Update bleibt angeboten. Ein zurückgezogenes Release verschwindet mit der nächsten Suche.
 
@@ -74,7 +74,7 @@ Als Vorabversion gilt ein Release mit dem Häkchen „Pre-release“ auf GitHub 
 
 - Eine stabile Version geht immer vor, wenn sie neuer ist als die installierte. So verdeckt eine Beta von 1.1.0 kein Sicherheitsupdate 1.0.1. Ist 1.0.1 installiert, kommt die Beta an die Reihe.
 - Nur höhere Versionen als die installierte zählen.
-- Ändert der Schalter, ob Vorabversionen zählen, verfällt das gefundene Update; der Benutzer sucht neu.
+- Ändert der Schalter, ob Vorabversionen zählen, verfällt das gefundene Update; der Benutzer sucht neu. Die Pause nach dem Erreichen der Grenze bleibt.
 
 ## Beschreibung
 

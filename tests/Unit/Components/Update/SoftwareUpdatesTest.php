@@ -178,7 +178,7 @@ class SoftwareUpdatesTest extends TestCase
         // Taken back by the project
         $this->world->answers = [];
         $this->world->releases = [];
-        static::assertSame(SoftwareUpdates::CURRENT, $this->updates()->search($now->modify('+1 day')));
+        static::assertSame(SoftwareUpdates::CURRENT, $this->updates()->search($now->modify('+2 days')));
         static::assertNull($this->updates()->available());
 
         // Stored by a version that still had signatures
@@ -248,28 +248,32 @@ class SoftwareUpdatesTest extends TestCase
         static::assertCount(6, $this->world->requests);
     }
 
-    #[DataProvider('limitProvider')]
-    public function testWaitsAnHourWhenGitHubAcceptsNoMoreRequests(Response $answer, string $result): void
+    /**
+     * The page names the same times (softwareUpdates.search.pause).
+     */
+    #[DataProvider('failureProvider')]
+    public function testWaitsAfterAFailure(Response $answer, string $result, int $seconds): void
     {
         $now = new DateTimeImmutable();
         $this->world->answers[self::LIST_PATH] = $answer;
         static::assertSame($result, $this->updates()->search($now));
         $this->world->answers = [];
-        $isLimit = $result === UpdateException::LIMITED;
-        static::assertSame($isLimit ? $result : SoftwareUpdates::CURRENT, $this->updates()->search($now->modify('+59 minutes')));
-        static::assertCount($isLimit ? 1 : 2, $this->world->requests);
-        static::assertSame(SoftwareUpdates::CURRENT, $this->updates()->search($now->modify('+2 hours')));
+        static::assertSame($result, $this->updates()->search($now->modify(sprintf('+%d seconds', $seconds - 1))));
+        static::assertCount(1, $this->world->requests);
+        static::assertSame(SoftwareUpdates::CURRENT, $this->updates()->search($now->modify(sprintf('+%d seconds', $seconds))));
     }
 
     /**
-     * @return iterable<string, array{Response, string}>
+     * @return iterable<string, array{Response, string, int}>
      */
-    public static function limitProvider(): iterable
+    public static function failureProvider(): iterable
     {
-        yield 'nothing left' => [new Response(403, ['X-RateLimit-Remaining' => '0']), UpdateException::LIMITED];
-        yield 'too many at once' => [new Response(403, ['Retry-After' => '60']), UpdateException::LIMITED];
-        yield 'too many requests' => [new Response(429), UpdateException::LIMITED];
-        yield 'another reason' => [new Response(403, ['X-RateLimit-Remaining' => '12']), UpdateException::UNREACHABLE];
+        yield 'nothing left' => [new Response(403, ['X-RateLimit-Remaining' => '0']), UpdateException::LIMITED, 3600];
+        yield 'too many at once' => [new Response(403, ['Retry-After' => '60']), UpdateException::LIMITED, 3600];
+        yield 'too many requests' => [new Response(429), UpdateException::LIMITED, 3600];
+        yield 'another reason' => [new Response(403, ['X-RateLimit-Remaining' => '12']), UpdateException::UNREACHABLE, 60];
+        yield 'an error of the server' => [new Response(500), UpdateException::UNREACHABLE, 60];
+        yield 'no list' => [new Response(200, [], '<html>'), UpdateException::INVALID, 300];
     }
 
     private function updates(string $installed = '1.1.0'): SoftwareUpdates

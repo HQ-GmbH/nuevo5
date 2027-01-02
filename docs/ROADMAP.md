@@ -531,7 +531,7 @@ Entschieden am 31.12.2026, Stand: in Arbeit seit 31.12.2026. Die Open Source Sec
   - Vertretung: Eine zweite Person kann das Projekt innerhalb einer Woche allein weiterführen
   - Kurzanleitung für den Einstieg
   - Begründung, warum nuevo5 sicher aufgebaut ist, mit Bedrohungsmodell
-  - signierte Releases mit einer Anleitung zum Prüfen
+  - signierte Releases mit einer Anleitung zum Prüfen von Hand; Updates aus dem Backend brauchen die Signatur nicht (Entscheidung vom 02.01.2027)
   - eine Lösung für mitgelieferte Bibliotheken, die sich nicht ohne Weiteres aktualisieren lassen (Ext JS und TinyMCE im klassischen Backend)
 - **Gold** ist vorerst nicht geplant. Es verlangt unter anderem zwei maßgebliche Entwickler, die nicht zusammengehören, und die Prüfung mindestens der Hälfte aller Änderungen durch eine zweite Person.
 

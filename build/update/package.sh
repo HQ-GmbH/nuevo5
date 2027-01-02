@@ -41,7 +41,7 @@ done
 audit=$target/nuevo5-$version.audit.json
 release=$repository/build/update/release.json
 for file in "$zip" "$install_zip" "$audit" "$target/update.json"; do
-    [ ! -e "$file" ] || { echo "$file exists already"; exit 2; }
+    [ ! -e "$file" ] || { echo "$file exists already, every version needs a target directory of its own"; exit 2; }
 done
 [ "$(git -C "$repository" rev-parse --is-shallow-repository)" = false ] || { echo "Needs the whole history: git fetch --unshallow"; exit 2; }
 [ -z "$(git -C "$repository" status --porcelain)" ] || { echo "The clone has local changes"; exit 2; }

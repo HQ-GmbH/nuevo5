@@ -289,16 +289,18 @@ class UpdatePackageTest extends TestCase
     }
 
     #[DataProvider('repositoryProvider')]
-    public function testOnlyAcceptsTheNameOfARepository(?string $repository, ?string $expected): void
+    public function testOnlyAcceptsTheNameOfARepository(mixed $repository, ?string $expected): void
     {
         static::assertSame($expected, $this->world->source(true, $repository)->repository());
     }
 
     /**
-     * @return iterable<array{string|null, string|null}>
+     * @return iterable<array{mixed, string|null}>
      */
     public static function repositoryProvider(): iterable
     {
+        yield [false, null];
+        yield [5, null];
         yield [null, 'HQ-GmbH/nuevo5'];
         yield ['my-company/nuevo5.fork', 'my-company/nuevo5.fork'];
         yield ['', null];

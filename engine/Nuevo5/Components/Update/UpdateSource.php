@@ -52,7 +52,7 @@ class UpdateSource
     private const BUFFER_BYTES = 262144;
 
     /**
-     * @param array{enabled?: bool, repository?: string|null} $options
+     * @param array{enabled?: bool, repository?: mixed} $options as the operator has written them in config.php
      */
     public function __construct(
         private readonly GuzzleFactory $guzzleFactory,
@@ -75,7 +75,7 @@ class UpdateSource
     {
         $repository = $this->options['repository'] ?? self::REPOSITORY;
 
-        return preg_match('#^[A-Za-z0-9-]+/[A-Za-z0-9_][A-Za-z0-9._-]*$#D', $repository) === 1 ? $repository : null;
+        return \is_string($repository) && preg_match('#^[A-Za-z0-9-]+/[A-Za-z0-9_][A-Za-z0-9._-]*$#D', $repository) === 1 ? $repository : null;
     }
 
     /**

@@ -16,7 +16,7 @@ Recht `swagupdate` / `update`; beim Einschalten von Updates oder Vorabversionen 
 
 ## `POST /v1/software-updates/search` – nach Updates suchen
 
-Recht `swagupdate` / `update`. Antwortet mit dem Zustand. Ein Fehlschlag ist kein Fehler der Anfrage, sondern steht in `searchResult`: `unreachable`, `limited` (GitHub nimmt von dieser IP-Adresse vorerst keine Anfragen mehr an), `invalid`; sonst `current` oder `available`. Auch dann kann `update` gesetzt sein, mit dem Fund der vorigen Suche. Innerhalb von fünf Minuten, nach `limited` innerhalb einer Stunde, kommt das letzte Ergebnis ohne neue Anfrage zurück, außer nach `unreachable`.
+Recht `swagupdate` / `update`. Antwortet mit dem Zustand. Ein Fehlschlag ist kein Fehler der Anfrage, sondern steht in `searchResult`: `unreachable`, `limited` (GitHub nimmt von dieser IP-Adresse vorerst keine Anfragen mehr an), `invalid`; sonst `current` oder `available`. Auch dann kann `update` gesetzt sein, mit dem Fund der vorigen Suche. Innerhalb von fünf Minuten, nach `unreachable` innerhalb einer Minute, nach `limited` innerhalb einer Stunde, kommt das letzte Ergebnis ohne neue Anfrage zurück.
 
 ## `POST /v1/software-updates/check` – Voraussetzungen prüfen
 

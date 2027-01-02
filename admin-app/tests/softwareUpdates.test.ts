@@ -11,6 +11,7 @@ import type { AvailableUpdate, SoftwareUpdateState, UpdateBlocker, UpdateCheck, 
 import CheckList from '../src/features/software-updates/CheckList.vue';
 import texts from '../src/features/software-updates/i18n';
 import ManualUpdate from '../src/features/software-updates/ManualUpdate.vue';
+import SearchResult from '../src/features/software-updates/SearchResult.vue';
 import SoftwareUpdatesView from '../src/features/software-updates/SoftwareUpdatesView.vue';
 import TurnOnCard from '../src/features/software-updates/TurnOnCard.vue';
 import { missingStep, runSteps, searchProblem, worstStatus } from '../src/features/software-updates/updates';
@@ -246,6 +247,18 @@ describe('page in each state', () => {
     page.turnedOn({ ...STATE, enabled: true, dailySearch: true });
     expect(post).toHaveBeenCalledWith('/software-updates/search', {});
     await vi.waitFor(() => expect(page.state?.searchResult).toBe('current'));
+  });
+
+  it('names one time after which the shop asks again, the one that fits the result', async () => {
+    const times: Record<UpdateSearchResult, string> = { current: 'fünf Minuten', available: 'fünf Minuten', invalid: 'fünf Minuten', unreachable: 'eine Minute', limited: 'eine Stunde' };
+    for (const [result, time] of Object.entries(times)) {
+      const shown = await text(SearchResult, { state: { ...STATE, enabled: true, searchedAt: '2027-01-10T10:00:00+01:00', searchResult: result } });
+      expect(shown.match(/fragt frühestens [^.]*/g), result).toEqual([`fragt frühestens ${time} danach erneut nach`]);
+    }
+    // Never searched, or the result of an earlier version
+    for (const searchedAt of [null, '2027-01-10T10:00:00+01:00']) {
+      expect(await text(SearchResult, { state: { ...STATE, enabled: true, searchedAt } })).not.toContain('frühestens');
+    }
   });
 
   it('has a text for every reason and every result, in both languages', () => {

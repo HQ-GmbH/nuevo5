@@ -6,10 +6,12 @@
 
 ```bash
 # erstes Paket
-bash build/update/package.sh 1.0.0-beta.1 /pfad/shopware-5.7.20/vendor /pfad/zur/ausgabe
+bash build/update/package.sh 1.0.0-beta.1 /pfad/shopware-5.7.20/vendor /pfad/zur/ausgabe-beta.1
 # jedes weitere: zusätzlich die entpackten Pakete der früheren Versionen
-bash build/update/package.sh 1.0.0-beta.2 /pfad/shopware-5.7.20/vendor:/pfad/nuevo5-1.0.0-beta.1 /pfad/zur/ausgabe
+bash build/update/package.sh 1.0.0-beta.2 /pfad/shopware-5.7.20/vendor:/pfad/nuevo5-1.0.0-beta.1 /pfad/zur/ausgabe-beta.2
 ```
+
+Jede Version bekommt einen eigenen Ausgabeordner: `update.json` heißt immer gleich, und `package.sh` überschreibt nichts. Liegt dort schon ein Paket, bricht es ab.
 
 Vorher `release.json` in diesem Verzeichnis für die neue Version anpassen und einchecken, sonst bricht der Bau ab: `version`, `minimumVersion` (älteste Version, die sich direkt aktualisieren lässt), `security` (schließt Sicherheitslücken) und `notes` (was sich ändert, als einfacher Text auf Deutsch und Englisch). Diese Hinweise sehen Shops vor dem Update.
 
@@ -52,7 +54,7 @@ php .github/scripts/dependency-audit.php --report   # nur Bericht, wie in Pull R
 Der Nachweis neben dem Paket gilt 24 Stunden. Danach im Klon mit demselben Commit erneuern, das Paket bleibt:
 
 ```bash
-php .github/scripts/dependency-audit.php --evidence=/pfad/zur/ausgabe/nuevo5-1.0.0-beta.1.audit.json
+php .github/scripts/dependency-audit.php --evidence=/pfad/zur/ausgabe-beta.1/nuevo5-1.0.0-beta.1.audit.json
 ```
 
 Bau ohne Netz: den Nachweis vorher mit Netz für denselben Commit erzeugen und mit `NUEVO5_AUDIT_EVIDENCE=<Datei>` angeben. `NUEVO5_TRIAL_BUILD=1` überspringt die Prüfung für Probebauten; ein solches Paket bekommt keine `update.json` und darf nicht veröffentlicht werden.

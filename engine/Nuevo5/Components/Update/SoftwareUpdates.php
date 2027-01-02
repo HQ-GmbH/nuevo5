@@ -47,7 +47,11 @@ class SoftwareUpdates
      * servers others use them up as well.
      */
     private const PAUSE = 300;
-    private const PAUSE_AFTER_LIMIT = 3600;
+
+    /**
+     * Shorter after a failed connection, but never none: GitHub may also count requests it answers with an error.
+     */
+    private const PAUSE_AFTER = [UpdateException::UNREACHABLE => 60, UpdateException::LIMITED => 3600];
 
     public function __construct(
         private readonly UpdateSettings $settings,
@@ -162,13 +166,12 @@ class SoftwareUpdates
      */
     private function isPaused(array $settings, DateTimeImmutable $now): bool
     {
-        // The server could not be reached, so it has counted nothing
-        if ($settings['searchedAt'] === null || $settings['searchResult'] === UpdateException::UNREACHABLE) {
+        if ($settings['searchedAt'] === null) {
             return false;
         }
         $seconds = $now->getTimestamp() - (new DateTimeImmutable($settings['searchedAt'], $now->getTimezone()))->getTimestamp();
 
-        return $seconds >= 0 && $seconds < ($settings['searchResult'] === UpdateException::LIMITED ? self::PAUSE_AFTER_LIMIT : self::PAUSE);
+        return $seconds >= 0 && $seconds < (self::PAUSE_AFTER[$settings['searchResult']] ?? self::PAUSE);
     }
 
     /**

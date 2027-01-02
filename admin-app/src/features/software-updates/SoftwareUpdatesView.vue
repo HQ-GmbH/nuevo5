@@ -14,9 +14,9 @@ import { problemKey } from '../../composables/useSave';
 import { formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
 import ManualUpdate from './ManualUpdate.vue';
+import SearchResult from './SearchResult.vue';
 import SettingsCard from './SettingsCard.vue';
 import TurnOnCard from './TurnOnCard.vue';
-import { searchProblem } from './updates';
 import UpdateSteps from './UpdateSteps.vue';
 
 const { t, te } = useI18n();
@@ -28,7 +28,6 @@ const error = ref<string | null>(null);
 
 const canUpdate = computed(() => session.can('swagupdate', 'update'));
 const possible = computed(() => state.value !== null && state.value.blockers.length === 0);
-const problem = computed(() => searchProblem(state.value?.searchResult ?? null));
 const canSeeLog = computed(() => session.can('log', 'read'));
 
 function errorText(e: unknown): string {
@@ -98,9 +97,7 @@ function turnedOn(value: SoftwareUpdateState): void {
       <TurnOnCard v-else-if="!state.enabled && canUpdate" :state="state" @saved="turnedOn" @reload="load" />
       <v-alert v-else-if="!state.enabled" type="info" variant="tonal" class="mb-4" :title="t('softwareUpdates.off.title')">{{ t('softwareUpdates.off.text') }}</v-alert>
       <template v-else>
-        <v-alert v-if="problem" :type="problem === 'invalid' ? 'error' : 'warning'" variant="tonal" role="alert" class="mb-4" :title="t(`softwareUpdates.search.${problem}.title`)">{{ t(`softwareUpdates.search.${problem}.text`) }}</v-alert>
-        <v-alert v-else-if="state.searchResult === 'current' && !state.update" type="success" variant="tonal" role="status" class="mb-4">{{ t('softwareUpdates.search.current') }}</v-alert>
-        <p class="text-body-2 text-medium-emphasis">{{ state.searchedAt ? t('softwareUpdates.search.last', { time: formatDateTime(state.searchedAt) }) : t('softwareUpdates.search.never') }}</p>
+        <SearchResult :state="state" />
         <UpdateSteps v-if="state.update" :update="state.update" :installed-version="state.installedVersion" @reload="load" />
       </template>
 

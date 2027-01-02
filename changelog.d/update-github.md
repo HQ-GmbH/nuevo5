@@ -1,7 +1,7 @@
 # Updates aus den Releases auf GitHub
 
 ## CHANGELOG: Geändert
-- **Updates aus dem Backend ohne Signaturschlüssel** (2027-01-02; neu `engine/Nuevo5/Components/Update/Release.php`, `admin-app/src/features/software-updates/TurnOnCard.vue`; geändert `engine/Nuevo5/Components/Update/`, `engine/Nuevo5/AdminApi/Controller/SoftwareUpdateController.php`, `engine/Nuevo5/AdminApi/Dashboard/Task/SoftwareUpdateTask.php`, `engine/Shopware/Configs/Default.php`, `admin-app/src/features/software-updates/`, `docs/admin-api/`; entfernt `SignedManifest.php`, `UpdateKeys.php`): Neue Versionen kommen aus den Releases des Projekts auf GitHub und lassen sich im neuen Backend installieren. Der Shop vergleicht Größe und SHA-256, bevor er das Paket öffnet. Ein Schritt schaltet Updates und tägliche Suche ein; vorher fragt der Shop keinen Server. In `config.php` ersetzt `nuevo5_update.repository` die Einträge `url` und `preReleaseUrl`. Die PHP-Erweiterung „sodium“ ist dafür nicht mehr nötig.
+- **Updates aus dem Backend ohne Signaturschlüssel** (2027-01-02; neu `engine/Nuevo5/Components/Update/Release.php`, `admin-app/src/features/software-updates/TurnOnCard.vue`, `admin-app/src/features/software-updates/SearchResult.vue`; geändert `engine/Nuevo5/Components/Update/`, `engine/Nuevo5/AdminApi/Controller/SoftwareUpdateController.php`, `engine/Nuevo5/AdminApi/Dashboard/Task/SoftwareUpdateTask.php`, `engine/Shopware/Configs/Default.php`, `admin-app/src/features/software-updates/`, `docs/admin-api/`; entfernt `SignedManifest.php`, `UpdateKeys.php`): Neue Versionen kommen aus den Releases des Projekts auf GitHub und lassen sich im neuen Backend installieren. Der Shop vergleicht Größe und SHA-256, bevor er das Paket öffnet. Ein Schritt schaltet Updates und tägliche Suche ein; vorher fragt der Shop keinen Server. In `config.php` ersetzt `nuevo5_update.repository` die Einträge `url` und `preReleaseUrl`. Die PHP-Erweiterung „sodium“ ist dafür nicht mehr nötig.
   *Updates from the backend come from the releases of the project on GitHub, without signing keys. Size and SHA-256 are checked before the package is opened. Off until switched on. `nuevo5_update.repository` replaces `url` and `preReleaseUrl`.*
 - **Beschreibung für Updates entsteht beim Bau des Pakets** (2027-01-02; neu `build/update/release.json`; geändert `build/update/package.sh`, `build/update/update.php`, `build/update/AuditEvidence.php`, `docs/RELEASE-CHECKLISTE.md`): `package.sh` schreibt `update.json` neben das Paket. Die Befehle zum Erzeugen von Schlüsseln, Unterschreiben, Erneuern und Erinnern entfallen. Ab RC 1 ist Zwei-Faktor-Anmeldung für alle Personen mit Schreibzugriff auf das Repository Voraussetzung.
   *`package.sh` writes the description of an update. The commands for keys and signatures are gone.*
@@ -19,6 +19,8 @@
 | Vorabversionen (Beta, Release Candidate) im Backend: für Shops mit einer Vorabversion von allein, für alle anderen nur nach Einschalten mit Passwort | umgesetzt | Betreiber | 2026-12-31 | [Updates aus dem Backend](docs/handbuch/STICHPUNKTE.md#updates-aus-dem-backend) |
 <!-- ersetzt: Einrichtung im neuen Backend: Checkliste -->
 | Einrichtung im neuen Backend: Checkliste mit zwölf Punkten, Kachel auf der Startseite, „nicht nötig“ mit Grund | umgesetzt | Betreiber | 2026-12-31, erweitert 2027-01-02 | [Einrichtung](docs/handbuch/STICHPUNKTE.md#einrichtung-des-shops) |
+<!-- ersetzt: SwagUpdate: Versionsvergleich entfernt -->
+| SwagUpdate: Versionsvergleich; das Modul sucht keine Updates mehr | entfernt | Betreiber | 2026-12-11, entfernt 2027-01-02 | [Korrektur Versionsvergleich im Update](docs/handbuch/STICHPUNKTE.md#korrektur-versionsvergleich-im-update) |
 
 ## FEATURELISTE: Verbindungen nach außen und Datenschutz
 <!-- ersetzt: Backend-Update (SwagUpdate) standardmäßig aus -->
@@ -42,8 +44,6 @@
 - flatpickr: `nuevo5.flatpickr.js` lädt die Bibliothek beim ersten Datumsfeld oder beim ersten Zugriff eines Skripts. Hinweise für Plugins: [`plugin-anpassen.md`](./plugin-anpassen.md), Abschnitt 6.
 - Wo: Klassen `Shopware\Components\Theme\Compiler`, `Nuevo5\Components\Theme\MinifiedJavascript`, `Shopware\Components\Theme\Compressor\Js`; Konsolenbefehl `bin/console sw:theme:cache:generate`.
 - Tests: `tests/Unit/Components/Theme/MinifiedJavascriptTest.php`, `admin-app/tests/theme-javascript.test.ts`, `themes/Frontend/Responsive/tests/nuevo5.flatpickr-spec.js`.
-
-<a id="neutrale-storefront-und-mailtexte"></a>
 
 ### Korrektur Versionsvergleich im Update
 <!-- ersetzt -->
@@ -73,7 +73,7 @@ So geht es:
 - Während des Updates sehen Kunden eine Wartungsseite. Schließe den Browser nicht. Ist er doch zu, öffne im selben Browser `/recovery/update/`. Geht das nicht mehr, beendet `php recovery/update/index.php` auf der Konsole das Update und öffnet den Shop wieder.
 - Der Updater meldet ein Problem und hat noch nichts ersetzt: Datei `files/update/update.json` löschen, dann ist der Shop mit der alten Version wieder da.
 - Abbruch beim Herunterladen oder Entpacken: noch einmal klicken, es geht an derselben Stelle weiter.
-- „GitHub nimmt gerade keine Anfragen mehr an“: GitHub beantwortet je IP-Adresse nur eine bestimmte Zahl von Anfragen pro Stunde. Auf einem geteilten Server zählen andere mit. Warte eine Stunde.
+- „GitHub nimmt gerade keine Anfragen mehr an“: GitHub beantwortet je IP-Adresse nur eine bestimmte Zahl von Anfragen pro Stunde. Auf einem geteilten Server zählen andere mit. Warte eine Stunde, vorher fragt der Shop nicht erneut.
 - „Nicht das angekündigte Paket“: Der Shop hat es gelöscht. Lade es noch einmal herunter. Bleibt es dabei, installiere es auch nicht von Hand und melde es beim Projekt.
 - Betas und Release Candidates: Ein Shop mit einer Vorabversion bekommt weitere und die fertige Version. Ein Shop mit einer fertigen Version bekommt sie nur mit „Auch Vorabversionen anbieten“.
 - Plugins aktualisierst du auf der Seite „Plugins“.

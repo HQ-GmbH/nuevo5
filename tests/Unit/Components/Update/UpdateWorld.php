@@ -101,7 +101,7 @@ final class UpdateWorld
         return self::REPOSITORY . '/releases/download/' . $version . '/' . $file;
     }
 
-    public function source(bool $enabled = true, ?string $repository = null): UpdateSource
+    public function source(bool $enabled = true, mixed $repository = null): UpdateSource
     {
         $handler = function (RequestInterface $request, array $options): \GuzzleHttp\Promise\PromiseInterface {
             $this->requests[] = $request;

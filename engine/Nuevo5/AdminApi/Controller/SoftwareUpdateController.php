@@ -108,8 +108,8 @@ final class SoftwareUpdateController
             }
             $values = ['enabled' => (int) $enabled, 'daily_search' => (int) $dailySearch, 'pre_releases' => (int) $preReleases];
             if ($this->updates->usesPreReleases(['preReleases' => $preReleases] + $stored) !== $this->updates->usesPreReleases($stored)) {
-                // The last search has looked at other versions
-                $values += ['manifest' => null, 'searched_at' => null, 'search_result' => null];
+                // The last search has looked at other versions. The limit of GitHub stays, whatever the shop looks for.
+                $values += ['manifest' => null] + ($stored['searchResult'] === UpdateException::LIMITED ? [] : ['searched_at' => null, 'search_result' => null]);
             }
             if ($enabled !== $stored['enabled']) {
                 $values += ['enabled_by' => self::userName($context), 'enabled_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s')];
