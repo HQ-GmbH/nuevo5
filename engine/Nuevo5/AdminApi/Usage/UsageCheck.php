@@ -24,6 +24,7 @@ use Nuevo5\AdminApi\Entity\EntityTypeRegistry;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\RegisteredRights;
+use Nuevo5\Components\ClassOrigin;
 use Nuevo5\PluginSdk\Internal\PluginEntries;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -176,7 +177,7 @@ final class UsageCheck
     {
         $usages = [];
         foreach ($this->providers()[$type] ?? [] as $provider) {
-            if (!str_starts_with($provider::class, 'Nuevo5\\AdminApi\\')) {
+            if (!ClassOrigin::isIn($provider, 'Nuevo5\AdminApi')) {
                 foreach (array_intersect_key($provider->usages($ids), array_flip($ids)) as $id => $found) {
                     $usages[$id] = [...($usages[$id] ?? []), ...$found];
                 }

@@ -101,9 +101,13 @@ Eine Liste zeigt je Eintrag die erste passende Variante, also die mit der niedri
 Für Plugins gilt mit Variantenfilter in der Datenbanksuche:
 
 - **Eigener `ConditionHandler` und ersetztes `VariantHelper::joinListingPrices()`:** Ihre Bedingungen zählen bei der Auswahl der Variante mit. Das gilt auch für Bedingungen, die ein Plugin an die fertige Abfrage hängt.
-- **Eigener `SortingHandler` und eigene Spalten (`addSelect()`):** Sie bekommen die Werte der gezeigten Variante. Der Shop bestimmt dafür die Varianten in einer Unterabfrage mit denselben Bedingungen; die Abfrage dauert bis zu doppelt so lange.
+- **Eigener `SortingHandler` und eigene Spalten (`addSelect()`):** Sie bekommen die Werte der gezeigten Variante. Der Shop bestimmt dafür die Varianten in einer Unterabfrage mit denselben Bedingungen. Mit 125.000 Varianten dauert das unter MariaDB 10 bis 30 % länger als eine Sortierung des Shops, mit Filter nach Preis, Gewicht, Maßen oder „Sofort lieferbar“ etwa doppelt so lange.
+- **`ORDER BY` und `HAVING` in einem eigenen `ConditionHandler`:** Auch sie bekommen die Werte der gezeigten Variante, auf demselben Weg. Das gilt nicht für Ausdrücke nur aus Aggregatfunktionen (`MAX(variant.instock)`, `COUNT(DISTINCT variant.id)`) und Spalten von `product`:
+  - Ein solches `HAVING` gilt immer für alle passenden Varianten des Eintrags.
+  - Ein solches `ORDER BY` gilt nur dann für alle passenden Varianten, wenn eine Abfrage reicht: ohne Sortierung und eigene Spalten eines Plugins und ohne Werte einzelner Varianten in `ORDER BY` oder `HAVING`. Sonst sieht es nur die gezeigte Variante.
+  - Ein `HAVING`, das beides mischt (`COUNT(DISTINCT variant.id) > 1 AND variant.instock > 5`), sieht nur die gezeigte Variante. `COUNT` ergibt dort 1, die Liste bleibt leer. Bedingungen an die Variante gehören in `andWhere()`.
 - **Spalten und Sortierungen, die ein Plugin an die fertige Abfrage hängt:** Die Abfrage fasst alle passenden Varianten eines Eintrags zusammen. `variant.instock` gehört dort zu irgendeiner davon. Die gezeigte liefert `$query->ofShownVariant('variant.instock')`, auch für `productAttribute`.
-- **Filter, die irgendeine Variante des Artikels erfüllen darf** (Gewicht und Maße, ohne Auffächern auch „Sofort lieferbar“, Pseudopreis und „Ausverkauftes verbergen“), stehen in einer Unterabfrage. Die Aliase `allVariants` und `availableVariant` gibt es in der fertigen Abfrage dann nicht.
+- **Filter, die irgendeine Variante des Artikels erfüllen darf** (Gewicht und Maße, ohne Auffächern auch „Sofort lieferbar“, Pseudopreis und „Ausverkauftes verbergen“), stehen in einer Unterabfrage, außer bei Bedingungen von Plugins. Die Aliase `allVariants` und `availableVariant` gibt es in der fertigen Abfrage dann nicht.
 
 Jede Variante im Index trägt dafür das Feld `listing` (`ProductListing`):
 

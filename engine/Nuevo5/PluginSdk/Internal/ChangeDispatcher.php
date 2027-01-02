@@ -277,7 +277,7 @@ final class ChangeDispatcher
     {
         $plugin = (string) $this->classes->plugin($id);
 
-        return $plugin !== '' ? $plugin : explode('\\', $listener::class)[0];
+        return $plugin !== '' ? $plugin : ServiceClasses::pluginOf($listener::class) ?? explode('\\', $listener::class)[0];
     }
 
     /**

@@ -29,7 +29,7 @@ namespace Shopware\Bundle\MailBundle\Controllers\Backend;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Enlight_Components_Mail;
-use Nuevo5\AdminApi\Form\MailTemplateInput;
+use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\MailLog\MailContent;
 use Nuevo5\AdminApi\MailLog\MailResender;
 use Nuevo5\Components\Acl\EntityAccess;
@@ -57,6 +57,15 @@ class MailLog extends Shopware_Controllers_Backend_Application
     public const JOIN_ALIAS_RECIPIENTS = 'r';
 
     public const SNIPPET_NAMESPACE = 'backend/mail_log/filters';
+
+    /**
+     * Snippets for the error codes of {@see MailResender::addresses()}
+     */
+    private const RECIPIENT_ERRORS = [
+        'required' => ['resend_mail_no_recipient', 'Please enter at least one recipient.'],
+        'too_many' => ['resend_mail_too_many', 'A mail can be sent to %d recipients at most.'],
+        'address' => ['resend_mail_invalid_address', 'One of the email addresses is not valid.'],
+    ];
 
     /**
      * {@inheritdoc}
@@ -174,18 +183,22 @@ class MailLog extends Shopware_Controllers_Backend_Application
             return;
         }
 
-        foreach ($recipients as $recipient) {
-            if (!MailTemplateInput::isAddress((string) ($recipient['mailAddress'] ?? ''))) {
-                $view->assign([
-                    'success' => false,
-                    'message' => $this->snippetManager->getNamespace('backend/mail_log/main')->get('resend_mail_invalid_address', 'One of the email addresses is not valid.'),
-                ]);
+        try {
+            $addresses = MailResender::addresses(array_map(
+                static fn ($recipient): string => \is_array($recipient) ? (string) ($recipient['mailAddress'] ?? '') : '',
+                array_values($recipients)
+            ));
+        } catch (ProblemException $problem) {
+            [$snippet, $default] = self::RECIPIENT_ERRORS[$problem->toArray()['errors'][0]['code'] ?? ''] ?? self::RECIPIENT_ERRORS['address'];
+            $view->assign([
+                'success' => false,
+                'message' => sprintf($this->snippetManager->getNamespace('backend/mail_log/main')->get($snippet, $default), MailResender::MAX_RECIPIENTS),
+            ]);
 
-                return;
-            }
+            return;
         }
 
-        if (!MailResender::mayBeSentTo($baseEntry, array_values(array_map(static fn (array $recipient): string => (string) $recipient['mailAddress'], $recipients)))) {
+        if (!MailResender::mayBeSentTo($baseEntry, $addresses)) {
             $view->assign([
                 'success' => false,
                 'message' => $this->snippetManager->getNamespace('backend/mail_log/main')->get('resend_mail_secret_links', 'The mail has personal links. It can only be sent to its original recipients.'),
@@ -196,8 +209,8 @@ class MailLog extends Shopware_Controllers_Backend_Application
 
         /** @var Enlight_Components_Mail $mail */
         $mail = $this->mailBuilder->build($baseEntry);
-        $mail = $this->overrideRecipients($mail, $recipients);
-
+        $mail->clearRecipients();
+        $mail->addTo($addresses);
         $mail->send();
 
         $view->assign([
@@ -388,15 +401,5 @@ class MailLog extends Shopware_Controllers_Backend_Application
             'contentHtml' => MailContent::html((string) ($contents[$mail['id']]['contentHtml'] ?? '')),
             'contentText' => mb_scrub(MailContent::text((string) ($contents[$mail['id']]['contentText'] ?? '')), 'UTF-8'),
         ]), $mails);
-    }
-
-    private function overrideRecipients(Enlight_Components_Mail $mail, array $recipients): Enlight_Components_Mail
-    {
-        if (\count($recipients) > 0) {
-            $mail->clearRecipients();
-            $mail->addTo(array_column($recipients, 'mailAddress'));
-        }
-
-        return $mail;
     }
 }

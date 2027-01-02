@@ -40,6 +40,7 @@ use Shopware\Models\User\Role;
 use Shopware_Components_Auth;
 use stdClass;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Exception\MethodNotAllowedException;
@@ -147,6 +148,8 @@ final class AdminApiHandler
                 );
         } catch (ProblemException $problem) {
             $response = ResponseFactory::problem($problem);
+        } catch (BadRequestException $exception) {
+            $response = ResponseFactory::problem(self::invalidParameter($exception));
         } catch (Throwable $exception) {
             $this->logger->error('Admin API: unexpected error', ['exception' => $exception, 'path' => $request->getPathInfo()]);
             $response = ResponseFactory::problem(new ProblemException(500, 'Internal Server Error'));
@@ -251,7 +254,7 @@ final class AdminApiHandler
     /**
      * Rejects query parameters the route does not declare (AdminRoute "query"), compared by their root name:
      * "filter[active]=1" counts as "filter". Checked after sign-in and ACL, so that only callers who may use the
-     * route learn its parameters.
+     * route learn its parameters. Values that are not valid UTF-8 fit neither the database nor the JSON answer.
      *
      * @param mixed $allowed list of names from the route
      */
@@ -266,6 +269,11 @@ final class AdminApiHandler
             }
         }
         if ($unknown === []) {
+            $invalid = array_keys(array_filter($request->query->all(), static fn (mixed $value): bool => !mb_check_encoding([$value], 'UTF-8')));
+            if ($invalid !== []) {
+                throw ProblemException::invalidFields(array_map(static fn (int|string $name): array => ['field' => (string) $name, 'code' => 'invalid'], $invalid));
+            }
+
             return;
         }
 
@@ -276,6 +284,17 @@ final class AdminApiHandler
         );
 
         throw ProblemException::unknownQueryParameters($unknown, $allowed);
+    }
+
+    /**
+     * A controller reads a parameter as text and the request has a list ("limit[]=5"), or a value that does not fit the
+     * type it asks for. Symfony names the parameter only in its message.
+     */
+    private static function invalidParameter(BadRequestException $exception): ProblemException
+    {
+        return preg_match('/^Input value "([^"]{1,64})"/', $exception->getMessage(), $match) === 1
+            ? ProblemException::invalidFields([['field' => $match[1], 'code' => 'type']])
+            : new ProblemException(400, 'Bad Request', null, 'about:blank', [], $exception);
     }
 
     /**

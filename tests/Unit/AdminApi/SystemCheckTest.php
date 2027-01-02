@@ -374,15 +374,21 @@ class SystemCheckTest extends TestCase
 
     private function provider(string $key): SystemCheckProvider
     {
-        return new class($key, static::createStub(Acknowledgements::class)) implements SystemCheckProvider {
-            public function __construct(private readonly string $key, private readonly Acknowledgements $acknowledgements)
-            {
-            }
+        return new SystemCheckTestProvider($key, static::createStub(Acknowledgements::class));
+    }
+}
 
-            public function checks(): iterable
-            {
-                yield new ListCheck($this->key, SystemCheck::GROUP_DATA, [['systeminfo', 'read']], $this->acknowledgements, static fn (): iterable => []);
-            }
-        };
+/**
+ * Has a name, as an anonymous class counts as one of a plugin.
+ */
+final class SystemCheckTestProvider implements SystemCheckProvider
+{
+    public function __construct(private readonly string $key, private readonly Acknowledgements $acknowledgements)
+    {
+    }
+
+    public function checks(): iterable
+    {
+        yield new ListCheck($this->key, SystemCheck::GROUP_DATA, [['systeminfo', 'read']], $this->acknowledgements, static fn (): iterable => []);
     }
 }

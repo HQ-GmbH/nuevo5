@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace Nuevo5\Components\Media;
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\ClassOrigin;
 use RuntimeException;
 use Shopware\Bundle\ContentTypeBundle\Field\MediaField;
 use Shopware\Bundle\ContentTypeBundle\Field\MediaGrid;
@@ -418,7 +419,7 @@ class MediaReferenceScanner
     {
         $type = $field->getType();
 
-        return $type instanceof MediaField || $type instanceof MediaGrid || !str_starts_with($type::class, 'Shopware\\Bundle\\ContentTypeBundle\\Field\\');
+        return $type instanceof MediaField || $type instanceof MediaGrid || !ClassOrigin::isIn($type, 'Shopware\Bundle\ContentTypeBundle\Field');
     }
 
     /**

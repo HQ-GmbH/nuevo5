@@ -289,8 +289,18 @@ class DashboardApiTest extends TestCase
         $limit = $this->getContainer()->get(QueryTimeLimit::class);
         static::assertSame(1, $limit->run(5000, fn (): int => (int) $this->connection->fetchOne('SELECT 1')));
 
-        $this->expectException(QueryTooSlowException::class);
-        $limit->run(200, fn (): mixed => $this->connection->fetchOne('SELECT SLEEP(2) FROM s_core_shops LIMIT 1'));
+        // Less than the query needs: the server has stopped it. MySQL does not guarantee that for every single query
+        $seconds = [];
+        do {
+            $start = microtime(true);
+            try {
+                $limit->run(200, fn (): mixed => $this->connection->fetchOne('SELECT SLEEP(5) FROM s_core_shops LIMIT 1'));
+                static::fail('A slow query is always reported.');
+            } catch (QueryTooSlowException) {
+                $seconds[] = microtime(true) - $start;
+            }
+        } while (end($seconds) >= 5 && \count($seconds) < 3);
+        static::assertLessThan(5, end($seconds), (string) json_encode([$seconds, $this->connection->fetchAllKeyValue("SHOW SESSION STATUS LIKE 'Max%time%'")]));
     }
 
     private function registerNotification(string $number, int $person, int $send = 0): void

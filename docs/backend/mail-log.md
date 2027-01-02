@@ -12,7 +12,7 @@ Protokollierte E-Mails enthalten Links, die wie ein Passwort wirken (Passwort zu
 - Skripte, Formularziele, Rahmen und Kommentare werden entfernt.
 - Die Seite zeigt das HTML in einem Rahmen mit leerem `sandbox`. Bilder anderer Server lädt sie erst nach einem Klick auf „Bilder laden“: Der Server des Absenders erfährt sonst Zeitpunkt und IP-Adresse. Dafür öffnet der Rahmen `/content`, das als einzige Antwort der Admin-API eine eigene Content-Security-Policy hat (`Nuevo5\AdminApi\Http\FrameResponse`).
 - Der Inhalt ist nicht durchsuchbar, sonst ließen sich geheime Teile mit Filtern erraten.
-- Das klassische Modul folgt denselben Regeln: Es zeigt den aufbereiteten Inhalt, sortiert und filtert nicht danach (`EntityAccess`) und sendet E-Mails mit geheimen Links nur an ihre ursprünglichen Empfänger (`MailResender::mayBeSentTo()`).
+- Das klassische Modul folgt denselben Regeln: Es zeigt den aufbereiteten Inhalt, sortiert und filtert nicht danach (`EntityAccess`) und sendet E-Mails mit geheimen Links nur an ihre ursprünglichen Empfänger (`MailResender::mayBeSentTo()`). Auch dort hat eine E-Mail 1 bis 10 gültige Empfänger (`MailResender::addresses()`).
 
 Die Datenbank enthält die E-Mails unverändert; nur so lassen sie sich erneut senden. Links zum Zurücksetzen des Passworts laufen ab, das Protokoll sollte trotzdem nur so lange aufbewahrt werden wie nötig.
 

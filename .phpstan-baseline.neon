@@ -8719,12 +8719,6 @@ parameters:
 			path: engine/Shopware/Bundle/MailBundle/Controllers/Backend/MailLog.php
 
 		-
-			rawMessage: 'Method Shopware\Bundle\MailBundle\Controllers\Backend\MailLog::overrideRecipients() has parameter $recipients with no value type specified in iterable type array.'
-			identifier: missingType.iterableValue
-			count: 1
-			path: engine/Shopware/Bundle/MailBundle/Controllers/Backend/MailLog.php
-
-		-
 			rawMessage: 'Method Shopware\Bundle\MailBundle\Controllers\Backend\MailLog::resendMailAction() has parameter $recipients with no value type specified in iterable type array.'
 			identifier: missingType.iterableValue
 			count: 1
