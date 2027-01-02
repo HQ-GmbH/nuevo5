@@ -44,6 +44,11 @@ use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 class Utils
 {
     /**
+     * @var array<string, array<string, mixed>> see getExecutedConfigs()
+     */
+    private static array $configs = [];
+
+    /**
      * @param string $file
      *
      * @return bool
@@ -126,14 +131,44 @@ class Utils
     }
 
     /**
+     * nuevo5: config.php, empty without one. The updater does not know the environment of the shop, so it never reads a
+     * config_<environment>.php. The file is executed only once, it can declare constants and functions.
+     *
+     * @return array<string, mixed>
+     */
+    public static function getConfig(string $shopPath): array
+    {
+        $file = $shopPath . '/config.php';
+        if (!isset(self::$configs[$file])) {
+            $config = is_file($file) ? require $file : null;
+            if (!\is_array($config)) {
+                return [];
+            }
+            self::$configs[$file] = $config;
+        }
+
+        return self::$configs[$file];
+    }
+
+    /**
+     * nuevo5: what getConfig() has read so far, for the kernel that the updater starts in the same process
+     *
+     * @return array<string, array<string, mixed>> by path of the file
+     */
+    public static function getExecutedConfigs(): array
+    {
+        return self::$configs;
+    }
+
+    /**
      * nuevo5: "trustedproxies" of config.php, empty if X-Forwarded-For does not count there ("trustedheaderset")
      *
      * @return list<string>
      */
     public static function getTrustedProxies(string $shopPath): array
     {
-        $config = is_file($shopPath . '/config.php') ? require $shopPath . '/config.php' : null;
-        if (!\is_array($config) || !\is_array($config['trustedproxies'] ?? null) || !class_exists(SymfonyRequest::class)) {
+        $config = self::getConfig($shopPath);
+        if (!\is_array($config['trustedproxies'] ?? null) || !class_exists(SymfonyRequest::class)) {
             return [];
         }
         if (((int) ($config['trustedheaderset'] ?? SymfonyRequest::HEADER_X_FORWARDED_FOR) & SymfonyRequest::HEADER_X_FORWARDED_FOR) === 0) {
@@ -268,10 +303,17 @@ class Utils
      */
     public static function getConnection($shopPath)
     {
-        if (file_exists($shopPath . '/config.php')) {
-            $config = require $shopPath . '/config.php';
-        } else {
+        $config = self::getConfig($shopPath);
+        if ($config === []) {
             exit('Could not find the nuevo5 configuration (config.php)');
+        }
+
+        // The only place that sets the time zone; on the last page the kernel does it. The kernel would stop at an unknown
+        // zone, but only after the migrations.
+        $unknownZone = SessionTimeZone::useZoneOfShop($config['phpsettings'] ?? []);
+        if ($unknownZone !== null) {
+            echo 'ERROR: Unknown time zone "' . htmlspecialchars($unknownZone) . '" in config.php ("phpsettings", "date.timezone"). Correct it and start the update again.';
+            exit(1);
         }
 
         $dbConfig = $config['db'];
@@ -294,7 +336,7 @@ class Utils
 
         self::setNonStrictSQLMode($conn);
         self::checkSQLMode($conn);
-        $conn->exec('SET @@session.time_zone = ' . SessionTimeZone::expression($conn, $dbConfig, SessionTimeZone::ofShop($config['phpsettings'] ?? [])));
+        $conn->exec('SET @@session.time_zone = ' . SessionTimeZone::expression($conn, $dbConfig));
 
         return $conn;
     }

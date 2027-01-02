@@ -42,7 +42,6 @@ if (!file_exists(__DIR__ . '/vendor/autoload.php')) {
 
     exit(1);
 }
-date_default_timezone_set(@date_default_timezone_get());
 
 \define('SW_PATH', realpath(__DIR__ . '/../../'));
 

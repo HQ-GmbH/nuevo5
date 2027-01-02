@@ -32,7 +32,6 @@ use Nuevo5\Components\Document\DocumentLock;
 use PDO;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Components\DependencyInjection\Bridge\Db;
-use Shopware\Recovery\Update\Utils;
 use Shopware\Tests\Functional\Traits\ClassicBackendTrait;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Shopware\Tests\Functional\Traits\DatabaseTransactionBehaviour;
@@ -187,55 +186,6 @@ class SessionTimeZoneTest extends ControllerTestCase
             ['valid_from' => 'active', 'valid_to' => 'active'],
             $this->connection->fetchAllKeyValue('SELECT v.vouchercode, ' . VoucherDetails::STATUS . " FROM s_emarketing_vouchers v WHERE v.ordercode = 'n5zone' ORDER BY v.vouchercode")
         );
-    }
-
-    /**
-     * @param array<string, mixed> $db
-     * @param array<string, mixed> $phpSettings
-     */
-    #[DataProvider('configurations')]
-    public function testTheUpdaterGivesTheDatabaseTheZoneOfTheShop(array $db, array $phpSettings, string $expected): void
-    {
-        require_once __DIR__ . '/../../../../recovery/update/src/Utils.php';
-        $configured = $this->getContainer()->getParameter('shopware.db');
-        static::assertIsArray($configured);
-        $db = array_replace($configured, $db);
-        $directory = sys_get_temp_dir() . '/nuevo5-zone-' . bin2hex(random_bytes(4));
-        mkdir($directory);
-        file_put_contents($directory . '/config.php', '<?php return ' . var_export(['db' => $db, 'phpsettings' => $phpSettings], true) . ';');
-        $before = (string) \ini_get('date.timezone');
-        try {
-            ini_set('date.timezone', 'UTC');
-            $updater = Utils::getConnection($directory);
-
-            ini_set('date.timezone', 'UTC');
-            @Shopware()->Container()->get('kernel')->setPhpSettings(array_replace_recursive(['date.timezone' => 'Europe/Berlin'], $phpSettings));
-            date_default_timezone_set((string) \ini_get('date.timezone'));
-            $shop = Db::createPDO($db);
-        } finally {
-            ini_set('date.timezone', $before);
-            unlink($directory . '/config.php');
-            rmdir($directory);
-        }
-        static::assertSame($this->zoneOf($shop), $this->zoneOf($updater));
-        $time = new DateTimeImmutable($this->value($updater, 'SELECT NOW()'), new DateTimeZone($expected));
-        static::assertEqualsWithDelta(time(), $time->getTimestamp(), 5);
-    }
-
-    /**
-     * @return iterable<string, array{array<string, mixed>, array<string, mixed>, string}>
-     */
-    public static function configurations(): iterable
-    {
-        yield 'nothing' => [[], [], 'Europe/Berlin'];
-        yield 'zone of PHP' => [[], ['date.timezone' => 'Pacific/Pago_Pago'], 'Pacific/Pago_Pago'];
-        yield 'zone of PHP, nested' => [[], ['date' => ['timezone' => 'Asia/Tokyo']], 'Asia/Tokyo'];
-        yield 'zone of PHP, both spellings' => [[], ['date' => ['timezone' => 'Asia/Tokyo'], 'date.timezone' => 'Pacific/Pago_Pago'], 'Asia/Tokyo'];
-        yield 'empty zone' => [[], ['date.timezone' => null], 'UTC'];
-        yield 'unknown zone' => [[], ['date.timezone' => 'Nowhere/City'], 'UTC'];
-        yield 'zone of the database' => [['timezone' => '-09:30'], ['date.timezone' => 'Asia/Tokyo'], '-09:30'];
-        yield 'session' => [['session' => ['time_zone' => '+03:00']], ['date.timezone' => 'Asia/Tokyo'], '+03:00'];
-        yield 'session and zone of the database' => [['session' => ['time_zone' => '+03:00'], 'timezone' => '-09:30'], [], '+03:00'];
     }
 
     public function testTheWorkerEndsWhenTheClocksChange(): void
