@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
 # Checks _sql/migrations against the latest release of nuevo5: shops run only migrations with a higher number than the
 # last one they have run (Shopware\Components\Migrations\Manager::getMigrationsForVersion). A new migration therefore
-# needs a higher number than all released ones, and a released one must neither change nor disappear.
+# needs a higher number than all released ones, and a released one must neither change nor disappear. Of two migrations
+# with the same number the updater runs only one, without a message.
 # A release is a tag that HEAD contains, named like the version (1.0.0-beta.1, v1.0.0, nuevo5-1.0.0). Tags of Shopware 5
 # do not count: their commits do not contain nuevo5.
 # Copyright (c) 2026 HQ GmbH and contributors
 # SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 set -euo pipefail
+
+# Names with umlauts as they are, not quoted
+git() { command git -c core.quotePath=false "$@"; }
+# Numbers of the migrations of a commit or tag, in ascending order
+numbers() { git ls-tree --name-only "$1:_sql/migrations" | sed -nE 's/^0*([0-9]+)-.+\.php$/\1/p' | sort -n; }
 
 cd "$(git rev-parse --show-toplevel)"
 
@@ -14,6 +20,12 @@ if [ "$(git rev-parse --is-shallow-repository)" != false ]; then
     echo "::error::The check of the migrations needs the whole history with tags (actions/checkout with fetch-depth: 0)."
     exit 1
 fi
+
+failed=0
+while IFS= read -r number; do
+    echo "::error::Several migrations have the number ${number}: shops would run only one of them"
+    failed=1
+done < <(numbers HEAD | uniq -d)
 
 release=""
 while IFS= read -r tag; do
@@ -26,11 +38,10 @@ done < <(git tag --list --merged HEAD --sort=-creatordate)
 
 if [ -z "$release" ]; then
     echo "Migrations not compared: there is no version tag of nuevo5 yet."
-    exit 0
+    exit "$failed"
 fi
 
-highest=$(git ls-tree --name-only "refs/tags/$release:_sql/migrations" | sed -nE 's/^0*([0-9]+)-.+\.php$/\1/p' | sort -n | tail -n 1)
-failed=0
+highest=$(numbers "refs/tags/$release" | tail -n 1)
 while IFS=$'\t' read -r status file; do
     [[ "$file" =~ ^_sql/migrations/0*([0-9]+)-[^/]+\.php$ ]] || continue
     if [ "$status" != A ]; then

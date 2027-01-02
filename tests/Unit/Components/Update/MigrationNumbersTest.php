@@ -73,6 +73,26 @@ class MigrationNumbersTest extends TestCase
         static::assertStringNotContainsString('3001-next.php', $output);
     }
 
+    public function testNamesWithUmlauts(): void
+    {
+        $this->commit(['_sql/migrations/3002-größte.php' => 'released']);
+        $this->tag('1.0.0');
+        $this->commit(['_sql/migrations/3001-größe.php' => 'low', '_sql/migrations/3002-größte.php' => 'changed']);
+        $output = $this->check(1);
+        static::assertStringContainsString('3001-größe.php::Shops with 1.0.0 would skip this migration: it needs a number above 3002', $output);
+        static::assertStringContainsString('3002-größte.php::Released with 1.0.0', $output);
+    }
+
+    public function testEveryNumberExistsOnce(): void
+    {
+        $this->commit(['_sql/migrations/3001-one.php' => 'one', '_sql/migrations/3001-two.php' => 'two']);
+        static::assertStringContainsString('Several migrations have the number 3001', $this->check(1));
+
+        $this->tag('1.0.0');
+        $this->commit(['_sql/migrations/3001-two.php' => null, '_sql/migrations/3002-größe.php' => 'one', '_sql/migrations/3002-other.php' => 'two']);
+        static::assertStringContainsString('Several migrations have the number 3002', $this->check(1));
+    }
+
     public function testReleasedMigrationsStay(): void
     {
         $this->tag('nuevo5-1.0.0');
