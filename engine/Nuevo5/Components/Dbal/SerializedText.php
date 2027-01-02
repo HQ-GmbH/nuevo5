@@ -32,7 +32,8 @@ final class SerializedText
     private const PACKED = 'base64:';
 
     /**
-     * For values that others read with unserialize(): only the characters the column cannot store are missing.
+     * For values that others read with unserialize(): only the characters the column cannot store are missing, in the keys
+     * of arrays as well; bytes that are no UTF-8 become "?". The properties of objects stay as they are.
      */
     public static function encode(mixed $value): string
     {
@@ -65,10 +66,22 @@ final class SerializedText
 
     private static function withoutWide(mixed $value): mixed
     {
-        if (\is_array($value)) {
-            return array_map(self::withoutWide(...), $value);
+        if (\is_string($value)) {
+            return preg_replace(self::WIDE, '', mb_scrub($value, 'UTF-8')) ?? $value;
+        }
+        if (!\is_array($value)) {
+            return $value;
+        }
+        $clean = [];
+        foreach ($value as $key => $item) {
+            $storable = self::withoutWide($key);
+            // Two keys that differ only in an emoji both stay
+            while ($storable !== $key && (\array_key_exists($storable, $value) || \array_key_exists($storable, $clean))) {
+                $storable .= '_';
+            }
+            $clean[$storable] = self::withoutWide($item);
         }
 
-        return \is_string($value) ? preg_replace(self::WIDE, '', $value) ?? $value : $value;
+        return $clean;
     }
 }

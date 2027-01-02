@@ -46,6 +46,18 @@ class SerializedTextTest extends TestCase
         static::assertSame(['a' => 'x y', 'b' => ['ä', 2, true]], unserialize(SerializedText::encode(['a' => 'x😀 y🎉', 'b' => ['ä', 2, true]])));
     }
 
+    public function testKeysOfArrays(): void
+    {
+        $value = ['😀' => 1, 'a😀' => ['b🎉' => 2], 'a' => 3, 'a🎉' => 4, '7😀' => 5, 8 => 6];
+        static::assertSame(['' => 1, 'a_' => ['b' => 2], 'a' => 3, 'a__' => 4, 7 => 5, 8 => 6], unserialize(SerializedText::encode($value)));
+    }
+
+    public function testBytesThatAreNoUtf8(): void
+    {
+        $value = unserialize(SerializedText::encode(['a' => "x\xFF😀y", "k\xFF🎉" => 1]));
+        static::assertSame(['a' => 'x?y', 'k?' => 1], $value);
+    }
+
     public function testDamagedValuesAndObjects(): void
     {
         foreach (['', 'base64:', 'base64:%', 'a:1:{s:1:"a";s:6:"x?y";}'] as $stored) {
