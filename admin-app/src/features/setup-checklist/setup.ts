@@ -29,6 +29,7 @@ const PAGES: Readonly<Record<string, { to: RouteLocationRaw; right: readonly [st
   shops: { to: { name: 'shops' }, right: ['config', 'read'] },
   cronjobs: { to: { name: 'cronjobs' }, right: ['config', 'read'] },
   softwareUpdates: { to: { name: 'software-updates' }, right: ['swagupdate', 'read'] },
+  turnOnUpdates: { to: { name: 'software-updates' }, right: ['swagupdate', 'read'] },
   locales: { to: { name: 'locales' }, right: ['config', 'read'] },
   snippets: { to: { name: 'snippets' }, right: ['snippet', 'read'] },
   plugins: { to: { name: 'plugins' }, right: ['pluginmanager', 'read'] },
@@ -48,7 +49,7 @@ const ITEMS: Readonly<Record<string, readonly string[]>> = {
   articles: ['newArticle', 'articles'],
   https: ['shops'],
   cronjobs: ['cronjobs'],
-  'software-updates': ['softwareUpdates'],
+  'software-updates': ['softwareUpdates', 'turnOnUpdates'],
 };
 
 /** Findings that are solved on one certain page of the item */
@@ -56,6 +57,7 @@ const BY_FINDING: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   mail: { example_address: 'masterData', only_file: 'mailSettings', example_form: 'forms' },
   payment: { no_method: 'paymentMethods', 'payment-unusable': 'paymentMethods', no_bank_account: 'masterData', bank_placeholder: 'mailTemplates' },
   articles: { no_article: 'newArticle', none_active: 'articles' },
+  'software-updates': { off: 'turnOnUpdates' },
 };
 
 /** Pages after the setup, for what the assistant of the classic backend offered as well */

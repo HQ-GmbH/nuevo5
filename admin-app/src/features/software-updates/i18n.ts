@@ -34,7 +34,7 @@ export default {
       },
       turnOn: {
         title: 'Updates einschalten',
-        text: 'Der Shop sucht dann einmal täglich nach neuen Versionen von nuevo5 und meldet sie auf der Startseite. Du siehst dir das Update an und installierst es hier mit wenigen Klicks. Von allein installiert sich nichts.',
+        text: 'Der Shop sucht dann einmal täglich nach neuen Versionen von nuevo5 und meldet sie auf der Startseite. Dafür müssen die Cronjobs laufen. Du siehst dir das Update an und installierst es hier mit wenigen Klicks. Von allein installiert sich nichts.',
         github: 'Die Updates kommen aus den Releases von {repository} auf GitHub. GitHub sieht dabei die IP-Adresse deines Servers, sonst nichts über deinen Shop. Solange du nichts einschaltest, fragt der Shop dort nicht nach.',
         button: 'Updates einschalten',
       },
@@ -235,7 +235,7 @@ export default {
       },
       turnOn: {
         title: 'Switch on updates',
-        text: 'The shop then looks for new versions of nuevo5 once a day and shows them on the start page. You look at the update and install it here with a few clicks. Nothing is installed on its own.',
+        text: 'The shop then looks for new versions of nuevo5 once a day and shows them on the start page. The cron jobs must be running for this. You look at the update and install it here with a few clicks. Nothing is installed on its own.',
         github: 'The updates come from the releases of {repository} on GitHub. GitHub sees the IP address of your server and nothing else about your shop. As long as you do not switch this on, the shop does not ask there.',
         button: 'Switch on updates',
       },

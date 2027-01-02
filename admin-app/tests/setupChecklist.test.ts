@@ -36,6 +36,8 @@ describe('setup checklist', () => {
     expect(names(item('payment', { findings: [found('bank_placeholder')] }))).toEqual(['mailTemplates']);
     expect(names(item('articles', { findings: [found('no_article')] }))).toEqual(['newArticle']);
     expect(names(item('mail', { status: 'done' }))).toEqual(['masterData']);
+    expect(names(item('software-updates', { findings: [found('off')] }))).toEqual(['turnOnUpdates']);
+    expect(names(item('software-updates', { status: 'done' }))).toEqual(['softwareUpdates']);
     expect(names(item('something-new'))).toEqual([]);
   });
 
