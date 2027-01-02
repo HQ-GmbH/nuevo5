@@ -3,6 +3,8 @@
 ## CHANGELOG: Behoben
 - **Datenbank und PHP haben dieselbe Uhrzeit** (2027-01-02; neu `engine/Nuevo5/Components/Dbal/SessionTimeZone.php`; geändert `engine/Shopware/Components/DependencyInjection/Bridge/Db.php`, `engine/Shopware/Configs/Default.php`, `engine/Nuevo5/Commands/BackgroundRunsWorkCommand.php`, `engine/Nuevo5/AdminApi/SystemInfo/ServerRequirements.php`, `recovery/common/autoload.php`, `recovery/update/src/Utils.php`, `admin-app/src/features/system-info/i18n.ts`, `admin-app/src/features/system-check/i18n.ts`): Lief der Datenbank-Server in einer anderen Zeitzone als PHP, oft in Weltzeit, lieferten `NOW()` und `CURDATE()` eine andere Uhrzeit und kurz nach Mitternacht einen anderen Tag. Betroffen waren unter anderem das Datum von Belegen und damit der Zeitraum des DATEV-Exports, Tageswerte der Startseite und die Gültigkeit von Gutscheinen und Einkaufswelten. Ohne `db.timezone` in der `config.php` gibt der Shop seinen Verbindungen jetzt die Zeitzone von PHP, ebenso der Updater. Vorhandene Einträge werden nicht umgerechnet.
   *The database connection now uses the time zone of PHP unless `db.timezone` is set. Before, `NOW()` and `CURDATE()` gave another time, and shortly after midnight another day, if the database server ran in another time zone. Existing entries are not converted.*
+- **Ostern in der Feiertagstabelle** (2027-01-02; `engine/Shopware/Components/HolidayTableUpdater.php`): War das Betriebssystem des Servers der Zeitzone von PHP voraus, lagen Ostern und alle davon abhängigen Feiertage der Versandarten einen Tag zu früh.
+  *Easter and the holidays that depend on it were a day early if the operating system was ahead of the time zone of PHP.*
 
 ## HANDBUCH: Betreiberinnen und Betreiber
 ### Uhrzeit der Datenbank

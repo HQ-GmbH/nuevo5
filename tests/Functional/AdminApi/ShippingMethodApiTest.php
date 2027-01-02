@@ -257,6 +257,20 @@ class ShippingMethodApiTest extends TestCase
         static::assertSame('changed', $this->requestJson(409, 'PUT', '/v1/shipping-methods/order', ['ids' => \array_slice($ids, 1)])['code']);
     }
 
+    public function testEasterIsASundayInEveryTimeZone(): void
+    {
+        $zone = date_default_timezone_get();
+        try {
+            foreach (['America/New_York', 'UTC', 'Asia/Tokyo'] as $other) {
+                date_default_timezone_set($other);
+                $easter = (string) (new HolidayTableUpdater($this->connection()))->getNextDate('EASTERDATE()');
+                static::assertSame('7', (new DateTimeImmutable($easter))->format('N'), $other . ' ' . $easter);
+            }
+        } finally {
+            date_default_timezone_set($zone);
+        }
+    }
+
     public function testHolidays(): void
     {
         $this->signIn();
