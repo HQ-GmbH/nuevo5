@@ -32,9 +32,7 @@ namespace Shopware\Tests\Functional\Bundle\SearchBundleEs\FacetHandler;
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use ReflectionClass;
 use Shopware\Bundle\SearchBundle\Criteria;
-use Shopware\Bundle\SearchBundle\CriteriaPartInterface;
 use Shopware\Bundle\SearchBundle\Facet\ProductAttributeFacet;
 use Shopware\Bundle\SearchBundle\FacetResult\ValueListFacetResult;
 use Shopware\Bundle\SearchBundle\ProductNumberSearchResult;
@@ -52,14 +50,10 @@ class ProductAttributeFacetHandlerTest extends TestCase
     {
         $elasticResult = (new ElasticResult())->getResult();
         $productNumberSearchResult = new ProductNumberSearchResult([], 0, [], []);
-        $criteria = new Criteria();
+        $criteria = (new Criteria())->addFacet($this->getProductAttributeFacet());
         $context = $this->getShopContext();
 
         $productAttributeFacetHandler = $this->getContainer()->get(ProductAttributeFacetHandler::class);
-
-        $reflectionClass = new ReflectionClass(ProductAttributeFacetHandler::class);
-        $reflectionProperty = $reflectionClass->getProperty('criteriaParts');
-        $reflectionProperty->setValue($productAttributeFacetHandler, [$this->getProductAttributeFacet()]);
 
         $productAttributeFacetHandler->hydrate(
             $elasticResult,
@@ -80,14 +74,10 @@ class ProductAttributeFacetHandlerTest extends TestCase
         $elasticResult['aggregations']['properties']['buckets'] = [];
 
         $productNumberSearchResult = new ProductNumberSearchResult([], 0, [], []);
-        $criteria = new Criteria();
+        $criteria = (new Criteria())->addFacet($this->getProductAttributeFacet());
         $context = $this->getShopContext();
 
         $productAttributeFacetHandler = $this->getContainer()->get(ProductAttributeFacetHandler::class);
-
-        $reflectionClass = new ReflectionClass(ProductAttributeFacetHandler::class);
-        $reflectionProperty = $reflectionClass->getProperty('criteriaParts');
-        $reflectionProperty->setValue($productAttributeFacetHandler, [$this->getProductAttributeFacet()]);
 
         $productAttributeFacetHandler->hydrate(
             $elasticResult,
@@ -105,7 +95,7 @@ class ProductAttributeFacetHandlerTest extends TestCase
             ->createShopContext(1, 1, 'EK');
     }
 
-    private function getProductAttributeFacet(): CriteriaPartInterface
+    private function getProductAttributeFacet(): ProductAttributeFacet
     {
         return new ProductAttributeFacet(
             'attr4',
