@@ -23,13 +23,15 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Shopware\Components\DependencyInjection\Bridge\Db;
 use Shopware\Kernel;
+use Shopware\Recovery\Update\AccessCodeFile;
+use Shopware\Recovery\Update\AccessGuard;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
 
 /**
  * The backend copies recovery/ of the package into the shop and starts the updater: everything else there is still of
- * the older version. Runs the updater in the console until it would start the new shop; no table is changed.
+ * the older version. Runs the updater until it would start the new shop; no table is changed.
  */
 class UpdateOfAnOlderShopTest extends TestCase
 {
@@ -39,6 +41,7 @@ class UpdateOfAnOlderShopTest extends TestCase
     private const ZONE = '/engine/Nuevo5/Components/Dbal/SessionTimeZone.php';
     private const MIGRATIONS = '/engine/Shopware/Components/Migrations/Manager.php';
     private const PACKAGE = '/files/update/files';
+    private const CODE = 'ABCD-EFGH-JKLM-NPQR';
     private const OLDER = [
         self::ZONE => '<?php namespace Nuevo5\Components\Dbal; class SessionTimeZone {}',
         self::MIGRATIONS => '<?php namespace Shopware\Components\Migrations; class Manager {}',
@@ -47,6 +50,15 @@ class UpdateOfAnOlderShopTest extends TestCase
     private Filesystem $filesystem;
 
     private string $shop;
+
+    private ?Process $server = null;
+
+    public static function setUpBeforeClass(): void
+    {
+        foreach (['AccessCodeFile', 'AccessGuard'] as $class) {
+            require_once self::ROOT . '/recovery/update/src/' . $class . '.php';
+        }
+    }
 
     protected function setUp(): void
     {
@@ -65,6 +77,7 @@ class UpdateOfAnOlderShopTest extends TestCase
 
     protected function tearDown(): void
     {
+        $this->server?->stop();
         $this->filesystem->remove($this->shop);
     }
 
@@ -156,11 +169,139 @@ class UpdateOfAnOlderShopTest extends TestCase
         yield 'zone of PHP, nested' => [[], ['date' => ['timezone' => 'Asia/Tokyo']], 'Asia/Tokyo'];
         yield 'zone of PHP, both spellings' => [[], ['date' => ['timezone' => 'Asia/Tokyo'], 'date.timezone' => 'Pacific/Pago_Pago'], 'Asia/Tokyo'];
         yield 'empty zone: php.ini' => [[], ['date.timezone' => null], 'America/New_York'];
-        yield 'unknown zone: php.ini' => [[], ['date.timezone' => 'Nowhere/City'], 'America/New_York'];
         yield 'function in config.php' => [[], ['date.timezone' => 'Asia/Tokyo'], 'Pacific/Pago_Pago', "date_default_timezone_set('Pacific/Pago_Pago');"];
         yield 'zone of the database' => [['timezone' => '-09:30'], ['date.timezone' => 'Asia/Tokyo'], 'Asia/Tokyo', '', '-09:30'];
         yield 'session' => [['session' => ['time_zone' => '+03:00']], ['date.timezone' => 'Asia/Tokyo'], 'Asia/Tokyo', '', '+03:00'];
         yield 'session and zone of the database' => [['session' => ['time_zone' => '+03:00'], 'timezone' => '-09:30'], [], 'Europe/Berlin', '', '+03:00'];
+    }
+
+    /**
+     * The kernel would stop at it, but only after the migrations.
+     *
+     * @param array<string, mixed> $phpSettings
+     */
+    #[DataProvider('unknownZones')]
+    public function testAnUnknownTimeZoneStopsTheUpdateBeforeItStarts(array $phpSettings): void
+    {
+        $this->newFiles($this->shop . self::PACKAGE, []);
+        $this->filesystem->dumpFile($this->shop . '/files/update/update-assets/version', '1.0.0');
+        $this->configure(['phpsettings' => $phpSettings]);
+
+        static::assertStringContainsString('Unknown time zone "Nowhere/City" in config.php', $this->execute(1));
+        static::assertFileDoesNotExist($this->shop . self::ZONE);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>}>
+     */
+    public static function unknownZones(): iterable
+    {
+        yield 'flat' => [['date.timezone' => 'Nowhere/City']];
+        yield 'nested' => [['date' => ['timezone' => 'Nowhere/City']]];
+        yield 'before a known one' => [['date.timezone' => 'Nowhere/City', 'date' => ['timezone' => 'Asia/Tokyo']]];
+    }
+
+    /**
+     * Constants and functions of config.php: it must not run a second time in the same process.
+     */
+    public function testConfigRunsOnceOnTheConsole(): void
+    {
+        $this->shopWithDeclarations();
+
+        static::assertStringContainsString('Kernel: Asia/Tokyo', $this->execute());
+    }
+
+    public function testConfigRunsOncePerPage(): void
+    {
+        $this->shopWithDeclarations();
+        $this->startServer();
+
+        [$status, $body] = $this->request('/checks', true);
+        static::assertSame(302, $status, $body);
+        [$status, $body] = $this->request('/unpack', true);
+        static::assertSame(200, $status, $body);
+        static::assertTrue(json_decode($body, true)['success'] ?? null, $body);
+        static::assertSame([200, 'Kernel: Asia/Tokyo'], $this->request('/done', true));
+    }
+
+    #[DataProvider('addressChecks')]
+    public function testMessagesOfConfigNeedTheAccessCode(bool $checksAddress): void
+    {
+        $this->shopWithDeclarations('$value = $missing;');
+        if ($checksAddress) {
+            $file = $this->shop . '/recovery/update/config/config.php';
+            $config = str_replace("'check.ip' => false", "'check.ip' => true", (string) file_get_contents($file), $count);
+            static::assertSame(1, $count);
+            $this->filesystem->dumpFile($file, $config);
+        }
+        $this->startServer();
+
+        foreach (['', '/checks', '/done'] as $page) {
+            [$status, $body] = $this->request($page, false);
+            static::assertSame(403, $status, $body);
+            static::assertStringStartsWith('<!DOCTYPE html>', $body);
+            static::assertStringNotContainsString('config.php', $body);
+        }
+        // With the code the message appears, so the test has one
+        static::assertStringContainsString('Undefined variable $missing', $this->request('/checks', true)[1]);
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function addressChecks(): iterable
+    {
+        yield 'as delivered' => [false];
+        yield 'with the list of addresses' => [true];
+    }
+
+    /**
+     * Manual update until the real kernel has read its configuration
+     */
+    private function shopWithDeclarations(string $code = ''): void
+    {
+        $this->newFiles($this->shop, []);
+        $this->filesystem->dumpFile($this->shop . '/update-assets/version', '1.0.0');
+        $this->filesystem->dumpFile($this->shop . '/update-assets/access-code.php', AccessCodeFile::content(self::CODE));
+        $this->configure(['phpsettings' => ['date.timezone' => 'Asia/Tokyo']], 'define("NUEVO5_TEST", 1); function nuevo5_test() {} ' . $code);
+
+        foreach (['/engine/Shopware/Configs/Default.php', '/engine/Shopware/Configs/smarty_functions.php', '/engine/Shopware/Components/Check/Data/Path.xml'] as $file) {
+            $this->filesystem->copy(self::ROOT . $file, $this->shop . $file);
+        }
+        $this->filesystem->mirror(self::ROOT . '/recovery/update', $this->shop . '/recovery/update');
+        $kernel = str_replace('DeferredFiles::load();', 'exit("Kernel: " . date_default_timezone_get());', (string) file_get_contents(self::ROOT . '/engine/Shopware/Kernel.php'), $count);
+        static::assertSame(1, $count);
+        $this->filesystem->dumpFile($this->shop . '/engine/Shopware/Kernel.php', $kernel);
+        $this->filesystem->dumpFile($this->shop . '/autoload.php', '<?php require ' . var_export(realpath(self::ROOT . '/autoload.php'), true) . '; require __DIR__ . "/engine/Shopware/Kernel.php";');
+    }
+
+    private function startServer(): void
+    {
+        $this->filesystem->mkdir($this->shop . '/sessions');
+        $this->server = new Process([\PHP_BINARY, '-d', 'display_errors=0', '-d', 'date.timezone=America/New_York', '-d', 'session.save_path=' . $this->shop . '/sessions', '-S', '127.0.0.1:0', '-t', $this->shop]);
+        $this->server->start();
+        $this->server->waitUntil(static fn (string $type, string $output): bool => str_contains($output, 'started'));
+    }
+
+    /**
+     * @return array{int, string} status and content
+     */
+    private function request(string $page, bool $withCode): array
+    {
+        static::assertNotNull($this->server);
+        static::assertSame(1, preg_match('#\((http://127\.0\.0\.1:\d+)\) started#', $this->server->getErrorOutput() . $this->server->getOutput(), $match));
+        $context = stream_context_create(['http' => [
+            'ignore_errors' => true,
+            'follow_location' => 0,
+            'timeout' => 30,
+            'header' => $withCode ? 'Cookie: ' . AccessGuard::COOKIE . '=' . self::CODE : '',
+        ]]);
+        $stream = fopen($match[1] . '/recovery/update/index.php' . $page, 'r', false, $context);
+        static::assertIsResource($stream);
+        $body = (string) stream_get_contents($stream);
+        $status = explode(' ', stream_get_meta_data($stream)['wrapper_data'][0])[1];
+
+        return [(int) $status, $body];
     }
 
     /**
@@ -190,12 +331,12 @@ class UpdateOfAnOlderShopTest extends TestCase
         static::assertStringContainsString('New shop, class from ' . $this->shop . $source . self::ZONE . "\n", $this->execute());
     }
 
-    private function execute(): string
+    private function execute(int $exitCode = 0): string
     {
         $process = new Process([\PHP_BINARY, '-d', 'display_errors=1', '-d', 'date.timezone=America/New_York', $this->shop . '/recovery/update/index.php', '--no-interaction']);
         $process->run();
         $output = $process->getOutput() . $process->getErrorOutput();
-        static::assertSame(0, $process->getExitCode(), $output);
+        static::assertSame($exitCode, $process->getExitCode(), $output);
 
         return $output;
     }

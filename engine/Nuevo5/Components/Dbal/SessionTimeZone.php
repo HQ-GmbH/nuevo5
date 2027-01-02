@@ -72,14 +72,26 @@ final class SessionTimeZone
      * zone. date_default_timezone_set() would win over the kernel and over config.php, if that calls it.
      *
      * @param array<string, mixed> $phpSettings section "phpsettings" of config.php
+     *
+     * @return string|null zone that PHP does not know
      */
-    public static function useZoneOfShop(array $phpSettings): void
+    public static function useZoneOfShop(array $phpSettings): ?string
     {
+        $unknown = null;
         $flat = \array_key_exists('date.timezone', $phpSettings) ? $phpSettings['date.timezone'] : 'Europe/Berlin';
         foreach ([$flat, $phpSettings['date']['timezone'] ?? null] as $zone) {
             if (\is_scalar($zone)) {
-                @ini_set('date.timezone', (string) $zone);
+                // Not by the return value: it is also false if the server does not allow another zone
+                set_error_handler(static function () use ($zone, &$unknown): bool {
+                    $unknown = (string) $zone;
+
+                    return true;
+                });
+                ini_set('date.timezone', (string) $zone);
+                restore_error_handler();
             }
         }
+
+        return $unknown;
     }
 }

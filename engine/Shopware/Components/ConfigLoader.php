@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2027-01-02; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Components;
@@ -64,6 +67,11 @@ class ConfigLoader
     protected $applicationName;
 
     /**
+     * @var array<string, array<string, mixed>> see useExecuted()
+     */
+    private static array $executed = [];
+
+    /**
      * @param string $documentRoot
      * @param string $cacheDir
      * @param string $environment
@@ -75,6 +83,17 @@ class ConfigLoader
         $this->cacheDir = $cacheDir;
         $this->environment = $environment;
         $this->applicationName = $applicationName;
+    }
+
+    /**
+     * nuevo5: Configuration files that ran in this process before the kernel (updater on the console). They can declare
+     * constants and functions, so they must not run again.
+     *
+     * @param array<string, array<string, mixed>> $configs by path of the file
+     */
+    public static function useExecuted(array $configs): void
+    {
+        self::$executed = $configs;
     }
 
     /**
@@ -99,7 +118,7 @@ class ConfigLoader
             throw new Exception(sprintf('Invalid configuration file provided; unknown config type "%s"', $suffix));
         }
 
-        $config = include $file;
+        $config = self::$executed[$file] ?? include $file;
 
         if (!\is_array($config)) {
             throw new Exception('Invalid configuration file provided; PHP file does not return an array value');

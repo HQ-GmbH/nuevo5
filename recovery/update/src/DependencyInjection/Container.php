@@ -27,6 +27,7 @@
 
 namespace Shopware\Recovery\Update\DependencyInjection;
 
+use Shopware\Components\ConfigLoader;
 use Shopware\Components\Migrations\Manager as MigrationManager;
 use Shopware\Recovery\Common\DatabaseRequirement;
 use Shopware\Recovery\Common\DependencyInjection\Container as BaseContainer;
@@ -188,6 +189,8 @@ class Container extends BaseContainer
         $container['shopware.container'] = function () use ($me) {
             require_once SW_PATH . DIRECTORY_SEPARATOR . 'autoload.php';
 
+            // On the console the updater has executed config.php already
+            ConfigLoader::useExecuted(Utils::getExecutedConfigs());
             $kernel = new \Shopware\Kernel('production', false);
             $kernel->boot();
 

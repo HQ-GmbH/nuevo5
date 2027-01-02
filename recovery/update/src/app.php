@@ -36,6 +36,9 @@ use Shopware\Recovery\Update\UpdateRun;
 use Shopware\Recovery\Update\Utils;
 use Slim\Slim;
 
+ini_set('display_errors', 1);
+error_reporting(E_ERROR | E_WARNING | E_PARSE | E_NOTICE);
+
 $config = require __DIR__ . '/../config/config.php';
 $container = new Container(new PimpleContainer(), $config);
 
@@ -78,9 +81,6 @@ $app->hook('slim.before.dispatch', function () use ($app, $container) {
     $selectedLanguage = Utils::getLanguage($app->request, $lang);
     $language = require __DIR__ . "/../data/lang/$selectedLanguage.php";
 
-    $ipCheckEnabled = (bool) $app->config('check.ip');
-    $clientIp = Utils::getRealIpAddr($ipCheckEnabled ? Utils::getTrustedProxies(SW_PATH) : []);
-
     // nuevo5: only whoever has started the update in the new backend, or can read the files of the shop
     $codeFile = new AccessCodeFile(UPDATE_IS_MANUAL ? UPDATE_ASSET_PATH : \dirname(UPDATE_META_FILE));
     $code = isset($_POST[AccessGuard::FIELD]) && \is_string($_POST[AccessGuard::FIELD]) ? trim($_POST[AccessGuard::FIELD]) : null;
@@ -100,6 +100,10 @@ $app->hook('slim.before.dispatch', function () use ($app, $container) {
         require __DIR__ . '/../templates/access.php';
         $app->halt(403, (string) ob_get_clean());
     }
+
+    // Reads config.php, which can show messages: not before the access code is checked
+    $ipCheckEnabled = (bool) $app->config('check.ip');
+    $clientIp = Utils::getRealIpAddr($ipCheckEnabled ? Utils::getTrustedProxies(SW_PATH) : []);
 
     $app->view()->set('version', $container->get('shopware.version'));
     $app->view()->set('app', $app);
