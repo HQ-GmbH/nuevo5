@@ -61,11 +61,6 @@ class ProductAttributeFacetHandler implements HandlerInterface, ResultHydratorIn
 {
     public const AGGREGATION_SIZE = 5000;
 
-    /**
-     * @var array<ProductAttributeFacet>
-     */
-    private array $criteriaParts = [];
-
     private CrudServiceInterface $crudService;
 
     private VariantListing $variantListing;
@@ -110,7 +105,11 @@ class ProductAttributeFacetHandler implements HandlerInterface, ResultHydratorIn
         }
         $aggregations = $elasticResult['aggregations'];
 
-        foreach ($this->criteriaParts as $criteriaPart) {
+        // Only the facets of this search: a request can contain several ones with the same field in another form
+        foreach ($criteria->getFacets() as $criteriaPart) {
+            if (!$criteriaPart instanceof ProductAttributeFacet) {
+                continue;
+            }
             $key = $criteriaPart->getName();
 
             if (!isset($aggregations[$key])) {
@@ -123,7 +122,7 @@ class ProductAttributeFacetHandler implements HandlerInterface, ResultHydratorIn
 
             $type = $attribute ? $attribute->getColumnType() : '';
 
-            if (\is_array($aggregations[$key]['buckets'])) {
+            if (\is_array($aggregations[$key]['buckets'] ?? null)) {
                 $aggregations[$key]['buckets'] = array_filter($aggregations[$key]['buckets'], function ($item) {
                     return !\in_array($item['key'], ['', '0', 0], true);
                 });
@@ -175,8 +174,6 @@ class ProductAttributeFacetHandler implements HandlerInterface, ResultHydratorIn
             }
         } catch (Exception $e) {
         }
-
-        $this->criteriaParts[] = $criteriaPart;
 
         switch ($criteriaPart->getMode()) {
             case ProductAttributeFacet::MODE_VALUE_LIST_RESULT:
