@@ -202,6 +202,14 @@ class CancelledOrderApiTest extends TestCase
         $this->requestJson(404, 'DELETE', '/v1/orders/cancelled/' . $id);
     }
 
+    public function testATotalBelowZeroIsNotConverted(): void
+    {
+        $this->signIn();
+        $id = $this->order(['invoice_amount' => -10.61]);
+        static::assertSame('negative_amount', $this->requestJson(409, 'POST', '/v1/orders/cancelled/' . $id . '/convert', [])['code']);
+        static::assertSame(-1, (int) $this->connection->fetchOne('SELECT status FROM s_order WHERE id = ?', [$id]));
+    }
+
     public function testVoucherCodeOfAConvertedOrderIsUsed(): void
     {
         $this->signIn();

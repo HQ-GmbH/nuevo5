@@ -80,6 +80,7 @@ class Shopware_Controllers_Backend_CanceledOrder extends Shopware_Controllers_Ba
                 'message' => match ($problem['code'] ?? null) {
                     'not_enough_stock' => $this->translateMessage('errorMessage/notEnoughStock', "The following products haven't enough stock") . implode(', ', $problem['numbers']),
                     'customer_missing' => $this->translateMessage('errorMessage/noCustomerData', 'Could not get required customer data.'),
+                    'negative_amount' => $this->translateMessage('errorMessage/negativeAmount', 'The total of the order is below zero. It cannot be converted.'),
                     default => $this->translateMessage('errorMessage/noCanceledOrder', 'This order has not been canceled.'),
                 },
             ]);

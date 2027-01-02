@@ -182,7 +182,7 @@ final class CancelledOrderController
      * Converts a cancelled order into a regular order with the next order number and status "in progress"; the addresses
      * come from the customer account if the order has none. "refreshInStock": true takes the quantities from the stock; 409
      * with code "not_enough_stock" and the product numbers if a product on sale would drop below zero. 409 with code
-     * "customer_missing" without customer account or billing address.
+     * "customer_missing" without customer account or billing address, with code "negative_amount" for a total below zero.
      *
      * @return array{id: int, number: string}
      */

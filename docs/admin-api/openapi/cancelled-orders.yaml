@@ -132,8 +132,8 @@ paths:
         Needs the privileges order/update and canceledorder/read. Next number of the order number range, status 1 ("in
         progress"), billing and shipping address from the customer account if the order has none. refreshInStock takes the
         quantities from the stock. 404 if the order is not cancelled (any more). 409 with code "customer_missing" without
-        customer account, billing address or country; 409 with code "not_enough_stock" and "numbers" if a product on sale
-        would drop below zero.
+        customer account, billing address or country; 409 with code "negative_amount" if the total of the order is below
+        zero; 409 with code "not_enough_stock" and "numbers" if a product on sale would drop below zero.
       parameters:
         - {$ref: '#/components/parameters/CsrfToken'}
         - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}
