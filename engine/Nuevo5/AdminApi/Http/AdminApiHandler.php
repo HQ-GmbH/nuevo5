@@ -254,7 +254,7 @@ final class AdminApiHandler
     /**
      * Rejects query parameters the route does not declare (AdminRoute "query"), compared by their root name:
      * "filter[active]=1" counts as "filter". Checked after sign-in and ACL, so that only callers who may use the
-     * route learn its parameters.
+     * route learn its parameters. Values that are not valid UTF-8 fit neither the database nor the JSON answer.
      *
      * @param mixed $allowed list of names from the route
      */
@@ -269,6 +269,11 @@ final class AdminApiHandler
             }
         }
         if ($unknown === []) {
+            $invalid = array_keys(array_filter($request->query->all(), static fn (mixed $value): bool => !mb_check_encoding([$value], 'UTF-8')));
+            if ($invalid !== []) {
+                throw ProblemException::invalidFields(array_map(static fn (int|string $name): array => ['field' => (string) $name, 'code' => 'invalid'], $invalid));
+            }
+
             return;
         }
 

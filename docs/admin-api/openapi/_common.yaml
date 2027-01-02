@@ -13,6 +13,7 @@ info:
     Query parameters a route does not list are rejected with 400 (unknownParameters, allowedParameters in
     the problem), so that a typo does not silently return unfiltered data. A list instead of a text
     ("limit[]=5") is answered with 422 and the code "type", or by routes that check the value themselves with their own error.
+    A value that is not valid UTF-8 is answered with 422 and the code "invalid".
   license:
     name: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 servers:
