@@ -35,6 +35,7 @@ use Enlight_Components_Db_Adapter_Pdo_Mysql;
 use InvalidArgumentException;
 use Nuevo5\Components\Dbal\Connection as NuevoConnection;
 use Nuevo5\Components\Dbal\SchemaToolTableFilter;
+use Nuevo5\Components\Dbal\SessionTimeZone;
 use Nuevo5\Components\Dbal\SharedPdoMySqlDriver;
 use Nuevo5\PluginSdk\Internal\ChangeCollector;
 use PDO;
@@ -73,11 +74,7 @@ class Db
             $conn->setAttribute(PDO::ATTR_STRINGIFY_FETCHES, true);
 
             // Reset sql_mode "STRICT_TRANS_TABLES" that will be default in MySQL 5.6
-            $conn->exec('SET @@session.sql_mode = ""');
-
-            if (isset($dbConfig['timezone'])) {
-                $conn->exec(sprintf('SET @@session.time_zone = %s;', $conn->quote($dbConfig['timezone'])));
-            }
+            $conn->exec('SET @@session.sql_mode = "", @@session.time_zone = ' . SessionTimeZone::expression($conn, $dbConfig));
 
             foreach (($dbConfig['session'] ?? []) as $sessionKey => $sessionValue) {
                 if (\is_int($sessionValue)) {

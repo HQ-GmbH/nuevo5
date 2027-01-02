@@ -96,8 +96,9 @@ class WidgetsTest extends Enlight_Components_Test_Controller_TestCase
 
     public function testConversionIsCalculatedFromBeginningOfDay(): void
     {
-        $date = new DateTime();
-        $date->sub(new DateInterval('P7DT1M'));
+        // Not "7 days and a minute ago": in the first minute of a day, that is the day before
+        $date = new DateTime('today');
+        $date->sub(new DateInterval('P7D'));
 
         $this->connection
             ->insert('s_statistics_visitors', [

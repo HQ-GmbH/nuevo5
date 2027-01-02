@@ -27,8 +27,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * Console worker of the background processing ({@see BackgroundRuns}): continues mass editing, imports and exports
  * in a loop, for operators who run it with Supervisor or systemd instead of (or besides) the cron job. It ends after
- * the runtime or above the memory limit (the service manager starts it again), on SIGTERM/SIGINT after the current
- * step, and with exit code 1 after a database error (the entity manager is closed then).
+ * the runtime, above the memory limit or when the clocks change (the service manager starts it again), on
+ * SIGTERM/SIGINT after the current step, and with exit code 1 after a database error (the entity manager is closed then).
  */
 class BackgroundRunsWorkCommand extends ShopwareCommand
 {
@@ -66,9 +66,14 @@ class BackgroundRunsWorkCommand extends ShopwareCommand
 
         $worker = $this->container->get(BackgroundRuns::class);
         $started = time();
-        $stop = function () use ($started, $maxRuntime, $memoryLimit): ?string {
+        $offset = date('P');
+        $stop = function () use ($started, $offset, $maxRuntime, $memoryLimit): ?string {
             if ($this->signalled) {
                 return 'signal';
+            }
+            // The database may only know the offset of the start ({@see \Nuevo5\Components\Dbal\SessionTimeZone})
+            if (date('P') !== $offset) {
+                return 'daylight saving time';
             }
             if ($maxRuntime > 0 && time() - $started >= $maxRuntime) {
                 return 'runtime';

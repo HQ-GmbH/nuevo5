@@ -255,7 +255,7 @@ export default {
         clock: {
           title: 'Uhren von Shop und Datenbank',
           meaning: 'Beide Uhren müssen gleich gehen. Sonst stimmen Zeiten von Bestellungen, Aktionspreisen und Cronjobs nicht.',
-          advice: 'Bitte deinen Hoster, PHP und Datenbank auf dieselbe Zeitzone zu stellen.',
+          advice: 'Prüfe die Zeitzone der Datenbank in der config.php (db.timezone). Steht dort keine, bitte deinen Hoster, die Uhren der Server zu stellen.',
           finding: {
             different: 'Die Uhren weichen um {minutes} Minuten voneinander ab.',
           },
@@ -1128,7 +1128,7 @@ export default {
         clock: {
           title: 'Clocks of shop and database',
           meaning: 'Both clocks must show the same time. Otherwise times of orders, special prices and cron jobs are wrong.',
-          advice: 'Ask your hosting provider to set PHP and the database to the same time zone.',
+          advice: 'Check the time zone of the database in config.php (db.timezone). If none is set there, ask your hosting provider to set the clocks of the servers.',
           finding: {
             different: 'The clocks differ by {minutes} minutes.',
           },

@@ -102,7 +102,8 @@ class ServerRequirements
     }
 
     /**
-     * Differences make times of orders and cron jobs wrong.
+     * Differences make times of orders and cron jobs wrong. The shop sets the time zone of its connection to that of PHP
+     * ({@see \Nuevo5\Components\Dbal\SessionTimeZone}); what remains comes from config.php or from wrong clocks.
      *
      * @return array{phpZone: string, databaseZone: string|null, differenceMinutes: int}
      */

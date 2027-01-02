@@ -21,7 +21,6 @@ namespace Shopware\Tests\Functional\AdminApi;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Nuevo5\AdminApi\Shipping\SqlProbe;
-use PHPUnit\Framework\Attributes\After;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
@@ -37,16 +36,6 @@ class ShippingMethodApiTest extends TestCase
     use AdminApiBehaviour;
 
     private const COSTS = [['from' => 0, 'value' => 4.9, 'factor' => 0], ['from' => 5, 'value' => 9.9, 'factor' => 0]];
-
-    private ?string $databaseTimeZone = null;
-
-    #[After]
-    public function restoreDatabaseTimeZone(): void
-    {
-        if ($this->databaseTimeZone !== null) {
-            $this->connection()->executeStatement('SET time_zone = ?', [$this->databaseTimeZone]);
-        }
-    }
 
     public function testRoutesNeedPrivileges(): void
     {
@@ -268,11 +257,22 @@ class ShippingMethodApiTest extends TestCase
         static::assertSame('changed', $this->requestJson(409, 'PUT', '/v1/shipping-methods/order', ['ids' => \array_slice($ids, 1)])['code']);
     }
 
+    public function testEasterIsASundayInEveryTimeZone(): void
+    {
+        $zone = date_default_timezone_get();
+        try {
+            foreach (['America/New_York', 'UTC', 'Asia/Tokyo'] as $other) {
+                date_default_timezone_set($other);
+                $easter = (string) (new HolidayTableUpdater($this->connection()))->getNextDate('EASTERDATE()');
+                static::assertSame('7', (new DateTimeImmutable($easter))->format('N'), $other . ' ' . $easter);
+            }
+        } finally {
+            date_default_timezone_set($zone);
+        }
+    }
+
     public function testHolidays(): void
     {
-        // Around midnight, a database in another time zone has another date than PHP
-        $this->databaseTimeZone = (string) $this->connection()->fetchOne('SELECT @@session.time_zone');
-        $this->connection()->executeStatement('SET time_zone = ?', [date('P')]);
         $this->signIn();
         $holidays = array_column($this->requestJson(200, 'GET', '/v1/holidays')['data'], null, 'id');
         static::assertSame(['type' => 'easter', 'offset' => -2], $holidays[6]['rule']);

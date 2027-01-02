@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2027-01-02; see CHANGELOG.md and the Git history for details.
  */
 
 return $params = [
@@ -30,7 +33,7 @@ return $params = [
     'supplierName' => '',
     'name' => 'Reisekoffer, in mehreren Farben',
     'added' => '16.07.2012',
-    'changed' => '2012-08-21T15:30:23+02:00',
+    'changed' => date('c', strtotime('2012-08-21 15:30:23')),
     'active' => true,
     'taxId' => 1,
     'template' => '',

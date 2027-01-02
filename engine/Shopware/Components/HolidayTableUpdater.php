@@ -141,11 +141,10 @@ SQL;
 
     private function getEasterDateForYear(int $year): string
     {
-        if (\function_exists('easter_date')) {
-            return date('Y-m-d', easter_date($year));
-        }
+        // Not easter_date(): it takes midnight of the operating system, in PHP that can be the day before
+        $days = \function_exists('easter_days') ? easter_days($year) : $this->getEasterDays($year);
 
-        return date('Y-m-d', (int) mktime(0, 0, 0, 3, 21 + $this->getEasterDays($year), $year));
+        return date('Y-m-d', (int) mktime(0, 0, 0, 3, 21 + $days, $year));
     }
 
     private function getEasterDays(int $year): int

@@ -20,9 +20,13 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2027-01-02; see CHANGELOG.md and the Git history for details.
  */
 
-require_once __DIR__ . '/../common/autoload.php';
+/** @var \Composer\Autoload\ClassLoader $autoloader */
+$autoloader = require_once __DIR__ . '/../common/autoload.php';
 
 \define('UPDATE_PATH', __DIR__);
 $isManual = is_dir(SW_PATH . '/update-assets');
@@ -36,6 +40,12 @@ if ($isManual) {
     \define('UPDATE_FILES_PATH', SW_PATH . '/files/update/files');
     \define('UPDATE_ASSET_PATH', SW_PATH . '/files/update/update-assets');
     \define('UPDATE_META_FILE', SW_PATH . '/files/update/update.json');
+
+    // Before and while the files are unpacked, the shop has an older version of these classes or none at all. Each one
+    // comes from the package until it is at its place.
+    foreach (['Nuevo5/Components/Dbal/', 'Shopware/Components/Migrations/'] as $directory) {
+        $autoloader->addPsr4(str_replace('/', '\\', $directory), UPDATE_FILES_PATH . '/engine/' . $directory, true);
+    }
 }
 
 use Shopware\Recovery\Update\Console\Application;
