@@ -32642,7 +32642,7 @@ components:
       type: object
       required: [key, status, params, items, more]
       properties:
-        key: {enum: [version, php, database, linked, writable, space, plugins, files]}
+        key: {enum: [version, php, database, config, linked, writable, space, plugins, files]}
         status: {enum: [ok, warning, error, unknown], description: 'An error stops the update, a warning must be accepted'}
         params: {type: object, description: 'Values for the text: found, needed, name, count', additionalProperties: {type: [string, integer]}}
         items: {type: array, items: {type: string}, description: 'Directories, plugins or files; at most 20'}

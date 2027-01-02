@@ -87,10 +87,9 @@
 
 ### Backend-Update abgeschaltet
 
-- Was: Das Update über das Backend (Plugin SwagUpdate) ist standardmäßig aus. Es hätte das Paket der shopware AG eingespielt und die Änderungen dieses Projekts überschrieben. Bei `update.enabled = false` sendet `UpdateCheck` keine Anfrage und bietet kein Update an.
-- Wo: Konfigurationsschlüssel `update.enabled` (Standard `false`), `update.url` (Standard `null`), `update.draft` (`false`), `update.prerelease` (`false`). Wieder einschalten nur mit einer kompatiblen eigenen Release-Quelle (`releases.json`) in `update.url`.
-- Grenzen: Eine Release-Quelle des Projekts gibt es noch nicht. Das Verhalten im Backend-Fenster bei abgeschaltetem Update ist zu verifizieren.
-- Fundstellen: `engine/Shopware/Configs/Default.php` (Block `update`), `engine/Shopware/Components/DependencyInjection/services.xml` (`%shopware.update.*%`), `engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/UpdateCheck.php`, `tests/Unit/Plugin/Backend/SwagUpdate/Components/UpdateSourceTest.php`.
+- Was: Das Update im klassischen Backend (Plugin SwagUpdate) sucht nichts und bietet nichts an. Es hätte das Paket der shopware AG eingespielt und die Änderungen von nuevo5 überschrieben. Das Fenster verweist auf das neue Backend, siehe [Updates aus dem Backend](#updates-aus-dem-backend).
+- Einträge unter `update` in einer alten `config.php` haben keine Wirkung mehr und können weg.
+- Fundstellen: `engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/UpdateCheck.php`, `tests/Unit/Plugin/Backend/SwagUpdate/Components/UpdateSourceTest.php`.
 
 ### Kein Nutzungs-Tracking
 
@@ -204,7 +203,7 @@
 - Was: Ist die Komprimierung in den Theme-Einstellungen an, fasst der Theme-Compiler alle Skripte zusammen. Für die Skripte des Themes „Responsive“ nimmt er minimierte Kopien aus dem Release-Paket, alles andere (eigene Themes, Plugins, geänderte Dateien) komprimiert `matthiasmullie/minify` (1.3, MIT). Kommentare mit `/*!` bleiben erhalten.
 - Kopien: `themes/Frontend/Responsive/javascript.min.json`, geschrieben von `npm run build` (oder `npm run theme-javascript`) in `admin-app/`, nicht eingecheckt. Zu jeder Datei steht die SHA-256-Prüfsumme der Quelle; passt sie nicht, gilt die Quelle. Ohne die Datei (Installation aus dem Repository) ist die Ausgabe wie vorher.
 - Umbenannt sind nur lokale Variablen. Namen von Funktionen, Plugins, Optionen, Methoden und Ereignissen sowie die Reihenfolge der Dateien bleiben.
-- Prüfung: `php .github/scripts/check-theme-javascript.php [<Verzeichnis>]` in der CI und vor dem Packen; `build/update/update.php sign` lehnt ein Paket ohne passende Kopien ab.
+- Prüfung: `php .github/scripts/check-theme-javascript.php [<Verzeichnis>]` in der CI und vor dem Packen; `build/update/package.sh` bricht bei einem Paket ohne passende Kopien ab.
 - flatpickr: `nuevo5.flatpickr.js` lädt die Bibliothek beim ersten Datumsfeld oder beim ersten Zugriff eines Skripts. Hinweise für Plugins: [`plugin-anpassen.md`](./plugin-anpassen.md), Abschnitt 6.
 - Wo: Klassen `Shopware\Components\Theme\Compiler`, `Nuevo5\Components\Theme\MinifiedJavascript`, `Shopware\Components\Theme\Compressor\Js`; Konsolenbefehl `bin/console sw:theme:cache:generate`.
 - Tests: `tests/Unit/Components/Theme/MinifiedJavascriptTest.php`, `admin-app/tests/theme-javascript.test.ts`, `themes/Frontend/Responsive/tests/nuevo5.flatpickr-spec.js`.
@@ -362,9 +361,7 @@
 
 ### Korrektur Versionsvergleich im Update
 
-- Was: `UpdateCheck` entfernt auch bei der installierten Version ein führendes „v“. Vorher konnte ein älteres Release als Update angeboten werden.
-- Grenzen: nur relevant, wenn `update.enabled = true` (siehe „Backend-Update abgeschaltet“).
-- Fundstelle: `engine/Shopware/Plugins/Default/Backend/SwagUpdate/Components/UpdateCheck.php` (`version_compare(ltrim(...))`).
+- Entfällt seit 02.01.2027: Das Plugin SwagUpdate vergleicht keine Versionen mehr, siehe „Backend-Update abgeschaltet“.
 
 <a id="zwischenspeicher-nach-updates"></a>
 
@@ -1067,15 +1064,14 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 
 ### Gutscheine im neuen Backend
 
-- Was: Gutscheine mit einem Code für alle oder mit individuellen Codes, die je einmal gelten.
-- Wo: Menü „Gutscheine“ unter „Marketing“; das klassische Modul erreichst du über den Link oben auf der Seite.
-- Anlegen: Bezeichnung, Art, Bestellnummer und Wert eingeben. Unter „So wirkt der Gutschein“ steht, was die Kundschaft bekommt.
-- Individuelle Codes: Gutschein speichern, dann „Codes erzeugen“. Große Mengen laufen im Hintergrund weiter (Cronjob der Hintergrundverarbeitung nötig).
+- Was: Rabattaktionen mit einem Code für alle oder mit individuellen Codes, die je einmal gelten. Die Seite heißt „Rabattaktionen und Gutscheine“, weil gekaufte Gutscheine als Zahlungsmittel dazukommen sollen.
+- Wo: Menü „Rabattaktionen und Gutscheine“ unter „Marketing“; das klassische Modul „Gutscheine“ erreichst du über den Link oben auf der Seite.
+- Anlegen: Bezeichnung, Art, Bestellnummer und Wert eingeben. Unter „So wirkt der Code“ steht, was die Kundschaft bekommt. Mehr zur Art: [Rabattaktionen und ihre Art](#gutschein-arten).
+- Individuelle Codes: erst speichern, dann im Reiter „Codes“ „Codes erzeugen“. Große Mengen laufen im Hintergrund weiter (Cronjob der Hintergrundverarbeitung nötig).
 - Codes ersetzen: Nur freie Codes werden ungültig. Eingelöste und vergebene Codes und solche in einem Warenkorb bleiben. Gedruckte Codes, die der Shop nicht als vergeben kennt, gelten als frei und werden ersetzt.
-- Deaktivieren statt löschen: „Weitere Aktionen“, „Deaktivieren“ beendet den Gutschein sofort. Gutscheine mit eingelösten oder vergebenen Codes lassen sich nicht löschen.
+- Deaktivieren statt löschen: „Weitere Aktionen“, „Deaktivieren“ beendet die Gültigkeit sofort. Einträge mit eingelösten oder vergebenen Codes lassen sich nicht löschen.
 - Exportieren: Schaltfläche „Exportieren“ über der Liste der Codes. Die Datei enthält auch Namen von Kundinnen und Kunden und gehört in sichere Hände.
 - Rechte: `voucher` mit `read`, `create`, `update`, `delete`, `export` und `generate` (Codes erzeugen und Status ändern).
-- Individuelle Codes stehen im eigenen Reiter „Codes“ des Gutscheins.
 
 ### Wartungsläufe
 
@@ -1567,37 +1563,47 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Rechte zum Anlegen: `config` / `update`, `article` / `save`, `category` / `create`, `emotion` / `create`, `blog` / `create`, `theme` / `changeTheme`. Zum Entfernen: `config` / `update` und `delete` für `article`, `category`, `emotion` und `blog`.
 - Dasselbe auf der Konsole: `php bin/console nuevo5:demodata:install`, siehe [Eigene Demodaten](#eigene-demodaten). Dort sind SEO-URLs, Suchindex und Cache eigene Befehle.
 - Logo für Belege (seit 31.12.2026): eigener Punkt der Checkliste. Er ist erledigt, sobald die Rechnung im Bereich „Logo“ etwas zeigt.
+- Updates von nuevo5 (seit 02.01.2027): eigener Punkt der Checkliste, offen, bis du Updates eingeschaltet oder als nicht nötig gekennzeichnet hast.
 
 ### Updates aus dem Backend
 
 <a id="updates-aus-dem-backend"></a>
 - Wo: Einstellungen → „Updates“. Die Seite nennt die installierte Version.
-- Stand: Updates spielst du von Hand ein, zuerst in einer Kopie des Shops. Die Seite zeigt dafür die Schritte.
+- Einschalten: „Updates einschalten“, dann Passwort eingeben. Der Shop sucht danach einmal täglich in den Releases von nuevo5 auf GitHub und zeigt eine neue Version auf der Startseite. Vorher fragt er dort nicht nach. GitHub sieht die IP-Adresse deines Servers, sonst nichts über deinen Shop.
+- Installiert wird nur, was du selbst startest.
 
-So geht es von Hand:
+So geht es:
 
-1. Sichern: Dateien und Datenbank vom selben Zeitpunkt, außerhalb des Shops. Nur damit geht es zurück.
-2. Kopie anlegen: eigene Adresse mit Passwortschutz, eigene Datenbank, in der `config.php` der Kopie eingetragen. Keine Cronjobs, E-Mail-Versandart „Datei“. Einzelheiten: [Zuerst mit einer Testkopie üben](./umstieg-von-shopware-5.md#3-zuerst-mit-einer-testkopie-üben).
-3. In der Kopie einspielen: Paket ohne `-installation` im Namen über die Dateien hochladen, `/recovery/update/` aufrufen. Der Zugangscode steht in `update-assets/access-code.php`. Danach `update-assets` löschen.
-4. Prüfen: Startseite, Kategorien, Artikel, Suche, Testbestellung, Backend, Plugins, Systemprüfung.
-5. Im Shop: frisch sichern und genauso vorgehen. Kunden sehen dabei eine Wartungsseite.
+1. Zuerst in einer Kopie des Shops: Kopie anlegen ([Zuerst mit einer Testkopie üben](./umstieg-von-shopware-5.md#3-zuerst-mit-einer-testkopie-üben)), dort die Seite „Updates“ öffnen und das Update installieren. Funktionieren Shop, Plugins und Theme, ist dein Shop an der Reihe.
+2. Meldung auf der Startseite anklicken oder „Jetzt nach Updates suchen“.
+3. Paket herunterladen. Der Shop vergleicht Größe und Prüfsumme mit den Angaben im Release.
+4. Voraussetzungen prüfen.
+5. Sicherung bestätigen. Der Shop legt sie nicht an: Sichere vorher Dateien und Datenbank vom selben Zeitpunkt, außerhalb des Shops. Nur damit geht es zurück.
+6. Installieren, Passwort eingeben. Danach führt der Updater durch die restlichen Schritte.
 
-- Plugins aktualisierst du auf der Seite „Plugins“.
-
-Später, sobald es signierte Pakete gibt (vorbereitet, noch gesperrt):
-
-- Voraussetzung: Der Server braucht die PHP-Erweiterung „sodium“. Kann der Shop keine Updates installieren, nennt die Seite jeden Grund.
-- Einschalten: „Updates über das Backend erlauben“, dann Passwort eingeben. Vorher fragt der Shop keinen anderen Server. Auf Wunsch sucht er einmal täglich und zeigt ein Update auf der Startseite.
-- So geht es: „Jetzt nach Updates suchen“, herunterladen, Voraussetzungen prüfen, Sicherung bestätigen, installieren. Danach führt der Updater durch die restlichen Schritte.
-- Sicherung: Der Shop legt sie nicht an. Sichere vorher Dateien und Datenbank vom selben Zeitpunkt, außerhalb des Shops.
 - Während des Updates sehen Kunden eine Wartungsseite. Schließe den Browser nicht. Ist er doch zu, öffne im selben Browser `/recovery/update/`. Geht das nicht mehr, beendet `php recovery/update/index.php` auf der Konsole das Update und öffnet den Shop wieder.
 - Der Updater meldet ein Problem und hat noch nichts ersetzt: Datei `files/update/update.json` löschen, dann ist der Shop mit der alten Version wieder da.
 - Abbruch beim Herunterladen oder Entpacken: noch einmal klicken, es geht an derselben Stelle weiter.
-- „Die Unterschrift stimmt nicht“ oder „nicht das angekündigte Paket“: Installiere dieses Paket auch nicht von Hand und melde es beim Projekt.
+- „GitHub nimmt gerade keine Anfragen mehr an“: GitHub beantwortet je IP-Adresse nur eine bestimmte Zahl von Anfragen pro Stunde. Auf einem geteilten Server zählen andere mit. Warte eine Stunde. Eine neue Suche fragt vorher nicht nach; beim Herunterladen fragt der Shop bei jedem Klick erneut.
+- „Nicht das angekündigte Paket“: Der Shop hat es gelöscht. Lade es noch einmal herunter. Bleibt es dabei, installiere es auch nicht von Hand und melde es beim Projekt.
+- Betas und Release Candidates: Ein Shop mit einer Vorabversion bekommt weitere und die fertige Version. Ein Shop mit einer fertigen Version bekommt sie nur mit „Auch Vorabversionen anbieten“.
+- Plugins aktualisierst du auf der Seite „Plugins“.
 - Updates sperren, z. B. weil der Hoster sie einspielt: `'nuevo5_update' => ['enabled' => false]` in `config.php`.
 - Rechte: `swagupdate` mit `read`, `update` und `notification` (Hinweis auf der Startseite).
+
+Andere Möglichkeit, von Hand (die Seite zeigt die Schritte unten):
+
+1. Dateien und Datenbank sichern.
+2. In einer Kopie einspielen: Paket ohne `-installation` im Namen über die Dateien hochladen, `/recovery/update/` aufrufen. Der Zugangscode steht in `update-assets/access-code.php`. Danach `update-assets` löschen.
+3. Prüfen: Startseite, Kategorien, Artikel, Suche, Testbestellung, Backend, Plugins, Systemprüfung.
+4. Im Shop frisch sichern und genauso vorgehen.
+
+In beiden Fällen:
+
 - Der Updater liest nur `config.php`. Steht deine Konfiguration in einer `config_production.php` oder einer `config_<umgebung>.php`, übernimm sie vor dem Update in die `config.php` und verschiebe die andere Datei aus dem Ordner des Shops (`config_secrets.php` bleibt). Sonst kann der Updater eine andere Datenbank ändern als die des Shops.
+- Gibt es eine `config_production.php`, meldet es die Seite „Updates“ unter „Voraussetzungen prüfen“ und startet das Update nicht. Auch der Updater hält dann vor dem ersten Schritt an („The updater reads only config.php …“). Dasselbe gilt für die `config_<umgebung>.php`, wenn `SHOPWARE_ENV` auf dem Server gesetzt ist oder du den Updater mit `--env=<umgebung>` startest. Eine andere `config_<umgebung>.php` erkennen beide nicht, weil sie auch ein Überbleibsel sein kann; verschiebe sie vor dem Update selbst.
 - Meldet der Updater „Unknown time zone“, steht in der `config.php` unter `phpsettings` bei `date.timezone` ein Name, den PHP nicht kennt. Berichtige ihn und starte das Update erneut, zum Beispiel mit `Europe/Berlin`.
+- „The time zone in config.php … is empty“: Trage dort eine Zeitzone ein oder lösche die Zeile. Dann gilt `Europe/Berlin`.
 
 ### Installer: Systemvoraussetzungen
 
@@ -1850,11 +1856,11 @@ Später, sobald es signierte Pakete gibt (vorbereitet, noch gesperrt):
 <a id="newsletter-artikel-gutschein"></a>
 - Wo: „Newsletter“ > Newsletter öffnen > „Inhalte und Reihenfolge“.
 - Artikel: „Artikel einfügen“, nach Name oder Nummer suchen oder den Shop wählen lassen (zufällig, neu, beliebt). Bild und Preis kommen beim Versand aus dem Shop.
-- Gutschein: „Gutschein einfügen“. Nur Gutscheine mit individuellen Codes, einer je Newsletter. An die Stelle von „Gutscheincode einfügen“ kommt für jeden Empfänger ein eigener Code. Vorschau und Testmail zeigen einen Beispielcode, wenn der Gutschein am geplanten Versandtag gilt.
+- Rabattaktion oder Gutschein: „Rabattaktion oder Gutschein einfügen“. Nur mit individuellen Codes, höchstens ein Eintrag je Newsletter. An die Stelle von „Code einfügen“ kommt für jeden Empfänger ein eigener Code. Vorschau und Testmail zeigen einen Beispielcode, wenn der Code am geplanten Versandtag gilt.
 - Reihenfolge: mit den Pfeilen oder durch Ziehen.
-- Freigabe: Der Gutschein muss am Versandtag gültig sein und genug freie Codes haben, sonst meldet es der Shop vorher, auch im klassischen Modul.
-- Codes gehen beim Versand aus: Der Versand hält an und nennt den Grund, niemand erhält eine E-Mail ohne Code. Erzeuge weitere Codes unter „Gutscheine“ und wähle im Newsletter „Versand fortsetzen“. Wer ihn schon hat, erhält ihn nicht noch einmal.
-- Das klassische Modul zeigt und ändert nur den Text, auch in seiner Vorschau. Artikel und Gutschein bleiben dort erhalten.
+- Freigabe: Die Rabattaktion oder der Gutschein muss am Versandtag gültig sein und genug freie Codes haben, sonst meldet es der Shop vorher, auch im klassischen Modul.
+- Codes gehen beim Versand aus: Der Versand hält an und nennt den Grund, niemand erhält eine E-Mail ohne Code. Erzeuge weitere Codes unter „Marketing“ > „Rabattaktionen und Gutscheine“ und wähle im Newsletter „Versand fortsetzen“. Wer ihn schon hat, erhält ihn nicht noch einmal.
+- Das klassische Modul zeigt und ändert nur den Text, auch in seiner Vorschau. Artikel und Code bleiben dort erhalten.
 
 ### Newsletter-Anmeldung in der Fußzeile
 
@@ -1926,6 +1932,28 @@ Später, sobald es signierte Pakete gibt (vorbereitet, noch gesperrt):
 - Kunden mit Nettopreisen: Hat der Gutschein einen höheren Steuersatz als die Artikel, kann er mit Steuer mehr wert sein als sie, obwohl die Nettobeträge gleich sind. Auch dann entfällt er, außer bei steuerfreien Bestellungen.
 - Textbaustein: `VoucherAboveCartValue` in `frontend/checkout/error_messages`. Eigene Themes mit eigener Datei `error_messages.tpl` oder `ajax_cart.tpl` zeigen weiter den allgemeinen Hinweis, dass der Gutschein entfernt wurde.
 - Beträge unter 0 sind nur möglich, wenn jemand sie ausdrücklich angibt: in der Detailansicht einer Bestellung über die Positionen oder über `POST /api/orders` mit eigenem `invoiceAmount`. Eine Rechnung gibt es dafür nicht.
+- Das gilt für Gutscheine ohne Art. Rabattaktionen werden gekürzt, siehe [Rabattaktionen und ihre Art](#gutschein-arten).
+
+### Rabattaktionen und ihre Art
+
+<a id="gutschein-arten"></a>
+
+- Was: Die Art bestimmt, was geschieht, wenn der Rabatt eines Codes zusammen mit anderen Rabatten höher ist als der Wert der Artikel im Warenkorb.
+- Wo: neues Backend, „Marketing“ > „Rabattaktionen und Gutscheine“, Feld „Art“. Die Liste lässt sich nach der Art filtern.
+- Rabattaktion (Standard für neue Einträge): Der Shop kürzt den Rabatt auf den Warenwert, der Rest verfällt mit der Bestellung. Beispiel: Rabatt 20 €, Mindestbestellwert 0 €, Artikel für 14,18 €: Abgezogen werden 14,18 €, der Kunde zahlt nur den Versand. Kommen Artikel dazu, steigt der Abzug wieder bis 20 €.
+- Mindestbestellwert: Bleibt das Feld beim Anlegen leer, gilt der Betrag, im Beispiel also 20 €. Der Code gilt dann in kleineren Warenkörben gar nicht, und gekürzt wird nur zusammen mit anderen Rabatten oder durch unterschiedliche Steuersätze. Soll er auch in kleinen Warenkörben gelten, trage 0 oder einen Wert unter dem Betrag ein.
+- Nicht festgelegt: Der Shop entfernt den Code ganz aus dem Warenkorb und er bleibt gültig. So verhalten sich alle Gutscheine von vor dem Update, aus Shopware 5 und aus dem klassischen Modul. Du kannst die Art nachträglich ändern.
+- Verkaufte Gutscheine: Lege sie vorerst mit „Nicht festgelegt“ an, sonst verfällt bei kleinen Bestellungen Guthaben. Gutscheine mit Restguthaben sind geplant. Die steuerliche Einordnung verkaufter Gutscheine hängt vom Sortiment ab und ist mit der Steuerberatung zu klären.
+- „Rabatt nur auf die gewählten Artikel“: Die Rabattaktion zählt höchstens bis zum Wert der passenden Artikel.
+- Nicht gedeckt sind Versandkosten und Zuschläge, zum Beispiel für kleine Bestellungen oder Nachnahme. Mit „Versandkostenfrei“ entfällt der Versand wie bisher.
+- Feste Abschläge für Zahlungs- und Versandarten gehen vor. Erreichen sie schon den Warenwert, entfällt auch eine Rabattaktion und ihr Code bleibt gültig.
+- Name: In Warenkorb, Bestellung, E-Mail und Rechnung heißt die Position „Rabatt“, bei Prozent zum Beispiel „Rabatt 10 %“. Ohne Art heißt sie wie bisher „Gutschein“. Textbausteine `discount_promotion_name` und `voucher_name` in `backend/static/discounts_surcharges`, je Sprache. Hast du `voucher_name` geändert, gilt das nur noch für Einträge ohne Art. Für Shops in weiteren Sprachen übersetze beide, sonst heißt die Position in der Ersatzsprache. Die Spalte „Art“ der Bestellseite zeigt für beides „Gutschein- oder Rabattcode“.
+- Hinweis: Warenkorb, kleiner Warenkorb und Kasse nennen den genutzten und den vollen Betrag. Textbaustein `VoucherReduced` in `frontend/checkout/error_messages`. Eigene Themes mit eigener Datei `error_messages.tpl` oder `ajax_cart.tpl` müssen den Block `frontend_checkout_error_messages_voucher_reduced` bzw. `frontend_checkout_ajax_cart_voucher_reduced` übernehmen, sonst fehlt der Hinweis.
+- Eingabefeld: Warenkorb und Kasse fragen nach einem „Gutschein- oder Rabattcode“. Textbausteine in `frontend/checkout/cart_footer`, Meldungen in `frontend/basket/internalMessages`. Textbausteine, die du selbst geändert hast, bleiben beim Update, wie sie sind.
+
+### Klassische Mehrfachänderung: Emojis
+
+- „Artikel > Übersicht > Mehrfachänderung“ im klassischen Backend nimmt keine Emojis an. Es erscheint eine Meldung, und nichts wird geändert. Andere Zeichen wie „€“ oder „✓“ gehen.
 
 ---
 
@@ -2968,7 +2996,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Positionen (Schritt C3b5): auf der Bestellseite unter „Positionen und Dokumente“. „Position hinzufügen“ öffnet einen Dialog mit Artikelsuche (Nummer, Name oder Hersteller); ein gewählter Artikel füllt Nummer, Bezeichnung, Steuersatz und den Preis der Kundengruppe für die eingetragene Menge, auch Staffelpreise. Alle Werte bleiben änderbar; eine Nummer ohne Artikel ergibt eine freie Position (etwa eine Gebühr). Der Preis wird gespeichert, wie er im Feld steht: Wer die Menge später ändert, prüft den Preis selbst.
 - Ändern über den Stift in der Zeile (Menge, Preis, Steuersatz, Positionsstatus, Freitextfelder); löschen über die Auswahlkästchen und „Löschen“, auch mehrere auf einmal. Lagerbestand und Beträge der Bestellung werden sofort angepasst; ungesicherte Eingaben oben auf der Seite bleiben erhalten.
 - Dokumente (Schritt C3b6): auf der Bestellseite in der Karte „Dokumente“. Liste mit Datum, Art, Nummer, Betrag; Buchungsbelege sind mit „Beleg“ markiert. Je Dokument: öffnen (neuer Tab), herunterladen, per E-Mail senden (der Mail-Dialog öffnet sich mit dem Dokument als Anhang und, falls vorhanden, der E-Mail-Vorlage der Dokumentart, z. B. „document_invoice“), Lieferscheine löschen. Unter der Bestellliste lassen sich Dokumente öffnen.
-- Dokument erzeugen: Dokumentart, Rechnungsnummer (Nummer der zugehörigen Rechnung, wird auf Lieferschein und Gutschrift angegeben), Datum auf dem Dokument (Standard heute), Lieferdatum, Gutschein (Einzelgutschein mit freien Codes; ein Code wird dem Kunden zugeordnet und aufgedruckt), Netto, Dokumentkommentar (reiner Text, Zeilenumbrüche bleiben). „Vorschau“ zeigt das PDF in einem neuen Tab, ohne etwas zu speichern oder eine Nummer zu vergeben (ohne Gutschein). „Erzeugen“ speichert das Dokument mit der nächsten Nummer des Nummernkreises der Dokumentart (Grundeinstellungen > Nummernkreise), wie im klassischen Modul. Aussehen und Texte kommen wie bisher aus den Dokumentvorlagen (Grundeinstellungen > Shopeinstellungen > PDF-Belegerstellung).
+- Dokument erzeugen: Dokumentart, Rechnungsnummer (Nummer der zugehörigen Rechnung, wird auf Lieferschein und Gutschrift angegeben), Datum auf dem Dokument (Standard heute), Lieferdatum, Rabattaktion oder Gutschein (mit freien individuellen Codes; ein Code wird dem Kunden zugeordnet und aufgedruckt), Netto, Dokumentkommentar (reiner Text, Zeilenumbrüche bleiben). „Vorschau“ zeigt das PDF in einem neuen Tab, ohne etwas zu speichern oder eine Nummer zu vergeben (ohne Code). „Erzeugen“ speichert das Dokument mit der nächsten Nummer des Nummernkreises der Dokumentart (Grundeinstellungen > Nummernkreise), wie im klassischen Modul. Aussehen und Texte kommen wie bisher aus den Dokumentvorlagen (Grundeinstellungen > Shopeinstellungen > PDF-Belegerstellung).
 - Stornorechnung: bekommt eine eigene Nummer aus ihrem Nummernkreis und nennt die stornierte Rechnung. Ohne Angabe nimmt die Seite die neueste Rechnung der Bestellung; hat die Bestellung keine Rechnung, muss die Nummer eingetragen werden.
 - Buchungsbelege bleiben unverändert erhalten (GoBD, § 147 AO, § 14b UStG): Rechnung, Gutschrift, Stornorechnung und eigene Dokumentarten lassen sich nicht löschen und nicht ein zweites Mal erzeugen. Seit 31.12.2026 gilt das auch im klassischen Modul und für Plugins. Korrektur einer Rechnung: Stornorechnung oder Gutschrift erzeugen. Mehrere Gutschriften zu einer Bestellung sind damit nicht möglich (zu verifizieren, ob das im Betrieb gebraucht wird).
 - Lieferscheine: erneut erzeugen nach Rückfrage (gleiche Nummer, ersetzt die PDF-Datei); löschen nach Bestätigung, mit der PDF-Datei.
@@ -3701,6 +3729,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 
 - Endpunkte unter `/v1/vouchers`, siehe `docs/admin-api/vouchers.md`; Aufbau und Regeln der Codes: `docs/backend/vouchers.md`.
 - Läufe der Art `voucher_codes` in `s_nuevo5_voucher_code_runs` (Migration 3206); abgeschlossene werden nach 30 Tagen beim nächsten Erzeugen gelöscht.
+- Art in `s_emarketing_vouchers.voucher_type` (Migration 3400), Regeln in `docs/backend/vouchers.md#arten`. Der gekürzte Betrag und der Name stehen in der Position des Warenkorbs; Plugins lesen sie dort und rechnen nicht mit dem Wert des Eintrags. Eine solche Position erkennen sie an `modus` 2, nicht am Namen: Er ist je nach Art und Sprache verschieden. `sBasket::sAddVoucher()` nennt bei einer Rabattaktion, von der nichts übrig bleibt, zusätzlich `reason`.
 
 ### Zahlungsarten: Admin-API
 
@@ -3745,8 +3774,7 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 
 ### Updates signieren
 
-- Technik und Regeln: `docs/backend/software-updates.md`. Schlüssel erzeugen, Paket unterschreiben, Beschreibung erneuern, Schlüssel wechseln: `build/update/README.md`.
-- Vor dem ersten Release: öffentlichen Schlüssel, Adresse und Versionsnummer nach `docs/RELEASE-CHECKLISTE.md`, Abschnitt 2b, eintragen.
+- Entfällt seit 02.01.2027: Updates brauchen keine Signaturschlüssel mehr, siehe [Pakete und Vorabversionen](#pakete-und-vorabversionen).
 
 ### Suchserver
 
@@ -3930,11 +3958,11 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 ### Pakete und Vorabversionen
 
 - Zwei Versionen: die von nuevo5 (`Nuevo5Version`, Anzeige und Updates) und die der Plugins (`shopware.release.version`, immer 5.7.20). Im Repository stehen Platzhalter, `build/update/package.sh` ersetzt sie.
-- Zwei Adressen unter `nuevo5_update`: `url` für stabile Versionen, `preReleaseUrl` für Vorabversionen (`-alpha.N`, `-beta.N`, `-rc.N`). Vorabversionen kommen nur unter die zweite, stabile unter beide.
-- Unterschriften gelten höchstens 90 Tage. `php build/update/update.php expiry <update.json>…` erinnert ab 21 Tagen vor Ablauf (Code 1).
-- Haupt- und Ersatzschlüssel stehen beide im Code, Shops nehmen beide an.
-- Anleitung: [`build/update/README.md`](../../build/update/README.md), Hinweise für Tester: [`docs/BETA.md`](../BETA.md).
-- *Two addresses in `nuevo5_update`: `url` for stable versions, `preReleaseUrl` for pre-releases. Pre-releases go to the second one only, stable versions to both. Signatures are valid for at most 90 days; `update.php expiry` reminds from 21 days before. Shops trust the main and the backup key.*
+- Vor dem Bau `build/update/release.json` anpassen: Version, älteste Version für ein direktes Update, Sicherheitsupdate ja oder nein, Hinweise auf Deutsch und Englisch. Daraus entsteht `update.json` neben dem Paket.
+- Shops holen Updates aus den Releases auf GitHub. Tag ist die Version ohne „v“. Release als Entwurf anlegen, alle Dateien hochladen, Vorabversionen (`-alpha.N`, `-beta.N`, `-rc.N`) als „Pre-release“ kennzeichnen, dann veröffentlichen.
+- Prüfsumme und Paket liegen am selben Ort, die Herkunft sichert das GitHub-Konto. Ab RC 1 ist Zwei-Faktor-Anmeldung für alle Personen mit Schreibzugriff Voraussetzung.
+- Anleitung: [`build/update/README.md`](../../build/update/README.md), Technik: [`docs/backend/software-updates.md`](../backend/software-updates.md), Hinweise für Tester: [`docs/BETA.md`](../BETA.md).
+- *Shops take updates from the releases on GitHub. The tag is the version without "v". Create the release as a draft, upload all files, mark pre-releases, then publish. `package.sh` writes `update.json` from `build/update/release.json`.*
 
 ### Testabdeckung
 
@@ -4000,9 +4028,15 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Je Prozess läuft die `config.php` nur einmal, denn sie kann Konstanten und Funktionen enthalten. Was der Updater gelesen hat, übernimmt der Kernel (`ConfigLoader::useExecuted()`).
 - Im Browser wird sie erst nach der Prüfung des Zugangscodes gelesen. Meldungen aus ihr enthalten Pfade des Servers.
 - Themes, Kennwörter und Attribut-Modelle bearbeitet er am Ende mit dem Kernel der Umgebung `production`. Dieser liest eine vorhandene `config_production.php`. Vor einem Update gehört deshalb alles in die `config.php`.
+- `Nuevo5\Components\Update\ConfigFile::overriding()` nennt eine `config_<umgebung>.php`, die sicher statt der `config.php` gelesen wird: die der Umgebung (`SHOPWARE_ENV`, im Updater auch `--env`) und immer `config_production.php`, weil der Kernel am Ende mit `production` startet. Die Regel steht nur dort: `UpdateChecks` sperrt damit den Start im Backend, `Utils::getConnection()` hält damit den Updater an, auf der Konsole und im Browser. Die Datei wird dafür nicht ausgeführt.
 
 ### Nummern der Migrationen
 
 - `Shopware\Components\Migrations\Manager::getMigrationsForVersion()` überspringt ohne Meldung jede Migration, deren Nummer nicht über der höchsten abgeschlossenen in `s_schema_version` liegt. Von zwei Migrationen mit derselben Nummer läuft nur eine, ebenfalls ohne Meldung.
 - `.github/scripts/check-migrations.sh` vergleicht `_sql/migrations` mit dem jüngsten Versions-Tag, den der Stand enthält (`1.0.0-beta.1`, auch mit `v` oder `nuevo5-` davor). Es zählen nur Tags, deren Stand nuevo5 enthält, keine von Shopware 5. Ohne einen solchen Tag prüft das Skript nur auf doppelte Nummern.
 - Ein Release aus einem Zweig, der nicht in `main` enthalten ist, sieht die Prüfung nicht.
+
+### Kennungen in Cookies und Bewertungslinks
+
+- Merkzettel: `sBasket::getNoteCookie()` ist die eine Stelle in `sBasket`, die den Cookie `sUniqueID` liest. Die Anmeldung (`sAdmin`) sucht mit dem Cookie, wie er ist, nach vorhandenen Einträgen und übernimmt sie in das Kundenkonto. Gültig sind 1 bis 70 Zeichen aus `A–Z a–z 0–9 + / = _ . , -`. Plugins, die den Cookie selbst setzen, halten sich daran; sonst vergibt der Shop beim nächsten Merken eine neue Kennung.
+- Bewertungen: `s_nuevo5_review_token_used.expires_at` enthält Ortszeit und dient nur dem Aufräumen. Ob eine Kennung abgelaufen ist, entscheidet der Zeitstempel in der Kennung. Gelöscht wird erst zwei Tage nach dem Ablauf, damit weder die Umstellung auf Winterzeit noch eine geänderte Zeitzone eine benutzte Kennung freigibt.
