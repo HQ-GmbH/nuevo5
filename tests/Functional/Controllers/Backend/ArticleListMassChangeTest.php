@@ -87,7 +87,7 @@ class ArticleListMassChangeTest extends ControllerTestCase
             $batch->updateDetails([$this->variantId], $operations);
             static::fail('The value was accepted.');
         } catch (RuntimeException $exception) {
-            static::assertStringContainsString('Nothing was changed', $exception->getMessage());
+            static::assertStringContainsString('This step changed nothing', $exception->getMessage());
         }
         static::assertSame($stock, $this->connection->fetchOne('SELECT instock FROM s_articles_details WHERE id = ?', [$this->variantId]));
     }

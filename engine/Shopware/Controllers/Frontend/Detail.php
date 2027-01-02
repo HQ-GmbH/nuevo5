@@ -28,6 +28,7 @@ declare(strict_types=1);
  */
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception as DbalException;
 use Nuevo5\Components\Blog\ProductBlogArticles;
 use Nuevo5\Components\Form\ConfirmationLinks;
 use Nuevo5\Components\HttpCache\PersonalAnswer;
@@ -444,7 +445,8 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
 
     /**
      * nuevo5: After a rollback the new review does not exist and the previous one of this visitor still does. With the
-     * id of the new one the next attempt could delete a foreign review: the database may assign the id again.
+     * id of the new one the next attempt could delete a foreign review: the database may assign the id again. If only
+     * something after the commit failed, e.g. a listener, the new review is saved and stays the one of this visitor.
      *
      * @param int|string|null $voteId
      */
@@ -452,7 +454,7 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
     {
         $session = $this->container->get('session');
         $votes = $session->get('sArticleCommentInserts');
-        if ($votes === null) {
+        if ($votes === null || $this->isVoteSaved($votes[$articleId] ?? null)) {
             return;
         }
         if ($voteId === null) {
@@ -461,6 +463,20 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
             $votes[$articleId] = $voteId;
         }
         $session->set('sArticleCommentInserts', $votes);
+    }
+
+    /**
+     * @param int|string|null $voteId
+     */
+    private function isVoteSaved($voteId): bool
+    {
+        try {
+            return $voteId !== null
+                && $this->container->get(Connection::class)->fetchOne('SELECT 1 FROM s_articles_vote WHERE id = ?', [$voteId]) !== false;
+        } catch (DbalException $exception) {
+            // Connection lost: the caller reports why the review could not be saved
+            return false;
+        }
     }
 
     /**

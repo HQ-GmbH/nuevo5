@@ -292,7 +292,7 @@ class BatchProcess
     public function updateDetails($detailIds, $nestedOperations)
     {
         if (!TranslationStore::isStorable($nestedOperations)) {
-            throw new RuntimeException('A value contains characters that cannot be stored, e.g. emojis. Nothing was changed.');
+            throw new RuntimeException('A value contains characters that cannot be stored, e.g. emojis. This step changed nothing.');
         }
 
         $entityManager = $this->getDqlHelper()->getEntityManager();

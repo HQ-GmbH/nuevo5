@@ -20,6 +20,7 @@ use ArrayObject;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
+use Enlight_Event_Handler_Default;
 use Nuevo5\Components\Review\ReviewVerification;
 use RuntimeException;
 use Shopware\Components\Captcha\DefaultCaptcha;
@@ -43,6 +44,8 @@ class DetailReviewTest extends ControllerTestCase
 
     private string $captchaMethod;
 
+    private bool $voteUnlock;
+
     /**
      * @var list<int>
      */
@@ -53,6 +56,7 @@ class DetailReviewTest extends ControllerTestCase
         parent::setUp();
         $this->connection = Shopware()->Container()->get(Connection::class);
         $this->captchaMethod = (string) Shopware()->Config()->get('captchaMethod');
+        $this->voteUnlock = (bool) Shopware()->Config()->get('voteunlock');
     }
 
     protected function tearDown(): void
@@ -68,6 +72,7 @@ class DetailReviewTest extends ControllerTestCase
         Shopware()->Session()->offsetUnset('sUserId');
         $this->setConfig(ReviewVerification::CONFIG_RESTRICTION, ReviewVerification::RESTRICTION_ALL);
         $this->setConfig('captchaMethod', $this->captchaMethod);
+        $this->setConfig('voteunlock', $this->voteUnlock);
         parent::tearDown();
     }
 
@@ -225,6 +230,43 @@ class DetailReviewTest extends ControllerTestCase
         $this->postReview();
         static::assertSame([(int) $session->get('sArticleCommentInserts')[self::ARTICLE]], $this->voteIds());
         static::assertNotSame([$saved], $this->voteIds());
+    }
+
+    /**
+     * Listeners for changed pages run after the commit: if one fails, the new review is saved and the old one is gone.
+     */
+    public function testSessionKnowsTheNewReviewAfterAFailureBehindTheCommit(): void
+    {
+        $this->setConfig('captchaMethod', 'nocaptcha');
+        $this->setConfig('voteunlock', false);
+        $session = Shopware()->Session();
+        $this->postReview();
+        $first = $this->voteIds();
+        static::assertCount(1, $first);
+
+        $event = 'Shopware_Plugins_HttpCache_InvalidateCacheId';
+        $calls = 0;
+        $listener = static function () use (&$calls): void {
+            ++$calls;
+            throw new RuntimeException('after the commit');
+        };
+        $this->reset();
+        Shopware()->Events()->addListener($event, $listener);
+        try {
+            $this->failToPostReview(Throwable::class);
+        } finally {
+            Shopware()->Events()->removeListener(new Enlight_Event_Handler_Default($event, $listener));
+        }
+        static::assertSame(1, $calls);
+        $second = $this->voteIds();
+        static::assertCount(1, $second);
+        static::assertNotSame($first, $second);
+        static::assertSame($second, [(int) $session->get('sArticleCommentInserts')[self::ARTICLE]]);
+
+        $this->reset();
+        $this->postReview();
+        static::assertCount(1, $this->voteIds());
+        static::assertNotSame($second, $this->voteIds());
     }
 
     public function testInvalidReminderLinkStoresNothing(): void

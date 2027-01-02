@@ -2298,7 +2298,7 @@ class sBasket implements \Enlight_Hook
 
     /**
      * nuevo5: Identifier of the wish list, from the response if it is new. Null without one, and for a cookie the shop
-     * cannot have written: the column does not store it as it is, so its notes would never be found again. Shops have
+     * cannot have written: the column does not store every character, and such notes are never found again. Shops have
      * written letters, digits, "+" and "/", up to 32 characters; the others are for plugins.
      */
     private function getNoteCookie(): ?string
