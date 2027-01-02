@@ -1596,6 +1596,8 @@ Später, sobald es signierte Pakete gibt (vorbereitet, noch gesperrt):
 - „Die Unterschrift stimmt nicht“ oder „nicht das angekündigte Paket“: Installiere dieses Paket auch nicht von Hand und melde es beim Projekt.
 - Updates sperren, z. B. weil der Hoster sie einspielt: `'nuevo5_update' => ['enabled' => false]` in `config.php`.
 - Rechte: `swagupdate` mit `read`, `update` und `notification` (Hinweis auf der Startseite).
+- Der Updater liest nur `config.php`. Steht deine Konfiguration in einer `config_production.php` oder einer `config_<umgebung>.php`, übernimm sie vor dem Update in die `config.php` und verschiebe die andere Datei aus dem Ordner des Shops (`config_secrets.php` bleibt). Sonst kann der Updater eine andere Datenbank ändern als die des Shops.
+- Meldet der Updater „Unknown time zone“, steht in der `config.php` unter `phpsettings` bei `date.timezone` ein Name, den PHP nicht kennt. Berichtige ihn und starte das Update erneut, zum Beispiel mit `Europe/Berlin`.
 
 ### Installer: Systemvoraussetzungen
 
@@ -3970,3 +3972,37 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 - Früheres Verhalten: `'db' => ['timezone' => 'SYSTEM']`.
 - Nicht angeglichen: eine eigene `db.factory`, eigene Verbindungen von Plugins, der Installer und ein Plugin, das im Betrieb `date_default_timezone_set()` aufruft.
 - Spalten: `DATETIME` und `DATE` speichern die Uhrzeit, wie sie ist; sie werden nie umgerechnet. Der Shop selbst hat keine Spalte vom Typ `TIMESTAMP`. Spalten dieses Typs aus Plugins rechnet die Datenbank je Verbindung um: Auch alte Werte erscheinen dann in der Zeit von PHP.
+- Updater: `Shopware\Recovery\Update\Utils::getConnection()` gibt PHP die Zeitzone aus der `config.php` (`SessionTimeZone::useZoneOfShop()`), bevor die Verbindung entsteht. Auf der letzten Seite im Browser setzt sie der Kernel. Sonst setzt sie dort niemand, auch nicht mit `date_default_timezone_set()`: Diese Funktion hätte Vorrang vor dem Kernel, den der Updater am Ende startet. Seiten ohne Datenbank haben die Zeitzone der `php.ini`.
+
+### Emojis in Abfragen
+
+- Die Verbindung nutzt `utf8mb4`, die meisten Spalten haben `utf8mb3`. Vergleicht eine Abfrage eine solche Spalte mit einem Emoji, lehnt die Datenbank sie ab. `Nuevo5\Components\Dbal\WideText` wiederholt dann genau diese Abfrage mit `CONVERT(… USING utf8mb4) COLLATE utf8mb4_unicode_ci` um den Text. Das gilt für DBAL, Doctrine ORM und `Shopware()->Db()`; eigener Code braucht nichts dafür.
+- Die Wiederholung nutzt für diesen Vergleich keinen Index. Abfragen ohne Emoji laufen wie bisher nur einmal.
+- Der wiederholte Vergleich unterscheidet Groß- und Kleinschreibung nicht, auch nicht in Spalten mit `utf8mb4_bin`. Wer es genau braucht, vergleicht das Ergebnis in PHP oder fragt diese Spalte allein ab.
+- Wiederholt wird nur `SELECT`. `INSERT`, `REPLACE`, `UPDATE` und `DELETE` mit einem solchen Vergleich scheitern weiter und ändern nichts, ob er in der Bedingung oder im `SET`-Teil steht, z. B. `SET a = IF(name = ?, 1, 0)`. Deshalb vorher die IDs mit `SELECT` ermitteln und damit schreiben. Zum Löschen übernimmt das `Nuevo5\Components\Dbal\MatchingRows::delete()` für Tabellen mit der Spalte `id`.
+- Nicht erfasst: eigene PDO-Abfragen an der Verbindung vorbei und bei `Shopware()->Db()->prepare()` einzeln mit `bindValue()` gesetzte Werte.
+- Speichern in `utf8mb3`: Ohne eigene Prüfung macht die Datenbank aus einem Emoji ohne Meldung ein `?`. Eingaben deshalb vorher mit `TranslationStore::isStorable()` prüfen und den Code `characters` melden.
+
+### Serialisierte Werte
+
+- Aus einem Emoji wird in `utf8mb3` ein `?`; die Längenangabe von `serialize()` stimmt dann nicht mehr, und `unserialize()` liefert nichts. `Nuevo5\Components\Dbal\SerializedText` ist die eine Stelle dagegen:
+  - `encode()` lässt das Emoji weg, auch in Schlüsseln von Arrays. Gibt es den Schlüssel ohne Emoji schon, hängt es `_` an. In Text mit ungültigem UTF-8 werden die ungültigen Bytes zu `?`. Eigenschaften von Objekten bleiben unverändert; ein Emoji darin macht den Wert unlesbar. Für Werte, die andere mit `unserialize()` lesen.
+  - `pack()` und `unpack()` erhalten alles: Text mit Emoji steht als `base64:…` in der Spalte, Text ohne Emoji wie bisher.
+- Doctrine: Für Spalten mit `utf8mb3` gibt es die Typen `utf8_array` und `utf8_object`. `array` und `object` bleiben unverändert, auch für Modelle von Plugins.
+- Formulare mit Bestätigung per Mail laufen über den Dienst `Nuevo5\Components\Form\ConfirmationLinks`: `create()` speichert und liefert den Hash, `find()` liest, `redeem()` speichert den Eintrag und verbraucht den Link in einer Transaktion.
+- Plugins, die `s_core_optin.data` selbst lesen: `SerializedText::unpack()` statt `unserialize()` verwenden. Ohne Emoji klappt auch `unserialize()` weiter, mit Emoji liefert es wie bisher `false`. Blogkommentare legt der Shop nicht mehr über das Modell `CommentConfirm` an und entfernt sie auch nicht darüber; dessen Ereignisse entfallen dabei.
+- Plugins, die auf das Speichern eines bestätigten Eintrags reagieren, laufen in dieser Transaktion. Eine Ausnahme macht das Speichern rückgängig, und der Link bleibt gültig.
+
+### Konfigurationsdatei im Updater
+
+- Der Shop liest genau eine Datei: `config_<umgebung>.php`, wenn es sie gibt, sonst `config.php` (`engine/Shopware/Configs/Default.php`). Die Umgebung kommt im Browser aus `SHOPWARE_ENV`, auf der Konsole aus `--env` oder `SHOPWARE_ENV`, sonst gilt `production`.
+- Der Updater liest immer `config.php` (`Shopware\Recovery\Update\Utils::getConfig()`). Er kennt die Umgebung nicht sicher: Der Webserver kann `SHOPWARE_ENV` je Adresse oder nur für `shopware.php` setzen, auf der Konsole fehlt es meist. Mit einer falsch geratenen Datei liefen die Migrationen in einer anderen Datenbank, zum Beispiel aus einer Testkopie heraus in der des Shops.
+- Je Prozess läuft die `config.php` nur einmal, denn sie kann Konstanten und Funktionen enthalten. Was der Updater gelesen hat, übernimmt der Kernel (`ConfigLoader::useExecuted()`).
+- Im Browser wird sie erst nach der Prüfung des Zugangscodes gelesen. Meldungen aus ihr enthalten Pfade des Servers.
+- Themes, Kennwörter und Attribut-Modelle bearbeitet er am Ende mit dem Kernel der Umgebung `production`. Dieser liest eine vorhandene `config_production.php`. Vor einem Update gehört deshalb alles in die `config.php`.
+
+### Nummern der Migrationen
+
+- `Shopware\Components\Migrations\Manager::getMigrationsForVersion()` überspringt ohne Meldung jede Migration, deren Nummer nicht über der höchsten abgeschlossenen in `s_schema_version` liegt. Von zwei Migrationen mit derselben Nummer läuft nur eine, ebenfalls ohne Meldung.
+- `.github/scripts/check-migrations.sh` vergleicht `_sql/migrations` mit dem jüngsten Versions-Tag, den der Stand enthält (`1.0.0-beta.1`, auch mit `v` oder `nuevo5-` davor). Es zählen nur Tags, deren Stand nuevo5 enthält, keine von Shopware 5. Ohne einen solchen Tag prüft das Skript nur auf doppelte Nummern.
+- Ein Release aus einem Zweig, der nicht in `main` enthalten ist, sieht die Prüfung nicht.
