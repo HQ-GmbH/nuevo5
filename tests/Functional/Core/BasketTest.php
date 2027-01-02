@@ -2065,6 +2065,53 @@ class BasketTest extends TestCase
         ));
     }
 
+    /**
+     * @return iterable<string, array{string, bool}>
+     */
+    public static function noteCookies(): iterable
+    {
+        yield 'of this version and of 5.7.20' => ['aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bC1dE', true];
+        yield 'md5 of older versions' => ['d41d8cd98f00b204e9800998ecf8427e', true];
+        yield 'of the login as a customer, Base64' => ['ab+/CDef0123456789+/', true];
+        yield 'of a plugin' => ['0b5c6a7e-1f2d-4c3b-9a8f-5e6d7c8b9a0f', true];
+        yield 'emoji' => ['abc😀', false];
+        yield 'invalid UTF-8' => ["abc\xFF", false];
+        yield 'umlaut' => ['abcä', false];
+        yield 'line break' => ["abc\n", false];
+        yield 'longer than the column' => [str_repeat('a', 71), false];
+    }
+
+    #[DataProvider('noteCookies')]
+    public function testWishListWorksWithAnyCookie(string $cookie, bool $isKept): void
+    {
+        $this->session->clear();
+        $response = Shopware()->Front()->Response();
+        static::assertNotNull($response);
+        $response->headers->removeCookie('sUniqueID');
+        $_COOKIE['sUniqueID'] = $cookie;
+        $product = $this->getProductWithLowestVariantId();
+        try {
+            static::assertTrue($this->module->sAddNote($product['articleID'], $product['name'], $product['ordernumber']));
+            static::assertTrue($this->module->sAddNote($product['articleID'], $product['name'], $product['ordernumber']));
+            static::assertSame(1, $this->module->sCountNotes(), 'same request');
+
+            $new = array_values(array_filter($response->headers->getCookies(), static fn ($entry): bool => $entry->getName() === 'sUniqueID'));
+            static::assertCount($isKept ? 0 : 1, $new);
+            $response->headers->removeCookie('sUniqueID');
+            if (!$isKept) {
+                $_COOKIE['sUniqueID'] = (string) $new[0]->getValue();
+                static::assertMatchesRegularExpression('/^[a-zA-Z0-9]{32}$/D', $_COOKIE['sUniqueID']);
+            }
+            $notes = $this->module->sGetNotes();
+            static::assertCount(1, $notes, 'next request');
+            static::assertTrue($this->module->sDeleteNote($notes[0]['id']));
+            static::assertSame(0, $this->module->sCountNotes());
+        } finally {
+            $response->headers->removeCookie('sUniqueID');
+            unset($_COOKIE['sUniqueID']);
+        }
+    }
+
     public function testsGetNotes(): void
     {
         $this->session->clear();

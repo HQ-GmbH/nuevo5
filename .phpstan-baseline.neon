@@ -31827,7 +31827,7 @@ parameters:
 		-
 			rawMessage: 'Cannot call method getCookie() on Enlight_Controller_Request_Request|null.'
 			identifier: method.nonObject
-			count: 5
+			count: 2
 			path: engine/Shopware/Core/sBasket.php
 
 		-

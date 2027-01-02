@@ -1582,9 +1582,9 @@ class sBasket implements \Enlight_Hook
     public function sAddNote($articleID, $articleName, $articleOrderNumber)
     {
         $cookieData = $this->front->Request()->getCookie();
-        $uniqueId = $this->front->Request()->getCookie('sUniqueID');
+        $uniqueId = $this->getNoteCookie();
 
-        if (!empty($cookieData) && empty($uniqueId)) {
+        if (!empty($cookieData) && $uniqueId === null) {
             $basePath = Shopware()->Shop()->getBasePath();
             if ($basePath === null || $basePath === '') {
                 $basePath = '/';
@@ -1612,7 +1612,7 @@ class sBasket implements \Enlight_Hook
             $queryNewPrice = $this->db->insert(
                 's_order_notes',
                 [
-                    'sUniqueID' => empty($uniqueId) ? $this->session->get('sessionId') : $uniqueId,
+                    'sUniqueID' => $uniqueId ?? $this->session->get('sessionId'),
                     'userID' => $this->session->get('sUserId') ?: '0',
                     'articlename' => $articleName,
                     'articleID' => $articleID,
@@ -1678,20 +1678,12 @@ class sBasket implements \Enlight_Hook
      */
     public function sCountNotes()
     {
-        $responseCookies = $this->front->Response()->getCookies();
-
-        if (!empty($responseCookies['sUniqueID-/']['value'])) {
-            $uniqueId = $responseCookies['sUniqueID-/']['value'];
-        } else {
-            $uniqueId = $this->front->Request()->getCookie('sUniqueID');
-        }
-
         return (int) $this->db->fetchOne(
             'SELECT COUNT(*) FROM s_order_notes n, s_articles a
              WHERE (sUniqueID = ? OR (userID != 0 AND userID = ?))
                 AND a.id = n.articleID AND a.active = 1',
             [
-                empty($uniqueId) ? $this->session->get('sessionId') : $uniqueId,
+                $this->getNoteCookie() ?? $this->session->get('sessionId'),
                 $this->session->get('sUserId', 0),
             ]
         );
@@ -1729,7 +1721,7 @@ class sBasket implements \Enlight_Hook
                 's_order_notes',
                 '(sUniqueID = ? OR (userID = ? AND userID != 0)) AND id = ?',
                 [
-                    $this->front->Request()->getCookie('sUniqueID'),
+                    $this->getNoteCookie(),
                     $this->session->get('sUserId'),
                     $id,
                 ]
@@ -2304,16 +2296,25 @@ class sBasket implements \Enlight_Hook
         return $promotion;
     }
 
+    /**
+     * nuevo5: Identifier of the wish list, from the response if it is new. Null without one, and for a cookie the shop
+     * cannot have written: the column does not store it as it is, so its notes would never be found again. Shops have
+     * written letters, digits, "+" and "/", up to 32 characters; the others are for plugins.
+     */
+    private function getNoteCookie(): ?string
+    {
+        foreach ($this->front->Response()->getCookies() as $cookie) {
+            if ($cookie['name'] === 'sUniqueID' && !empty($cookie['value'])) {
+                return $cookie['value'];
+            }
+        }
+        $uniqueId = $this->front->Request()->getCookie('sUniqueID');
+
+        return \is_string($uniqueId) && preg_match('~^[A-Za-z0-9+/=_.,-]{1,70}$~D', $uniqueId) === 1 ? $uniqueId : null;
+    }
+
     private function getNoteProducts()
     {
-        $responseCookies = $this->front->Response()->getCookies();
-
-        if (isset($responseCookies['sUniqueID']['value']) && $responseCookies['sUniqueID']['value']) {
-            $uniqueId = $responseCookies['sUniqueID']['value'];
-        } else {
-            $uniqueId = $this->front->Request()->getCookie('sUniqueID');
-        }
-
         $notes = $this->db->fetchAssoc(
             'SELECT n.ordernumber as arrayKey, n.*
             FROM s_order_notes n, s_articles a
@@ -2321,7 +2322,7 @@ class sBasket implements \Enlight_Hook
             AND a.id = n.articleID AND a.active = 1
             ORDER BY n.datum DESC',
             [
-                empty($uniqueId) ? $this->session->get('sessionId') : $uniqueId,
+                $this->getNoteCookie() ?? $this->session->get('sessionId'),
                 $this->session->get('sUserId', 0),
             ]
         );
