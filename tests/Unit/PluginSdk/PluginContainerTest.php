@@ -20,6 +20,7 @@ namespace Shopware\Tests\Unit\PluginSdk;
 
 use ArrayObject;
 use Closure;
+use Nuevo5\AdminApi\Report\Report;
 use Nuevo5\PluginSdk\Internal\OutdatedPluginPass;
 use Nuevo5\PluginSdk\Internal\PluginServiceClassPass;
 use Nuevo5\PluginSdk\Internal\ServiceClasses;
@@ -145,6 +146,11 @@ class PluginContainerTest extends TestCase
             '<service id="acme.report" class="' . self::class . '">' . self::REPORT . '</service>'
             . '<service id="acme.plugin" class="ArrayObject">' . self::REPORT . '</service>'
             . '<service id="acme.decorator" class="SplObjectStorage" decorates="core.report"/>'
+            // Created by a factory, the class only names the interface
+            . '<service id="acme.static" class="' . Report::class . '"><factory class="ArrayObject" method="create"/>' . self::REPORT . '</service>'
+            . '<service id="acme.factory" class="SplObjectStorage"/>'
+            . '<service id="acme.created" class="' . Report::class . '"><factory service="acme.factory" method="create"/>' . self::REPORT . '</service>'
+            . '<service id="core.created" class="' . Report::class . '"><factory class="' . self::class . '" method="broken"/>' . self::REPORT . '</service>'
         );
         $classes = $this->service($container, ServiceClasses::class);
 
@@ -154,6 +160,7 @@ class PluginContainerTest extends TestCase
         // The locator still calls the service by the name of the decorated one
         static::assertSame('SplObjectStorage', $classes->plugin('core.report'));
         static::assertNull($classes->plugin('unknown'));
+        static::assertSame(['ArrayObject', 'SplObjectStorage', null], array_map($classes->plugin(...), ['acme.static', 'acme.created', 'core.created']));
     }
 
     /**
