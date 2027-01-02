@@ -202,7 +202,8 @@ class NotificationTest extends Enlight_Components_Test_Plugin_TestCase
             $this->getContainer()->get('session')->offsetUnset('sNotificatedArticles');
             $this->getContainer()->get('session')->offsetUnset('sNotifcationArticleWaitingForOptInApprovement');
             $this->Request()->setMethod('POST');
-            $this->Request()->setPost(['notifyOrdernumber' => 'SW10239', 'sNotificationEmail' => $email]);
+            // Also a field of a theme with an emoji, which the table of the confirmations cannot store
+            $this->Request()->setPost(['notifyOrdernumber' => 'SW10239', 'sNotificationEmail' => $email, 'note' => 'n5 😀']);
             $this->dispatch(self::NOTIFICATION_ACTION_URL);
             $answers[] = array_intersect_key($this->View()->getAssign(), array_flip(['NotifyValid', 'NotifyInvalid', 'NotifyEmailError', 'NotifyAlreadyRegistered', 'WaitingForOptInApprovement']));
 

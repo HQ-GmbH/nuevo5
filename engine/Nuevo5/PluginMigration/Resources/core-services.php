@@ -701,6 +701,7 @@ return [
         'Nuevo5\Components\Emotion\EmotionAutofill',
         'Nuevo5\Components\Emotion\InStockConditionHandler',
         'Nuevo5\Components\Emotion\InStockSearchHandler',
+        'Nuevo5\Components\Form\ConfirmationLinks',
         'Nuevo5\Components\HttpCache\BannerDate',
         'Nuevo5\Components\HttpCache\CacheServers',
         'Nuevo5\Components\HttpCache\NewCookiesSubscriber',

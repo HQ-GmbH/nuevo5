@@ -32,6 +32,7 @@ use Doctrine\DBAL\Query\QueryBuilder;
 use Nuevo5\Components\Acl\ActionRules;
 use Nuevo5\Components\Dbal\GroupedResult;
 use Nuevo5\Components\Dbal\ReferenceRows;
+use Nuevo5\Components\Form\ConfirmationLinks;
 use Nuevo5\Components\Newsletter\NewsletterUnsubscriber;
 use Nuevo5\Math\Rounding;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
@@ -56,7 +57,6 @@ use Shopware\Components\CSRFTokenValidator;
 use Shopware\Components\HolidayTableUpdater;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\Password\Manager;
-use Shopware\Components\Random;
 use Shopware\Components\Routing\RouterInterface;
 use Shopware\Components\Validator\EmailValidator;
 use Shopware\Components\Validator\EmailValidatorInterface;
@@ -585,8 +585,7 @@ class sAdmin implements \Enlight_Hook
 
             $optInNewsletter = $this->config->get('optinnewsletter');
             if ($optInNewsletter) {
-                $hash = Random::getAlphanumericString(32);
-                $data = serialize(['newsletter' => $email, 'subscribeToNewsletter' => true]);
+                $hash = Shopware()->Container()->get(ConfirmationLinks::class)->create('swNewsletter', ['newsletter' => $email, 'subscribeToNewsletter' => true]);
 
                 $link = $this->front->ensureRouter()->assemble([
                     'sViewport' => 'newsletter',
@@ -596,16 +595,6 @@ class sAdmin implements \Enlight_Hook
                 ]);
 
                 $this->sendMail($email, 'sOPTINNEWSLETTER', $link);
-
-                $this->db->insert(
-                    's_core_optin',
-                    [
-                        'datum' => new Zend_Date(),
-                        'hash' => $hash,
-                        'data' => $data,
-                        'type' => 'swNewsletter',
-                    ]
-                );
 
                 return true;
             }

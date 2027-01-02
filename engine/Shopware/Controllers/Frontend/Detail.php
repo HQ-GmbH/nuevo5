@@ -28,6 +28,7 @@ declare(strict_types=1);
  */
 
 use Nuevo5\Components\Blog\ProductBlogArticles;
+use Nuevo5\Components\Form\ConfirmationLinks;
 use Nuevo5\Components\HttpCache\PersonalAnswer;
 use Nuevo5\Components\Review\ReviewDecision;
 use Nuevo5\Components\Review\ReviewVerification;
@@ -241,16 +242,11 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
         $decision = $verification->decide($id, $customerId > 0 ? $customerId : null, $this->getReviewToken($id));
 
         $hash = $this->Request()->getParam('sConfirmation');
-        if ($hash) {
-            $getVote = $this->container->get('db')->fetchRow(
-                'SELECT * FROM s_core_optin WHERE hash = ? AND type = ?',
-                [$hash, 'swProductVote']
-            );
-            if (!empty($getVote['data'])) {
-                $this->container->get('front')->ensureRequest()->setPost(unserialize($getVote['data'], ['allowed_classes' => false]));
-                $voteConfirmed = true;
-                $this->container->get('db')->query('DELETE FROM s_core_optin WHERE hash = ? AND type = ?', [$hash, 'swProductVote']);
-            }
+        $links = $this->container->get(ConfirmationLinks::class);
+        $confirmation = $links->find('swProductVote', $hash);
+        if ($confirmation !== null) {
+            $this->container->get('front')->ensureRequest()->setPost($confirmation['data']);
+            $voteConfirmed = true;
         }
 
         if ($decision->error === ReviewDecision::ERROR_LOGIN) {
@@ -287,12 +283,7 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
                 && !$voteConfirmed && empty($this->container->get('session')->get('sUserId'))
                 && $decision->token === null
             ) {
-                $hash = Random::getAlphanumericString(32);
-                $sql = "INSERT INTO s_core_optin (datum, hash, data, type)
-                        VALUES (NOW(), ?, ?, 'swProductVote')";
-                $this->container->get('db')->query($sql, [
-                    $hash, serialize($this->container->get('front')->ensureRequest()->getPost()),
-                ]);
+                $hash = $links->create('swProductVote', $this->container->get('front')->ensureRequest()->getPost());
 
                 $link = $this->Front()->ensureRouter()->assemble([
                     'sViewport' => 'detail',
@@ -311,18 +302,21 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
                 $mail->send();
             } else {
                 $this->container->get(Config::class)->offsetUnset('sOPTINVOTE');
-                if ($decision->token !== null) {
-                    // one-time use: a token used in the meantime saves the review without verification
-                    if (!$verification->consumeToken($decision->token)) {
-                        $decision = $decision->withoutVerification();
+                $save = function () use ($decision, $verification, $id): void {
+                    if ($decision->token !== null) {
+                        // one-time use: a token used in the meantime saves the review without verification
+                        if (!$verification->consumeToken($decision->token)) {
+                            $decision = $decision->withoutVerification();
+                        }
+                        $this->forgetReviewToken($id);
                     }
-                    $this->forgetReviewToken($id);
-                }
-                $this->container->get('modules')->Articles()->sSaveComment($id);
-                $inserts = $this->container->get('session')->get('sArticleCommentInserts');
-                if (isset($inserts[$id])) {
-                    $verification->apply((int) $inserts[$id], $decision);
-                }
+                    $this->container->get('modules')->Articles()->sSaveComment($id);
+                    $inserts = $this->container->get('session')->get('sArticleCommentInserts');
+                    if (isset($inserts[$id])) {
+                        $verification->apply((int) $inserts[$id], $decision);
+                    }
+                };
+                $voteConfirmed ? $links->redeem('swProductVote', $hash, $save) : $save();
             }
         } else {
             $view->assign('sFormData', $this->container->get('front')->ensureRequest()->getPost());

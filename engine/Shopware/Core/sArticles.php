@@ -27,6 +27,7 @@
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
+use Nuevo5\Components\Dbal\Connection as ShopConnection;
 use Nuevo5\Math\Rounding;
 use Shopware\Bundle\MediaBundle\MediaServiceInterface;
 use Shopware\Bundle\SearchBundle\Condition\VariantCondition;
@@ -391,7 +392,9 @@ class sArticles implements Enlight_Hook
 
         // nuevo5: without approval by the shop the review is on the pages of the product from now on
         if ($active) {
-            $this->eventManager->notify('Shopware_Plugins_HttpCache_InvalidateCacheId', ['cacheId' => 'a' . (int) $article]);
+            ShopConnection::runAfterCommit($this->connection, function () use ($article): void {
+                $this->eventManager->notify('Shopware_Plugins_HttpCache_InvalidateCacheId', ['cacheId' => 'a' . (int) $article]);
+            });
         }
     }
 

@@ -26,6 +26,7 @@
  */
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Dbal\SerializedText;
 use Nuevo5\Components\Form\FormErrorText;
 use Nuevo5\Components\Partner\PartnerAttribution;
 use Shopware\Bundle\AccountBundle\Form\Account\AddressFormType;
@@ -276,7 +277,7 @@ class Shopware_Controllers_Frontend_Register extends Enlight_Controller_Action
             return;
         }
 
-        if (($data = unserialize($result, ['allowed_classes' => false])) === false || !isset($data['customerId'])) {
+        if (($data = SerializedText::unpack($result)) === false || !isset($data['customerId'])) {
             throw new InvalidArgumentException(sprintf('The data for hash \'%s\' is corrupted.', $hash));
         }
         $customerId = (int) $data['customerId'];
