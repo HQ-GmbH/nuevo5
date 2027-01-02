@@ -113,6 +113,19 @@ class BackendRulesTest extends AbstractApiTestCase
         }
     }
 
+    public function testSortingsNeedNoAlias(): void
+    {
+        $aliases = ['addresses' => 'address', 'countries' => 'countries', 'manufacturers' => 'supplier', 'media' => 'media', 'paymentMethods' => 'payment', 'propertyGroups' => 'groups'];
+        foreach ($aliases as $resource => $alias) {
+            $list = fn (string $property, string $direction): array => $this->request('GET', \sprintf('/api/%s?limit=5&sort[0][property]=%s&sort[0][direction]=%s', $resource, $property, $direction));
+            [$status, $expected] = $list($alias . '.id', 'DESC');
+            static::assertSame(200, $status, $resource);
+            static::assertNotSame([], $expected['data'], $resource);
+            static::assertSame([200, $expected], $list('id', 'DESC'), $resource);
+            static::assertSame($list($alias . '.id', 'ASC'), $list('id', 'ASC'), $resource);
+        }
+    }
+
     /**
      * @return array{int, array<string, mixed>}
      */

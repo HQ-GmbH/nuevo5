@@ -321,6 +321,9 @@ class QueryBuilder extends BaseQueryBuilder
                     && $select[0]->count() === 1
                     && strpos($orderByParts['property'], '.') === false) {
                     $orderByParts['property'] = $this->alias . '.' . $orderByParts['property'];
+                } elseif (!isset($this->alias) && $this->isOnlyFieldOfRootEntity($orderByParts['property'])) {
+                    // As in addFilter()
+                    $orderByParts['property'] = $this->getRootAliases()[0] . '.' . $orderByParts['property'];
                 }
 
                 if (isset($orderByParts['direction']) && $orderByParts['direction'] === 'DESC') {
@@ -389,6 +392,26 @@ class QueryBuilder extends BaseQueryBuilder
     public function getEntityManager(): ModelManager
     {
         return parent::getEntityManager();
+    }
+
+    /**
+     * A name without an alias that DQL does not know: it only takes those the select part gives ("… AS [HIDDEN] name").
+     */
+    private function isOnlyFieldOfRootEntity(string $name): bool
+    {
+        $entity = $this->getRootEntities()[0] ?? null;
+        if (str_contains($name, '.') || $entity === null || !$this->getEntityManager()->getClassMetadata($entity)->hasField($name)) {
+            return false;
+        }
+        foreach ($this->getDQLPart('select') as $select) {
+            // "partial alias.{name}" gives no name
+            $expressions = (string) preg_replace('/\{[^}]*\}/', '', implode(', ', $select->getParts()));
+            if (preg_match('/[\s)]' . preg_quote($name, '/') . '\s*(?:,|$)/', $expressions) === 1) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function isUniqueFieldOfSameEntity(string $property, string $field): bool
