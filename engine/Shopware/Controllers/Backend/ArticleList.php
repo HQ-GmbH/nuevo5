@@ -25,6 +25,7 @@
  * since 2026-12-21; see CHANGELOG.md and the Git history for details.
  */
 
+use Nuevo5\AdminApi\Translation\TranslationStore;
 use Nuevo5\Components\Model\FieldNames;
 use Shopware\Bundle\AttributeBundle\Repository\ProductRepository;
 use Shopware\Bundle\AttributeBundle\Repository\SearchCriteria;
@@ -523,6 +524,16 @@ class Shopware_Controllers_Backend_ArticleList extends Shopware_Controllers_Back
         $operations = json_decode($operations, true);
         if ($operations === false) {
             throw new RuntimeException(sprintf('Could not decode "%s"', $this->Request()->getParam('operations')));
+        }
+
+        // nuevo5: as in the new backend (code "characters"), before a queue and a backup exist
+        if (!TranslationStore::isStorable($operations)) {
+            $this->View()->assign([
+                'success' => false,
+                'message' => $this->container->get('snippets')->getNamespace('backend/article_list/main')->get('batchProcess/characters'),
+            ]);
+
+            return;
         }
 
         /** @var ResourceInterface $resource */

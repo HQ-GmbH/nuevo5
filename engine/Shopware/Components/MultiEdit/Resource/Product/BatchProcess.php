@@ -30,6 +30,7 @@ namespace Shopware\Components\MultiEdit\Resource\Product;
 use Doctrine\ORM\Query\Expr\Literal;
 use Exception;
 use Nuevo5\AdminApi\Cache\ContentRefresh;
+use Nuevo5\AdminApi\Translation\TranslationStore;
 use Nuevo5\Components\Dbal\Connection;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Internal\ChangeReports;
@@ -285,9 +286,15 @@ class BatchProcess
      *
      * @param int[] $detailIds
      * @param array $nestedOperations
+     *
+     * @throws RuntimeException before any change if a value contains characters the columns cannot store, e.g. emojis
      */
     public function updateDetails($detailIds, $nestedOperations)
     {
+        if (!TranslationStore::isStorable($nestedOperations)) {
+            throw new RuntimeException('A value contains characters that cannot be stored, e.g. emojis. Nothing was changed.');
+        }
+
         $entityManager = $this->getDqlHelper()->getEntityManager();
 
         $nestedOperations = $this->getDqlHelper()->groupOperations($nestedOperations);
