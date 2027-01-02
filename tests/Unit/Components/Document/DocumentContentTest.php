@@ -120,4 +120,31 @@ class DocumentContentTest extends TestCase
         static::assertNotSame($content->checksum(1), $content->checksum(2));
         static::assertNotSame($content->checksum(1), $content->withPositions([$content->positions[0]])->checksum(1));
     }
+
+    /**
+     * Stored with the document and kept by its parts; documents from before have none and keep their checksum.
+     */
+    public function testTypeOfTheVoucher(): void
+    {
+        $capture = static fn (?string $type): DocumentContent => DocumentContent::capture([
+            ['id' => 5, 'modus' => 2, 'quantity' => 1, 'netto' => -10.0, 'price' => -10.0, 'amount_netto' => -10.0, 'amount' => -10.0, 'tax' => 0.0, 'taxID' => 0, 'articleordernumber' => 'AKTION', 'name' => 'Rabatt', 'voucher_type' => $type],
+        ], [], -10.0, -10.0, false);
+        $typed = $capture('discount');
+        $position = $typed->positions[0];
+        foreach ([$position, $position->part(1, 1, -500, -500), $position->withCents(-999, -999), $position->withInvoicePosition(3), DocumentPosition::fromRow($position->toRow())] as $copy) {
+            static::assertSame('discount', $copy->voucherType);
+        }
+        static::assertSame('discount', $position->toModel()['voucher_type']);
+
+        $untyped = $capture(null);
+        static::assertNull($untyped->positions[0]->voucherType);
+        static::assertNotSame($untyped->checksum(1), $typed->checksum(1));
+        $row = $untyped->positions[0]->toRow();
+        unset($row['voucher_type']);
+        static::assertSame(
+            hash('sha256', json_encode([1, ...array_values($untyped->toRow()), array_values($row)], \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_INVALID_UTF8_SUBSTITUTE)),
+            $untyped->checksum(1),
+            'as before the column existed'
+        );
+    }
 }

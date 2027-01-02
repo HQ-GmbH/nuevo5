@@ -35,10 +35,11 @@ final class DocumentPosition
     public const SHIPPING = 'shipping';
 
     /**
-     * @param int      $position        number of the position in the document, from 1
-     * @param int|null $orderDetailId   s_order_details.id, null for shipping costs; the position of the order may be gone
-     * @param int|null $invoicePosition number of the position of the invoice that a cancellation or credit note corrects
-     * @param int      $modus           s_order_details.modus
+     * @param int         $position        number of the position in the document, from 1
+     * @param int|null    $orderDetailId   s_order_details.id, null for shipping costs; the position of the order may be gone
+     * @param int|null    $invoicePosition number of the position of the invoice that a cancellation or credit note corrects
+     * @param int         $modus           s_order_details.modus
+     * @param string|null $voucherType     s_order_details.voucher_type ({@see \Nuevo5\Components\Voucher\VoucherType})
      */
     public function __construct(
         public readonly int $position,
@@ -55,6 +56,7 @@ final class DocumentPosition
         public readonly int $grossCents,
         public readonly float $taxRate,
         public readonly int $taxId,
+        public readonly ?string $voucherType = null,
     ) {
     }
 
@@ -91,6 +93,7 @@ final class DocumentPosition
             $grossCents,
             $this->taxRate,
             $this->taxId,
+            $this->voucherType,
         );
     }
 
@@ -114,6 +117,7 @@ final class DocumentPosition
             $grossCents,
             $this->taxRate,
             $this->taxId,
+            $this->voucherType,
         );
     }
 
@@ -134,6 +138,7 @@ final class DocumentPosition
             $this->grossCents,
             $this->taxRate,
             $this->taxId,
+            $this->voucherType,
         );
     }
 
@@ -159,6 +164,7 @@ final class DocumentPosition
             'amount_gross' => self::decimal($this->grossCents),
             'tax_rate' => sprintf('%.3F', $this->taxRate),
             'tax_id' => $this->taxId,
+            'voucher_type' => $this->voucherType,
         ];
     }
 
@@ -182,6 +188,7 @@ final class DocumentPosition
             (int) round((float) $row['amount_gross'] * 100),
             (float) $row['tax_rate'],
             (int) $row['tax_id'],
+            $row['voucher_type'] === null ? null : (string) $row['voucher_type'],
         );
     }
 
@@ -204,6 +211,7 @@ final class DocumentPosition
             'tax' => $this->taxRate,
             'tax_rate' => $this->taxRate,
             'taxID' => $this->taxId,
+            'voucher_type' => $this->voucherType,
             'nuevo5Kind' => $this->kind,
             'nuevo5InvoicePosition' => $this->invoicePosition,
         ];

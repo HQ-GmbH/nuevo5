@@ -53,6 +53,8 @@ export interface OrderPosition {
   taxId: number | null;
   taxRate: number;
   mode: number;
+  /** Type stored with the order for a discount or voucher code (mode 2). */
+  voucherType: 'discount' | null;
   status: { id: number; name: string };
   inStock: number | null;
   attributes: Record<string, FieldValue>;

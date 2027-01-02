@@ -110,6 +110,7 @@ class ChangePlacesTest extends TestCase
         ],
         'part of an order that is being saved and reported then' => [
             'Nuevo5/Components/Order/ShippingTaxStore.php:rebuild',
+            'Nuevo5/Components/Voucher/OrderVoucherTypes.php:save',
         ],
         'only the time of the last change' => [
             'Nuevo5/AdminApi/Maintenance/SeoTask.php:batch',

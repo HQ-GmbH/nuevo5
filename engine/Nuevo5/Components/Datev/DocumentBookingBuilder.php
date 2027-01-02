@@ -23,6 +23,7 @@ use Nuevo5\Components\Datev\Extf\ExtfFormat;
 use Nuevo5\Components\EInvoice\EInvoiceSettings;
 use Nuevo5\Components\EInvoice\OrderInvoiceMapper;
 use Nuevo5\Components\EInvoice\TaxCategory;
+use Nuevo5\Components\Voucher\VoucherType;
 use Nuevo5\Math\Rounding;
 use Shopware\Bundle\CartBundle\CartPositionsMode;
 
@@ -47,7 +48,8 @@ use Shopware\Bundle\CartBundle\CartPositionsMode;
  *   and within these over the positions, so the bookings add up to the tax of the document.
  * - Invoices debit the customer ("S"), credit notes and cancellation invoices credit him ("H"). Discounts and
  *   redeemed vouchers have the opposite sign. Multi-purpose vouchers (and single-purpose vouchers, whose turnover was
- *   taxed when they were sold) are a means of payment: no tax, booked against the voucher account.
+ *   taxed when they were sold) are a means of payment: no tax, booked against the voucher account. A discount promotion
+ *   ({@see VoucherType::Discount}, stored with the order) is always a discount, whatever its rate and the settings say.
  * - Differences of a few cents between the stored amount of the document and the bookings are booked to the
  *   accounts for rounding differences; larger ones are errors (the order was probably changed after the document).
  * - Foreign currency: amount in the currency of the order, rate (field 4) = currency factor of the order (1 EUR =
@@ -292,7 +294,12 @@ final class DocumentBookingBuilder
 
             if ($modus === CartPositionsMode::VOUCHER) {
                 $kind = $this->voucherKind($code, $rate, $settings);
-                if ($kind !== null && $rate > 0) {
+                if (VoucherType::ofStored($position['voucher_type'] ?? null) === VoucherType::Discount) {
+                    if (\in_array($code, [...$settings->multiPurposeVouchers, ...$settings->singlePurposeVouchers], true)) {
+                        $warnings[] = sprintf('„%s“ steht in den DATEV-Einstellungen als Gutschein, ist aber eine Rabattaktion; gebucht als Rabatt. Die Bestellnummer dort entfernen.', $code);
+                    }
+                    $kind = null;
+                } elseif ($kind !== null && $rate > 0) {
                     $warnings[] = sprintf('Gutschein „%s“ ist als Zahlungsmittel eingestellt, wurde im Shop aber mit %s %% Steuer berechnet; gebucht als Rabatt. Den Gutschein im Shop ohne Steuer anlegen.', $code, AccountSlots::rate($rate));
                     $kind = null;
                 }

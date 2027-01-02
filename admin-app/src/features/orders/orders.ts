@@ -102,8 +102,11 @@ export function orderOperatorFilters(state: OrderFilterState): Record<string, Re
   return filters;
 }
 
-/** Kind of a position (s_order_details.modus) as translation key; unknown kinds fall back to "other". */
-export function positionMode(mode: number): string {
+/** Kind of a position (s_order_details.modus and voucher_type) as translation key; unknown kinds fall back to "other". */
+export function positionMode(mode: number, voucherType: string | null = null): string {
+  if (mode === 2 && voucherType === 'discount') {
+    return 'promotion';
+  }
   return ['product', 'premium', 'voucher', 'discount', 'surcharge'][mode] ?? 'other';
 }
 

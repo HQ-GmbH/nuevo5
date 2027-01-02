@@ -24,9 +24,10 @@ use DateTimeImmutable;
  * A document of the shop (invoice, credit note, cancellation invoice) with the data the DATEV export needs. The
  * positions are processed as for the PDF and the e-invoice (Shopware_Models_Document_Order, shipping costs as
  * positions): "amount_netto" (net in the currency of the order, rounded per position), "tax" (rate), "modus", "taxID",
- * "articleTaxID", "articleordernumber", "name" and "shipping" (true for shipping costs). Documents whose positions were
- * stored when they were created have "amount" (gross), "position" (its number) and "invoicePosition" (position of the
- * invoice that it corrects) as well, see $storedPositions.
+ * "articleTaxID", "articleordernumber", "name", "voucher_type" (type of the voucher as stored with the order, null if it
+ * has none) and "shipping" (true for shipping costs). Documents whose positions were stored when they were created have
+ * "amount" (gross), "position" (its number) and "invoicePosition" (position of the invoice that it corrects) as well, see
+ * $storedPositions.
  */
 final class DatevDocument
 {

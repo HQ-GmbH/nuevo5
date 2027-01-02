@@ -751,6 +751,8 @@ return [
         'Nuevo5\Components\Update\UpdateSearchCronSubscriber',
         'Nuevo5\Components\Update\UpdateSettings',
         'Nuevo5\Components\Update\UpdateSource',
+        'Nuevo5\Components\Voucher\OrderVoucherTypeSubscriber',
+        'Nuevo5\Components\Voucher\OrderVoucherTypes',
         'Nuevo5\Components\Webserver\CompressionCheck',
         'Nuevo5\Components\Webserver\WebserverProtectionCheck',
         'Nuevo5\Components\Withdrawal\WithdrawalService',

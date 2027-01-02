@@ -63,6 +63,8 @@ An jedem Feld steht ein Info-Symbol mit einer kurzen Erklärung. Es lässt sich 
   - Mehrzweckgutscheine (§ 3 Abs. 15 UStG) sind bei der Einlösung eine Zahlung. Sie gehen auf das Gutscheinkonto, nicht in die Erlöse.
   - Einzweckgutscheine (§ 3 Abs. 14 UStG) haben ein eigenes Konto.
   - Welche Gutscheine welche sind, legst du über die Bestellnummern der Gutscheine fest. Auf Wunsch gelten alle steuerfreien Gutscheine als Mehrzweckgutscheine.
+  - Das gilt nur für Gutscheine ohne festgelegte Art. Eine Rabattaktion ist immer ein Nachlass und mindert den Erlös, auch mit 0 % Steuer. Sie bekommt das Konto, das jeder andere Rabatt der Bestellung hat. Steht ihre Bestellnummer in einer der Listen, gibt die Vorschau einen Hinweis.
+  - Maßgeblich ist die Art, die der Shop mit der Bestellung gespeichert hat. Bestellungen von vor dem Update haben keine; für sie gelten die Einstellungen wie bisher.
   - Ein Gutschein mit Steuer in der Bestellung wird als Rabatt gebucht, mit Hinweis.
 - **Rundung:** Weicht der Belegbetrag um höchstens 10 Cent von der Summe der Positionen ab, wird die Differenz auf Rundungsertrag oder Rundungsaufwand gebucht. Größere Abweichungen sind ein Fehler; der Beleg geht dann nicht in den Export.
 - **Inhalt des Exports:**

@@ -177,6 +177,98 @@ class DocumentBookingBuilderTest extends TestCase
     }
 
     /**
+     * A discount promotion is booked as every other discount of the order, whatever its rate and the settings for vouchers
+     * say. Without a type the settings decide as before.
+     *
+     * @param array<string, mixed>                                $order     arguments of document()
+     * @param list<array{0: float, 1: float, 2: float, 3?: bool}> $goods     net, gross, rate and true for shipping costs
+     * @param list<array{0: float, 1: float, 2: float}>           $promotion net, gross and rate per position
+     * @param list<array{0: string, 1: string, 2: string}>        $expected  bookings of the promotion on an invoice: amount, account and tax key
+     */
+    #[DataProvider('discountPromotions')]
+    public function testDiscountPromotionIsAlwaysADiscount(array $order, string $reverseCharge, array $goods, array $promotion, array $expected): void
+    {
+        $line = static fn (array $amounts, array $more = []): array => $more + ['amount' => $amounts[1]] + self::position($amounts[0], $amounts[2], shipping: $amounts[3] ?? false);
+        $withTax = !($order['taxFree'] ?? false);
+        $amountCents = (int) round(array_sum(array_column([...$goods, ...$promotion], 1)) * 100);
+        $zero = array_filter($promotion, static fn (array $amounts): bool => $amounts[2] > 0) === [];
+        $accounts = ['revenue.reverseChargeDomestic' => ['account' => '8337', 'taxKey' => '']];
+        $taxSettings = new EInvoiceSettings(sellerCountry: 'DE', reverseChargeTaxFree: $reverseCharge);
+        foreach (DatevDocument::TYPES as $type) {
+            $build = static function (array $position, array $changes) use ($order, $goods, $promotion, $line, $type, $amountCents, $accounts, $taxSettings): DocumentResult {
+                $positions = [...array_map($line, $goods), ...array_map(static fn (array $amounts): array => $line($amounts, $position), $promotion)];
+
+                return (new DocumentBookingBuilder())->build(
+                    self::document(...['type' => $type, 'positions' => $positions, 'amountCents' => $amountCents, 'storedPositions' => true] + $order),
+                    self::settings('SKR03', ['accounts' => $accounts] + $changes),
+                    $taxSettings,
+                    ['FR']
+                );
+            };
+            $side = $type === DatevDocument::TYPE_INVOICE ? 'H' : 'S';
+            $voucher = ['modus' => 2, 'articleordernumber' => 'AKTION'];
+            $typed = $voucher + ['voucher_type' => 'discount'];
+            $rows = array_map(static fn (array $row): array => [$row[0], $side, $row[1], $row[2]], $expected);
+            // Every other discount of the same order: customer group discount
+            static::assertSame($rows, \array_slice(self::rows($build(['modus' => 3], [])), \count($goods)), $type);
+
+            foreach ([
+                [[], false],
+                [['taxFreeVouchersMultiPurpose' => true], false],
+                [['multiPurposeVouchers' => ['AKTION']], true],
+                [['singlePurposeVouchers' => ['AKTION'], 'taxFreeVouchersMultiPurpose' => true], true],
+            ] as [$changes, $hint]) {
+                $result = $build($typed, $changes);
+                static::assertSame([], $result->errors);
+                static::assertSame($rows, \array_slice(self::rows($result), \count($goods)), $type);
+                static::assertSame($hint, str_contains(implode(' ', $result->warnings), '„AKTION“ steht in den DATEV-Einstellungen als Gutschein, ist aber eine Rabattaktion'));
+                static::assertStringNotContainsString('Zahlungsmittel', implode(' ', $result->warnings));
+
+                // Debit = credit: the customer owes the amount of the document; revenue and tax are that amount as well
+                $sign = $type === DatevDocument::TYPE_INVOICE ? 1 : -1;
+                static::assertSame($sign * $amountCents, array_sum(array_map(static fn (Booking $booking): int => ($booking->debitCredit === Booking::DEBIT ? 1 : -1) * $booking->amountCents, $result->bookings)));
+                static::assertSame($amountCents, array_sum(array_column($result->positions, 'net')) + array_sum(array_column($result->positions, 'tax')));
+                $withTax || static::assertSame(0, array_sum(array_column($result->positions, 'tax')));
+                foreach ($result->bookings as $booking) {
+                    static::assertSame([], ExtfFormat::check($booking));
+                }
+            }
+
+            // Without a type, or with one this version does not know: as before
+            foreach ([$voucher, $voucher + ['voucher_type' => null], $voucher + ['voucher_type' => 'later-type']] as $untyped) {
+                static::assertSame($rows, \array_slice(self::rows($build($untyped, [])), \count($goods)));
+                $asVoucher = array_map(static fn (array $row): array => [$row[0], $side, '1796', ''], $expected);
+                static::assertSame($zero ? $asVoucher : $rows, \array_slice(self::rows($build($untyped, ['taxFreeVouchersMultiPurpose' => true])), \count($goods)));
+                static::assertSame($zero ? $asVoucher : $rows, \array_slice(self::rows($build($untyped, ['multiPurposeVouchers' => ['AKTION']])), \count($goods)));
+            }
+        }
+    }
+
+    /**
+     * @return iterable<string, array{array<string, mixed>, string, list<array{0: float, 1: float, 2: float, 3?: bool}>, list<array{float, float, float}>, list<array{string, string, string}>}>
+     */
+    public static function discountPromotions(): iterable
+    {
+        $off = EInvoiceSettings::REVERSE_CHARGE_OFF;
+        $goods = [[100.0, 119.0, 19.0]];
+        yield '0 %' => [[], $off, $goods, [[-20.0, -20.0, 0.0]], [['2000', '8290', '']]];
+        yield '19 %' => [[], $off, $goods, [[-16.81, -20.0, 19.0]], [['2000', '8790', '']]];
+        yield 'auto, per tax rate' => [[], $off, [[100.0, 119.0, 19.0], [100.0, 107.0, 7.0]], [[-10.0, -11.9, 19.0], [-10.0, -10.7, 7.0]], [['1190', '8790', ''], ['1070', '8780', '']]];
+        // 20.00 for products of 14.18: the customer pays the shipping costs only
+        yield 'reduced, 19 %' => [[], $off, [[11.92, 14.18, 19.0], [4.12, 4.9, 19.0, true]], [[-11.92, -14.18, 19.0]], [['1418', '8790', '']]];
+        yield 'reduced, 0 %' => [[], $off, [[11.92, 14.18, 19.0], [4.12, 4.9, 19.0, true]], [[-14.18, -14.18, 0.0]], [['1418', '8290', '']]];
+        $free = [[100.0, 100.0, 0.0]];
+        $discount = [[-20.0, -20.0, 0.0]];
+        yield 'export' => [['billing' => 'CH', 'shipping' => 'CH', 'taxFree' => true], $off, $free, $discount, [['2000', '8120', '']]];
+        $france = ['billing' => 'FR', 'shipping' => 'FR', 'vatId' => 'FR12345678901'];
+        yield 'intra-community supply' => [$france + ['taxFree' => true], $off, $free, $discount, [['2000', '8125', '']]];
+        yield 'tax-free in the country of the seller' => [['taxFree' => true], $off, $free, $discount, [['2000', '8100', '']]];
+        yield 'reverse charge EU' => [$france + ['taxFree' => true], EInvoiceSettings::REVERSE_CHARGE_EU, $free, $discount, [['2000', '8336', '']]];
+        yield 'reverse charge in the country of the seller' => [['taxFree' => true], EInvoiceSettings::REVERSE_CHARGE_DOMESTIC, $free, $discount, [['2000', '8337', '']]];
+        yield 'OSS' => [$france, $off, [[100.0, 120.0, 20.0]], [[-10.0, -12.0, 20.0]], [['1200', '8320', '10']]];
+    }
+
+    /**
      * @param array<string, string> $accounts
      */
     #[DataProvider('charts')]

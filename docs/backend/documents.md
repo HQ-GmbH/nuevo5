@@ -46,6 +46,8 @@ Negativer Betrag: Rechnungen und Gutschriften ohne Rechnung, deren Betrag unter 
 
 Ältere Belege haben keine gespeicherten Positionen. Die Migration leitet nichts ab, weil die Bestellung geändert sein kann.
 
+Art eines Codes: `s_nuevo5_document_positions.voucher_type` (Migration 3401) hält fest, ob eine Position mit `modus` 2 eine Rabattaktion ist, siehe [`vouchers.md`](vouchers.md#arten). Ältere Belege haben `NULL`; ihre Prüfsumme bleibt gültig, weil sie den Wert nur enthält, wenn er gesetzt ist.
+
 ## Stornorechnungen und Gutschriften zu einer Rechnung
 
 - Zu einer Rechnung sind beliebig viele möglich, solange etwas offen ist. Ohne Auswahl (Dokumentformular, Stapel, klassisches Backend, Plugins) umfasst der Beleg die ganze Rechnung und wird abgelehnt (`DocumentLockedException::CORRECTED`), wenn es schon einen gibt. Teile wählt `DocumentCorrections::SELECTION` in der Konfiguration von `initDocument()`.

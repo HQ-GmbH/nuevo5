@@ -105,6 +105,7 @@ final class DocumentContent
                 $grossCents,
                 $taxFree ? 0.0 : (float) ($position['tax'] ?? 0),
                 $taxId > 0 ? $taxId : (int) ($position['articleTaxID'] ?? 0),
+                isset($position['voucher_type']) ? (string) $position['voucher_type'] : null,
             );
         }
         // Older orders have unrounded shipping costs per tax rate. The cent that is left over belongs to a part with tax:
@@ -260,13 +261,18 @@ final class DocumentContent
     }
 
     /**
-     * Over everything that is stored, with the id of the document.
+     * Over everything that is stored, with the id of the document. Values that older documents do not have count only if
+     * they are set, so that their checksums stay valid.
      */
     public function checksum(int $documentId): string
     {
         $values = [$documentId, ...array_values($this->toRow())];
         foreach ($this->positions as $position) {
-            $values[] = array_values($position->toRow());
+            $row = $position->toRow();
+            if ($row['voucher_type'] === null) {
+                unset($row['voucher_type']);
+            }
+            $values[] = array_values($row);
         }
 
         return hash('sha256', json_encode($values, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE | \JSON_INVALID_UTF8_SUBSTITUTE));

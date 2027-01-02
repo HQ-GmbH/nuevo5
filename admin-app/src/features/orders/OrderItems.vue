@@ -179,7 +179,7 @@ function formatNumber(value: number): string {
       hide-default-footer
       class="mb-4"
     >
-      <template #[`item.mode`]="{ item }">{{ t(`orderList.modes.${positionMode(item.mode)}`) }}</template>
+      <template #[`item.mode`]="{ item }">{{ t(`orderList.modes.${positionMode(item.mode, item.voucherType)}`) }}</template>
       <template #[`item.price`]="{ item }">{{ formatMoney(item.price, currency, locale) }}</template>
       <template #[`item.total`]="{ item }">{{ formatMoney(item.total, currency, locale) }}</template>
       <template #[`item.taxRate`]="{ item }">{{ formatNumber(item.taxRate) }} %</template>

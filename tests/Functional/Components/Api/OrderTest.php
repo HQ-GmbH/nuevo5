@@ -618,6 +618,35 @@ class OrderTest extends TestCase
         static::assertSame($order['invoiceShippingTaxRate'], $newOrder->getInvoiceShippingTaxRate());
     }
 
+    /**
+     * From the voucher when the order is created, or as sent, e.g. if an order is copied whose voucher is gone.
+     */
+    public function testTypeOfTheVoucherOfCreatedOrders(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        foreach (['n5-rest-typed' => 'discount', 'n5-rest-untyped' => null] as $code => $type) {
+            $connection->insert('s_emarketing_vouchers', ['description' => 'n5', 'vouchercode' => $code, 'ordercode' => $code, 'modus' => 0, 'value' => 5, 'voucher_type' => $type]);
+        }
+        $this->resource->setResultMode(Resource::HYDRATE_ARRAY);
+        $order = $this->resource->getOne($this->order['id']);
+        static::assertIsArray($order);
+        $order = $this->filterOrderId($order);
+        $voucher = ['mode' => 2, 'articleId' => 0, 'price' => -5.0, 'quantity' => 1, 'taxRate' => 0.0] + $order['details'][0];
+        unset($voucher['voucherType']);
+        $order['details'] = [
+            $order['details'][0],
+            ['articleNumber' => 'n5-rest-typed'] + $voucher,
+            ['articleNumber' => 'n5-rest-untyped'] + $voucher,
+            ['articleNumber' => 'n5-rest-gone', 'voucherType' => 'discount'] + $voucher,
+            ['articleNumber' => 'n5-rest-gone', 'voucherType' => 'unknown'] + $voucher,
+        ];
+        $order['invoiceShippingTaxRate'] = 19.0;
+        $created = $this->resource->create($order);
+        $stored = $this->resource->getOne($created->getId());
+        static::assertIsArray($stored);
+        static::assertSame([null, 'discount', null, 'discount', null], array_column($stored['details'], 'voucherType'));
+    }
+
     public function testShippingTaxesOfCreatedOrders(): void
     {
         $this->resource->setResultMode(Resource::HYDRATE_ARRAY);

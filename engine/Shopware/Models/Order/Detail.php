@@ -29,6 +29,7 @@ namespace Shopware\Models\Order;
 
 use DateTimeInterface;
 use Doctrine\ORM\Mapping as ORM;
+use Nuevo5\Components\Voucher\VoucherType;
 use Shopware\Components\Model\ModelEntity;
 use Shopware\Models\Article\Detail as ArticleDetail;
 use Shopware\Models\Attribute\OrderDetail;
@@ -232,6 +233,16 @@ class Detail extends ModelEntity
      */
     #[ORM\Column(name: 'pack_unit', type: 'string', length: 255, nullable: true)]
     private $packUnit;
+
+    /**
+     * nuevo5: type of the voucher (mode 2) when the order was created, null if none is known
+     *
+     * @see VoucherType
+     *
+     * @var string|null
+     */
+    #[ORM\Column(name: 'voucher_type', type: 'string', length: 20, nullable: true)]
+    private $voucherType;
 
     /**
      * @return int
@@ -634,5 +645,21 @@ class Detail extends ModelEntity
     public function getPackUnit()
     {
         return $this->packUnit;
+    }
+
+    /**
+     * nuevo5: null without a type and for one this version does not know
+     */
+    public function getVoucherType(): ?string
+    {
+        return VoucherType::ofStored($this->voucherType)?->value;
+    }
+
+    /**
+     * nuevo5: only for new positions; without it the type of the voucher is taken when the position is saved
+     */
+    public function setVoucherType(?string $voucherType): void
+    {
+        $this->voucherType = VoucherType::ofStored($voucherType)?->value;
     }
 }

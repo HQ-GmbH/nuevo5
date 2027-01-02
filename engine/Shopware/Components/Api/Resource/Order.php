@@ -505,6 +505,7 @@ class Order extends Resource
             'unit',
             'taxId',
             'taxRate',
+            'voucherType',
         ];
 
         $details = $params['details'];

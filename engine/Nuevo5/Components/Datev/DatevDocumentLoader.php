@@ -274,7 +274,7 @@ class DatevDocumentLoader
             $position = $position instanceof ArrayObject ? $position->getArrayCopy() : (array) $position;
             // Shipping costs are added by processOrder() without the ID of an order position
             $position['shipping'] = !isset($position['id']) && (int) ($position['modus'] ?? 0) === 1;
-            $result[] = array_intersect_key($position, array_flip(['quantity', 'amount_netto', 'tax', 'taxID', 'articleTaxID', 'modus', 'articleordernumber', 'name', 'shipping']));
+            $result[] = array_intersect_key($position, array_flip(['quantity', 'amount_netto', 'tax', 'taxID', 'articleTaxID', 'modus', 'articleordernumber', 'name', 'shipping', 'voucher_type']));
         }
 
         return $result;
@@ -297,6 +297,7 @@ class DatevDocumentLoader
             'taxID' => $position->taxId,
             'articleTaxID' => $position->taxId,
             'modus' => $position->modus,
+            'voucher_type' => $position->voucherType,
             'articleordernumber' => $position->number,
             'name' => $position->name,
             'shipping' => $position->kind === DocumentPosition::SHIPPING,

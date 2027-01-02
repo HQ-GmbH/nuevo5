@@ -1412,6 +1412,15 @@
             <tag name="doctrine.event_subscriber"/>
         </service>
 
+        <!-- nuevo5: type of the voucher of an order position, stored with the order -->
+        <service id="Nuevo5\Components\Voucher\OrderVoucherTypes" class="Nuevo5\Components\Voucher\OrderVoucherTypes" public="true">
+            <argument type="service" id="dbal_connection"/>
+        </service>
+        <service id="Nuevo5\Components\Voucher\OrderVoucherTypeSubscriber" class="Nuevo5\Components\Voucher\OrderVoucherTypeSubscriber">
+            <argument type="service_closure" id="Nuevo5\Components\Voucher\OrderVoucherTypes"/>
+            <tag name="doctrine.event_subscriber"/>
+        </service>
+
         <!-- nuevo5: protection and log of the documents of orders -->
         <service id="Nuevo5\Components\Document\DocumentLock" class="Nuevo5\Components\Document\DocumentLock" public="true">
             <argument type="service" id="dbal_connection"/>

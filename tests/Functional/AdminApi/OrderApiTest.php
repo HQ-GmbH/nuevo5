@@ -143,6 +143,12 @@ class OrderApiTest extends TestCase
         static::assertSame($this->marker . 'ART3', $positions[0]['number']);
         static::assertSame(3, $positions[0]['quantity']);
         static::assertSame(29.97, $positions[0]['total']);
+        static::assertNull($positions[0]['voucherType']);
+        foreach (['discount' => 'discount', 'later-type' => null] as $stored => $type) {
+            $this->connection->update('s_order_details', ['modus' => 2, 'voucher_type' => $stored], ['orderID' => $id]);
+            $position = $this->decode($this->request('GET', '/v1/orders/' . $id . '/positions', $cookies))['items'][0];
+            static::assertSame([2, $type], [$position['mode'], $position['voucherType']]);
+        }
 
         $documents = $this->decode($this->request('GET', '/v1/orders/' . $id . '/documents', $cookies))['items'];
         static::assertSame([$this->marker . 'DOC2'], array_column($documents, 'number'));

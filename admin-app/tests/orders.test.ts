@@ -40,11 +40,19 @@ describe('orders', () => {
   });
 
   it('does not call the position of a discount code a voucher only', () => {
-    // mode 2 is used for discount promotions and gift vouchers alike; the order does not store the type
+    // mode 2 is used for discount promotions and gift vouchers alike; older orders have no type
     const key = positionMode(2) as 'voucher';
     expect(key).toBe('voucher');
     expect(messages.de.orderList.modes[key]).toBe('Gutschein- oder Rabattcode');
     expect(messages.en.orderList.modes[key]).toBe('Gift voucher or discount code');
+    expect(positionMode(2, 'later-type')).toBe('voucher');
+  });
+
+  it('names discount promotions by the type stored with the order', () => {
+    const key = positionMode(2, 'discount') as 'promotion';
+    expect(messages.de.orderList.modes[key]).toBe('Rabattaktion');
+    expect(messages.en.orderList.modes[key]).toBe('Discount promotion');
+    expect(positionMode(3, 'discount')).toBe('discount');
   });
 
   it('names position kinds and customers', () => {
@@ -165,7 +173,7 @@ describe('order addresses', () => {
 describe('positions (C3b5)', () => {
   const position = {
     id: 7, articleId: 2, variantId: 3, number: 'SW1', name: 'Hut', quantity: 2, price: 9.5, total: 19, taxId: 1, taxRate: 19,
-    mode: 0, status: { id: 0, name: 'Offen' }, inStock: 5, attributes: {},
+    mode: 0, voucherType: null, status: { id: 0, name: 'Offen' }, inStock: 5, attributes: {},
   };
 
   it('fills the form of a new and an existing position', () => {

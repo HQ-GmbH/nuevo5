@@ -53,6 +53,7 @@ use Nuevo5\Components\EInvoice\EInvoiceService;
 use Nuevo5\Components\EInvoice\EInvoiceSettings;
 use Nuevo5\Components\EInvoice\EInvoiceSettingsReader;
 use Nuevo5\Components\Order\ShippingTaxStore;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Shopware\Components\Pdf\HtmlToPdfRenderer;
@@ -317,6 +318,43 @@ class DocumentChainTest extends TestCase
         $cancellation = $this->create($order, 'cancellation', []);
         static::assertSame([], array_filter(self::add($this->accounts($invoice), $this->accounts($cancellation))));
         $this->export();
+    }
+
+    /**
+     * 119.00 with a discount promotion of 20.00 without tax, which the settings would take for a multi-purpose voucher.
+     * Invoice, partial and last cancellation are booked on the same account, also if the position of the order is gone.
+     */
+    #[TestWith(['discount', 8290])]
+    #[TestWith([null, 1796])]
+    public function testTypeOfTheVoucherIsStoredWithTheDocument(?string $type, int $account): void
+    {
+        $store = new DatevSettingsStore($this->connection);
+        [$settings] = DatevSettings::validate(['taxFreeVouchersMultiPurpose' => true], $store->load());
+        $store->save($settings, 'Test');
+        $order = $this->insertOrder(
+            positions: [['A', 2, 59.5, 19, 1, 0], ['V', 1, -20.0, 0, 0, 2]],
+            changes: ['invoice_amount' => 99, 'invoice_amount_net' => 80, 'invoice_shipping' => 0, 'invoice_shipping_net' => 0]
+        );
+        $this->getContainer()->get(ShippingTaxStore::class)->rebuild($order, false);
+        $this->connection->update('s_order_details', ['voucher_type' => $type], ['orderID' => $order, 'modus' => 2]);
+
+        $invoice = $this->create($order, 'invoice', []);
+        static::assertSame([8400 => 11900, $account => -2000], $this->accounts($invoice));
+        $this->connection->executeStatement('DELETE FROM s_order_details WHERE orderID = ? AND modus = 2', [$order]);
+        $this->correct($order, $invoice, [1 => 1]);
+        $part = (int) $this->connection->fetchOne('SELECT MAX(id) FROM s_order_documents WHERE orderID = ?', [$order]);
+        static::assertSame([8400 => -5950, $account => 1000], $this->accounts($part));
+        $this->correct($order, $invoice, null);
+        $rest = (int) $this->connection->fetchOne('SELECT MAX(id) FROM s_order_documents WHERE orderID = ?', [$order]);
+        static::assertSame([], array_filter(self::add(self::add($this->accounts($invoice), $this->accounts($part)), $this->accounts($rest))));
+        foreach ($this->getContainer()->get(DocumentPositions::class)->find([$invoice, $part, $rest]) as $document) {
+            static::assertTrue($document['intact']);
+            static::assertSame([null, $type], array_map(static fn (DocumentPosition $position): ?string => $position->voucherType, $document['content']->positions));
+        }
+
+        [$runId] = $this->export();
+        $number = (string) $this->connection->fetchOne('SELECT docID FROM s_order_documents WHERE id = ?', [$invoice]);
+        static::assertSame([11900, -2000], $this->bookingFile($this->runs()->file($runId, 'extf')['path'])[$number]);
     }
 
     /**

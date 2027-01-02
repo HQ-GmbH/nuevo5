@@ -31,6 +31,7 @@ use Nuevo5\Components\Order\ShippingTaxes;
 use Nuevo5\Components\Order\ShippingTaxStore;
 use Nuevo5\Components\Partner\PartnerAttribution;
 use Nuevo5\Components\Payment\PaymentTable;
+use Nuevo5\Components\Voucher\OrderVoucherTypes;
 use Nuevo5\Math\Cents;
 use Nuevo5\Math\Rounding;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
@@ -549,6 +550,8 @@ class sOrder implements Enlight_Hook
             } catch (Exception $e) {
                 throw new Enlight_Exception(sprintf('##sOrder-sTemporaryOrder-Position-#02:%s', $e->getMessage()), 0, $e);
             }
+
+            $this->saveVoucherType((int) $orderID, (int) $orderDetailId, $basketRow);
 
             // Create order detail attributes
             $attributeData = $this->attributeLoader->load('s_order_basket_attributes', $basketRow['id']);
@@ -1674,6 +1677,7 @@ EOT;
             }
 
             $this->sBasketData[CartKey::POSITIONS][$key]['orderDetailId'] = $orderdetailsID;
+            $this->saveVoucherType($orderID, $orderdetailsID, $basketRow);
 
             // Save attributes
             $attributeData = $this->attributeLoader->load('s_order_basket_attributes', $basketRow['id']);
@@ -1798,6 +1802,18 @@ EOT;
         $this->incompleteOrder = null;
 
         return $orderNumber;
+    }
+
+    /**
+     * nuevo5: documents, DATEV export and backend read the type from the order, not from the voucher
+     *
+     * @param array<string, mixed> $basketRow
+     */
+    private function saveVoucherType(int $orderId, int $positionId, array $basketRow): void
+    {
+        if ((int) $basketRow['modus'] === CartPositionsMode::VOUCHER) {
+            Shopware()->Container()->get(OrderVoucherTypes::class)->save($orderId, $positionId, (int) $basketRow['articleID'], (string) $basketRow['ordernumber']);
+        }
     }
 
     private function shippingTaxStore(): ShippingTaxStore

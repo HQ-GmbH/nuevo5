@@ -26,6 +26,7 @@ use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\Components\Order\ShippingTaxStore;
+use Nuevo5\Components\Voucher\VoucherType;
 use Nuevo5\Math\Cents;
 use Nuevo5\Math\Rounding;
 use Shopware\Bundle\OrderBundle\Service\CalculationServiceInterface;
@@ -573,7 +574,7 @@ final class OrderPositionController
     {
         $rows = $this->connection->fetchAllAssociative(
             'SELECT od.id, od.articleID, od.articleDetailID, od.articleordernumber, od.name, od.quantity, od.price,
-                    od.tax_rate, od.taxID, od.modus, od.status, st.description AS status_name, ad.instock
+                    od.tax_rate, od.taxID, od.modus, od.voucher_type, od.status, st.description AS status_name, ad.instock
              FROM s_order_details od
              LEFT JOIN s_core_detail_states st ON st.id = od.status
              LEFT JOIN s_articles_details ad ON ad.id = od.articleDetailID
@@ -599,6 +600,8 @@ final class OrderPositionController
                 'taxRate' => (float) $row['tax_rate'],
                 // 0 product, 1 premium, 2 gift voucher or discount code, 3 customer group discount, 4 payment surcharge or discount, …
                 'mode' => (int) $row['modus'],
+                // as stored with the order; null without a type, also with one this version does not know
+                'voucherType' => VoucherType::ofStored($row['voucher_type'])?->value,
                 'status' => ['id' => (int) $row['status'], 'name' => (string) ($row['status_name'] ?? $row['status'])],
                 'inStock' => $row['instock'] !== null ? (int) $row['instock'] : null,
                 'attributes' => $fields !== [] ? $this->attributeForm->values(self::ATTRIBUTE_TABLE, (int) $row['id'], $fields) : [],
