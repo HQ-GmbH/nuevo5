@@ -54,7 +54,7 @@ class SessionCookieTest extends TestCase
             $session->save();
             echo json_encode(array_values(array_unique($handler->ids)));
             CODE;
-        exec(implode(' ', array_map(escapeshellarg(...), [PHP_BINARY, '-r', $code, '--', \dirname(__DIR__, 3) . '/vendor/autoload.php', base64_encode($cookie)])) . ' 2>&1', $output);
+        exec(implode(' ', array_map(escapeshellarg(...), [PHP_BINARY, '-r', $code, '--', __DIR__ . '/../../../vendor/autoload.php', base64_encode($cookie)])) . ' 2>&1', $output);
 
         $ids = json_decode(implode("\n", $output), true);
         static::assertIsArray($ids, implode("\n", $output));

@@ -2158,7 +2158,7 @@ class BasketTest extends TestCase
         // A cookie the shop did not write deletes nothing
         $cookie = $_COOKIE['sUniqueID'];
         $_COOKIE['sUniqueID'] = $cookie . '😀';
-        static::assertTrue($this->module->sDeleteNote($noteIds[0]));
+        static::assertTrue($this->module->sDeleteNote((int) $noteIds[0]));
         $_COOKIE['sUniqueID'] = $cookie;
         static::assertEquals(2, $this->module->sCountNotes());
 

@@ -1716,7 +1716,7 @@ class sBasket implements \Enlight_Hook
                 ]
             );
         } catch (DbalException $e) {
-            throw new Enlight_Exception('Basket sDeleteNote ##01 Could not delete item', 0, $e);
+            throw new Enlight_Exception('Basket sDeleteNote ##01 Could not delete item');
         }
 
         return true;
