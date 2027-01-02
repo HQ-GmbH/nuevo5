@@ -24,6 +24,7 @@ use Nuevo5\AdminApi\Form\ChangeGuard;
 use Nuevo5\AdminApi\Http\JsonBody;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\AdminApi\Translation\TranslationStore;
 use Nuevo5\Components\Document\LogoText;
 use Shopware\Components\CacheManager;
 use Shopware\Components\ConfigWriter;
@@ -73,6 +74,9 @@ final class DocumentLogoTextController
             $text = $fields->optionalText('text', LogoText::MAX_LENGTH);
             if (preg_match('/[\x00-\x1F]/', $text) === 1) {
                 $fields->error('text', 'invalid');
+            }
+            if (!TranslationStore::isStorable($text)) {
+                $fields->error('text', 'characters');
             }
             $fields->assertValid();
             $this->config->save(LogoText::SETTING, $text, null, $shopId);

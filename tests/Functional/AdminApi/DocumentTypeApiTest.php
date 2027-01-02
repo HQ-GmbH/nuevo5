@@ -318,6 +318,7 @@ class DocumentTypeApiTest extends TestCase
         $this->requestJson(409, 'PUT', $path . '1', ['text' => 'x', 'changed' => $first['changed']]);
         static::assertSame([['field' => 'text', 'code' => 'required']], $this->requestJson(422, 'PUT', $path . '1', ['changed' => $saved['changed']])['errors']);
         static::assertSame([['field' => 'text', 'code' => 'length']], $this->requestJson(422, 'PUT', $path . '1', ['text' => str_repeat('x', 256), 'changed' => $saved['changed']])['errors']);
+        static::assertSame([['field' => 'text', 'code' => 'characters']], $this->requestJson(422, 'PUT', $path . '1', ['text' => 'Logo 😀', 'changed' => $saved['changed']])['errors']);
         $this->requestJson(404, 'GET', $path . '987654321');
     }
 

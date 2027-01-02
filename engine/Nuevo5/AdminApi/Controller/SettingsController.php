@@ -170,7 +170,7 @@ final class SettingsController
                 $merged[$name] = $field['fallback'];
                 continue;
             }
-            $result = FieldValidator::validate($field, $value, $isDefaultShop);
+            $result = FieldValidator::validateSetting($field, $value, $isDefaultShop);
             $checked = $result['value'] ?? null;
             $error = $result['error']
                 ?? $this->textError($form['name'], $name, $checked, $language)

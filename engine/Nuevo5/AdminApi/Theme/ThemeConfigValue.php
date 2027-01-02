@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Theme;
 
 use Nuevo5\AdminApi\Form\DateInput;
+use Nuevo5\AdminApi\Translation\TranslationStore;
 
 /**
  * One setting of a theme: which input it gets and whether a value fits. Values are stored as the classic theme manager
@@ -294,6 +295,10 @@ final class ThemeConfigValue
      */
     private static function limited(string $value, int $max = self::MAX_LENGTH): array
     {
-        return mb_strlen($value) > $max ? [null, 'length'] : [$value, null];
+        return match (true) {
+            mb_strlen($value) > $max => [null, 'length'],
+            !TranslationStore::isStorable($value) => [null, 'characters'],
+            default => [$value, null],
+        };
     }
 }

@@ -207,6 +207,13 @@ class ConfigSecretsTest extends ControllerTestCase
         static::assertSame($before, $this->stored());
         static::assertStringContainsString('marked', (string) $this->View()->getAssign('message'));
 
+        // The serialized value could not be read any more
+        $elements['open']['values'] = [['shopId' => 1, 'value' => 'n5-😀']];
+        $elements['marked']['values'] = [['shopId' => 1, 'value' => 7]];
+        $this->save($elements, false);
+        static::assertSame($before, $this->stored());
+        $elements['open']['values'] = [['shopId' => 1, 'value' => 'n5-changed']];
+
         $elements['marked']['values'] = [['shopId' => 1, 'value' => 7]];
         $this->save($elements);
         static::assertSame(['n5-changed', 'n5-new', 7], [$this->stored()['open-1'], $this->stored()['typed-1'], $this->stored()['marked-1']]);
