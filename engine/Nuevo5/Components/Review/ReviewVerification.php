@@ -211,7 +211,6 @@ final class ReviewVerification
         if (preg_match(self::TOKEN_PATTERN, $token, $match) !== 1) {
             return false;
         }
-        $this->connection->executeStatement('DELETE FROM s_nuevo5_review_token_used WHERE expires_at < ?', [date('Y-m-d H:i:s')]);
         try {
             $this->connection->insert('s_nuevo5_review_token_used', [
                 'token_hash' => self::hash($token),
@@ -223,6 +222,14 @@ final class ReviewVerification
         }
 
         return true;
+    }
+
+    /**
+     * Not in the transaction that saves a review: it locks a range, and two reviews at the same time would block each other.
+     */
+    public function removeExpiredTokens(): void
+    {
+        $this->connection->executeStatement('DELETE FROM s_nuevo5_review_token_used WHERE expires_at < ?', [date('Y-m-d H:i:s')]);
     }
 
     /**

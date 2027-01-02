@@ -322,6 +322,7 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
                 // Only now: if saving fails, the next attempt still needs it
                 if ($saved && $decision->token !== null) {
                     $this->forgetReviewToken($id);
+                    $verification->removeExpiredTokens();
                 }
             }
         } else {

@@ -147,9 +147,11 @@ class DetailReviewTest extends ControllerTestCase
         static::assertNotNull($verification->checkToken($token));
         static::assertSame(0, $this->countVotes());
 
+        $this->connection->insert('s_nuevo5_review_token_used', ['token_hash' => str_repeat('0', 64), 'expires_at' => '2020-01-01 00:00:00', 'used_at' => '2020-01-01 00:00:00']);
         $this->reset();
         $this->postReview();
         static::assertNull($verification->checkToken($token));
+        static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_nuevo5_review_token_used WHERE expires_at < NOW()'));
         static::assertEquals(1, $this->connection->fetchOne('SELECT verified_purchase FROM s_articles_vote WHERE headline = ?', [self::HEADLINE]));
     }
 
