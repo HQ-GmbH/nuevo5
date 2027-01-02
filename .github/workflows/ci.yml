@@ -109,6 +109,10 @@ jobs:
             -   name: Cleanup list for updates complete
                 run: bash .github/scripts/check-cleanup-list.sh
 
+            # Shops skip migrations with a number below the last one they have run (compared with the latest version tag)
+            -   name: Numbers of the migrations
+                run: bash .github/scripts/check-migrations.sh
+
             # Runtime dependencies: allowed licences (.github/license-policy.json) and SBOM in sync with composer.lock
             -   name: Licence check and SBOM
                 run: php .github/scripts/sbom.php check
