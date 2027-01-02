@@ -397,12 +397,13 @@ class Media extends Resource
     public function getUniqueFileName($destPath, $baseFileName = null)
     {
         if ($baseFileName !== null) {
-            $baseFileName = basename($baseFileName);
+            // The file system refuses control and format characters; the media model replaces them by "-", too
+            $baseFileName = preg_replace('/\p{C}+/u', '-', mb_scrub(basename($baseFileName), 'UTF-8'));
         }
 
         $mediaService = Shopware()->Container()->get(MediaServiceInterface::class);
         if ($baseFileName !== null && !$mediaService->has("$destPath/$baseFileName")) {
-            return substr($baseFileName, 0, self::FILENAME_LENGTH);
+            return mb_strcut($baseFileName, 0, self::FILENAME_LENGTH, 'UTF-8');
         }
 
         $counter = 1;
@@ -412,7 +413,7 @@ class Media extends Resource
             $filename = $baseFileName;
         }
 
-        $filename = substr($filename, 0, self::FILENAME_LENGTH);
+        $filename = mb_strcut($filename, 0, self::FILENAME_LENGTH, 'UTF-8');
 
         while ($mediaService->has("$destPath/$filename")) {
             if ($baseFileName) {
@@ -421,7 +422,7 @@ class Media extends Resource
             } else {
                 $filename = Random::getAlphanumericString(32);
             }
-            $filename = substr($filename, 0, self::FILENAME_LENGTH);
+            $filename = mb_strcut($filename, 0, self::FILENAME_LENGTH, 'UTF-8');
         }
 
         return $filename;

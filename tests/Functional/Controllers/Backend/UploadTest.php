@@ -79,6 +79,15 @@ class UploadTest extends Enlight_Components_Test_Controller_TestCase
         static::assertFileDoesNotExist($upload);
     }
 
+    public function testEsdFilesNeedAValidName(): void
+    {
+        $this->assertRefused(
+            ['The name of the file contains characters that are not allowed.', 'Der Name der Datei enthält Zeichen, die nicht erlaubt sind.'],
+            'article/uploadEsdFile',
+            ['fileId' => new UploadedFile(__FILE__, "a\u{202E}b.zip", 'application/zip', null, true)]
+        );
+    }
+
     /**
      * @param list<string>         $messages English and German
      * @param array<string, mixed> $files

@@ -115,12 +115,13 @@ final class ArticleEsdInput
 
     /**
      * Name of a file in the ESD folder, without leading dots as uploadEsdFileAction stored it; null if the name is not
-     * a plain file name (no folders, no control characters, at most 255 characters).
+     * a plain file name (no folders, at most 255 characters, no control or format characters, which the file system
+     * refuses: \League\Flysystem\WhitespacePathNormalizer).
      */
     public static function fileName(string $name): ?string
     {
         $name = ltrim(trim($name), '.');
-        if ($name === '' || mb_strlen($name) > self::MAX_LENGTH || strpbrk($name, '/\\') !== false || preg_match('/[\x00-\x1F\x7F]/u', $name) !== 0) {
+        if ($name === '' || mb_strlen($name) > self::MAX_LENGTH || strpbrk($name, '/\\') !== false || preg_match('/\p{C}/u', $name) !== 0) {
             return null;
         }
 

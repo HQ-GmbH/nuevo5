@@ -70,6 +70,9 @@ class ArticleEsdInputTest extends TestCase
         yield 'folder' => ['../config.php', null];
         yield 'windows folder' => ['a\\b.zip', null];
         yield 'control character' => ["a\nb.zip", null];
+        yield 'control character of Unicode' => ["a\u{85}b.zip", null];
+        yield 'changed text direction' => ["a\u{202E}piz.exe", null];
+        yield 'emoji and umlaut' => ['Übung 😀.zip', 'Übung 😀.zip'];
         yield 'empty' => ['...', null];
         yield 'too long' => [str_repeat('a', 252) . '.zip', null];
     }
