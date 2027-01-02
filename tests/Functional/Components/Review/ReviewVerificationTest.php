@@ -16,6 +16,7 @@
 
 namespace Shopware\Tests\Functional\Components\Review;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Nuevo5\Components\Review\ReviewDecision;
 use Nuevo5\Components\Review\ReviewVerification;
@@ -184,6 +185,34 @@ class ReviewVerificationTest extends TestCase
 
         // only the hash of the token is stored
         static::assertFalse($this->connection->fetchOne('SELECT 1 FROM s_nuevo5_review_token_used WHERE token_hash = ?', [$token]));
+    }
+
+    /**
+     * On 2026-10-25 the hour from 02:00 to 03:00 comes twice in Berlin. A used token that expires in the second one must
+     * still count as used in the first one.
+     */
+    public function testUsedTokenIsKeptDuringTheChangeToWinterTime(): void
+    {
+        $zone = date_default_timezone_get();
+        date_default_timezone_set('Europe/Berlin');
+        try {
+            // 02:10 winter time
+            $expiry = (new DateTimeImmutable('2026-10-25 01:10 UTC'))->getTimestamp();
+            // 02:40 summer time, 30 minutes earlier
+            $now = (new DateTimeImmutable('2026-10-25 00:40 UTC'))->getTimestamp();
+            $orderId = $this->createOrder($this->createCustomer(), 2, self::ARTICLE);
+            $token = $this->verification->createToken($orderId, self::ARTICLE, $expiry - ReviewVerification::TOKEN_LIFETIME);
+            static::assertNotNull($this->verification->checkToken($token, $now));
+            static::assertTrue($this->verification->consumeToken($token));
+
+            $this->verification->removeExpiredTokens($now);
+            static::assertNull($this->verification->checkToken($token, $now));
+
+            $this->verification->removeExpiredTokens($expiry + 3 * 86400);
+            static::assertFalse($this->connection->fetchOne('SELECT 1 FROM s_nuevo5_review_token_used WHERE token_hash = ?', [hash('sha256', $token)]));
+        } finally {
+            date_default_timezone_set($zone);
+        }
     }
 
     public function testTokenForAnotherArticleIsRejected(): void

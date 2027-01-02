@@ -16,12 +16,15 @@
 
 namespace Shopware\Tests\Functional\Controllers\Frontend;
 
+use ArrayObject;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
-use Error;
 use Nuevo5\Components\Review\ReviewVerification;
+use RuntimeException;
 use Shopware\Components\Captcha\DefaultCaptcha;
-use stdClass;
+use Shopware\Components\DependencyInjection\Bridge\Db;
+use Throwable;
 use TypeError;
 
 /**
@@ -33,6 +36,8 @@ class DetailReviewTest extends ControllerTestCase
     private const ARTICLE = 2;
 
     private const HEADLINE = 'nuevo5-r8b-test';
+
+    private const EXPIRED_TOKEN = 'nuevo5-r8b-expired';
 
     private Connection $connection;
 
@@ -54,6 +59,8 @@ class DetailReviewTest extends ControllerTestCase
     {
         $this->connection->executeStatement('DELETE FROM s_articles_vote WHERE headline = ?', [self::HEADLINE]);
         $this->connection->delete('s_core_optin', ['hash' => 'n5review0123456789abcdef01234567']);
+        $this->connection->delete('s_nuevo5_review_token_used', ['token_hash' => self::EXPIRED_TOKEN]);
+        Shopware()->Session()->remove('sArticleCommentInserts');
         foreach ($this->orderIds as $orderId) {
             $this->connection->delete('s_order', ['id' => $orderId]);
         }
@@ -123,7 +130,7 @@ class DetailReviewTest extends ControllerTestCase
     }
 
     /**
-     * The same without a confirmation by mail: a failed attempt must not use the token up.
+     * The same without a confirmation by mail, and the attempt fails when the review is inserted already.
      */
     public function testTokenIsNotUsedUpIfSavingFails(): void
     {
@@ -132,27 +139,92 @@ class DetailReviewTest extends ControllerTestCase
         $verification = Shopware()->Container()->get(ReviewVerification::class);
         $token = $verification->createToken($this->createOrder(1), self::ARTICLE);
         $session->set(ReviewVerification::SESSION_TOKENS, [self::ARTICLE => $token]);
-        $session->set('sArticleCommentInserts', new stdClass());
-        $level = ob_get_level();
-        try {
-            $this->postReview();
-            static::fail('The review was saved.');
-        } catch (Error) {
-            while (ob_get_level() > $level) {
-                ob_end_clean();
+        $inserts = new class() extends ArrayObject {
+            public int $votes = 0;
+
+            public function offsetSet(mixed $key, mixed $value): void
+            {
+                $this->votes = (int) Shopware()->Container()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM s_articles_vote WHERE id = ?', [$value]);
+
+                throw new RuntimeException('after the INSERT');
             }
-        } finally {
-            $session->remove('sArticleCommentInserts');
-        }
+        };
+        $session->set('sArticleCommentInserts', $inserts);
+        $this->failToPostReview(RuntimeException::class);
+        $session->remove('sArticleCommentInserts');
+        static::assertSame(1, $inserts->votes);
         static::assertNotNull($verification->checkToken($token));
         static::assertSame(0, $this->countVotes());
 
-        $this->connection->insert('s_nuevo5_review_token_used', ['token_hash' => str_repeat('0', 64), 'expires_at' => '2020-01-01 00:00:00', 'used_at' => '2020-01-01 00:00:00']);
+        $this->insertExpiredToken();
         $this->reset();
         $this->postReview();
         static::assertNull($verification->checkToken($token));
-        static::assertSame(0, (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_nuevo5_review_token_used WHERE expires_at < NOW()'));
+        static::assertFalse($this->hasExpiredToken());
         static::assertEquals(1, $this->connection->fetchOne('SELECT verified_purchase FROM s_articles_vote WHERE headline = ?', [self::HEADLINE]));
+    }
+
+    /**
+     * Another request holds the row: the review is saved, the visitor must not see an error.
+     */
+    public function testReviewIsSavedIfExpiredTokensCannotBeRemoved(): void
+    {
+        $this->setConfig('captchaMethod', 'nocaptcha');
+        $verification = Shopware()->Container()->get(ReviewVerification::class);
+        $token = $verification->createToken($this->createOrder(1), self::ARTICLE);
+        Shopware()->Session()->set(ReviewVerification::SESSION_TOKENS, [self::ARTICLE => $token]);
+        $this->insertExpiredToken();
+
+        $timeout = (int) $this->connection->fetchOne('SELECT @@session.innodb_lock_wait_timeout');
+        $other = Db::createPDO(Shopware()->Container()->getParameter('shopware.db'));
+        $other->beginTransaction();
+        try {
+            $other->query("SELECT * FROM s_nuevo5_review_token_used WHERE token_hash = '" . self::EXPIRED_TOKEN . "' FOR UPDATE")->fetchAll();
+            $this->connection->executeStatement('SET SESSION innodb_lock_wait_timeout = 1');
+            $this->postReview();
+        } finally {
+            $other->rollBack();
+            $this->connection->executeStatement('SET SESSION innodb_lock_wait_timeout = ' . $timeout);
+        }
+
+        static::assertSame(1, $this->countVotes());
+        static::assertSame([], Shopware()->Session()->get(ReviewVerification::SESSION_TOKENS));
+        static::assertNull($verification->checkToken($token));
+        static::assertTrue($this->hasExpiredToken());
+    }
+
+    /**
+     * A review replaces the one written before in the same session. If that fails, the session must still know the old
+     * one: the database may give the id of the new one to somebody else.
+     */
+    public function testSessionKnowsTheSavedReviewAfterAFailure(): void
+    {
+        $this->setConfig('captchaMethod', 'nocaptcha');
+        $session = Shopware()->Session();
+
+        // A customer deleted in the meantime: the review is inserted, but cannot be linked
+        $session->offsetSet('sUserId', 999999999);
+        $this->failToPostReview(ForeignKeyConstraintViolationException::class);
+        static::assertSame(0, $this->countVotes());
+        static::assertEmpty($session->get('sArticleCommentInserts')[self::ARTICLE] ?? null);
+
+        $session->offsetUnset('sUserId');
+        $this->reset();
+        $this->postReview();
+        $saved = (int) $session->get('sArticleCommentInserts')[self::ARTICLE];
+        static::assertSame([$saved], $this->voteIds());
+
+        $session->offsetSet('sUserId', 999999999);
+        $this->reset();
+        $this->failToPostReview(ForeignKeyConstraintViolationException::class);
+        static::assertSame([$saved], $this->voteIds());
+        static::assertSame($saved, (int) $session->get('sArticleCommentInserts')[self::ARTICLE]);
+
+        $session->offsetUnset('sUserId');
+        $this->reset();
+        $this->postReview();
+        static::assertSame([(int) $session->get('sArticleCommentInserts')[self::ARTICLE]], $this->voteIds());
+        static::assertNotSame([$saved], $this->voteIds());
     }
 
     public function testInvalidReminderLinkStoresNothing(): void
@@ -183,9 +255,46 @@ class DetailReviewTest extends ControllerTestCase
         $this->dispatch('/detail/rating/sArticle/' . self::ARTICLE);
     }
 
+    /**
+     * @param class-string<Throwable> $expected
+     */
+    private function failToPostReview(string $expected): void
+    {
+        $level = ob_get_level();
+        try {
+            $this->postReview();
+        } catch (Throwable $exception) {
+            while (ob_get_level() > $level) {
+                ob_end_clean();
+            }
+            static::assertInstanceOf($expected, $exception, $exception->getMessage());
+
+            return;
+        }
+        static::fail('The review was saved.');
+    }
+
+    private function insertExpiredToken(): void
+    {
+        $this->connection->insert('s_nuevo5_review_token_used', ['token_hash' => self::EXPIRED_TOKEN, 'expires_at' => '2020-01-01 00:00:00', 'used_at' => '2020-01-01 00:00:00']);
+    }
+
+    private function hasExpiredToken(): bool
+    {
+        return $this->connection->fetchOne('SELECT 1 FROM s_nuevo5_review_token_used WHERE token_hash = ?', [self::EXPIRED_TOKEN]) !== false;
+    }
+
     private function countVotes(): int
     {
-        return (int) $this->connection->fetchOne('SELECT COUNT(*) FROM s_articles_vote WHERE headline = ?', [self::HEADLINE]);
+        return \count($this->voteIds());
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function voteIds(): array
+    {
+        return array_map(intval(...), $this->connection->fetchFirstColumn('SELECT id FROM s_articles_vote WHERE headline = ?', [self::HEADLINE]));
     }
 
     private function createOrder(int $customerId): int

@@ -316,9 +316,15 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
 
                     return true;
                 };
-                $saved = $voteConfirmed
-                    ? $links->redeem('swProductVote', $hash, $save)
-                    : $this->container->get(Connection::class)->transactional($save);
+                $previousVote = $this->container->get('session')->get('sArticleCommentInserts')[$id] ?? null;
+                try {
+                    $saved = $voteConfirmed
+                        ? $links->redeem('swProductVote', $hash, $save)
+                        : $this->container->get(Connection::class)->transactional($save);
+                } catch (Throwable $exception) {
+                    $this->restoreSavedVote($id, $previousVote);
+                    throw $exception;
+                }
                 // Only now: if saving fails, the next attempt still needs it
                 if ($saved && $decision->token !== null) {
                     $this->forgetReviewToken($id);
@@ -434,6 +440,27 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
             unset($tokens[$articleId]);
             $session->set(ReviewVerification::SESSION_TOKENS, $tokens);
         }
+    }
+
+    /**
+     * nuevo5: After a rollback the new review does not exist and the previous one of this visitor still does. With the
+     * id of the new one the next attempt could delete a foreign review: the database may assign the id again.
+     *
+     * @param int|string|null $voteId
+     */
+    private function restoreSavedVote(int $articleId, $voteId): void
+    {
+        $session = $this->container->get('session');
+        $votes = $session->get('sArticleCommentInserts');
+        if ($votes === null) {
+            return;
+        }
+        if ($voteId === null) {
+            unset($votes[$articleId]);
+        } else {
+            $votes[$articleId] = $voteId;
+        }
+        $session->set('sArticleCommentInserts', $votes);
     }
 
     /**

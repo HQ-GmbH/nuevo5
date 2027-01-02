@@ -373,6 +373,7 @@
         <service id="Nuevo5\Components\Review\ReviewVerification" class="Nuevo5\Components\Review\ReviewVerification" public="true">
             <argument type="service" id="dbal_connection"/>
             <argument type="service" id="config"/>
+            <argument type="service" id="corelogger"/>
         </service>
 
         <service id="cache_factory" class="Shopware\Components\DependencyInjection\Bridge\Cache"/>

@@ -18,8 +18,10 @@ declare(strict_types=1);
 namespace Nuevo5\Components\Review;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception as DbalException;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Nuevo5\Components\Security\InstallationSecret;
+use Psr\Log\LoggerInterface;
 use Shopware_Components_Config;
 
 /**
@@ -73,6 +75,12 @@ final class ReviewVerification
      */
     public const SESSION_RETURN = 'nuevo5ReviewReturn';
 
+    /**
+     * Used tokens are kept this long after their expiry: "expires_at" has the local time, in which the hour before the
+     * change to winter time comes twice, and the time zone of the shop may have changed since.
+     */
+    private const KEEP_EXPIRED = 172800;
+
     private const SECRET_NAME = 'review_token';
 
     private const TOKEN_PATTERN = '/^([1-9]\d{0,9})\.([1-9]\d{0,9})\.([1-9]\d{0,11})\.([A-Za-z0-9_-]{43})$/';
@@ -82,6 +90,7 @@ final class ReviewVerification
     public function __construct(
         private readonly Connection $connection,
         private readonly Shopware_Components_Config $config,
+        private readonly LoggerInterface $logger,
     ) {
         $this->secret = new InstallationSecret($connection);
     }
@@ -226,10 +235,22 @@ final class ReviewVerification
 
     /**
      * Not in the transaction that saves a review: it locks a range, and two reviews at the same time would block each other.
+     * The review is saved by then, so a failure is only logged; the next review with a token tries again.
      */
-    public function removeExpiredTokens(): void
+    public function removeExpiredTokens(?int $now = null): void
     {
-        $this->connection->executeStatement('DELETE FROM s_nuevo5_review_token_used WHERE expires_at < ?', [date('Y-m-d H:i:s')]);
+        try {
+            $this->connection->executeStatement(
+                'DELETE FROM s_nuevo5_review_token_used WHERE expires_at < ?',
+                [date('Y-m-d H:i:s', ($now ?? time()) - self::KEEP_EXPIRED)]
+            );
+        } catch (DbalException $exception) {
+            if ($this->connection->isTransactionActive()) {
+                // The database may have given up the transaction of the caller, which must not go on then
+                throw $exception;
+            }
+            $this->logger->error('Reviews: expired tokens could not be removed.', ['exception' => $exception]);
+        }
     }
 
     /**
