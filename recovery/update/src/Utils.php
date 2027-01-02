@@ -126,14 +126,27 @@ class Utils
     }
 
     /**
+     * nuevo5: config.php, empty without one. The updater does not know the environment of the shop, so it never reads a
+     * config_<environment>.php.
+     *
+     * @return array<string, mixed>
+     */
+    public static function getConfig(string $shopPath): array
+    {
+        $config = is_file($shopPath . '/config.php') ? require $shopPath . '/config.php' : null;
+
+        return \is_array($config) ? $config : [];
+    }
+
+    /**
      * nuevo5: "trustedproxies" of config.php, empty if X-Forwarded-For does not count there ("trustedheaderset")
      *
      * @return list<string>
      */
     public static function getTrustedProxies(string $shopPath): array
     {
-        $config = is_file($shopPath . '/config.php') ? require $shopPath . '/config.php' : null;
-        if (!\is_array($config) || !\is_array($config['trustedproxies'] ?? null) || !class_exists(SymfonyRequest::class)) {
+        $config = self::getConfig($shopPath);
+        if (!\is_array($config['trustedproxies'] ?? null) || !class_exists(SymfonyRequest::class)) {
             return [];
         }
         if (((int) ($config['trustedheaderset'] ?? SymfonyRequest::HEADER_X_FORWARDED_FOR) & SymfonyRequest::HEADER_X_FORWARDED_FOR) === 0) {
@@ -268,9 +281,8 @@ class Utils
      */
     public static function getConnection($shopPath)
     {
-        if (file_exists($shopPath . '/config.php')) {
-            $config = require $shopPath . '/config.php';
-        } else {
+        $config = self::getConfig($shopPath);
+        if ($config === []) {
             exit('Could not find the nuevo5 configuration (config.php)');
         }
 
@@ -294,7 +306,7 @@ class Utils
 
         self::setNonStrictSQLMode($conn);
         self::checkSQLMode($conn);
-        $conn->exec('SET @@session.time_zone = ' . SessionTimeZone::expression($conn, $dbConfig, SessionTimeZone::ofShop($config['phpsettings'] ?? [])));
+        $conn->exec('SET @@session.time_zone = ' . SessionTimeZone::expression($conn, $dbConfig));
 
         return $conn;
     }

@@ -67,12 +67,13 @@ final class SessionTimeZone
     }
 
     /**
-     * Time zone that PHP has in the shop, for the updater, which runs without the kernel. Same order and same rules as
-     * Kernel::setPhpSettings() with the default of engine/Shopware/Configs/Default.php: PHP ignores an unknown zone.
+     * Gives PHP the time zone it has in the shop, for the updater, which starts without the kernel. Same order and same
+     * rules as Kernel::setPhpSettings() with the default of engine/Shopware/Configs/Default.php: PHP ignores an unknown
+     * zone. date_default_timezone_set() would win over the kernel and over config.php, if that calls it.
      *
      * @param array<string, mixed> $phpSettings section "phpsettings" of config.php
      */
-    public static function ofShop(array $phpSettings): DateTimeZone
+    public static function useZoneOfShop(array $phpSettings): void
     {
         $flat = \array_key_exists('date.timezone', $phpSettings) ? $phpSettings['date.timezone'] : 'Europe/Berlin';
         foreach ([$flat, $phpSettings['date']['timezone'] ?? null] as $zone) {
@@ -80,7 +81,5 @@ final class SessionTimeZone
                 @ini_set('date.timezone', (string) $zone);
             }
         }
-
-        return new DateTimeZone(\ini_get('date.timezone') ?: 'UTC');
     }
 }

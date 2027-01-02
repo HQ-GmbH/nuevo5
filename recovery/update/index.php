@@ -48,13 +48,18 @@ if ($isManual) {
     }
 }
 
+use Nuevo5\Components\Dbal\SessionTimeZone;
 use Shopware\Recovery\Update\Console\Application;
+use Shopware\Recovery\Update\Utils;
 use Symfony\Component\Console\Input\ArgvInput;
 
-if (PHP_SAPI === 'cli') {
-    error_reporting(E_ERROR | E_WARNING | E_PARSE | E_NOTICE);
-    ini_set('display_errors', 1);
+error_reporting(E_ERROR | E_WARNING | E_PARSE | E_NOTICE);
+ini_set('display_errors', 1);
 
+// The only place that sets the time zone: the database connection and the kernel of the shop, which starts later, follow PHP
+SessionTimeZone::useZoneOfShop(Utils::getConfig(SW_PATH)['phpsettings'] ?? []);
+
+if (PHP_SAPI === 'cli') {
     $input = new ArgvInput();
     $env = $input->getParameterOption(['--env', '-e'], 'production');
 

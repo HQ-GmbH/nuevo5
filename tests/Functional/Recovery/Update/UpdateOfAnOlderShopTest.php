@@ -21,6 +21,8 @@ namespace Shopware\Tests\Functional\Recovery\Update;
 use Nuevo5\Components\Dbal\SessionTimeZone;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Shopware\Components\DependencyInjection\Bridge\Db;
+use Shopware\Kernel;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Process\Process;
@@ -54,8 +56,7 @@ class UpdateOfAnOlderShopTest extends TestCase
             $this->filesystem->mkdir($directory . '/engine/Shopware/Plugins/Default/' . $plugins);
         }
         $this->shop = (string) realpath($directory);
-        $this->filesystem->dumpFile($this->shop . '/config.php', '<?php return ' . var_export(['db' => $this->getContainer()->getParameter('shopware.db')], true) . ';');
-        $this->filesystem->chmod($this->shop . '/config.php', 0600);
+        $this->configure([]);
         foreach (['/recovery/common/autoload.php', '/recovery/update/index.php'] as $file) {
             $this->filesystem->copy(self::ROOT . $file, $this->shop . $file);
         }
@@ -109,6 +110,70 @@ class UpdateOfAnOlderShopTest extends TestCase
     }
 
     /**
+     * From its start until the shop starts, the updater has the time zone of the shop, as has its database connection.
+     *
+     * @param array<string, mixed> $db
+     * @param array<string, mixed> $phpSettings
+     */
+    #[DataProvider('configurations')]
+    public function testTheUpdaterHasTheTimeZoneOfTheShop(array $db, array $phpSettings, string $php, string $before = '', ?string $database = null): void
+    {
+        $this->newFiles($this->shop, []);
+        $this->filesystem->dumpFile($this->shop . '/update-assets/version', '1.0.0');
+        $this->configure(['db' => $db, 'phpsettings' => $phpSettings], $before);
+        $this->filesystem->dumpFile($this->shop . '/autoload.php', '<?php
+            $config = Shopware\Recovery\Update\Utils::getConfig(SW_PATH);
+            $zones = static fn (PDO $connection): array => [
+                date_default_timezone_get(),
+                ...$connection->query("SELECT @@session.time_zone, ABS(TIMESTAMPDIFF(SECOND, NOW(), \'" . date("Y-m-d H:i:s") . "\')) < 5")->fetch(PDO::FETCH_NUM),
+            ];
+            $updater = $zones($me->get("db"));
+            ini_set("date.timezone", "America/New_York");
+            require ' . var_export(realpath(self::ROOT . '/autoload.php'), true) . ';
+            $kernel = (new ReflectionClass(' . Kernel::class . '::class))->newInstanceWithoutConstructor();
+            @$kernel->setPhpSettings(array_replace_recursive(["date.timezone" => "Europe/Berlin"], $config["phpsettings"]));
+            exit("\nZones: " . json_encode([$updater, $zones(' . Db::class . '::createPDO($config["db"]))]) . "\n");');
+
+        $output = $this->execute();
+        static::assertSame(1, preg_match('/^Zones: (.+)$/m', $output, $match), $output);
+        [$updater, $shop] = json_decode($match[1], true, 512, \JSON_THROW_ON_ERROR);
+        static::assertEquals($shop, $updater);
+        static::assertSame($php, $updater[0]);
+        if ($database === null) {
+            static::assertEquals(1, $updater[2], 'the database has the time of PHP');
+        } else {
+            static::assertSame($database, $updater[1]);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{0: array<string, mixed>, 1: array<string, mixed>, 2: string, 3?: string, 4?: string}> sections "db" and "phpsettings", zone of PHP, code in config.php, zone of the database
+     */
+    public static function configurations(): iterable
+    {
+        yield 'nothing' => [[], [], 'Europe/Berlin'];
+        yield 'zone of PHP' => [[], ['date.timezone' => 'Pacific/Pago_Pago'], 'Pacific/Pago_Pago'];
+        yield 'zone of PHP, nested' => [[], ['date' => ['timezone' => 'Asia/Tokyo']], 'Asia/Tokyo'];
+        yield 'zone of PHP, both spellings' => [[], ['date' => ['timezone' => 'Asia/Tokyo'], 'date.timezone' => 'Pacific/Pago_Pago'], 'Asia/Tokyo'];
+        yield 'empty zone: php.ini' => [[], ['date.timezone' => null], 'America/New_York'];
+        yield 'unknown zone: php.ini' => [[], ['date.timezone' => 'Nowhere/City'], 'America/New_York'];
+        yield 'function in config.php' => [[], ['date.timezone' => 'Asia/Tokyo'], 'Pacific/Pago_Pago', "date_default_timezone_set('Pacific/Pago_Pago');"];
+        yield 'zone of the database' => [['timezone' => '-09:30'], ['date.timezone' => 'Asia/Tokyo'], 'Asia/Tokyo', '', '-09:30'];
+        yield 'session' => [['session' => ['time_zone' => '+03:00']], ['date.timezone' => 'Asia/Tokyo'], 'Asia/Tokyo', '', '+03:00'];
+        yield 'session and zone of the database' => [['session' => ['time_zone' => '+03:00'], 'timezone' => '-09:30'], [], 'Europe/Berlin', '', '+03:00'];
+    }
+
+    /**
+     * @param array<string, mixed> $config
+     */
+    private function configure(array $config, string $before = ''): void
+    {
+        $config = array_replace_recursive(['db' => $this->getContainer()->getParameter('shopware.db')], $config);
+        $this->filesystem->dumpFile($this->shop . '/config.php', '<?php ' . $before . ' return ' . var_export($config, true) . ';');
+        $this->filesystem->chmod($this->shop . '/config.php', 0600);
+    }
+
+    /**
      * @param list<string> $moved
      */
     private function newFiles(string $directory, array $moved): void
@@ -122,9 +187,16 @@ class UpdateOfAnOlderShopTest extends TestCase
 
     private function runUpdater(string $source): void
     {
-        $process = new Process([\PHP_BINARY, '-d', 'display_errors=1', $this->shop . '/recovery/update/index.php', '--no-interaction']);
+        static::assertStringContainsString('New shop, class from ' . $this->shop . $source . self::ZONE . "\n", $this->execute());
+    }
+
+    private function execute(): string
+    {
+        $process = new Process([\PHP_BINARY, '-d', 'display_errors=1', '-d', 'date.timezone=America/New_York', $this->shop . '/recovery/update/index.php', '--no-interaction']);
         $process->run();
-        static::assertStringContainsString('New shop, class from ' . $this->shop . $source . self::ZONE . "\n", $process->getOutput() . $process->getErrorOutput());
-        static::assertSame(0, $process->getExitCode());
+        $output = $process->getOutput() . $process->getErrorOutput();
+        static::assertSame(0, $process->getExitCode(), $output);
+
+        return $output;
     }
 }
