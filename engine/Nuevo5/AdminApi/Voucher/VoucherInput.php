@@ -19,18 +19,24 @@ declare(strict_types=1);
 namespace Nuevo5\AdminApi\Voucher;
 
 use Nuevo5\AdminApi\Form\DateInput;
+use Nuevo5\Components\Voucher\VoucherType;
 
 /**
  * Checks the fields of a voucher (docs/admin-api/vouchers.md); {@see VoucherWriter} checks what needs the database:
  * records, codes and order numbers. Only the fields sent are changed.
  *
- * @phpstan-type Values array{description?: string, mode?: string, voucherCode?: string|null, orderCode?: string, numberOfUnits?: int, perCustomer?: int, percental?: bool, value?: float, minimumCharge?: float, shippingFree?: bool, validFrom?: string|null, validTo?: string|null, tax?: string, manufacturerId?: int|null, strict?: bool, articleNumbers?: list<string>, shopId?: int|null, customerGroupId?: int|null, customerStreamIds?: list<int>}
+ * @phpstan-type Values array{description?: string, type?: string, mode?: string, voucherCode?: string|null, orderCode?: string, numberOfUnits?: int, perCustomer?: int, percental?: bool, value?: float, minimumCharge?: float, shippingFree?: bool, validFrom?: string|null, validTo?: string|null, tax?: string, manufacturerId?: int|null, strict?: bool, articleNumbers?: list<string>, shopId?: int|null, customerGroupId?: int|null, customerStreamIds?: list<int>}
  */
 final class VoucherInput
 {
     public const GENERAL = 'general';
 
     public const INDIVIDUAL = 'individual';
+
+    /**
+     * Voucher without a type
+     */
+    public const NO_TYPE = 'none';
 
     public const TAX_WORDS = ['default', 'auto', 'none'];
 
@@ -48,7 +54,7 @@ final class VoucherInput
     public const MAX_CODE = 100;
 
     private const FIELDS = [
-        'description', 'mode', 'voucherCode', 'orderCode', 'numberOfUnits', 'perCustomer', 'percental', 'value', 'minimumCharge',
+        'description', 'type', 'mode', 'voucherCode', 'orderCode', 'numberOfUnits', 'perCustomer', 'percental', 'value', 'minimumCharge',
         'shippingFree', 'validFrom', 'validTo', 'tax', 'manufacturerId', 'strict', 'articleNumbers', 'shopId', 'customerGroupId',
         'customerStreamIds', 'attributes',
     ];
@@ -113,6 +119,14 @@ final class VoucherInput
                 $this->error('voucherCode', 'invalid');
             }
             $this->values['voucherCode'] = $code;
+        }
+        if ($this->has('type')) {
+            $type = $this->body['type'];
+            if ($type === self::NO_TYPE || VoucherType::ofStored($type) !== null) {
+                $this->values['type'] = $type;
+            } else {
+                $this->error('type', $type === null ? 'required' : 'option');
+            }
         }
         if ($this->has('mode')) {
             $mode = $this->body['mode'];

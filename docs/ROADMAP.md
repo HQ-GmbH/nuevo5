@@ -54,6 +54,7 @@ Stand: offen · in Arbeit seit TT.MM.JJJJ (bei Teilschritten: in Arbeit (D2a) se
 | 9 | SEO-Prüfung und Performance-Optimierung von Storefront, Backend und Admin-API, siehe „SEO und Performance vor dem Release“ unten (entschieden am 20.12.2026) | – | in Arbeit seit 24.12.2026 |
 | parallel | OpenSSF-Abzeichen: Grundstufe mit der Beta, Silber zu Release 1.0, siehe „OpenSSF-Abzeichen“ unten (entschieden am 31.12.2026) | – | in Arbeit seit 31.12.2026 |
 | vor 10 | Öffentliche Beta von 1.0.0 zum Testen, geplant für die Woche ab 18.01.2027, siehe „Beta vor dem Release Candidate“ oben (entschieden am 27.12.2026) | – | offen |
+| vor 10 | Wertgutschein als zweite Art von Gutschein, nach der Beta und vor Release 1.0, siehe „Gutscheinarten“ unten (entschieden am 02.01.2027) | – | offen |
 | 10 | Release Candidate im ersten Quartal 2027 für Pilotkunden, danach Abnahme und Release 1.0 nach [`RELEASE-CHECKLISTE.md`](./RELEASE-CHECKLISTE.md) | – | offen |
 
 Das neue Backend kann beginnen, sobald Symfony 7.4 steht (Admin-API), und parallel zu Schritt 6 und 7 laufen. Die übrigen rechtlichen Pflichten (Phase R) laufen parallel. Große Brüche (D6) und die Abschaltung des Ext-JS-Backends (C5) folgen in einer späteren Major-Version.
@@ -354,6 +355,20 @@ Anbindungen an ERP- und Warenwirtschaftssysteme gehören nicht in den Kern. Sie 
 - **E-Rechnungen im DATEV-Export** (umgesetzt 31.12.2026): Eigenständige XML-Originale, etwa XRechnungen, liegen in einer eigenen ZIP-Datei neben dem Belegpaket; fehlende Originale melden Vorschau und Export. Ins Belegpaket kommen sie nicht: Das XML-Schema erlaubt den Dateinamen, belegt aber nicht, dass Belege online eine XRechnung annimmt. Offen bleibt ein echter Upload (zu verifizieren). ZUGFeRD-PDFs enthalten die XML bereits.
 - **Zu verifizieren mit einer Steuerberatung:** ob dieser Umfang reicht, ob Stornorechnungen eigene Nummern brauchen und ob das Muster vollständig ist. Ob ein Betrieb die GoBD einhält, hängt auch von seinen Abläufen und seinem Archiv ab.
 
+<a id="gutscheinarten"></a>
+
+## Gutscheinarten – zum ersten Release
+
+**Entschieden am 02.01.2027:** Gutscheine bekommen eine Art. Sie legt fest, was geschieht, wenn ein Gutschein mehr wert ist als die Artikel im Warenkorb. Aufbau und Regeln: [`backend/vouchers.md`](./backend/vouchers.md#arten).
+
+- **Rabattgutschein** (vor der Beta, Stand: umgesetzt am 02.01.2027): wird auf den Warenwert gekürzt, der Rest verfällt. Versandkosten deckt er nicht. Vorhandene Gutscheine bleiben ohne Art und verhalten sich wie bisher: Sie entfallen ganz und bleiben gültig.
+- **Wertgutschein** (nach der Beta und vor Release 1.0, Stand: offen): gekaufter Gutschein als Zahlungsmittel.
+  - Anteilige Einlösung mit Restguthaben je Code und Verlauf der Einlösungen
+  - Abzug nach der Steuer vom Endbetrag einschließlich Versand, nicht als Rabatt auf die Artikel
+  - DATEV-Export über das Gutscheinkonto
+  - Rückbuchung auf den Code bei Storno
+  - Zu klären mit der Steuerberatung: die steuerliche Behandlung von Verkauf, Einlösung und Restguthaben
+
 ## Regel-Engine – Konzept
 
 **Entschieden am 19.12.2026:** als Konzept aufgenommen; Umsetzung und Zeitpunkt werden gesondert entschieden. Stand: offen.
@@ -569,4 +584,5 @@ Entschieden am 31.12.2026, Stand: in Arbeit seit 31.12.2026. Die Open Source Sec
 - **Product exports for Google Shopping and price comparison sites (first release, decided 27.12.2026, open):** the Google templates get sale price, item group, unit price and manufacturer details (GPSR) as far as Google's specification has fields for them, and a selectable shipping country instead of fixed Germany. The templates for price comparison sites are checked; outdated ones are dropped for new installations only. Templates changed by the operator and existing exports stay as they are.
 - **Unchangeable documents (first release, decided 27.12.2026, in progress):** invoices, credit notes and cancellation invoices can be neither deleted nor overwritten in both backends (the new backend already protects them, the familiar one only after the final DATEV export). In addition numbers of their own for all cancellation invoices, a log per document, XML originals of e-invoices in the DATEV export and a German template for the procedural documentation (draft available).
 - **Shipping plugin `nuevo5-shipping` (after the first release, decided 24.12.2026, open):** separate optional plugin with direct connections to DHL, Deutsche Post, Hermes, DPD, UPS and GLS, each switched on individually; shipping from Germany and Austria and customs data for shipments to Switzerland in the first version.
+- **Types of vouchers (decided 02.01.2027):** discount vouchers (before the beta, done 02.01.2027) are reduced to the value of the products and the rest is forfeited; existing vouchers have no type and work as before. Value vouchers (after the beta and before release 1.0, open) are bought and used as a means of payment: partial redemption, remaining credit per code with history, deducted after tax from the total including shipping, DATEV export through the voucher account, credited back on cancellation; the tax treatment is to be clarified with a tax adviser.
 - **Phase E:** open-source ERP plugin (stock, purchasing, picking, returns, invoices, DATEV export), after the core updates.

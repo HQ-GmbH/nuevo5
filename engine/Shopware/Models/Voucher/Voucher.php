@@ -178,6 +178,14 @@ class Voucher extends ModelEntity
     #[ORM\Column(name: 'customer_stream_ids', type: 'text', nullable: true)]
     private $customerStreamIds;
 
+    /**
+     * nuevo5: {@see \Nuevo5\Components\Voucher\VoucherType}, null without a type
+     *
+     * @var string|null
+     */
+    #[ORM\Column(name: 'voucher_type', type: 'string', length: 20, nullable: true)]
+    private $type;
+
     public function __construct()
     {
         $this->codes = new ArrayCollection();
@@ -681,5 +689,15 @@ class Voucher extends ModelEntity
     public function setCustomerStreamIds($customerStreamIds)
     {
         $this->customerStreamIds = $customerStreamIds;
+    }
+
+    public function getType(): ?string
+    {
+        return $this->type;
+    }
+
+    public function setType(?string $type): void
+    {
+        $this->type = $type;
     }
 }

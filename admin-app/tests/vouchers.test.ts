@@ -8,7 +8,7 @@ import module from '../src/features/vouchers/module';
 import { copyState, endedValidity, exampleCode, patternProblem, replacePlan, voucherBody, voucherState } from '../src/features/vouchers/vouchers';
 
 const voucher: Voucher = {
-  id: 5, description: 'Sommer', mode: 'general', voucherCode: 'SOMMER10', orderCode: 'GS-1', numberOfUnits: 100, perCustomer: 1, percental: false, value: 10, minimumCharge: 49.9,
+  id: 5, description: 'Sommer', type: 'none', mode: 'general', voucherCode: 'SOMMER10', orderCode: 'GS-1', numberOfUnits: 100, perCustomer: 1, percental: false, value: 10, minimumCharge: 49.9,
   shippingFree: false, validFrom: '2026-06-01', validTo: null, tax: 'default', manufacturerId: null, strict: false, articleNumbers: ['SW1'], shopId: null, customerGroupId: null,
   customerStreamIds: [], currency: 'EUR', redeemed: 3, status: 'active', codes: null, run: null, attributes: { attr1: 'x' }, changed: 'h:1',
 };
@@ -31,7 +31,7 @@ describe('vouchers', () => {
   it('leaves out what belongs to a general code', () => {
     const edit = { ...voucherState(null, 'de'), description: ' Karte ', mode: 'individual' as const, voucherCode: 'X', orderCode: 'GS-2', value: '5' };
     const body = voucherBody(null, edit);
-    expect(body).toMatchObject({ description: 'Karte', mode: 'individual', orderCode: 'GS-2', value: 5 });
+    expect(body).toMatchObject({ description: 'Karte', type: 'discount', mode: 'individual', orderCode: 'GS-2', value: 5 });
     expect(Object.keys(body)).not.toEqual(expect.arrayContaining(['voucherCode']));
     expect(body).not.toHaveProperty('numberOfUnits');
     expect(body).not.toHaveProperty('minimumCharge');
@@ -39,7 +39,7 @@ describe('vouchers', () => {
 
   it('copies everything except code and order number', () => {
     const copy = copyState(voucher, 'Kopie von Sommer', 'en');
-    expect(copy).toMatchObject({ description: 'Kopie von Sommer', voucherCode: '', orderCode: '', numberOfUnits: '100', value: '10.00', articleNumbers: ['SW1'], attributes: { attr1: 'x' } });
+    expect(copy).toMatchObject({ type: 'none', description: 'Kopie von Sommer', voucherCode: '', orderCode: '', numberOfUnits: '100', value: '10.00', articleNumbers: ['SW1'], attributes: { attr1: 'x' } });
     expect(copyState({ ...voucher, mode: 'individual', voucherCode: null }, 'K', 'en').numberOfUnits).toBe('');
   });
 

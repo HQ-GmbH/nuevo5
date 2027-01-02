@@ -28,6 +28,7 @@ import { useSessionStore } from '../../stores/session';
 import { useMissingRecord } from '../../missingRecord';
 import { parsePrice } from '../manufacturers/manufacturers';
 import { copyState, endedValidity, exampleCode, LIMITS, STATUS_COLORS, type VoucherBody, voucherBody, type VoucherEdit, voucherState } from './vouchers';
+import HintField from '../banners-partners/HintField.vue';
 import VoucherCodes from './VoucherCodes.vue';
 
 const props = defineProps<{ id?: string }>();
@@ -58,6 +59,10 @@ const modeFixed = computed(() => (data.value?.codes?.total ?? 0) > 0 || (data.va
 const currency = computed(() => options.value?.currency ?? data.value?.currency ?? null);
 const limitedToArticles = computed(() => edit.value.manufacturerId !== null || edit.value.articleNumbers.length > 0);
 
+const typeItems = computed(() => [
+  { value: 'discount', title: t('vouchers.field.typeDiscount') },
+  { value: 'none', title: t('vouchers.field.typeNone') },
+]);
 const taxItems = computed(() => {
   const items = [
     { value: 'default', title: t('vouchers.field.taxDefault', { rate: formatPercent(options.value?.defaultTaxRate ?? null, locale.value) }) },
@@ -81,6 +86,9 @@ const summary = computed<string[]>(() => {
   const minimum = parsePrice(edit.value.minimumCharge) ?? (isNew.value && !edit.value.percental ? value : 0);
   if (minimum > 0) {
     lines.push(t('vouchers.summary.minimum', { amount: money(minimum) }));
+  }
+  if (value > 0) {
+    lines.push(t(`vouchers.summary.${edit.value.type}`));
   }
   const { from, to } = edit.value.validity;
   const days = { from: formatDate(from, locale.value), to: formatDate(to, locale.value) };
@@ -280,6 +288,9 @@ const { remove, busy, error: deleteError } = useDelete({
       <v-card-title tag="h2">{{ t('vouchers.group.base') }}</v-card-title>
       <v-card-text>
         <v-text-field v-model="edit.description" required aria-required="true" :maxlength="LIMITS.description" :label="t('vouchers.field.description')" :hint="t('vouchers.field.descriptionHint')" persistent-hint class="mb-4" :error-messages="fieldErrors('description')" />
+        <HintField v-slot="{ describedBy }" :label="t('vouchers.field.type')" :text="t('vouchers.field.typeHint')" class="mb-4">
+          <v-select v-model="edit.type" :items="typeItems" :label="t('vouchers.field.type')" :aria-describedby="describedBy" hide-details="auto" :error-messages="fieldErrors('type')" />
+        </HintField>
         <v-radio-group v-model="edit.mode" :label="t('vouchers.field.mode')" :disabled="modeFixed" :error-messages="fieldErrors('mode')" :messages="modeFixed ? [t('vouchers.field.modeFixed')] : []" class="mb-2">
           <v-radio value="general" :label="t('vouchers.field.modeGeneral')" />
           <v-radio value="individual" :label="t('vouchers.field.modeIndividual')" />
@@ -309,7 +320,7 @@ const { remove, busy, error: deleteError } = useDelete({
           <v-radio :value="true" :label="t('vouchers.field.percental')" />
         </v-radio-group>
         <v-text-field v-model="edit.value" required aria-required="true" inputmode="decimal" maxlength="15" class="short mb-4" :label="t(edit.percental ? 'vouchers.field.valuePercent' : 'vouchers.field.value')" :suffix="edit.percental ? '%' : currency ?? undefined" :hint="t('vouchers.field.valueHint')" persistent-hint :error-messages="fieldErrors('value')" />
-        <v-text-field v-model="edit.minimumCharge" inputmode="decimal" maxlength="15" class="short mb-2" :label="t('vouchers.field.minimumCharge')" :suffix="currency ?? undefined" :hint="t(edit.percental ? 'vouchers.field.minimumChargeHint' : 'vouchers.field.minimumChargeHintAbsolute')" persistent-hint :error-messages="fieldErrors('minimumCharge')" />
+        <v-text-field v-model="edit.minimumCharge" inputmode="decimal" maxlength="15" class="short mb-2" :label="t('vouchers.field.minimumCharge')" :suffix="currency ?? undefined" :hint="t(edit.percental ? 'vouchers.field.minimumChargeHint' : edit.type === 'discount' ? 'vouchers.field.minimumChargeHintDiscount' : 'vouchers.field.minimumChargeHintAbsolute')" persistent-hint :error-messages="fieldErrors('minimumCharge')" />
         <v-switch v-model="edit.shippingFree" color="primary" :label="t('vouchers.field.shippingFree')" :hint="t('vouchers.field.shippingFreeHint')" persistent-hint class="mb-4" :error-messages="fieldErrors('shippingFree')" />
         <v-select v-model="edit.tax" :items="taxItems" :label="t('vouchers.field.tax')" :hint="t('vouchers.field.taxHint')" persistent-hint :error-messages="fieldErrors('tax')" />
       </v-card-text>

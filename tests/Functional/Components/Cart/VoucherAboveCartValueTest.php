@@ -41,27 +41,12 @@ class VoucherAboveCartValueTest extends CheckoutTest
     {
         parent::setUp();
         $this->connection = $this->getContainer()->get(Connection::class);
-        $this->connection->executeStatement('DELETE FROM s_order_basket');
-        $this->connection->insert('s_core_tax', ['tax' => '0', 'description' => '0 %']);
-        $this->connection->executeStatement('UPDATE s_premium_dispatch SET active = 0 WHERE id = 12');
-        $this->connection->executeStatement('UPDATE s_premium_dispatch SET surcharge_calculation = 3');
-        $payment = (int) $this->connection->fetchOne("SELECT id FROM s_core_paymentmeans WHERE name = 'prepayment'");
-        $this->connection->update('s_core_paymentmeans', ['active' => 1], ['id' => $payment]);
-        $this->connection->executeStatement('UPDATE s_user SET paymentID = ?', [$payment]);
-        $this->connection->executeStatement('INSERT IGNORE INTO s_premium_dispatch_paymentmeans (dispatchID, paymentID) SELECT id, ? FROM s_premium_dispatch', [$payment]);
-        $this->setCustomerGroupSurcharge(0.0, 0.0);
-        $this->setPaymentSurcharge(0.0);
-        $this->clearCustomerGroupDiscount('EK');
-        $this->clearCustomerGroupDiscount('H');
+        $this->prepareOrders();
     }
 
     protected function tearDown(): void
     {
-        $this->_view?->clearAssign();
-        $this->getContainer()->get('session')->offsetUnset('sBasketVoucherRemovedInCart');
-        $this->setConfig('proportionalTaxCalculation', false);
-        $this->getContainer()->get('modules')->Admin()->logout();
-        $this->getContainer()->get('session')->offsetUnset('taxFree');
+        $this->resetOrders();
         parent::tearDown();
     }
 
@@ -152,7 +137,7 @@ class VoucherAboveCartValueTest extends CheckoutTest
 
             static::assertSame([0 => 93.46] + ($taxFree ? [2 => -93.46] : []), array_map(Cents::round(...), $this->prices()));
             static::assertSame($taxFree ? null : sBasket::VOUCHER_ABOVE_CART_VALUE, $this->View()->getAssign('sBasketVoucherRemovedInCart'));
-            $order = $this->finish();
+            $order = $this->finishOrder();
             static::assertSame(Cents::round(($taxFree ? 0.0 : 100.0) + (float) $order['invoice_shipping']), (float) $order['invoice_amount']);
         }
     }
@@ -193,7 +178,7 @@ class VoucherAboveCartValueTest extends CheckoutTest
             static::assertSame($group === 'EK' ? 34.18 : 30.61, $sum(0));
             static::assertSame(0.0, $sum(3));
             static::assertEqualsWithDelta(-$sum(0), $sum(4), $group === 'EK' ? 0.001 : 2.0, 'less with a higher tax rate than the products');
-            $order = $this->finish();
+            $order = $this->finishOrder();
             static::assertGreaterThan(0.0, (float) $order['invoice_shipping']);
             static::assertEqualsWithDelta((float) $order['invoice_shipping'], (float) $order['invoice_amount'], 0.011);
             static::assertGreaterThanOrEqual(0.0, Cents::round((float) $order['invoice_amount'] - (float) $order['invoice_shipping']));
@@ -214,7 +199,7 @@ class VoucherAboveCartValueTest extends CheckoutTest
             $this->setPaymentSurcharge($discount);
             $this->visitConfirm();
 
-            static::assertSame($amount, (float) $this->finish()['invoice_amount']);
+            static::assertSame($amount, (float) $this->finishOrder()['invoice_amount']);
         }
     }
 
@@ -236,20 +221,6 @@ class VoucherAboveCartValueTest extends CheckoutTest
                 static::assertStringContainsString('below zero', $exception->getMessage());
             }
         }
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function finish(): array
-    {
-        $this->visitFinish();
-        $number = $this->View()->getAssign('sOrderNumber');
-        static::assertNotEmpty($number);
-        $order = $this->connection->fetchAssociative('SELECT * FROM s_order WHERE ordernumber = ?', [$number]);
-        static::assertIsArray($order);
-
-        return $order;
     }
 
     private function assertReasonIsShown(): void

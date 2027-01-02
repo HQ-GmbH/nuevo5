@@ -5,12 +5,16 @@ import type { FieldValue } from './common';
 
 export type VoucherMode = 'general' | 'individual';
 
+/** If it is worth more than the articles: "discount" is reduced, "none" (not set) leaves the cart and stays valid */
+export type VoucherType = 'discount' | 'none';
+
 export type VoucherStatus = 'active' | 'planned' | 'expired' | 'exhausted' | 'no_codes';
 
 /** Row of GET /v1/vouchers. */
 export interface VoucherListItem {
   id: number;
   description: string;
+  type: VoucherType;
   mode: VoucherMode;
   /** null with individual codes */
   voucherCode: string | null;
@@ -58,6 +62,7 @@ export interface VoucherCodeRun {
 export interface Voucher {
   id: number;
   description: string;
+  type: VoucherType;
   mode: VoucherMode;
   voucherCode: string | null;
   orderCode: string;

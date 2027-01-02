@@ -34,6 +34,7 @@ use Nuevo5\Components\Dbal\GroupedResult;
 use Nuevo5\Components\Dbal\MatchingRows;
 use Nuevo5\Components\Order\DividedPrices;
 use Nuevo5\Components\Template\StorefrontTexts;
+use Nuevo5\Components\Voucher\VoucherType;
 use Nuevo5\Math\Cents;
 use Nuevo5\Math\CentSplit;
 use Nuevo5\Math\Rounding;
@@ -369,11 +370,13 @@ class sBasket implements \Enlight_Hook
      */
     public function sUpdateVoucher()
     {
+        $this->session->offsetUnset('sBasketVoucherReduced');
         $voucher = $this->sGetVoucher();
         if ($voucher) {
             $this->sDeleteArticle('voucher');
-            if (\is_array($this->sAddVoucher($voucher['code']))) {
-                $this->session->offsetSet('sBasketVoucherRemovedInCart', true);
+            $result = $this->sAddVoucher($voucher['code']);
+            if (\is_array($result)) {
+                $this->session->offsetSet('sBasketVoucherRemovedInCart', $result['reason'] ?? true);
             }
         }
     }
@@ -813,7 +816,7 @@ class sBasket implements \Enlight_Hook
                 $voucherDetails = $this->db->fetchRow(
                     'SELECT description, numberofunits, customergroup, value, restrictarticles,
                     minimumcharge, shippingfree, bindtosupplier, taxconfig, valid_from,
-                    valid_to, ordercode, modus, percental, strict, subshopID, customer_stream_ids
+                    valid_to, ordercode, modus, percental, strict, subshopID, customer_stream_ids, voucher_type
                     FROM s_emarketing_vouchers
                     WHERE modus = 1 AND id = :voucherId AND (
                         (valid_to >= :date OR valid_to IS NULL) AND (valid_from <= :date OR valid_from IS NULL)
@@ -942,6 +945,11 @@ class sBasket implements \Enlight_Hook
         // nuevo5: percentages and currency factors give fractions of a cent; payment, order and documents need one amount
         $voucherDetails['value'] = Cents::round((float) $voucherDetails['value']);
 
+        // nuevo5: a discount voucher is worth as much as the products it is for at most
+        $isDiscountVoucher = VoucherType::ofStored($voucherDetails['voucher_type'] ?? null) === VoucherType::Discount;
+        $forfeited = $isDiscountVoucher ? max(0.0, $voucherDetails['value'] - Cents::round((float) ($amount['totalAmount'] ?? 0))) : 0.0;
+        $voucherDetails['value'] = Cents::round($voucherDetails['value'] - $forfeited);
+
         // Tax calculation for vouchers
         [$taxRate, $tax, $voucherDetails, $freeShipping] = $this->calculateVoucherValues($voucherDetails);
 
@@ -1026,7 +1034,7 @@ class sBasket implements \Enlight_Hook
                 $this->connection->insert('s_order_basket_attributes', ['basketID' => $insertId]);
             }
 
-            return !empty($prices);
+            return !empty($prices) && $isDiscountVoucher ? $this->limitDiscountVoucher($forfeited) : !empty($prices);
         }
         // Finally, add the discount entry to the basket
         $sql = '
@@ -1094,7 +1102,7 @@ class sBasket implements \Enlight_Hook
             ]
         );
 
-        return true;
+        return $isDiscountVoucher ? $this->limitDiscountVoucher($forfeited) : true;
     }
 
     /**
@@ -1424,7 +1432,11 @@ class sBasket implements \Enlight_Hook
         }
         $this->updateCartItems($cartItems);
 
+        // Refresh voucher
+        $this->sUpdateVoucher();
+
         // Check, if we have some free products for the client
+        // nuevo5: after the voucher, whose value can follow the products
         $this->sInsertPremium();
 
         // Delete previous given discounts
@@ -1438,8 +1450,6 @@ class sBasket implements \Enlight_Hook
                 ]
             );
         }
-        // Refresh voucher
-        $this->sUpdateVoucher();
 
         // Check for surcharges
         $this->sInsertSurcharge();
@@ -1456,7 +1466,16 @@ class sBasket implements \Enlight_Hook
         if ($basket !== [] || $this->sCountBasket() === 0) {
             return $basket;
         }
-        if ($this->sGetVoucher() && $this->sDeleteArticle('voucher') !== false) {
+        $voucher = $this->sGetVoucher();
+        if ($voucher && $this->isDiscountVoucher((string) $voucher['ordernumber'])) {
+            // It has been reduced already, now the discounts in percent that are calculated from the rest
+            $this->limitDiscounts();
+            $basket = $this->sGetBasketData();
+            if ($basket !== []) {
+                return $basket;
+            }
+        }
+        if ($voucher && $this->sDeleteArticle('voucher') !== false) {
             $this->session->offsetSet('sBasketVoucherRemovedInCart', self::VOUCHER_ABOVE_CART_VALUE);
 
             return $this->sGetBasket();
@@ -2634,17 +2653,14 @@ class sBasket implements \Enlight_Hook
      */
     private function limitDiscounts(): void
     {
-        // The fixed ones first: discounts in percent and the surcharge for small orders are calculated from the rest
         $percentNumbers = $this->cartOrderNumberProvider->getAll(CartOrderNumberProviderInterface::PAYMENT_PERCENT);
-        $surchargeNumbers = $this->cartOrderNumberProvider->getAll(CartOrderNumberProviderInterface::SURCHARGE);
         $isPercent = static fn (array $position): bool => \in_array($position['ordernumber'], $percentNumbers, true);
         $isCustomerGroup = static fn (array $position): bool => (int) $position['modus'] === CartPositionsMode::CUSTOMER_GROUP_DISCOUNT;
         $isDiscount = static fn (array $position): bool => $position['priceNumeric'] < 0
             && ($isCustomerGroup($position) || (int) $position['modus'] === CartPositionsMode::PAYMENT_SURCHARGE_OR_DISCOUNT);
 
-        $fixed = array_filter($this->loadBasketProducts(), static fn (array $position): bool => !$isPercent($position) && !$isCustomerGroup($position)
-            && !\in_array($position['ordernumber'], $surchargeNumbers, true));
-        if ($this->reduceDiscounts($fixed, $isDiscount)) {
+        // The fixed ones first
+        if ($this->reduceDiscounts($this->loadFixedPositions(), $isDiscount)) {
             $this->sInsertSurcharge();
             $this->sInsertDiscount();
             $this->reduceDiscounts(array_filter($this->loadBasketProducts(), static fn (array $position): bool => !$isPercent($position)), $isCustomerGroup);
@@ -2652,6 +2668,89 @@ class sBasket implements \Enlight_Hook
         }
         $this->reduceDiscounts($this->loadBasketProducts(), static fn (array $position): bool => $isDiscount($position) && ($isPercent($position) || $isCustomerGroup($position)));
         $this->reduceDiscounts($this->loadBasketProducts(), $isDiscount);
+    }
+
+    /**
+     * nuevo5: the cart without what is calculated from the rest: discounts in percent and the surcharge for small orders
+     *
+     * @return array<array<string, mixed>>
+     */
+    private function loadFixedPositions(): array
+    {
+        $calculated = [
+            ...$this->cartOrderNumberProvider->getAll(CartOrderNumberProviderInterface::PAYMENT_PERCENT),
+            ...$this->cartOrderNumberProvider->getAll(CartOrderNumberProviderInterface::SURCHARGE),
+        ];
+
+        return array_filter($this->loadBasketProducts(), static fn (array $position): bool => (int) $position['modus'] !== CartPositionsMode::CUSTOMER_GROUP_DISCOUNT
+            && !\in_array($position['ordernumber'], $calculated, true));
+    }
+
+    private function isDiscountVoucher(string $orderCode): bool
+    {
+        return VoucherType::ofStored($this->connection->fetchOne('SELECT voucher_type FROM s_emarketing_vouchers WHERE ordercode = ?', [$orderCode])) === VoucherType::Discount;
+    }
+
+    /**
+     * nuevo5: reduces the discount voucher in the cart to what the products cost after the fixed discounts. It does not
+     * pay surcharges. Every refresh of the cart starts again with its full value, see sUpdateVoucher().
+     *
+     * @param float $forfeited what it has lost already because the products cost less
+     *
+     * @return array{sErrorFlag: true, sErrorMessages: list<string>, reason: string}|true the error if nothing is left of it
+     */
+    private function limitDiscountVoucher(float $forfeited): array|bool
+    {
+        $positions = array_filter($this->loadFixedPositions(), static fn (array $position): bool => (int) $position['modus'] !== CartPositionsMode::PAYMENT_SURCHARGE_OR_DISCOUNT || $position['price'] < 0);
+        $before = $this->getVoucherAmount();
+        if ($this->isNearZero($positions)) {
+            $this->reduceDiscounts($positions, static fn (array $position): bool => (int) $position['modus'] === CartPositionsMode::VOUCHER && $position['priceNumeric'] < 0);
+        }
+        $used = $this->getVoucherAmount();
+        $forfeited = Cents::round($forfeited + $before - $used);
+        if ($forfeited <= 0) {
+            return true;
+        }
+        if ($used <= 0) {
+            $this->sDeleteArticle('voucher');
+
+            return ['sErrorFlag' => true, 'reason' => self::VOUCHER_ABOVE_CART_VALUE, 'sErrorMessages' => [(string) $this->snippetManager->getNamespace('frontend/checkout/error_messages')->get(
+                'VoucherAboveCartValue',
+                'The voucher and the discounts together are worth more than the products in the shopping cart. The voucher has therefore been removed and is still valid.'
+            )]];
+        }
+        // For the message in the cart; the amount itself is the one of the position
+        $this->session->offsetSet('sBasketVoucherReduced', ['used' => $used, 'value' => Cents::round($used + $forfeited)]);
+
+        return true;
+    }
+
+    private function getVoucherAmount(): float
+    {
+        return Cents::round(-(float) $this->connection->fetchOne(
+            'SELECT SUM(price) FROM s_order_basket WHERE sessionID = ? AND modus = ?',
+            [$this->session->get('sessionId'), CartPositionsMode::VOUCHER]
+        ));
+    }
+
+    /**
+     * False if the positions are worth more than 0.00 for sure. Saves loading all products for the exact amount, as almost
+     * always with vouchers that are smaller than the cart.
+     *
+     * @param array<array<string, mixed>> $positions
+     */
+    private function isNearZero(array $positions): bool
+    {
+        $total = 0.0;
+        $totalWithTax = 0.0;
+        foreach ($positions as $position) {
+            $amount = $position['quantity'] * $position['price'];
+            // at most this much is lost by rounding each piece and the position
+            $total += $amount - 0.02 * ($position['quantity'] + 1);
+            $totalWithTax += $amount * (100 + $position['tax_rate']) / 100 - 0.02 * ($position['quantity'] + 1);
+        }
+
+        return min($total, $totalWithTax) <= 0;
     }
 
     /**

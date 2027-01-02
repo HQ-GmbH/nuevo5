@@ -159,6 +159,8 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
         if ($this->session->offsetExists('sBasketVoucherRemovedInCart')) {
             $this->View()->assign('sBasketVoucherRemovedInCart', $this->session->offsetGet('sBasketVoucherRemovedInCart'));
         }
+        // nuevo5: how much of a discount voucher is used if the products cost less, set by sBasket
+        $this->View()->assign('sBasketVoucherReduced', $this->session->get('sBasketVoucherReduced'));
     }
 
     /**
@@ -1230,12 +1232,12 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
      */
     public function getBasket($mergeProportional = true)
     {
-        $hadVoucher = (bool) $this->basket->sGetVoucher();
+        $voucherBefore = $this->getVoucherAmount();
         $shippingCosts = $this->getShippingCosts();
 
         $basket = $this->basket->sGetBasket();
-        if ($hadVoucher && !$this->basket->sGetVoucher()) {
-            // nuevo5: shipping costs and surcharges were calculated with the voucher that the cart has just removed
+        if ($voucherBefore !== $this->getVoucherAmount()) {
+            // nuevo5: shipping costs and surcharges were calculated with the voucher that the cart has just removed or changed
             $shippingCosts = $this->getShippingCosts();
             $basket = $this->basket->sGetBasket();
         }
@@ -1922,6 +1924,19 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
         }
 
         return $shippingCosts;
+    }
+
+    /**
+     * Null without a voucher in the cart
+     */
+    private function getVoucherAmount(): ?string
+    {
+        $amount = $this->container->get(Connection::class)->fetchOne(
+            'SELECT ROUND(SUM(price), 2) FROM s_order_basket WHERE sessionID = ? AND modus = ?',
+            [$this->session->get('sessionId'), CartPositionsMode::VOUCHER]
+        );
+
+        return $amount === null || $amount === false ? null : (string) $amount;
     }
 
     /**

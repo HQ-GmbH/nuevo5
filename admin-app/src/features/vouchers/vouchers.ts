@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Vouchers: form state, changes to send and patterns of individual codes, without Vue.
 import type { FieldValue } from '../../api/types/common';
-import type { Voucher, VoucherCodeCounts, VoucherMode, VoucherStatus } from '../../api/types/vouchers';
+import type { Voucher, VoucherCodeCounts, VoucherMode, VoucherStatus, VoucherType } from '../../api/types/vouchers';
 import type { DateRangeValue } from '../../lists';
 import { parsePrice } from '../manufacturers/manufacturers';
 
@@ -13,6 +13,7 @@ export const STATUS_COLORS: Record<VoucherStatus, string> = { active: 'success',
 /** Amounts and numbers are texts as the user types them */
 export interface VoucherEdit {
   description: string;
+  type: VoucherType;
   mode: VoucherMode;
   voucherCode: string;
   orderCode: string;
@@ -40,6 +41,7 @@ export function voucherState(data: Voucher | null, locale: string): VoucherEdit 
 
   return {
     description: data?.description ?? '',
+    type: data?.type ?? 'discount',
     mode: data?.mode ?? 'general',
     voucherCode: data?.voucherCode ?? '',
     orderCode: data?.orderCode ?? '',
@@ -90,6 +92,7 @@ function fields(edit: VoucherEdit): Record<string, FieldValue> {
 
   return {
     description: text(edit.description).trim(),
+    type: edit.type,
     mode: edit.mode,
     ...(general ? { voucherCode: text(edit.voucherCode).trim() || null, numberOfUnits: numberOf(text(edit.numberOfUnits)), perCustomer: numberOf(text(edit.perCustomer)) } : {}),
     orderCode: text(edit.orderCode).trim(),

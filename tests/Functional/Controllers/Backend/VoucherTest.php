@@ -184,6 +184,26 @@ class VoucherTest extends Enlight_Components_Test_Controller_TestCase
     }
 
     /**
+     * The classic module does not know the type
+     */
+    #[Depends('testAddVoucher')]
+    public function testSavingKeepsTheType(string|int $id): void
+    {
+        $id = (int) $id;
+        $connection = $this->manager->getConnection();
+        $type = 'SELECT voucher_type FROM s_emarketing_vouchers WHERE id = ?';
+        static::assertNull($connection->fetchOne($type, [$id]));
+        $connection->update('s_emarketing_vouchers', ['voucher_type' => 'discount'], ['id' => $id]);
+        $this->manager->clear();
+        $this->Request()->setParams(['id' => $id, 'description' => 'N5'] + $this->voucherData);
+        $this->dispatch('backend/voucher/saveVoucher');
+        static::assertTrue($this->View()->getAssign('success'));
+        static::assertSame(['N5', 'discount'], [$this->View()->getAssign('data')['description'], $connection->fetchOne($type, [$id])]);
+        $connection->update('s_emarketing_vouchers', ['voucher_type' => null, 'description' => 'description'], ['id' => $id]);
+        $this->manager->clear();
+    }
+
+    /**
      * the the getVoucherDetail Method
      *
      * @param string $id

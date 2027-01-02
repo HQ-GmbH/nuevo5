@@ -29,6 +29,7 @@ use Nuevo5\AdminApi\Listing\ListColumn;
 use Nuevo5\AdminApi\Listing\ListDefinition;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Voucher\VoucherDetails;
+use Nuevo5\AdminApi\Voucher\VoucherInput;
 use Nuevo5\AdminApi\Voucher\VoucherWriter;
 use Shopware_Components_Config;
 use Symfony\Component\HttpFoundation\Request;
@@ -61,6 +62,7 @@ final class VoucherController
             new ListColumn('description', 'v.description', searchable: true),
             new ListColumn('voucherCode', 'v.vouchercode', searchable: true),
             new ListColumn('orderCode', 'v.ordercode', searchable: true),
+            new ListColumn('type', "COALESCE(v.voucher_type, '" . VoucherInput::NO_TYPE . "')", operators: ['eq', 'in']),
             new ListColumn('mode', self::MODE, operators: ['eq', 'in']),
             new ListColumn('status', VoucherDetails::STATUS, operators: ['eq', 'in'], slowSort: true),
             new ListColumn('value', 'v.value', ListColumn::TYPE_DECIMAL, searchable: true),
@@ -107,6 +109,7 @@ final class VoucherController
             $data[] = [
                 'id' => (int) $row['id'],
                 'description' => $fields['description'],
+                'type' => $fields['type'],
                 'mode' => $fields['mode'],
                 'voucherCode' => $fields['voucherCode'],
                 'orderCode' => $fields['orderCode'],

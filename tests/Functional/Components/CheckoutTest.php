@@ -22,6 +22,9 @@ declare(strict_types=1);
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2027-01-02; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Tests\Functional\Components;
@@ -238,5 +241,49 @@ abstract class CheckoutTest extends Enlight_Components_Test_Controller_TestCase
         $this->Request()->setMethod('POST');
         $this->Request()->setParam('sAGB', 'on');
         $this->dispatch('/checkout/finish');
+    }
+
+    /**
+     * Prepayment with shipping costs for everybody, without surcharges and discounts; to be ended with resetOrders()
+     */
+    protected function prepareOrders(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $connection->executeStatement('DELETE FROM s_order_basket');
+        $connection->insert('s_core_tax', ['tax' => '0', 'description' => '0 %']);
+        $connection->executeStatement('UPDATE s_premium_dispatch SET active = 0 WHERE id = 12');
+        $connection->executeStatement('UPDATE s_premium_dispatch SET surcharge_calculation = 3');
+        $payment = (int) $connection->fetchOne("SELECT id FROM s_core_paymentmeans WHERE name = 'prepayment'");
+        $connection->update('s_core_paymentmeans', ['active' => 1], ['id' => $payment]);
+        $connection->executeStatement('UPDATE s_user SET paymentID = ?', [$payment]);
+        $connection->executeStatement('INSERT IGNORE INTO s_premium_dispatch_paymentmeans (dispatchID, paymentID) SELECT id, ? FROM s_premium_dispatch', [$payment]);
+        $this->setCustomerGroupSurcharge(0.0, 0.0);
+        $this->setPaymentSurcharge(0.0);
+        $this->clearCustomerGroupDiscount('EK');
+        $this->clearCustomerGroupDiscount('H');
+    }
+
+    protected function resetOrders(): void
+    {
+        $this->_view?->clearAssign();
+        $this->getContainer()->get('session')->offsetUnset('sBasketVoucherRemovedInCart');
+        $this->getContainer()->get('session')->offsetUnset('sBasketVoucherReduced');
+        $this->setConfig('proportionalTaxCalculation', false);
+        $this->getContainer()->get('modules')->Admin()->logout();
+        $this->getContainer()->get('session')->offsetUnset('taxFree');
+    }
+
+    /**
+     * @return array<string, mixed> the row of s_order
+     */
+    protected function finishOrder(): array
+    {
+        $this->visitFinish();
+        $number = $this->View()->getAssign('sOrderNumber');
+        static::assertNotEmpty($number);
+        $order = $this->getContainer()->get(Connection::class)->fetchAssociative('SELECT * FROM s_order WHERE ordernumber = ?', [$number]);
+        static::assertIsArray($order);
+
+        return $order;
     }
 }

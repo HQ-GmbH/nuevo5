@@ -23,6 +23,7 @@ use Nuevo5\AdminApi\Form\AttributeForm;
 use Nuevo5\AdminApi\Form\ChangeGuard;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
+use Nuevo5\Components\Voucher\VoucherType;
 
 /**
  * Reads a voucher in the form of the API. Lists are stored as text: articles as ";SW1;SW2;", customer streams as
@@ -94,7 +95,7 @@ class VoucherDetails
      *
      * @param array<string, mixed> $row
      *
-     * @return array{description: string, mode: string, voucherCode: string|null, orderCode: string, numberOfUnits: int, perCustomer: int, percental: bool, value: float, minimumCharge: float, shippingFree: bool, validFrom: string|null, validTo: string|null, tax: string, manufacturerId: int|null, strict: bool, articleNumbers: list<string>, shopId: int|null, customerGroupId: int|null, customerStreamIds: list<int>}
+     * @return array{description: string, type: string, mode: string, voucherCode: string|null, orderCode: string, numberOfUnits: int, perCustomer: int, percental: bool, value: float, minimumCharge: float, shippingFree: bool, validFrom: string|null, validTo: string|null, tax: string, manufacturerId: int|null, strict: bool, articleNumbers: list<string>, shopId: int|null, customerGroupId: int|null, customerStreamIds: list<int>}
      */
     public static function fields(array $row): array
     {
@@ -103,6 +104,7 @@ class VoucherDetails
 
         return [
             'description' => (string) $row['description'],
+            'type' => VoucherType::ofStored($row['voucher_type'])->value ?? VoucherInput::NO_TYPE,
             'mode' => $individual ? VoucherInput::INDIVIDUAL : VoucherInput::GENERAL,
             'voucherCode' => !$individual && (string) $row['vouchercode'] !== '' ? (string) $row['vouchercode'] : null,
             'orderCode' => (string) $row['ordercode'],

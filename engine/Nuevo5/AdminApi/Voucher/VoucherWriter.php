@@ -25,6 +25,7 @@ use Nuevo5\AdminApi\Form\ChangeGuard;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Usage\UsageCheck;
+use Nuevo5\Components\Voucher\VoucherType;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Models\Voucher\Voucher;
 use Throwable;
@@ -168,6 +169,7 @@ class VoucherWriter
         if ($stored === null) {
             $value = $values['value'] ?? 0.0;
             $values += [
+                'type' => VoucherType::Discount->value,
                 'numberOfUnits' => 0,
                 'perCustomer' => 1,
                 'percental' => false,
@@ -196,6 +198,7 @@ class VoucherWriter
         foreach ($values as $name => $value) {
             match ($name) {
                 'description' => $voucher->setDescription($value),
+                'type' => $voucher->setType($value !== VoucherInput::NO_TYPE ? $value : null),
                 'mode' => $voucher->setModus($value === VoucherInput::INDIVIDUAL ? 1 : 0),
                 'voucherCode' => $voucher->setVoucherCode((string) $value),
                 'orderCode' => $voucher->setOrderCode($value),
@@ -230,7 +233,7 @@ class VoucherWriter
     {
         $errors = [];
         $merged = $values + ($stored ?? []);
-        if (isset($values['value']) || isset($values['minimumCharge']) || isset($values['percental'])) {
+        if (isset($values['value']) || isset($values['minimumCharge']) || isset($values['percental']) || isset($values['type'])) {
             $value = (float) ($merged['value'] ?? 0);
             if (($merged['percental'] ?? false) === true) {
                 if ($value > 100) {
@@ -238,8 +241,8 @@ class VoucherWriter
                 } elseif ($value <= 0) {
                     $errors[] = ['field' => 'value', 'code' => 'min'];
                 }
-            } elseif (($merged['minimumCharge'] ?? $value) < $value) {
-                // Otherwise the cart could cost less than nothing
+            } elseif (($merged['type'] ?? VoucherType::Discount->value) === VoucherInput::NO_TYPE && ($merged['minimumCharge'] ?? $value) < $value) {
+                // It would leave smaller carts again; a discount voucher is reduced
                 $errors[] = ['field' => 'minimumCharge', 'code' => 'below_value'];
             }
         }

@@ -12,6 +12,24 @@ Seiten: `/vouchers` (Liste), `/vouchers/new` (mit `?copy=<id>` als Kopie), `/vou
 - Code und Bestellnummer werden beim Speichern geprüft, nicht mehr bei jedem Tastendruck. Neu geprüft wird, dass ein allgemeiner Code keinem individuellen Code gleicht (der Shop sucht zuerst nach allgemeinen Codes) und dass kein Artikel die Bestellnummer hat.
 - Löschen: Ein Gutschein mit eingelösten oder vergebenen Codes lässt sich nicht mehr löschen, sonst verlören Kundinnen und Kunden ihren Code und die Auswertung die Einlösungen. „Deaktivieren“ setzt stattdessen das Ende auf gestern. Freie Codes werden nach Rückfrage mit gelöscht. Newsletter, die noch nicht versendet sind, verhindern das Löschen. Verschickt der Shop die Codes mit der Geburtstags-E-Mail (Bestellnummer aus `birthdayVoucher`, Standard `birthday`, Cronjob eingeschaltet), nennt die Rückfrage das.
 
+## Arten
+
+`s_emarketing_vouchers.voucher_type` (Migration 3400, `Nuevo5\Components\Voucher\VoucherType`) legt fest, was geschieht, wenn der Gutschein mit den übrigen Rabatten mehr wert ist als die Artikel.
+
+| Wert | Admin-API | Verhalten |
+|---|---|---|
+| `discount` | `discount` | Rabattgutschein: wird auf den Warenwert gekürzt, der Rest verfällt |
+| `NULL` oder unbekannt | `none` | nicht festgelegt: wird ganz entfernt und bleibt gültig, wie bisher |
+
+- Neue Gutscheine aus dem neuen Backend und der Admin-API sind Rabattgutscheine. Vorhandene, aus Shopware 5 übernommene und im klassischen Modul angelegte haben keine Art. Das klassische Modul zeigt die Art nicht und lässt sie beim Speichern unverändert.
+- Gekürzt wird nur in `sBasket::sAddVoucher()`. Der Betrag steht danach in der Position; Kasse, Bestellung, Belege und Exporte lesen ihn dort. Bei jedem Aktualisieren des Warenkorbs wird der Gutschein neu mit seinem vollen Wert eingesetzt, deshalb wächst er mit dem Warenkorb wieder.
+- Obergrenze sind die Artikel (bei „Rabatt nur auf die gewählten Artikel“ nur diese) abzüglich fester Abschläge für Zahlungs- und Versandarten. Zuschläge und Versandkosten zahlt der Gutschein nicht. Mindermengenzuschlag, prozentuale Zu- und Abschläge und der Kundengruppenrabatt werden danach vom Rest berechnet; reicht der nicht, werden sie gekürzt und nicht noch einmal der Gutschein.
+- Nettokunden: Weder die Nettosumme noch die Summe mit Steuer wird kleiner als 0. Ohne Steuer zählt nur die Nettosumme.
+- Bleibt nichts übrig, weil schon die festen Abschläge den Warenwert erreichen, entfällt auch ein Rabattgutschein ganz und bleibt gültig.
+- Hinweis an die Kundschaft: `sBasketVoucherReduced` (`used`, `value`) in den Templates des Warenkorbs und der Kasse, Textbaustein `VoucherReduced` in `frontend/checkout/error_messages`.
+- Der Mindestbestellwert darf bei Rabattgutscheinen kleiner sein als der Betrag. Ohne Angabe ist er beim Anlegen weiter so hoch wie der Betrag.
+- Geplant: der Wertgutschein als Zahlungsmittel mit Restguthaben, siehe [`../ROADMAP.md`](../ROADMAP.md#gutscheinarten).
+
 ## Individuelle Codes
 
 | Stand in `s_emarketing_voucher_codes` | Bedeutung |

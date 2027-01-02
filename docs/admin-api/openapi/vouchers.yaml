@@ -383,10 +383,11 @@ components:
   schemas:
     VoucherSummary:
       type: object
-      required: [id, description, mode, voucherCode, orderCode, status, percental, value, currency, minimumCharge, shippingFree, redeemed, numberOfUnits, validFrom, validTo, shopId, shop]
+      required: [id, description, type, mode, voucherCode, orderCode, status, percental, value, currency, minimumCharge, shippingFree, redeemed, numberOfUnits, validFrom, validTo, shopId, shop]
       properties:
         id: {type: integer}
         description: {type: string}
+        type: {type: string, enum: [discount, none], description: "if the voucher and the discounts are worth more than the products: discount is reduced to their value and the rest is forfeited, none (no type) leaves the cart and stays valid"}
         mode: {type: string, enum: [general, individual]}
         voucherCode: {type: [string, 'null'], description: null with individual codes}
         orderCode: {type: string}
@@ -406,6 +407,7 @@ components:
       type: object
       properties:
         description: {type: string, maxLength: 255, description: name in the backend}
+        type: {type: string, enum: [discount, none], default: discount, description: "if the voucher and the discounts are worth more than the products: discount is reduced to their value and the rest is forfeited, none (no type) leaves the cart and stays valid"}
         mode: {type: string, enum: [general, individual], description: one code for everybody or individual codes}
         voucherCode: {type: [string, 'null'], maxLength: 100, description: 'code of a voucher with one code, unique among all codes, upper and lower case are the same'}
         orderCode: {type: string, maxLength: 100, description: 'order number of the position in cart and order, unique among vouchers and articles'}
@@ -413,7 +415,7 @@ components:
         perCustomer: {type: integer, minimum: 1, maximum: 9999999, default: 1, description: 'redeemable per customer account, only with a general code'}
         percental: {type: boolean, default: false}
         value: {type: number, minimum: 0, maximum: 9999999.99, description: 'amount, or percent above 0 up to 100'}
-        minimumCharge: {type: number, minimum: 0, maximum: 9999999.99, description: 'minimum order value, at least the amount of the voucher; default when creating: the amount, 0 with percent'}
+        minimumCharge: {type: number, minimum: 0, maximum: 9999999.99, description: 'minimum order value; at least the amount of a voucher with the type none; default when creating: the amount, 0 with percent'}
         shippingFree: {type: boolean, default: false}
         validFrom: {type: [string, 'null'], format: date}
         validTo: {type: [string, 'null'], format: date, description: last day}
@@ -427,10 +429,11 @@ components:
         attributes: {type: object, additionalProperties: true, description: free text fields (s_emarketing_vouchers_attributes)}
     Voucher:
       type: object
-      required: [id, description, mode, voucherCode, orderCode, numberOfUnits, perCustomer, percental, value, minimumCharge, shippingFree, validFrom, validTo, tax, manufacturerId, strict, articleNumbers, shopId, customerGroupId, customerStreamIds, currency, redeemed, status, codes, run, attributes, changed]
+      required: [id, description, type, mode, voucherCode, orderCode, numberOfUnits, perCustomer, percental, value, minimumCharge, shippingFree, validFrom, validTo, tax, manufacturerId, strict, articleNumbers, shopId, customerGroupId, customerStreamIds, currency, redeemed, status, codes, run, attributes, changed]
       properties:
         id: {type: integer}
         description: {type: string}
+        type: {type: string, enum: [discount, none], description: "if the voucher and the discounts are worth more than the products: discount is reduced to their value and the rest is forfeited, none (no type) leaves the cart and stays valid"}
         mode: {type: string, enum: [general, individual]}
         voucherCode: {type: [string, 'null'], description: null with individual codes}
         orderCode: {type: string}

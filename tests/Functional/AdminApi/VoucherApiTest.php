@@ -77,6 +77,34 @@ class VoucherApiTest extends TestCase
         $this->requestJson(404, 'GET', '/v1/vouchers/987654321');
     }
 
+    /**
+     * New vouchers are discount vouchers, stored ones without a type are not changed.
+     */
+    public function testType(): void
+    {
+        $this->signIn();
+        $created = $this->create(['value' => 10]);
+        $id = (int) $created['id'];
+        static::assertSame('discount', $created['type']);
+        static::assertEquals(10, $created['minimumCharge']);
+        $this->connection->insert('s_emarketing_vouchers', ['vouchercode' => 'N5PLAIN', 'ordercode' => 'N5-PLAIN', 'description' => 'N5', 'numberofunits' => 1, 'modus' => 0, 'percental' => 0, 'numorder' => 1, 'restrictarticles' => '', 'strict' => 0, 'taxconfig' => 'default']);
+        $plain = (int) $this->connection->lastInsertId();
+        static::assertSame('none', $this->requestJson(200, 'GET', '/v1/vouchers/' . $plain)['type']);
+        $this->requestJson(200, 'PUT', '/v1/vouchers/' . $plain, ['changed' => null, 'force' => true, 'description' => 'N5 Alt']);
+        static::assertNull($this->connection->fetchOne('SELECT voucher_type FROM s_emarketing_vouchers WHERE id = ?', [$plain]));
+        foreach (['discount' => $id, 'none' => $plain] as $type => $expected) {
+            static::assertSame([$expected], array_column($this->requestJson(200, 'GET', '/v1/vouchers?filter[orderCode][in]=N5-GS,N5-PLAIN&filter[type]=' . $type)['data'], 'id'));
+        }
+
+        // The minimum order value may be smaller only if the voucher is reduced then
+        $this->getContainer()->get('models')->clear();
+        $changed = $this->requestJson(200, 'PUT', '/v1/vouchers/' . $id, ['changed' => $created['changed'], 'minimumCharge' => 0]);
+        $problem = $this->requestJson(422, 'PUT', '/v1/vouchers/' . $id, ['changed' => $changed['changed'], 'type' => 'none']);
+        static::assertSame(['minimumCharge' => 'below_value'], array_column($problem['errors'], 'code', 'field'));
+        $this->getContainer()->get('models')->clear();
+        static::assertSame('none', $this->requestJson(200, 'PUT', '/v1/vouchers/' . $id, ['changed' => $changed['changed'], 'type' => 'none', 'minimumCharge' => 10])['type']);
+    }
+
     public function testListKnowsStatusAndRedemptions(): void
     {
         $this->signIn();
@@ -107,13 +135,15 @@ class VoucherApiTest extends TestCase
     public function testInvalidFieldsAreNamed(): void
     {
         $this->signIn();
-        $voucher = $this->create();
+        $voucher = $this->create(['type' => 'none']);
         $id = (int) $voucher['id'];
         $number = (string) $this->connection->fetchOne("SELECT ordernumber FROM s_articles_details WHERE ordernumber <> '' LIMIT 1");
         $individual = $this->createIndividual();
         $this->connection->insert('s_emarketing_voucher_codes', ['voucherID' => $individual, 'code' => 'N5TAKEN', 'cashed' => 0]);
 
         foreach ([
+            [['type' => 'value'], ['type' => 'option']],
+            [['type' => null], ['type' => 'required']],
             [['minimumCharge' => 4], ['minimumCharge' => 'below_value']],
             [['value' => 30], ['minimumCharge' => 'below_value']],
             [['percental' => true, 'value' => 101], ['value' => 'max']],

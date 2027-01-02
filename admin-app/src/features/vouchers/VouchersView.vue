@@ -31,7 +31,7 @@ const classicModule = computed(() => findMenuItemByController(session.menu, 'Vou
 const columns = computed(() => [
   { key: 'description', title: t('vouchers.column.description') },
   { key: 'status', title: t('vouchers.column.status') },
-  { key: 'voucherCode', title: t('vouchers.column.code'), exportColumns: [{ key: 'mode', title: t('vouchers.column.mode') }, { key: 'voucherCode', title: t('vouchers.column.code') }] },
+  { key: 'voucherCode', title: t('vouchers.column.code'), exportColumns: [{ key: 'type', title: t('vouchers.column.type') }, { key: 'mode', title: t('vouchers.column.mode') }, { key: 'voucherCode', title: t('vouchers.column.code') }] },
   { key: 'orderCode', title: t('vouchers.column.orderCode') },
   { key: 'value', title: t('vouchers.column.value'), align: 'end' as const, exportColumns: [{ key: 'value', title: t('vouchers.column.value') }, { key: 'percental', title: t('vouchers.column.percental') }] },
   { key: 'redeemed', title: t('vouchers.column.redeemed'), align: 'end' as const, exportColumns: [{ key: 'redeemed', title: t('vouchers.column.redeemed') }, { key: 'numberOfUnits', title: t('vouchers.column.numberOfUnits') }] },
@@ -41,6 +41,7 @@ const columns = computed(() => [
 ]);
 const filters = computed(() => [
   { key: 'status', title: t('vouchers.column.status'), type: 'select' as const, options: (['active', 'planned', 'expired', 'exhausted', 'no_codes'] as const).map((value) => ({ value, label: t(`vouchers.status.${value}`) })) },
+  { key: 'type', title: t('vouchers.column.type'), type: 'select' as const, options: (['discount', 'none'] as const).map((value) => ({ value, label: t(`vouchers.type.${value}`) })) },
   { key: 'mode', title: t('vouchers.column.mode'), type: 'select' as const, options: (['general', 'individual'] as const).map((value) => ({ value, label: t(`vouchers.mode.${value}`) })) },
   { key: 'shopId', title: t('vouchers.column.shop'), entity: 'shop' },
 ]);

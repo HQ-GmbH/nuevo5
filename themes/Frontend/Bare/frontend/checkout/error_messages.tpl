@@ -65,6 +65,14 @@
     {/if}
 {/block}
 
+{* nuevo5: discount voucher that is worth more than the products *}
+{block name="frontend_checkout_error_messages_voucher_reduced"}
+    {if $sBasketVoucherReduced}
+        {s name="VoucherReduced" assign="snippetVoucherReduced"}{/s}
+        {include file="frontend/_includes/messages.tpl" type="warning" content=$snippetVoucherReduced}
+    {/if}
+{/block}
+
 {block name="frontend_checkout_error_messages_voucher_got_removed"}
     {if $sBasketVoucherRemovedInCart}
         {if $sBasketVoucherRemovedInCart === 'aboveCartValue'}

@@ -42,6 +42,17 @@
             {/if}
         {/block}
 
+        {block name='frontend_checkout_ajax_cart_voucher_reduced'}
+            {if $sBasketVoucherReduced}
+                <div class="alert is--warning is--rounded">
+                    <div class="alert--icon">
+                        <div class="icon--element icon--info"></div>
+                    </div>
+                    <div class="alert--content">{s name="VoucherReduced" namespace="frontend/checkout/error_messages"}{/s}</div>
+                </div>
+            {/if}
+        {/block}
+
         {block name='frontend_checkout_ajax_cart_product_removed_with_invalid_voucher'}
             {if $sBasketVoucherRemovedInCart}
                 <div class="alert is--warning is--rounded has--close">
