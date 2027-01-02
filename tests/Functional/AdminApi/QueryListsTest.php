@@ -69,7 +69,7 @@ class QueryListsTest extends TestCase
             }
             $path = $this->fillPlaceholders($name, $route->getPath(), ['id' => '20270101-000000-0000000000000000']);
             foreach (RouteLoader::query($route) as $parameter) {
-                foreach (['[]=x', '[a][b]=x', '=%ff', '=%00', '=a%01%0d%0a%1b%7f'] as $value) {
+                foreach (['[]=x', '[a][b]=x', '=%ff', '=%00', '=a%01%0d%0a%1b%7f', '=%f0%9f%98%80', '=a%c2%85%e2%80%aeb.zip'] as $value) {
                     ++$requests;
                     $response = $this->answer($path . '?' . $parameter . $value);
                     if ($response->getStatusCode() >= 500) {

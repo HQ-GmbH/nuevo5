@@ -17,9 +17,14 @@
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-13; see CHANGELOG.md and the Git history for details.
+
 use Doctrine\DBAL\Connection;
 use Nuevo5\Components\Dbal\Connection as NuevoConnection;
 use Nuevo5\Components\Dbal\ReferenceRows;
+use Nuevo5\Components\Dbal\WideText;
+use Nuevo5\Components\Dbal\ZendStatement;
 
 /**
  * Pdo adapter for Mysql.
@@ -38,6 +43,11 @@ class Enlight_Components_Db_Adapter_Pdo_Mysql extends Zend_Db_Adapter_Pdo_Mysql
      * @var Connection
      */
     protected $dbalConnection;
+
+    /**
+     * @var class-string<Zend_Db_Statement_Pdo>
+     */
+    protected $_defaultStmtClass = ZendStatement::class;
 
     private bool $querying = false;
 
@@ -114,9 +124,10 @@ class Enlight_Components_Db_Adapter_Pdo_Mysql extends Zend_Db_Adapter_Pdo_Mysql
      */
     public function exec($sql)
     {
-        $this->referenceRows()?->executing((string) $sql);
+        $sql = (string) $sql;
+        $this->referenceRows()?->executing($sql);
 
-        return parent::exec($sql);
+        return WideText::run($sql, [], fn (string $sql): int => parent::exec($sql));
     }
 
     /**

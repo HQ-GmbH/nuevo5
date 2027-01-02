@@ -79,6 +79,22 @@ class BackendRulesTest extends AbstractApiTestCase
     }
 
     /**
+     * Most columns cannot store an emoji, so nothing matches.
+     */
+    public function testFiltersFindNothingForAnEmoji(): void
+    {
+        $filters = [
+            'addresses' => 'address.city', 'articles' => 'name', 'categories' => 'name', 'countries' => 'countries.name', 'customerGroups' => 'name',
+            'customers' => 'email', 'manufacturers' => 'supplier.name', 'media' => 'media.name', 'orders' => 'number', 'paymentMethods' => 'payment.name',
+            'propertyGroups' => 'groups.name', 'shops' => 'name', 'users' => 'username', 'variants' => 'number',
+        ];
+        foreach ($filters as $resource => $field) {
+            [$status, $answer] = $this->request('GET', \sprintf('/api/%s?limit=1&filter[%s]=%s', $resource, $field, rawurlencode('😀')));
+            static::assertSame([200, []], [$status, $answer['data'] ?? null], $resource);
+        }
+    }
+
+    /**
      * @return array{int, array<string, mixed>}
      */
     private function request(string $method, string $url): array
