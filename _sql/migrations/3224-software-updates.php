@@ -18,7 +18,7 @@ declare(strict_types=1);
 use Shopware\Components\Migrations\AbstractMigration;
 
 /**
- * Signed updates from the backend (docs/backend/software-updates.md):
+ * Updates from the backend (docs/backend/software-updates.md):
  *
  * - s_nuevo5_update_settings: one row with the switch (off by default) and the result of the last search.
  * - s_nuevo5_update_history: updates started from the backend.
