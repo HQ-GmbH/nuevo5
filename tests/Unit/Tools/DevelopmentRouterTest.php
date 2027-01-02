@@ -27,6 +27,7 @@ class DevelopmentRouterTest extends TestCase
     private const PUBLIC_FILES = [
         'themes/Frontend/Responsive/frontend/_public/src/img/a.png', 'web/cache/1_t1.css', 'web/admin/assets/app.js', 'media/image/a.jpg',
         'files/downloads/a.zip', 'custom/plugins/Foo/Resources/public/a.js', 'engine/Library/ExtJs/ext-all.js', 'recovery/install/assets/app.css',
+        'recovery/common/assets/javascript/jquery-1.10.1.min.js', 'recovery/common/assets/styles/style.css', 'recovery/update/assets/javascript/a.js',
         '.well-known/security.txt', 'favicon.ico', 'robots.txt',
     ];
 
@@ -35,6 +36,7 @@ class DevelopmentRouterTest extends TestCase
         'custom/plugins/Foo/composer.json', 'custom/plugins/Foo/README.md', 'custom/plugins/Foo/plugin.xml', 'custom/plugins/Foo/.env',
         'custom/plugins/Foo/Foo.php', 'files/documents/a.pdf', 'files/backup/a.zip', 'media/temp/a.png', 'media/image/a.php',
         'themes/Frontend/Foo/index.tpl', 'var/log/a.log', 'vendor/composer/installed.json', 'recovery/update/src/Utils.php',
+        'recovery/common/composer.json', 'recovery/common/src/Utils.php', 'recovery/common/vendor/a/a.js', 'recovery/common/assets/a.php', 'recovery/tests/a.js',
         'recovery/update/data/state.json', 'update-assets/a.txt', 'admin-app/package.json', 'web/cache/config_1.json',
     ];
 

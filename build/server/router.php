@@ -13,7 +13,7 @@ if (is_file($_SERVER['DOCUMENT_ROOT'] . $file)) {
         return false;
     }
 
-    $isPublic = preg_match('#^/((custom|engine/Library/(ExtJs|TinyMce)|engine/Shopware/Plugins|files/downloads|media|recovery/(install|update)/assets|templates|themes|web|\.well-known)/|[^/]+\.(html?|ico|png|svg|txt|webmanifest)$)#Di', $file) === 1;
+    $isPublic = preg_match('#^/((custom|engine/Library/(ExtJs|TinyMce)|engine/Shopware/Plugins|files/downloads|media|recovery/(common|install|update)/assets|templates|themes|web|\.well-known)/|[^/]+\.(html?|ico|png|svg|txt|webmanifest)$)#Di', $file) === 1;
     $isInternal = preg_match('#/\.(?!well-known/)|\.(ph(p\d?|tml|t|ar|ps)|shtml|tpl|ya?ml|ini|dist|neon|lock|md|map|sql|sh|log|bak|old|orig|save|swp)$|~$#Di', $file) === 1
         || preg_match('#^/(custom|engine)/.*\.xml$|^/media/temp/|^/eula[^/]*\.txt$|^/web/cache/(config_\d+\.json|all\.less)$|(/|^)composer\.json$|^/themes/.*(package(-lock)?\.json|Gruntfile\.js|all\.less|/node_modules/.*)$#Di', $file) === 1;
     if ($isPublic && !$isInternal) {
