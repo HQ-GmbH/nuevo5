@@ -63,7 +63,7 @@ class Element extends ModelEntity
     /**
      * @var array<array-key, mixed>|bool|float|int|string|null
      */
-    #[ORM\Column(name: 'value', type: 'object', nullable: true)]
+    #[ORM\Column(name: 'value', type: 'utf8_object', nullable: true)]
     private $value;
 
     /**

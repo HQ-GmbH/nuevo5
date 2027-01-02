@@ -27,6 +27,7 @@
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Dbal\SerializedText;
 use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
 use Shopware\Components\Translation\ObjectTranslator;
@@ -118,7 +119,7 @@ class Shopware_Components_Translation
             $data = $tmp;
         }
 
-        return serialize(self::removeUnstorableCharacters($data));
+        return SerializedText::encode($data);
     }
 
     /**
@@ -737,19 +738,6 @@ class Shopware_Components_Translation
         }
 
         return $data;
-    }
-
-    /**
-     * The table has the character set "utf8" of MySQL: a character above U+FFFF, e.g. an emoji, would cut off the
-     * serialized row, so that none of its translations could be read any more. The admin API rejects such texts.
-     */
-    private static function removeUnstorableCharacters(mixed $value): mixed
-    {
-        if (\is_array($value)) {
-            return array_map(self::removeUnstorableCharacters(...), $value);
-        }
-
-        return \is_string($value) ? preg_replace('/[\x{10000}-\x{10FFFF}]/u', '', $value) ?? $value : $value;
     }
 
     private function addProductTranslation(int $productId, int $languageId, array $data): void

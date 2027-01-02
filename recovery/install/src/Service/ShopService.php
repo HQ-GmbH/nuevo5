@@ -20,11 +20,15 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2027-01-02; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Recovery\Install\Service;
 
 use Exception;
+use Nuevo5\Components\Dbal\SerializedText;
 use PDO;
 use RuntimeException;
 use Shopware\Recovery\Common\Service\UniqueIdGenerator;
@@ -171,7 +175,7 @@ EOT;
         $prepared = $this->connection->prepare($sql);
         $prepared->execute([
             'elementName' => $elementName,
-            'value' => serialize($value),
+            'value' => SerializedText::encode($value),
         ]);
     }
 }

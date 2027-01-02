@@ -161,7 +161,7 @@ class Mail extends ModelEntity
     /**
      * @var array
      */
-    #[ORM\Column(name: 'context', type: 'array')]
+    #[ORM\Column(name: 'context', type: 'utf8_array')]
     private $context;
 
     /**

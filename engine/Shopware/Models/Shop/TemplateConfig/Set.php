@@ -64,7 +64,7 @@ class Set extends ModelEntity
     /**
      * @var array
      */
-    #[ORM\Column(name: 'element_values', type: 'array', nullable: false)]
+    #[ORM\Column(name: 'element_values', type: 'utf8_array', nullable: false)]
     protected $values;
 
     /**

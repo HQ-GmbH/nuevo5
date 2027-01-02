@@ -83,7 +83,7 @@ class Layout extends ModelEntity
     /**
      * @var string[]|null
      */
-    #[ORM\Column(name: 'attributes', type: 'array', nullable: true)]
+    #[ORM\Column(name: 'attributes', type: 'utf8_array', nullable: true)]
     protected $attributes;
 
     /**

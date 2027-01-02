@@ -72,7 +72,7 @@ class Value extends ModelEntity
     /**
      * @var array
      */
-    #[ORM\Column(name: 'value', type: 'array', nullable: false)]
+    #[ORM\Column(name: 'value', type: 'utf8_array', nullable: false)]
     private $value;
 
     /**
