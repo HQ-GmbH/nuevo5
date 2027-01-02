@@ -235,7 +235,7 @@ class SecretFieldsTest extends Enlight_Components_Test_Controller_TestCase
         static::assertCount(0, $sent);
 
         static::assertTrue($resend(self::MAIL_LOG, ['N5one@example.com'])['success']);
-        static::assertTrue($resend(self::SECOND_MAIL_LOG, \array_slice($many, 1))['success']);
+        static::assertTrue($resend(self::SECOND_MAIL_LOG, [...\array_slice($many, 1), $many[1]])['success']);
         static::assertSame([['N5one@example.com'], \array_slice($many, 1)], $sent->getArrayCopy());
     }
 

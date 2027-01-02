@@ -31,7 +31,7 @@ Angemeldet, Recht `maillog` / `read`. Dasselbe HTML als eigenes Dokument (`text/
 
 ## `POST /v1/mail-log/{id}/resend` – Erneut senden
 
-Angemeldet, Recht `maillog` / `resend`; mit Sitzung zusätzlich `X-CSRF-Token`. Body: `recipients`, 1 bis 10 E-Mail-Adressen; das Feld ist Pflicht, damit niemand versehentlich an alle sendet. Antwort: `recipients`. Das Senden wird, wenn das Protokoll eingeschaltet ist, als neue E-Mail protokolliert.
+Angemeldet, Recht `maillog` / `resend`; mit Sitzung zusätzlich `X-CSRF-Token`. Body: `recipients`, 1 bis 10 verschiedene E-Mail-Adressen, doppelte zählen einmal; das Feld ist Pflicht, damit niemand versehentlich an alle sendet. Antwort: `recipients`. Das Senden wird, wenn das Protokoll eingeschaltet ist, als neue E-Mail protokolliert.
 
 `409` mit `code`: `secret_links` (persönliche Links, nur ursprüngliche Empfänger möglich) oder `sender_missing` (kein gültiger Absender gespeichert). `422` mit `errors` je Adresse. `502` mit `send_failed`, wenn der Mailserver ablehnt; der Grund steht nur im Protokoll des Shops.
 

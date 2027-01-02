@@ -105,7 +105,7 @@ class MailResender
 
     /**
      * Addresses a mail may be sent to again: at least one, so that nobody sends to all original recipients by mistake, and
-     * at most MAX_RECIPIENTS. The classic module uses this rule as well.
+     * at most MAX_RECIPIENTS different ones. The classic module uses this rule as well.
      *
      * @return list<string>
      */
@@ -113,9 +113,6 @@ class MailResender
     {
         if (!\is_array($value) || !array_is_list($value) || $value === []) {
             throw ProblemException::invalidFields([['field' => 'recipients', 'code' => 'required']]);
-        }
-        if (\count($value) > self::MAX_RECIPIENTS) {
-            throw ProblemException::invalidFields([['field' => 'recipients', 'code' => 'too_many']]);
         }
         $addresses = [];
         $errors = [];
@@ -128,6 +125,9 @@ class MailResender
         }
         if ($errors !== []) {
             throw ProblemException::invalidFields($errors);
+        }
+        if (\count($addresses) > self::MAX_RECIPIENTS) {
+            throw ProblemException::invalidFields([['field' => 'recipients', 'code' => 'too_many']]);
         }
 
         return array_values($addresses);

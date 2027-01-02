@@ -119,7 +119,10 @@ class MailLogApiTest extends TestCase
 
         static::assertSame(['recipients' => ['n5x@example.org']], $this->requestJson(200, 'POST', '/v1/mail-log/' . $plain . '/resend', ['recipients' => ['n5x@example.org']]));
         $this->requestJson(200, 'POST', '/v1/mail-log/' . $secret . '/resend', ['recipients' => ['N5A@example.org']]);
-        static::assertCount(2, $this->transport->sent);
+        // The same address twice is one recipient
+        $allowed = \array_slice($many, 1);
+        static::assertSame(['recipients' => $allowed], $this->requestJson(200, 'POST', '/v1/mail-log/' . $plain . '/resend', ['recipients' => [...$allowed, $allowed[0]]]));
+        static::assertCount(3, $this->transport->sent);
         static::assertSame('n5x@example.org', $this->transport->sent[0]['recipients']);
         static::assertStringNotContainsString('n5a@example.org', $this->transport->sent[0]['header']);
         // The recipient gets the link as it was
