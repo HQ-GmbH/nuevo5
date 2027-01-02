@@ -58,7 +58,7 @@ class MassEditOperationsTest extends TestCase
             ['field' => 'price', 'operator' => 'percent', 'value' => -10, 'customerGroup' => 'EK'],
             ['field' => 'price', 'operator' => 'set', 'value' => 9.99, 'customerGroup' => 'H'],
             ['field' => 'pseudoPrice', 'operator' => 'clear', 'customerGroup' => 'EK'],
-            ['field' => 'shippingTime', 'operator' => 'set', 'value' => '3-5'],
+            ['field' => 'shippingTime', 'operator' => 'set', 'value' => '3–5 ✓'],
             ['field' => 'attr.attr2', 'operator' => 'add', 'value' => 2],
             ['field' => 'attr.attr3', 'operator' => 'set', 'value' => 'red'],
             ['field' => 'attr.nuevo5_perishable_notice', 'operator' => 'set', 'value' => 'Reduziert wegen kurzer Haltbarkeit'],
@@ -114,6 +114,8 @@ class MassEditOperationsTest extends TestCase
         yield 'missing value' => [[['field' => 'highlight', 'operator' => 'set']], [['field' => 'operations.0.value', 'code' => 'required']]];
         yield 'long text' => [[['field' => 'shippingTime', 'operator' => 'set', 'value' => '123456789012']], [['field' => 'operations.0.value', 'code' => 'length']]];
         yield 'blank text' => [[['field' => 'shippingTime', 'operator' => 'set', 'value' => '  ']], [['field' => 'operations.0.value', 'code' => 'required']]];
+        yield 'emoji' => [[['field' => 'shippingTime', 'operator' => 'set', 'value' => '2 Tage 🚚']], [['field' => 'operations.0.value', 'code' => 'characters']]];
+        yield 'emoji in a free text field' => [[['field' => 'attr.attr1', 'operator' => 'set', 'value' => 'Neu 🎉']], [['field' => 'operations.0.value', 'code' => 'characters']]];
         yield 'date' => [[['field' => 'releaseDate', 'operator' => 'set', 'value' => '19.12.2026']], [['field' => 'operations.0.value', 'code' => 'type']]];
         yield 'category id' => [[['field' => 'categories', 'operator' => 'add', 'value' => [1, '2']]], [['field' => 'operations.0.value.1', 'code' => 'type']]];
         yield 'free text option' => [[['field' => 'attr.attr3', 'operator' => 'set', 'value' => 'blue']], [['field' => 'operations.0.value', 'code' => 'option']]];

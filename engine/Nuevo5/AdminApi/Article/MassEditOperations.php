@@ -22,6 +22,7 @@ use Nuevo5\AdminApi\Form\ArticlePriceInput;
 use Nuevo5\AdminApi\Form\ConfigFieldMapper;
 use Nuevo5\AdminApi\Form\DateInput;
 use Nuevo5\AdminApi\Form\FieldValidator;
+use Nuevo5\AdminApi\Translation\TranslationStore;
 
 /**
  * Changes of the mass editing (step C3c12, docs/BACKEND-ARCHITEKTUR.md), in place of the operations of the Ext JS
@@ -36,7 +37,7 @@ use Nuevo5\AdminApi\Form\FieldValidator;
  * two decimals, like the forms.
  *
  * Error codes (field "operations.<index>…"): "type", "unknown", "option", "required", "duplicate", "min", "max",
- * "length".
+ * "length", "characters" (a text with characters that cannot be stored, e.g. emojis).
  *
  * The pure calculations are here; reading and saving through the REST resources is in {@see ArticleMassEditor}.
  */
@@ -221,6 +222,9 @@ final class MassEditOperations
             $value = $attribute !== null
                 ? self::attributeValue($attribute, $operator, $item['value'] ?? null, $path . '.value', $errors)
                 : self::value($name, $type, $operator, $item['value'] ?? null, $path . '.value', $errors);
+            if (\count($errors) === $count && !TranslationStore::isStorable($value)) {
+                $errors[] = ['field' => $path . '.value', 'code' => 'characters'];
+            }
             if (\count($errors) === $count) {
                 $operations[] = new MassEditOperation($name, $operator, $value, \is_string($group) ? $group : null, $scope, $type, $attribute);
             }
