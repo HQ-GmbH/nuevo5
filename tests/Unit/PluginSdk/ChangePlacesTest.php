@@ -61,7 +61,7 @@ class ChangePlacesTest extends TestCase
         'Shopware/Components/Document.php:saveDocument',
         'Shopware/Components/Privacy/PrivacyService.php:cleanupGuestUsers',
         'Shopware/Components/Register/RegistrationCleanupService.php:cleanup',
-        'Shopware/Components/Translation.php:delete',
+        'Shopware/Components/Translation.php:deleteRows',
         'Shopware/Components/Translation.php:write',
         'Shopware/Controllers/Backend/Article.php:duplicateArticleAction',
         'Shopware/Controllers/Backend/Article.php:duplicateArticleCategories',
@@ -199,6 +199,7 @@ class ChangePlacesTest extends TestCase
         $patterns = [
             '/\b(?:UPDATE|DELETE(?:\s+\w+)?\s+FROM|(?:INSERT|REPLACE)(?:\s+IGNORE)?\s+INTO)\s+`?(?:' . self::TABLES . ')\b/i',
             '/->(?:insert|update|delete)\(\s*[\'"]`?(?:' . self::TABLES . ')\b/',
+            '/\bMatchingRows::delete\([^,;]+,\s*[\'"](?:' . self::TABLES . ')\b/',
             '/->(?:update|delete)\(\s*(?:' . self::MODELS . ')::class\s*,/',
         ];
         $places = [];

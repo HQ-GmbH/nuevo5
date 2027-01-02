@@ -42,6 +42,20 @@ class SnippetTest extends Enlight_Components_Test_Controller_TestCase
         static::assertEquals(['value' => 'neu', 'dirty' => 1], $connection->fetchAssociative('SELECT value, dirty FROM s_core_snippets WHERE id = ?', [$id]));
     }
 
+    public function testRemovingANamespace(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        foreach (['n5_test', 'n5_test/a', 'n5_test/a/b', 'n5_tests', 'n5xtest/a'] as $namespace) {
+            $connection->insert('s_core_snippets', ['namespace' => $namespace, 'name' => 'n5', 'shopID' => 1, 'localeID' => 1, 'value' => 'x', 'dirty' => 0, 'created' => '2026-01-01', 'updated' => '2026-01-01']);
+        }
+
+        foreach (['n5_test😀' => 0, 'n5_test' => 3] as $namespace => $deleted) {
+            $answer = $this->callBackend('snippet/removeNamespace', ['id' => $namespace]);
+            static::assertSame([true, $deleted], [$answer['success'], $answer['data']]);
+        }
+        static::assertSame(['n5_tests', 'n5xtest/a'], $connection->fetchFirstColumn("SELECT namespace FROM s_core_snippets WHERE name = 'n5' ORDER BY namespace"));
+    }
+
     /**
      * The export writes a file for each namespace.
      */

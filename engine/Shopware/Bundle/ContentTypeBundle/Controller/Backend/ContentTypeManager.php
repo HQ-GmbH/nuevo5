@@ -206,6 +206,12 @@ class ContentTypeManager extends Shopware_Controllers_Backend_ExtJs
         if ($this->isPluginType($id)) {
             return;
         }
+        // nuevo5: without such a type there is nothing to delete; the name may be any text
+        if ($this->getModelManager()->getConnection()->fetchOne('SELECT 1 FROM s_content_types WHERE internalName = ?', [$id]) === false) {
+            $this->View()->assign('success', true);
+
+            return;
+        }
         $this->typeProvider->removeType($id);
 
         $this->getModelManager()->getConnection()->delete('s_content_types', [

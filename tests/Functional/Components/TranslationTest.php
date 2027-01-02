@@ -64,6 +64,26 @@ class TranslationTest extends TestCase
         static::assertSame(['name' => 'Hot'], $service->read(2, 'n5_test_single', 7));
     }
 
+    /**
+     * Type and language come from the request.
+     */
+    public function testDeletingWithAnEmojiDeletesNothing(): void
+    {
+        $service = $this->getTranslationService();
+        $service->write(2, 'n5_test', 7, ['name' => 'a']);
+        $service->write(2, 'n5_test', 8, ['name' => 'b']);
+        $service->write('2😀', 'n5_test', 7, []);
+        $service->write(2, 'n5_test😀', 7, []);
+        $service->delete('2😀', 'n5_test', 7);
+        $service->delete(null, 'n5_test😀', 7);
+        static::assertSame([['name' => 'a'], ['name' => 'b']], [$service->read(2, 'n5_test', 7), $service->read(2, 'n5_test', 8)]);
+
+        $service->write(2, 'n5_test', 7, []);
+        static::assertSame([[], ['name' => 'b']], [$service->read(2, 'n5_test', 7), $service->read(2, 'n5_test', 8)]);
+        $service->delete(null, 'n5_test', 0);
+        static::assertSame([], $service->read(2, 'n5_test', 8));
+    }
+
     private function getTranslationService(): TranslationService
     {
         return $this->getContainer()->get('translation');

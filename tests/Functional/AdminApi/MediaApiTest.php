@@ -326,6 +326,8 @@ class MediaApiTest extends TestCase
         $used = $this->medium('n5-notiz', $albumId);
         // A place no position knows
         $this->connection->insert('s_plugin_widgets_notes', ['userID' => 1, 'notes' => 'siehe media/pdf/n5-notiz.pdf']);
+        // JSON can hold an emoji in any column
+        $this->connection->insert('s_emotion_element_value', ['emotionID' => 0, 'elementID' => 0, 'componentID' => 0, 'fieldID' => 0, 'value' => json_encode([['path' => 'media/image/n5😀.jpg']], JSON_THROW_ON_ERROR)]);
 
         $this->getContainer()->get(GarbageCollectorFactory::class)->factory()->run();
 

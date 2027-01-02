@@ -29287,12 +29287,6 @@ parameters:
 			path: engine/Shopware/Controllers/Backend/Snippet.php
 
 		-
-			rawMessage: Value assigned to variable $result is never read before being overwritten.
-			identifier: assign.overwritten
-			count: 1
-			path: engine/Shopware/Controllers/Backend/Snippet.php
-
-		-
 			rawMessage: 'Method Shopware_Controllers_Backend_Supplier::getAllSupplier() return type has no value type specified in iterable type array.'
 			identifier: missingType.iterableValue
 			count: 1

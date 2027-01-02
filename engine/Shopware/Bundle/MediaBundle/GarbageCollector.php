@@ -309,12 +309,15 @@ SQL;
         // Process paths
         if (!empty($this->queue['path'])) {
             $paths = array_unique($this->queue['path']);
-            $sql = 'INSERT INTO s_media_used SELECT DISTINCT NULL, media.id FROM s_media media WHERE media.path IN (:mediaPaths)';
-            $this->connection->executeQuery(
-                $sql,
+            // nuevo5: no INSERT with SELECT, which the database refuses if one of the paths has an emoji (WideText)
+            $ids = $this->connection->fetchFirstColumn(
+                'SELECT id FROM s_media WHERE path IN (:mediaPaths)',
                 ['mediaPaths' => $paths],
                 ['mediaPaths' => ArrayParameterType::STRING]
             );
+            foreach ($ids as $id) {
+                $this->addMediaByIdToUsedTable((int) $id);
+            }
         }
 
         // Process ids
