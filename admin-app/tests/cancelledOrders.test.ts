@@ -183,12 +183,12 @@ describe('one order', () => {
 
   it('offers only what the role may do and what is still possible', async () => {
     rights = (resource, privilege) => resource === 'canceledorder' && privilege === 'read';
-    expect(await page('/orders/cancelled/5')).not.toMatch(/Nach dem Grund fragen|Gutschein senden|In Bestellung umwandeln|Löschen/);
+    expect(await page('/orders/cancelled/5')).not.toMatch(/Nach dem Grund fragen|Rabattcode senden|In Bestellung umwandeln|Löschen/);
     rights = () => true;
     get.mockResolvedValue(order({ contact: 'question', possibleContacts: ['voucher'] }));
     const html = await page('/orders/cancelled/5');
     expect(html).not.toContain('Nach dem Grund fragen');
-    expect(html).toContain('Gutschein senden');
+    expect(html).toContain('Gutschein- oder Rabattcode senden');
   });
 
   it('says that an order is gone', async () => {
@@ -237,7 +237,7 @@ describe('dialogs', () => {
     expect(shown).toContain('href="/mail-templates"');
     rights = (resource) => resource !== 'mail';
     expect(await html()).not.toContain('href="/mail-templates"');
-    expect(i18n.global.t('cancelledOrders.contact.fixed.voucher', { details: '2 Monate' })).toContain('2 Monate. Sie richten sich nicht nach dem gewählten Gutschein');
+    expect(i18n.global.t('cancelledOrders.contact.fixed.voucher', { details: '2 Monate' })).toContain('2 Monate. Sie richten sich nicht nach deiner Auswahl');
   });
 
   it('converts and reports the number', async () => {

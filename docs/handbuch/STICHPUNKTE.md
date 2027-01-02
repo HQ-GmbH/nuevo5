@@ -1542,7 +1542,7 @@ Ergänzt den Hinweis zur Echtheit von Bewertungen (R8, § 5b Abs. 3 UWG). Keine 
 - Wo: Bestellungen > Abgebrochene Bestellungen.
 - Bestellungen: Liste mit Filtern für Zeit, Zahlungsart, Betrag, Shop und gesendete E-Mails, mit Export. Ein Klick öffnet Kunde und Positionen.
 - Umwandeln: Die Bestellung bekommt die nächste Bestellnummer, auf Wunsch sinkt der Lagerbestand. Der Kunde hat sie nicht abgeschickt: nur umwandeln, wenn er sie bestätigt hat. Steht eine Transaktionsnummer dabei, zuerst beim Zahlungsanbieter prüfen, ob bezahlt wurde.
-- Nach dem Grund fragen, Gutschein senden: mit Vorschau, an die Adresse des Kundenkontos, je Bestellung nur einmal. Für einen Gutschein braucht es einen gültigen Gutschein mit individuellen Codes. Texte: E-Mail-Vorlagen `sCANCELEDQUESTION` und `sCANCELEDVOUCHER`.
+- Nach dem Grund fragen, Gutschein- oder Rabattcode senden: mit Vorschau, an die Adresse des Kundenkontos, je Bestellung nur einmal. Für den Code braucht es eine gültige Rabattaktion oder einen gültigen Gutschein mit individuellen Codes. Texte: E-Mail-Vorlagen `sCANCELEDQUESTION` und `sCANCELEDVOUCHER`.
 - Einwilligung: Solche E-Mails gelten in der Regel als Werbung. Nur an Kunden senden, die Werbung per E-Mail zugestimmt haben; das Backend verlangt diese Bestätigung. Keine Rechtsberatung.
 - Löschen: einzeln oder mehrere ausgewählte, nach Rückfrage und endgültig. Gelöschte Bestellungen fehlen auch in den Auswertungen. Bestellungen mit Belegen bleiben erhalten.
 - Auswertungen: Verlauf, Zahlungsarten, Warenkörbe, Artikel, Ausstiegsseiten, jeweils mit Zeitraum, Diagramm und Export. Warenkörbe, die in den letzten 24 Stunden geändert wurden, zählen noch nicht.

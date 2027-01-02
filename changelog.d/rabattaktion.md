@@ -5,7 +5,7 @@
   *Vouchers have a type in the new backend and the admin API: a discount promotion is reduced to the value of the products and the rest is forfeited; cart and checkout name the amount used, and the position is called "Discount". Existing vouchers have no type and keep their name and behaviour.*
 
 ## CHANGELOG: Geändert
-- **„Rabattaktionen und Gutscheine“** (2027-01-02; `admin-app/src/features/vouchers/`, `admin-app/src/features/orders/i18n.ts`, `admin-app/src/features/manufacturers/i18n.ts`, `admin-app/src/i18n/`, `snippets/frontend/checkout/cart_footer.ini`, `snippets/frontend/checkout/cart_footer_left.ini`, `snippets/frontend/checkout/error_messages.ini`, `snippets/frontend/basket/internalMessages.ini`): Die Seite „Gutscheine“ im neuen Backend heißt jetzt so, denn „Gutschein“ meint künftig nur das gekaufte Zahlungsmittel. Warenkorb und Kasse fragen nach einem „Gutschein- oder Rabattcode“, auch die Meldungen dazu passen zu beidem. Selbst geänderte Textbausteine bleiben, wie sie sind. Auf der Bestellseite heißt die Art solcher Positionen ebenfalls „Gutschein- oder Rabattcode“, beim Erzeugen von Dokumenten wählst du „Rabattaktion oder Gutschein“.
+- **„Rabattaktionen und Gutscheine“** (2027-01-02; `admin-app/src/features/vouchers/`, `admin-app/src/features/orders/i18n.ts`, `admin-app/src/features/newsletters/i18n.ts`, `admin-app/src/features/cancelled-orders/i18n.ts`, `admin-app/src/features/manufacturers/i18n.ts`, `admin-app/src/i18n/`, `snippets/frontend/checkout/cart_footer.ini`, `snippets/frontend/checkout/cart_footer_left.ini`, `snippets/frontend/checkout/error_messages.ini`, `snippets/frontend/basket/internalMessages.ini`): Die Seite „Gutscheine“ im neuen Backend heißt jetzt so, denn „Gutschein“ meint künftig nur das gekaufte Zahlungsmittel. Warenkorb und Kasse fragen nach einem „Gutschein- oder Rabattcode“, auch die Meldungen dazu passen zu beidem. Selbst geänderte Textbausteine bleiben, wie sie sind. Auf der Bestellseite heißt die Art solcher Positionen ebenfalls „Gutschein- oder Rabattcode“, beim Erzeugen von Dokumenten wählst du „Rabattaktion oder Gutschein“. Ebenso in den Dialogen von Newsletter und abgebrochenen Bestellungen.
   *The page "Vouchers" of the new backend is called "Discount promotions and gift vouchers". Cart and checkout ask for a gift voucher or discount code. Snippets changed by the operator stay.*
 - **Gratisartikel und Versandkosten nach dem Code** (2027-01-02; `engine/Shopware/Core/sBasket.php`, `engine/Shopware/Controllers/Frontend/Checkout.php`): Der Warenkorb berechnet erst den Rabatt des Codes neu und prüft dann Gratisartikel. Ändert sich der Betrag, zum Beispiel bei einem prozentualen Rabatt nach einer neuen Menge, werden die Versandkosten gleich mit dem neuen Betrag berechnet, nicht erst beim nächsten Aufruf.
   *The cart refreshes the discount of the code before it checks premium articles, and calculates the shipping costs again if its amount has changed.*
@@ -55,7 +55,16 @@
 - Das gilt für Gutscheine ohne Art. Rabattaktionen werden gekürzt, siehe [Rabattaktionen und ihre Art](#gutschein-arten).
 
 ### Artikel und Gutschein im Newsletter
-- Weitere Codes erzeugst du seit 02.01.2027 unter „Marketing“ > „Rabattaktionen und Gutscheine“.
+<!-- ersetzt -->
+
+<a id="newsletter-artikel-gutschein"></a>
+- Wo: „Newsletter“ > Newsletter öffnen > „Inhalte und Reihenfolge“.
+- Artikel: „Artikel einfügen“, nach Name oder Nummer suchen oder den Shop wählen lassen (zufällig, neu, beliebt). Bild und Preis kommen beim Versand aus dem Shop.
+- Rabattaktion oder Gutschein: „Rabattaktion oder Gutschein einfügen“. Nur mit individuellen Codes, höchstens ein Eintrag je Newsletter. An die Stelle von „Code einfügen“ kommt für jeden Empfänger ein eigener Code. Vorschau und Testmail zeigen einen Beispielcode, wenn der Code am geplanten Versandtag gilt.
+- Reihenfolge: mit den Pfeilen oder durch Ziehen.
+- Freigabe: Die Rabattaktion oder der Gutschein muss am Versandtag gültig sein und genug freie Codes haben, sonst meldet es der Shop vorher, auch im klassischen Modul.
+- Codes gehen beim Versand aus: Der Versand hält an und nennt den Grund, niemand erhält eine E-Mail ohne Code. Erzeuge weitere Codes unter „Marketing“ > „Rabattaktionen und Gutscheine“ und wähle im Newsletter „Versand fortsetzen“. Wer ihn schon hat, erhält ihn nicht noch einmal.
+- Das klassische Modul zeigt und ändert nur den Text, auch in seiner Vorschau. Artikel und Code bleiben dort erhalten.
 
 ## HANDBUCH: Entwicklung und Betrieb
 ### Gutscheine: Admin-API und Läufe
