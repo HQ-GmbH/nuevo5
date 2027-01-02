@@ -242,6 +242,10 @@ class QueryBuilder extends BaseQueryBuilder
             $parameterKey = str_replace(['.'], ['_'], $exprKey . uniqid());
             if (isset($this->alias) && strpos($exprKey, '.') === false) {
                 $exprKey = $this->alias . '.' . $exprKey;
+            } elseif (strpos($exprKey, '.') === false && !\in_array($exprKey, $this->getAllAliases(), true)) {
+                // DQL needs an alias for every field: without one it belongs to the first entity of the query
+                $rootAlias = $this->getRootAliases()[0] ?? null;
+                $exprKey = $rootAlias !== null ? $rootAlias . '.' . $exprKey : $exprKey;
             }
 
             if ($expression == null) {

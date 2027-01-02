@@ -94,6 +94,25 @@ class BackendRulesTest extends AbstractApiTestCase
         }
     }
 
+    public function testFiltersNeedNoAlias(): void
+    {
+        $filters = [
+            'addresses' => ['address.id', 1], 'countries' => ['countries.name', 'Deutschland'], 'manufacturers' => ['supplier.name', '%a%'],
+            'media' => ['media.name', '%a%'], 'paymentMethods' => ['payment.name', 'invoice'], 'propertyGroups' => ['groups.name', '%e%'],
+        ];
+        foreach ($filters as $resource => [$field, $value]) {
+            $value = rawurlencode((string) $value);
+            $list = fn (string $query): array => $this->request('GET', '/api/' . $resource . '?limit=5&' . $query);
+            [$status, $expected] = $list('filter[' . $field . ']=' . $value);
+            static::assertSame(200, $status, $resource);
+            static::assertNotSame([], $expected['data'], $resource);
+            $field = explode('.', $field)[1];
+            static::assertSame([200, $expected], $list('filter[' . $field . ']=' . $value), $resource);
+            static::assertSame([], $list('filter[' . $field . ']=n5-none')[1]['data'], $resource);
+            static::assertSame([200, $expected], $list('filter[0][property]=' . $field . '&filter[0][value]=' . $value), $resource);
+        }
+    }
+
     /**
      * @return array{int, array<string, mixed>}
      */
