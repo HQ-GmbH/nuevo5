@@ -73,7 +73,7 @@ So geht es:
 - Während des Updates sehen Kunden eine Wartungsseite. Schließe den Browser nicht. Ist er doch zu, öffne im selben Browser `/recovery/update/`. Geht das nicht mehr, beendet `php recovery/update/index.php` auf der Konsole das Update und öffnet den Shop wieder.
 - Der Updater meldet ein Problem und hat noch nichts ersetzt: Datei `files/update/update.json` löschen, dann ist der Shop mit der alten Version wieder da.
 - Abbruch beim Herunterladen oder Entpacken: noch einmal klicken, es geht an derselben Stelle weiter.
-- „GitHub nimmt gerade keine Anfragen mehr an“: GitHub beantwortet je IP-Adresse nur eine bestimmte Zahl von Anfragen pro Stunde. Auf einem geteilten Server zählen andere mit. Warte eine Stunde, vorher fragt der Shop nicht erneut.
+- „GitHub nimmt gerade keine Anfragen mehr an“: GitHub beantwortet je IP-Adresse nur eine bestimmte Zahl von Anfragen pro Stunde. Auf einem geteilten Server zählen andere mit. Warte eine Stunde. Eine neue Suche fragt vorher nicht nach; beim Herunterladen fragt der Shop bei jedem Klick erneut.
 - „Nicht das angekündigte Paket“: Der Shop hat es gelöscht. Lade es noch einmal herunter. Bleibt es dabei, installiere es auch nicht von Hand und melde es beim Projekt.
 - Betas und Release Candidates: Ein Shop mit einer Vorabversion bekommt weitere und die fertige Version. Ein Shop mit einer fertigen Version bekommt sie nur mit „Auch Vorabversionen anbieten“.
 - Plugins aktualisierst du auf der Seite „Plugins“.
@@ -90,7 +90,9 @@ Andere Möglichkeit, von Hand (die Seite zeigt die Schritte unten):
 In beiden Fällen:
 
 - Der Updater liest nur `config.php`. Steht deine Konfiguration in einer `config_production.php` oder einer `config_<umgebung>.php`, übernimm sie vor dem Update in die `config.php` und verschiebe die andere Datei aus dem Ordner des Shops (`config_secrets.php` bleibt). Sonst kann der Updater eine andere Datenbank ändern als die des Shops.
+- Gibt es eine `config_production.php`, meldet es die Seite „Updates“ unter „Voraussetzungen prüfen“ und startet das Update nicht. Auch der Updater hält dann vor dem ersten Schritt an („The updater reads only config.php …“). Dasselbe gilt für die `config_<umgebung>.php`, wenn `SHOPWARE_ENV` auf dem Server gesetzt ist oder du den Updater mit `--env=<umgebung>` startest. Eine andere `config_<umgebung>.php` erkennen beide nicht, weil sie auch ein Überbleibsel sein kann; verschiebe sie vor dem Update selbst.
 - Meldet der Updater „Unknown time zone“, steht in der `config.php` unter `phpsettings` bei `date.timezone` ein Name, den PHP nicht kennt. Berichtige ihn und starte das Update erneut, zum Beispiel mit `Europe/Berlin`.
+- „The time zone in config.php … is empty“: Trage dort eine Zeitzone ein oder lösche die Zeile. Dann gilt `Europe/Berlin`.
 
 ## HANDBUCH: Entwicklung und Betrieb
 ### Updates signieren

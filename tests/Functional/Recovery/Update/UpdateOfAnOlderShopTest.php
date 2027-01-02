@@ -39,11 +39,13 @@ class UpdateOfAnOlderShopTest extends TestCase
 
     private const ROOT = __DIR__ . '/../../../..';
     private const ZONE = '/engine/Nuevo5/Components/Dbal/SessionTimeZone.php';
+    private const CONFIG = '/engine/Nuevo5/Components/Update/ConfigFile.php';
     private const MIGRATIONS = '/engine/Shopware/Components/Migrations/Manager.php';
     private const PACKAGE = '/files/update/files';
     private const CODE = 'ABCD-EFGH-JKLM-NPQR';
     private const OLDER = [
         self::ZONE => '<?php namespace Nuevo5\Components\Dbal; class SessionTimeZone {}',
+        self::CONFIG => '<?php namespace Nuevo5\Components\Update; class ConfigFile {}',
         self::MIGRATIONS => '<?php namespace Shopware\Components\Migrations; class Manager {}',
     ];
 
@@ -107,7 +109,7 @@ class UpdateOfAnOlderShopTest extends TestCase
     {
         yield 'without the class' => [[self::MIGRATIONS => self::OLDER[self::MIGRATIONS]], [], self::PACKAGE];
         yield 'with an older class' => [self::OLDER, [], self::PACKAGE];
-        yield 'interrupted after the class was replaced' => [[], [self::ZONE], ''];
+        yield 'interrupted after the class was replaced' => [[], [self::ZONE, self::CONFIG], ''];
         yield 'interrupted before the class was replaced' => [[], [self::MIGRATIONS], self::PACKAGE];
     }
 
@@ -377,7 +379,7 @@ class UpdateOfAnOlderShopTest extends TestCase
      */
     private function newFiles(string $directory, array $moved): void
     {
-        foreach ([self::ZONE, self::MIGRATIONS, '/engine/Shopware/Components/Migrations/AbstractMigration.php', '/engine/Shopware/Components/Check/Data/System.xml'] as $file) {
+        foreach ([self::ZONE, self::CONFIG, self::MIGRATIONS, '/engine/Shopware/Components/Migrations/AbstractMigration.php', '/engine/Shopware/Components/Check/Data/System.xml'] as $file) {
             $this->filesystem->copy(self::ROOT . $file, (\in_array($file, $moved, true) ? $this->shop : $directory) . $file);
         }
         // Here the updater starts the new shop

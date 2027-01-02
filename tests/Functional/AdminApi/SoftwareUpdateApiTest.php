@@ -187,7 +187,7 @@ class SoftwareUpdateApiTest extends TestCase
 
         $checks = $this->call($handler, 200, 'POST', '/check', []);
         static::assertSame([
-            'version' => 'ok', 'php' => 'ok', 'database' => 'ok', 'linked' => 'ok', 'writable' => 'ok', 'space' => 'ok', 'plugins' => 'ok', 'files' => 'unknown',
+            'version' => 'ok', 'php' => 'ok', 'database' => 'ok', 'config' => 'ok', 'linked' => 'ok', 'writable' => 'ok', 'space' => 'ok', 'plugins' => 'ok', 'files' => 'unknown',
         ], array_column($checks['checks'], 'status', 'key'));
         static::assertTrue($this->call($handler, 200, 'POST', '/unpack', $version)['complete']);
 
@@ -264,6 +264,34 @@ class SoftwareUpdateApiTest extends TestCase
 
         $this->call($handler, 204, 'DELETE', '/package');
         static::assertFalse($this->call($handler, 200, 'GET', '')['update']['downloaded']);
+    }
+
+    /**
+     * The updater would stop at the same file, but the shop would be closed by then.
+     */
+    public function testAnotherConfigurationFileStopsTheUpdateBeforeTheShopIsClosed(): void
+    {
+        $this->world->publish(UpdateWorld::files());
+        $this->switchOn();
+        $this->signIn();
+        $this->confirmPassword();
+        $handler = $this->handler();
+        $this->call($handler, 200, 'POST', '/search', []);
+        $this->call($handler, 200, 'POST', '/download', ['version' => '1.2.0']);
+        $this->call($handler, 200, 'POST', '/unpack', ['version' => '1.2.0']);
+        // Nothing runs the file
+        $file = $this->world->root . '/config_production.php';
+        file_put_contents($file, '<?php throw new Exception("executed");');
+
+        $check = array_column($this->call($handler, 200, 'POST', '/check', [])['checks'], null, 'key')['config'];
+        static::assertSame(['error', ['file' => 'config_production.php']], [$check['status'], $check['params']]);
+        $start = ['version' => '1.2.0', 'backupDone' => true, 'restoreKnown' => true, 'acceptWarnings' => true];
+        $problem = $this->call($handler, 409, 'POST', '/start', $start);
+        static::assertSame(['checks_failed', 'error'], [$problem['code'], array_column($problem['updateChecks'], 'status', 'key')['config']]);
+        static::assertFileDoesNotExist($this->world->root . '/files/update/update.json');
+
+        rename($file, $this->world->root . '/config_secrets.php');
+        $this->call($handler, 200, 'POST', '/start', $start);
     }
 
     public function testTellsWhatIsWrongWithTheServer(): void

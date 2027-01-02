@@ -131,7 +131,7 @@ describe('order of the steps', () => {
 describe('texts', () => {
   it('explains every status a check can have, in both languages', () => {
     const possible: Record<UpdateCheckKey, UpdateCheckStatus[]> = {
-      version: ['ok', 'error'], php: ['ok', 'error'], database: ['ok', 'error'], linked: ['ok', 'error'], writable: ['ok', 'error'], space: ['ok', 'warning', 'error'], plugins: ['ok', 'warning'], files: ['ok', 'warning', 'unknown'],
+      version: ['ok', 'error'], php: ['ok', 'error'], database: ['ok', 'error'], config: ['ok', 'error'], linked: ['ok', 'error'], writable: ['ok', 'error'], space: ['ok', 'warning', 'error'], plugins: ['ok', 'warning'], files: ['ok', 'warning', 'unknown'],
     };
     for (const language of ['de', 'en'] as const) {
       const checks = texts[language].softwareUpdates.checks as unknown as Record<string, Record<string, string>>;
@@ -145,9 +145,11 @@ describe('texts', () => {
     const shown = await text(CheckList, { checks: [
       check('php', 'ok', { params: { found: '8.4.1', needed: '8.3.0' } }),
       check('plugins', 'warning', { params: { count: 2 }, items: ['Eins', 'Zwei'], more: 1 }),
+      check('config', 'error', { params: { file: 'config_production.php' } }),
       check('space', 'error', { params: { found: 1048576, needed: 5242880 } }),
     ] });
     expect(shown).toContain('Nur 1 MB frei, gebraucht werden etwa 5 MB.');
+    expect(shown).toContain('Verschiebe „config_production.php“ danach aus dem Ordner des Shops');
     expect(shown).toContain('2 Plugins anderer Hersteller');
     expect(shown).toContain('und ein weiterer Eintrag');
     expect(shown.indexOf('Freier Speicher')).toBeLessThan(shown.indexOf('Plugins'));

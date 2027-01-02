@@ -31,6 +31,7 @@ use ErrorException;
 use Exception;
 use FilesystemIterator;
 use Nuevo5\Components\Dbal\SessionTimeZone;
+use Nuevo5\Components\Update\ConfigFile;
 use PDO;
 use PDOException;
 use RecursiveDirectoryIterator;
@@ -152,23 +153,13 @@ class Utils
     }
 
     /**
-     * nuevo5: Name of a config_<environment>.php that is certainly read instead of config.php: by the kernel at the end
-     * of the update ("production") or, with the environment of this process, by the shop. The migrations could run in
-     * another database than that of the shop. Other files of this kind may be left over, so they do not count.
+     * nuevo5: see ConfigFile::overriding(), on the console with "--env"
      */
     public static function getOverridingConfig(string $shopPath): ?string
     {
-        $environment = getenv('SHOPWARE_ENV') ?: getenv('REDIRECT_SHOPWARE_ENV') ?: 'production';
-        if (PHP_SAPI === 'cli') {
-            $environment = (string) (new ArgvInput())->getParameterOption(['--env', '-e'], $environment);
-        }
-        foreach ([$environment, 'production'] as $name) {
-            if (is_file($shopPath . '/config_' . $name . '.php')) {
-                return 'config_' . $name . '.php';
-            }
-        }
+        $environment = PHP_SAPI === 'cli' ? (new ArgvInput())->getParameterOption(['--env', '-e'], null) : null;
 
-        return null;
+        return ConfigFile::overriding($shopPath, $environment === null ? null : (string) $environment);
     }
 
     /**

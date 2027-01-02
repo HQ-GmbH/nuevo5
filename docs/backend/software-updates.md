@@ -24,6 +24,7 @@ Entschieden am 02.01.2027: Updates laufen ohne Signaturschlüssel, wie in Shopwa
 | `Nuevo5Version` | Version im Code |
 | `UpdatePackage`, `PackageContents` | Paket auf der Platte und Regeln für seinen Inhalt |
 | `UpdateChecks` | Voraussetzungen |
+| `ConfigFile` | Konfigurationsdatei, die statt der `config.php` gelesen wird; nutzt auch der Updater |
 | `UpdateSettings` | Schalter, letzte Suche, bisherige Updates |
 
 ## Wann nichts eingespielt wird
@@ -94,7 +95,7 @@ Größe und SHA-256 zeigen, dass das Paket vollständig ist und zur Beschreibung
 
 ## Voraussetzungen
 
-Fehler halten das Update an, Hinweise muss der Benutzer bestätigen: bisherige Version, PHP, Datenbank, verknüpfte Verzeichnisse (nach dem Herunterladen alle, in die das Paket schreibt), Schreibrechte in allen Verzeichnissen des Pakets, freier Speicher (Paket, entpackte Dateien, 200 MB Reserve), aktive Plugins anderer Hersteller, geänderte Dateien des Shops. Der Server prüft beim Start alles noch einmal.
+Fehler halten das Update an, Hinweise muss der Benutzer bestätigen: bisherige Version, PHP, Datenbank, eine andere Konfigurationsdatei als `config.php` (`config_production.php` oder die zur Umgebung des Servers), verknüpfte Verzeichnisse (nach dem Herunterladen alle, in die das Paket schreibt), Schreibrechte in allen Verzeichnissen des Pakets, freier Speicher (Paket, entpackte Dateien, 200 MB Reserve), aktive Plugins anderer Hersteller, geänderte Dateien des Shops. Der Server prüft beim Start alles noch einmal.
 
 ## Updater
 

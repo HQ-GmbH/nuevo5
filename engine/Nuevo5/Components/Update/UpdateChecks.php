@@ -61,6 +61,7 @@ class UpdateChecks
             $this->version($manifest, $installed),
             self::check('php', version_compare(\PHP_VERSION, $manifest->minimumPhp, '>='), ['found' => \PHP_VERSION, 'needed' => $manifest->minimumPhp]),
             $this->database($manifest),
+            $this->configuration(),
             $this->linked($files),
             $this->writable($files),
             $this->space($manifest),
@@ -98,6 +99,18 @@ class UpdateChecks
             'found' => $version,
             'needed' => $needed,
         ]);
+    }
+
+    /**
+     * The updater would stop at this file, but only after the shop is closed.
+     *
+     * @return Check
+     */
+    private function configuration(): array
+    {
+        $file = ConfigFile::overriding($this->rootDir);
+
+        return self::check('config', $file === null, $file === null ? [] : ['file' => $file]);
     }
 
     /**

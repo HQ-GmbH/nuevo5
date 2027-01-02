@@ -4,7 +4,7 @@
 export type UpdateBlocker = 'locked' | 'no_version' | 'no_source' | 'no_zip';
 export type UpdateSearchResult = 'current' | 'available' | 'unreachable' | 'limited' | 'invalid';
 export type UpdateCheckStatus = 'ok' | 'warning' | 'error' | 'unknown';
-export type UpdateCheckKey = 'version' | 'php' | 'database' | 'linked' | 'writable' | 'space' | 'plugins' | 'files';
+export type UpdateCheckKey = 'version' | 'php' | 'database' | 'config' | 'linked' | 'writable' | 'space' | 'plugins' | 'files';
 
 export interface AvailableUpdate {
   version: string;

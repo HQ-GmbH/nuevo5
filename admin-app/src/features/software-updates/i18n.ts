@@ -115,6 +115,11 @@ export default {
           ok: '{name} {found} reicht aus.',
           error: 'Das Update braucht mindestens {name} {needed}, auf dem Server läuft {found}. Wende dich an deinen Hoster.',
         },
+        config: {
+          title: 'Konfigurationsdatei',
+          ok: 'Der Updater liest dieselbe Datei wie der Shop, die „config.php“.',
+          error: 'Im Ordner des Shops liegt neben der „config.php“ die Datei „{file}“. Der Updater liest nur die „config.php“ und würde anhalten, wenn der Shop schon geschlossen ist. Übernimm alle Einstellungen aus „{file}“ in die „config.php“, vor allem die Zugangsdaten der Datenbank. Verschiebe „{file}“ danach aus dem Ordner des Shops und sieh nach, ob der Shop noch läuft.',
+        },
         linked: {
           title: 'Verknüpfte Verzeichnisse',
           ok: 'Alle Dateien des Shops liegen an ihrem Platz.',
@@ -310,6 +315,11 @@ export default {
           title: 'Database',
           ok: '{name} {found} is sufficient.',
           error: 'The update needs at least {name} {needed}, the server runs {found}. Contact your hosting provider.',
+        },
+        config: {
+          title: 'Configuration file',
+          ok: 'The updater reads the same file as the shop, “config.php”.',
+          error: 'The folder of the shop contains the file “{file}” beside “config.php”. The updater only reads “config.php” and would stop when the shop is already closed. Copy all settings from “{file}” into “config.php”, above all the access data of the database. Then move “{file}” out of the folder of the shop and check that the shop still works.',
         },
         linked: {
           title: 'Linked directories',

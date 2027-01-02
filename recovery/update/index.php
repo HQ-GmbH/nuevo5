@@ -43,7 +43,7 @@ if ($isManual) {
 
     // Before and while the files are unpacked, the shop has an older version of these classes or none at all. Each one
     // comes from the package until it is at its place.
-    foreach (['Nuevo5/Components/Dbal/', 'Shopware/Components/Migrations/'] as $directory) {
+    foreach (['Nuevo5/Components/Dbal/', 'Nuevo5/Components/Update/', 'Shopware/Components/Migrations/'] as $directory) {
         $autoloader->addPsr4(str_replace('/', '\\', $directory), UPDATE_FILES_PATH . '/engine/' . $directory, true);
     }
 }
