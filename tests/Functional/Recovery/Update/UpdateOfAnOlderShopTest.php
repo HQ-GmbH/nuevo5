@@ -201,6 +201,61 @@ class UpdateOfAnOlderShopTest extends TestCase
         yield 'before a known one' => [['date.timezone' => 'Nowhere/City', 'date' => ['timezone' => 'Asia/Tokyo']]];
     }
 
+    public function testAnEmptyTimeZoneIsExplained(): void
+    {
+        $this->shopWithDeclarations();
+        $this->configure(['phpsettings' => ['date.timezone' => '']]);
+
+        $output = $this->execute(1);
+        static::assertStringContainsString('"date.timezone") is empty.', $output);
+        static::assertStringNotContainsString('Unknown time zone', $output);
+    }
+
+    /**
+     * The shop reads another file than the updater, or the kernel does at the end.
+     *
+     * @param list<string>          $files
+     * @param array<string, string> $environment
+     * @param list<string>          $arguments
+     */
+    #[DataProvider('configurationFiles')]
+    public function testAnotherConfigurationFileStopsTheUpdateBeforeItStarts(array $files, array $environment, array $arguments, ?string $refused): void
+    {
+        $this->shopWithDeclarations();
+        foreach ($files as $file) {
+            $this->filesystem->copy($this->shop . '/config.php', $this->shop . '/' . $file);
+        }
+
+        $output = $this->execute($refused === null ? 0 : 1, $environment, $arguments);
+        if ($refused === null) {
+            static::assertStringContainsString('Kernel: Asia/Tokyo', $output);
+        } else {
+            static::assertStringContainsString('reads ' . $refused . ' instead', $output);
+            static::assertStringNotContainsString('Apply database migrations', $output);
+        }
+
+        $this->startServer($environment);
+        [$status, $body] = $this->request('/checks', true);
+        if ($refused === null || $arguments !== []) {
+            static::assertSame(302, $status, $body);
+        } else {
+            static::assertStringContainsString('reads ' . $refused . ' instead', $body);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, array<string, string>, list<string>, string|null}>
+     */
+    public static function configurationFiles(): iterable
+    {
+        yield 'only config.php, with an environment' => [[], ['SHOPWARE_ENV' => 'staging'], [], null];
+        yield 'file of an unknown use' => [['config_staging.php', 'config_secrets.php'], [], [], null];
+        yield 'production' => [['config_production.php'], [], [], 'config_production.php'];
+        yield 'production, read only by the kernel' => [['config_production.php'], ['SHOPWARE_ENV' => 'staging'], [], 'config_production.php'];
+        yield 'environment of the server' => [['config_staging.php'], ['SHOPWARE_ENV' => 'staging'], [], 'config_staging.php'];
+        yield 'environment of the command' => [['config_staging.php'], [], ['--env=staging'], 'config_staging.php'];
+    }
+
     /**
      * Constants and functions of config.php: it must not run a second time in the same process.
      */
@@ -275,10 +330,13 @@ class UpdateOfAnOlderShopTest extends TestCase
         $this->filesystem->dumpFile($this->shop . '/autoload.php', '<?php require ' . var_export(realpath(self::ROOT . '/autoload.php'), true) . '; require __DIR__ . "/engine/Shopware/Kernel.php";');
     }
 
-    private function startServer(): void
+    /**
+     * @param array<string, string> $environment
+     */
+    private function startServer(array $environment = []): void
     {
         $this->filesystem->mkdir($this->shop . '/sessions');
-        $this->server = new Process([\PHP_BINARY, '-d', 'display_errors=0', '-d', 'date.timezone=America/New_York', '-d', 'session.save_path=' . $this->shop . '/sessions', '-S', '127.0.0.1:0', '-t', $this->shop]);
+        $this->server = new Process([\PHP_BINARY, '-d', 'display_errors=0', '-d', 'date.timezone=America/New_York', '-d', 'session.save_path=' . $this->shop . '/sessions', '-S', '127.0.0.1:0', '-t', $this->shop], null, $environment);
         $this->server->start();
         $this->server->waitUntil(static fn (string $type, string $output): bool => str_contains($output, 'started'));
     }
@@ -331,9 +389,13 @@ class UpdateOfAnOlderShopTest extends TestCase
         static::assertStringContainsString('New shop, class from ' . $this->shop . $source . self::ZONE . "\n", $this->execute());
     }
 
-    private function execute(int $exitCode = 0): string
+    /**
+     * @param array<string, string> $environment
+     * @param list<string>          $arguments
+     */
+    private function execute(int $exitCode = 0, array $environment = [], array $arguments = []): string
     {
-        $process = new Process([\PHP_BINARY, '-d', 'display_errors=1', '-d', 'date.timezone=America/New_York', $this->shop . '/recovery/update/index.php', '--no-interaction']);
+        $process = new Process([\PHP_BINARY, '-d', 'display_errors=1', '-d', 'date.timezone=America/New_York', $this->shop . '/recovery/update/index.php', '--no-interaction', ...$arguments], null, $environment);
         $process->run();
         $output = $process->getOutput() . $process->getErrorOutput();
         static::assertSame($exitCode, $process->getExitCode(), $output);

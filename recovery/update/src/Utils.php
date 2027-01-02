@@ -38,6 +38,7 @@ use RecursiveIteratorIterator;
 use RuntimeException;
 use Slim\Http\Request;
 use SplFileInfo;
+use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\HttpFoundation\IpUtils;
 use Symfony\Component\HttpFoundation\Request as SymfonyRequest;
 
@@ -131,8 +132,8 @@ class Utils
     }
 
     /**
-     * nuevo5: config.php, empty without one. The updater does not know the environment of the shop, so it never reads a
-     * config_<environment>.php. The file is executed only once, it can declare constants and functions.
+     * nuevo5: config.php, empty without one. The updater does not know the environment of the shop for sure, so it never
+     * reads a config_<environment>.php, see getOverridingConfig(). The file is executed only once, it can declare constants and functions.
      *
      * @return array<string, mixed>
      */
@@ -148,6 +149,26 @@ class Utils
         }
 
         return self::$configs[$file];
+    }
+
+    /**
+     * nuevo5: Name of a config_<environment>.php that is certainly read instead of config.php: by the kernel at the end
+     * of the update ("production") or, with the environment of this process, by the shop. The migrations could run in
+     * another database than that of the shop. Other files of this kind may be left over, so they do not count.
+     */
+    public static function getOverridingConfig(string $shopPath): ?string
+    {
+        $environment = getenv('SHOPWARE_ENV') ?: getenv('REDIRECT_SHOPWARE_ENV') ?: 'production';
+        if (PHP_SAPI === 'cli') {
+            $environment = (string) (new ArgvInput())->getParameterOption(['--env', '-e'], $environment);
+        }
+        foreach ([$environment, 'production'] as $name) {
+            if (is_file($shopPath . '/config_' . $name . '.php')) {
+                return 'config_' . $name . '.php';
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -303,6 +324,12 @@ class Utils
      */
     public static function getConnection($shopPath)
     {
+        $overridingConfig = self::getOverridingConfig($shopPath);
+        if ($overridingConfig !== null) {
+            echo 'ERROR: The updater reads only config.php, but the shop or the last step of the update reads ' . htmlspecialchars($overridingConfig) . ' instead. Move all settings to config.php, move the other file out of the folder of the shop and start the update again.';
+            exit(1);
+        }
+
         $config = self::getConfig($shopPath);
         if ($config === []) {
             exit('Could not find the nuevo5 configuration (config.php)');
@@ -312,7 +339,9 @@ class Utils
         // zone, but only after the migrations.
         $unknownZone = SessionTimeZone::useZoneOfShop($config['phpsettings'] ?? []);
         if ($unknownZone !== null) {
-            echo 'ERROR: Unknown time zone "' . htmlspecialchars($unknownZone) . '" in config.php ("phpsettings", "date.timezone"). Correct it and start the update again.';
+            echo trim($unknownZone) === ''
+                ? 'ERROR: The time zone in config.php ("phpsettings", "date.timezone") is empty. Enter one, for example "Europe/Berlin", or remove the line, and start the update again.'
+                : 'ERROR: Unknown time zone "' . htmlspecialchars($unknownZone) . '" in config.php ("phpsettings", "date.timezone"). Correct it and start the update again.';
             exit(1);
         }
 
