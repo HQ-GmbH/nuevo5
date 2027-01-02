@@ -1605,6 +1605,13 @@ In beiden Fällen:
 - Meldet der Updater „Unknown time zone“, steht in der `config.php` unter `phpsettings` bei `date.timezone` ein Name, den PHP nicht kennt. Berichtige ihn und starte das Update erneut, zum Beispiel mit `Europe/Berlin`.
 - „The time zone in config.php … is empty“: Trage dort eine Zeitzone ein oder lösche die Zeile. Dann gilt `Europe/Berlin`.
 
+Die tägliche Suche läuft nur, wenn die Cronjobs des Shops laufen. Ohne sie suchst du mit „Jetzt nach Updates suchen“.
+
+Meldungen des Updaters:
+
+- „Das Update ist noch nicht fertig“: Es fehlen Dateien, Schritte an der Datenbank oder Textbausteine; die Meldung nennt den ersten offenen Schritt. Klicke auf „Starten“. Sie erscheint auch, wenn du die Seite „Aufräumen“ sehr lange offen gelassen hast; dann geht es nach kurzer Zeit dort weiter.
+- „Die Skripte des Updaters wurden nicht geladen“: JavaScript ist aus, oder ein Werbeblocker oder der Webserver hält die Skripte zurück. Behebe das und lade die Seite neu, oder beende das Update auf der Konsole mit `php recovery/update/index.php`.
+
 ### Installer: Systemvoraussetzungen
 
 - Installer, Systeminfo und Systemprüfung lesen dieselbe Liste (`engine/Shopware/Components/Check/Data/System.xml`). Nicht erfüllte Punkte sind Warnungen; nur Dateirechte und die Datenbankversion halten die Installation an.
@@ -1954,6 +1961,14 @@ In beiden Fällen:
 ### Klassische Mehrfachänderung: Emojis
 
 - „Artikel > Übersicht > Mehrfachänderung“ im klassischen Backend nimmt keine Emojis an. Es erscheint eine Meldung, und nichts wird geändert. Andere Zeichen wie „€“ oder „✓“ gehen.
+
+### Rabattaktionen im DATEV-Export
+
+- Was: Eine Rabattaktion mindert im DATEV-Export immer den Erlös. Das gilt auch mit 0 % Steuer, in steuerfreien Bestellungen und wenn die Option „Steuerfreie Gutscheine als Mehrzweckgutscheine“ eingeschaltet ist.
+- Konto: dasselbe wie für jeden anderen Rabatt der Bestellung, je Steuerfall einstellbar unter „DATEV-Einstellungen“. Mit 0 % Steuer in einer Bestellung mit Steuer ist das ohne eigenes Rabattkonto das Erlöskonto für 0 %.
+- Hinweis in der Vorschau: Steht die Bestellnummer einer Rabattaktion in der Liste der Mehrzweck- oder Einzweckgutscheine, bucht der Export sie trotzdem als Rabatt. Entferne die Nummer dort.
+- Woher die Art kommt: Der Shop speichert sie beim Anlegen der Bestellung. In der Bestellung steht dann in der Spalte „Art“ „Rabattaktion“. Spätere Änderungen an der Aktion ändern vorhandene Bestellungen nicht.
+- Bestellungen von vor dem Update haben keine Art. Für sie gelten die DATEV-Einstellungen wie bisher, auch für ihre Stornorechnungen und Gutschriften.
 
 ---
 
@@ -4040,3 +4055,8 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 
 - Merkzettel: `sBasket::getNoteCookie()` ist die eine Stelle in `sBasket`, die den Cookie `sUniqueID` liest. Die Anmeldung (`sAdmin`) sucht mit dem Cookie, wie er ist, nach vorhandenen Einträgen und übernimmt sie in das Kundenkonto. Gültig sind 1 bis 70 Zeichen aus `A–Z a–z 0–9 + / = _ . , -`. Plugins, die den Cookie selbst setzen, halten sich daran; sonst vergibt der Shop beim nächsten Merken eine neue Kennung.
 - Bewertungen: `s_nuevo5_review_token_used.expires_at` enthält Ortszeit und dient nur dem Aufräumen. Ob eine Kennung abgelaufen ist, entscheidet der Zeitstempel in der Kennung. Gelöscht wird erst zwei Tage nach dem Ablauf, damit weder die Umstellung auf Winterzeit noch eine geänderte Zeitzone eine benutzte Kennung freigibt.
+
+### Art eines Gutscheins in der Bestellung
+
+- Feld: `s_order_details.voucher_type`, für Belege `s_nuevo5_document_positions.voucher_type` (Migration 3401), am Modell `Shopware\Models\Order\Detail::getVoucherType()`. Werte wie `Nuevo5\Components\Voucher\VoucherType`, `NULL` ohne bekannte Art.
+- Plugins: Positionen mit `modus` 2 bekommen die Art beim Anlegen über die Kasse oder die Doctrine-Modelle von selbst. Eigene `INSERT`-Anweisungen dürfen die Spalte weglassen; dann gilt die Position als ohne Art.

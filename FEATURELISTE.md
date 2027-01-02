@@ -162,6 +162,7 @@ Die Liste wird nach [`.github/PROGRAMMIERANWEISUNGEN.md`](.github/PROGRAMMIERANW
 | DATEV-Export: eine Buchung je Position des Belegs, lesbare Datei mit allen Positionen, Ausweis der Positionen mit Betrag 0,00, große Stapel in mehreren Dateien | umgesetzt | Betreiber | 2027-01-01 | [DATEV-Export](docs/handbuch/datev-export.md) |
 | Versandkosten je Steuersatz: einmal berechnet, mit der Bestellung gespeichert, gleich in Kasse, Mail, Belegen, E-Rechnung und DATEV-Export | umgesetzt | Betreiber | 2027-01-01 | [Versandkosten einer Bestellung](docs/handbuch/STICHPUNKTE.md#versandkosten-einer-bestellung) |
 | Rabattaktionen: werden auf den Warenwert gekürzt, der Rest verfällt; Hinweis mit dem genutzten Betrag in Warenkorb und Kasse | umgesetzt | Betreiber, Kunden | 2027-01-02 | [Rabattaktionen und ihre Art](docs/handbuch/STICHPUNKTE.md#gutschein-arten) |
+| Bestellungen und Belege speichern, ob ein Code eine Rabattaktion war; der DATEV-Export bucht sie immer als Nachlass | umgesetzt | Betreiber | 2027-01-02 | [Rabattaktionen im DATEV-Export](docs/handbuch/STICHPUNKTE.md#rabattaktionen-im-datev-export) |
 
 ## PDF und Belege
 
