@@ -76,7 +76,7 @@ Eine Kopie prüfen, mit denselben Regeln wie im Shop, ohne Netz:
 php build/update/update.php verify update.json nuevo5-1.0.1.zip
 ```
 
-Die Beschreibung allein neu schreiben geht mit `php build/update/update.php describe nuevo5-1.0.1.zip build/update/release.json`. Der Befehl bricht ab, wenn neben dem Paket kein gültiger Nachweis der [Prüfung auf bekannte Schwachstellen](#prüfung-auf-bekannte-schwachstellen) liegt, wenn die minimierten Kopien der Theme-Skripte (`themes/Frontend/Responsive/javascript.min.json`) fehlen oder nicht zu den Quellen passen oder wenn das Paket unsichere Pfade, Daten von Betreibern oder eine andere Version enthält.
+Die Beschreibung allein neu schreiben geht mit `php build/update/update.php describe nuevo5-1.0.1.zip build/update/release.json`. Liegt die Prüfsummendatei `nuevo5-1.0.1.sha256` daneben, trägt der Befehl darin die neue Prüfsumme von `update.json` ein; lade dann beide Dateien hoch. Er bricht ab, wenn neben dem Paket kein gültiger Nachweis der [Prüfung auf bekannte Schwachstellen](#prüfung-auf-bekannte-schwachstellen) liegt, wenn die minimierten Kopien der Theme-Skripte (`themes/Frontend/Responsive/javascript.min.json`) fehlen oder nicht zu den Quellen passen oder wenn das Paket unsichere Pfade, Daten von Betreibern oder eine andere Version enthält.
 
 Prüfsumme und Paket liegen am selben Ort. Die Prüfsumme zeigt Fehler beim Übertragen, keine Herkunft; dafür steht das GitHub-Konto. Ab dem ersten Release Candidate brauchen alle Personen mit Schreibzugriff deshalb Zwei-Faktor-Anmeldung ([Release-Checkliste](../../docs/RELEASE-CHECKLISTE.md), Abschnitt 2b).
 

@@ -60,8 +60,16 @@ class ReleaseToolTest extends TestCase
         $this->describe(1);
         $this->addAudit($this->package);
         $this->describe();
-
+        $checksums = $this->world->root . '/nuevo5-1.2.0.sha256';
+        static::assertFileDoesNotExist($checksums, 'package.sh writes it');
         $file = $this->world->root . '/update.json';
+        $other = str_repeat('b', 64) . "  nuevo5-1.2.0.zip\n";
+        foreach ([$other . str_repeat('a', 64) . "  update.json\n", $other] as $content) {
+            file_put_contents($checksums, $content);
+            $this->describe();
+            static::assertSame($other . hash_file('sha256', $file) . "  update.json\n", file_get_contents($checksums));
+        }
+
         $manifest = UpdateManifest::fromJson((string) file_get_contents($file));
         static::assertSame(
             ['1.2.0', 'nuevo5-1.2.0.zip', filesize($this->package), hash_file('sha256', $this->package), '1.0.0', true, 'Neu'],

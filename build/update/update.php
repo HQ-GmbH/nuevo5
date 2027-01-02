@@ -47,7 +47,8 @@ require __DIR__ . '/AuditEvidence.php';
 const USAGE = <<<'TEXT'
 Usage: php build/update/update.php <command>
 
-  describe <package.zip> <release.json>   check a package and write its description, update.json, next to it
+  describe <package.zip> <release.json>   check a package and write its description, update.json, next to it; also
+                                          renews its line in the checksums of package.sh, if they are there
   verify <update.json> <package.zip>      the checks of a shop
 
 TEXT;
@@ -96,7 +97,23 @@ function describe(string $package, string $releaseFile): void
     if (file_put_contents($output, $json) === false) {
         fail(sprintf('Cannot write %s', $output));
     }
+    renewChecksum($output, substr($package, 0, -\strlen('.zip')) . '.sha256');
     printf("Written: %s, version %s, %d files, %.1f MB\n", $output, $manifest->version, $files, $manifest->size / 1048576);
+}
+
+/**
+ * package.sh writes the checksums after the first description. A later one has another checksum.
+ */
+function renewChecksum(string $file, string $checksums): void
+{
+    if (!is_file($checksums)) {
+        return;
+    }
+    $line = hash_file('sha256', $file) . '  ' . basename($file) . "\n";
+    $others = preg_replace('/^[0-9a-f]{64} [ *]' . preg_quote(basename($file), '/') . '\R?/m', '', readInput($checksums));
+    if ($others === null || file_put_contents($checksums, ($others === '' ? '' : rtrim($others) . "\n") . $line) === false) {
+        fail(sprintf('Cannot write %s, it does not fit %s any more.', $checksums, $file));
+    }
 }
 
 /**
