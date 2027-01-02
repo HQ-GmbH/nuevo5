@@ -71,7 +71,7 @@ class WideTextTest extends TestCase
     #[DataProvider('searches')]
     public function testSearch(string $condition, array $params, array $expected): void
     {
-        $sql = 'SELECT id FROM n5_wide_text WHERE ' . $condition . ' ORDER BY id';
+        $sql = "/* search */\n (SELECT id FROM n5_wide_text WHERE " . $condition . ') ORDER BY id';
         static::assertSame($expected, array_map(intval(...), $this->connection->fetchFirstColumn($sql, $params)));
         static::assertSame($expected, array_map(intval(...), $this->db->fetchCol($sql, $params)));
     }
@@ -119,32 +119,39 @@ class WideTextTest extends TestCase
         }
     }
 
-    public function testConditionsOfWritingStatements(): void
-    {
-        static::assertSame(0, $this->connection->executeStatement('UPDATE n5_wide_text SET wide = ? WHERE narrow = ?', ['x', '😀']));
-        static::assertSame(1, $this->connection->executeStatement('UPDATE n5_wide_text SET wide = ? WHERE narrow = ? OR wide = ?', ['neu 🎉', '😀', 'tasse 😀 rot']));
-        static::assertSame('neu 🎉', $this->connection->fetchOne('SELECT wide FROM ' . $this->table . ' WHERE id = 1'));
-        static::assertSame(0, $this->db->exec("DELETE FROM n5_wide_text WHERE narrow = '😀'"));
-        static::assertSame(0, $this->db->delete('n5_wide_text', ['narrow = ?' => '😀']));
-    }
-
     /**
-     * The column cannot store the text; an error is better than a shortened text.
+     * The repeated comparison could find more rows than intended, and a column without emojis cannot store the text.
+     *
+     * @param list<string> $params
      */
-    public function testRefusedTextStaysRefused(): void
+    #[DataProvider('writes')]
+    public function testStatementsThatWriteStayRefused(string $sql, array $params): void
     {
-        $sql = 'UPDATE n5_wide_text SET narrow = CONCAT(narrow, ?) WHERE id = 2';
+        $rows = 'SELECT * FROM ' . $this->table . ' ORDER BY id';
+        $before = $this->connection->fetchAllAssociative($rows);
         try {
-            $this->connection->executeStatement($sql, [' 😀']);
-            static::fail('The database accepted the text.');
+            $this->connection->executeStatement($sql, $params);
+            static::fail('The database accepted the statement.');
         } catch (DriverException) {
         }
         try {
-            $this->db->query($sql, [' 😀']);
-            static::fail('The database accepted the text.');
+            $this->db->query($sql, $params);
+            static::fail('The database accepted the statement.');
         } catch (Zend_Db_Statement_Exception) {
         }
-        static::assertSame('Ärmel', $this->connection->fetchOne('SELECT narrow FROM ' . $this->table . ' WHERE id = 2'));
+        static::assertSame($before, $this->connection->fetchAllAssociative($rows));
+    }
+
+    /**
+     * @return iterable<string, array{string, list<string>}>
+     */
+    public static function writes(): iterable
+    {
+        yield 'stored text' => ['UPDATE n5_wide_text SET narrow = CONCAT(narrow, ?) WHERE id = 2', [' 😀']];
+        yield 'comparison in SET' => ['UPDATE n5_wide_text SET wide = IF(narrow = ?, 1, 2)', ['😀']];
+        yield 'condition of UPDATE' => ['UPDATE n5_wide_text SET wide = ? WHERE narrow = ? OR wide = ?', ['x', '😀', 'tasse 😀 rot']];
+        yield 'condition of DELETE' => ['/* SELECT */ DELETE FROM n5_wide_text WHERE narrow = ? OR wide = ?', ['😀', 'tasse 😀 rot']];
+        yield 'INSERT with SELECT' => ['INSERT INTO n5_wide_text SELECT id + 10, narrow, wide FROM n5_wide_text WHERE narrow = ? OR wide = ?', ['😀', 'tasse 😀 rot']];
     }
 
     public function testOtherErrorsStay(): void

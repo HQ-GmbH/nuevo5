@@ -23,7 +23,6 @@
 use Doctrine\DBAL\Connection;
 use Nuevo5\Components\Dbal\Connection as NuevoConnection;
 use Nuevo5\Components\Dbal\ReferenceRows;
-use Nuevo5\Components\Dbal\WideText;
 use Nuevo5\Components\Dbal\ZendStatement;
 
 /**
@@ -124,10 +123,9 @@ class Enlight_Components_Db_Adapter_Pdo_Mysql extends Zend_Db_Adapter_Pdo_Mysql
      */
     public function exec($sql)
     {
-        $sql = (string) $sql;
-        $this->referenceRows()?->executing($sql);
+        $this->referenceRows()?->executing((string) $sql);
 
-        return WideText::run($sql, [], fn (string $sql): int => parent::exec($sql));
+        return parent::exec($sql);
     }
 
     /**

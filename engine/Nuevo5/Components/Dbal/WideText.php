@@ -31,8 +31,8 @@ use Throwable;
  * column instead. A utf8mb3 column never matches, a utf8mb4 column matches as usual. All other statements stay as they
  * are, with their indexes.
  *
- * Nothing is stored differently: of INSERT, REPLACE and UPDATE only the condition is marked, and the database refuses
- * a statement with this error before it changes a row.
+ * Only SELECT is run again. The marked comparison ignores upper and lower case, in a column with the collation utf8mb4_bin
+ * as well: a statement that writes could change more rows than intended. It fails as before, without changing a row.
  *
  * Used by the DBAL connection ({@see WideTextConnection}) and by Zend_Db ({@see ZendStatement}), which share one PDO.
  */
@@ -43,11 +43,13 @@ final class WideText
      */
     private const ERRORS = [1267, 1270, 1271, 3854, 3988];
 
+    private const READS = '~^(?:[\s(]++|/\*.*?\*/|--[^\r\n]*+|#[^\r\n]*+)*+SELECT\b~is';
+
     /**
-     * Strings, identifiers and comments as a whole; placeholders, brackets and WHERE
+     * Strings, identifiers and comments as a whole; placeholders
      */
     private const TOKENS = <<<'REGEX'
-        ~'(?:[^'\\]++|\\.|'')*+'|"(?:[^"\\]++|\\.|"")*+"|`[^`]*+`|--[^\r\n]*+|/\*.*?\*/|::++|:\w++|\?|[()]|\bWHERE\b~is
+        ~'(?:[^'\\]++|\\.|'')*+'|"(?:[^"\\]++|\\.|"")*+"|`[^`]*+`|--[^\r\n]*+|/\*.*?\*/|::++|:\w++|\?~s
         REGEX;
 
     /**
@@ -63,7 +65,7 @@ final class WideText
         try {
             return $run($sql);
         } catch (Throwable $exception) {
-            $marked = self::isRefusedMix($exception) ? self::mark($sql, $values) : $sql;
+            $marked = self::isRefusedMix($exception) && preg_match(self::READS, $sql) === 1 ? self::mark($sql, $values) : $sql;
             if ($marked === $sql) {
                 throw $exception;
             }
@@ -92,12 +94,9 @@ final class WideText
      */
     private static function mark(string $sql, array $values): string
     {
-        $writes = preg_match('~^\s*+(?:/\*.*?\*/\s*+)*+(?:INSERT|REPLACE|UPDATE)\b~is', $sql) === 1;
-        $inCondition = false;
-        $depth = 0;
         $position = 0;
 
-        return preg_replace_callback(self::TOKENS, static function (array $match) use ($values, $writes, &$inCondition, &$depth, &$position): string {
+        return preg_replace_callback(self::TOKENS, static function (array $match) use ($values, &$position): string {
             $token = $match[0];
             $text = match ($token[0]) {
                 '?' => $values[$position++] ?? null,
@@ -105,15 +104,9 @@ final class WideText
                 "'", '"' => $token,
                 default => null,
             };
-            $depth += match ($token) {
-                '(' => 1,
-                ')' => -1,
-                default => 0,
-            };
-            $inCondition = $inCondition || ($depth === 0 && strcasecmp($token, 'WHERE') === 0);
 
             // Lead bytes of the characters above U+FFFF
-            return \is_string($text) && preg_match('/[\xF0-\xF4]/', $text) === 1 && ($inCondition || !$writes)
+            return \is_string($text) && preg_match('/[\xF0-\xF4]/', $text) === 1
                 ? '(CONVERT(' . $token . ' USING utf8mb4) COLLATE utf8mb4_unicode_ci)'
                 : $token;
         }, $sql) ?? $sql;

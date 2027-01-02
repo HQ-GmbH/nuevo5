@@ -36,9 +36,4 @@ final class WideTextConnection extends AbstractConnectionMiddleware
     {
         return WideText::run($sql, [], fn (string $sql): Result => parent::query($sql));
     }
-
-    public function exec(string $sql): int|string
-    {
-        return WideText::run($sql, [], fn (string $sql): int|string => parent::exec($sql));
-    }
 }
