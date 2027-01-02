@@ -294,9 +294,7 @@ class Utils
 
         self::setNonStrictSQLMode($conn);
         self::checkSQLMode($conn);
-        // Default of the shop, see engine/Shopware/Configs/Default.php
-        $zone = @timezone_open($config['phpsettings']['date.timezone'] ?? 'Europe/Berlin') ?: null;
-        $conn->exec('SET @@session.time_zone = ' . SessionTimeZone::expression($conn, $dbConfig, $zone));
+        $conn->exec('SET @@session.time_zone = ' . SessionTimeZone::expression($conn, $dbConfig, SessionTimeZone::ofShop($config['phpsettings'] ?? [])));
 
         return $conn;
     }

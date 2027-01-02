@@ -34,8 +34,8 @@ final class SessionTimeZone
     private const MAX_OFFSET = 46800;
 
     /**
-     * SQL expression for "SET @@session.time_zone". "timezone" in the section "db" of config.php comes first. Otherwise
-     * one of these, decided by the database within the same statement:
+     * SQL expression for "SET @@session.time_zone". In the section "db" of config.php, "time_zone" in "session" comes
+     * first, then "timezone". Otherwise one of these, decided by the database within the same statement:
      *
      * 1. its own zone if it has the clock of PHP, in winter and in summer;
      * 2. the zone of PHP by name, which follows the change to daylight saving time during a long connection. Needs the
@@ -46,8 +46,9 @@ final class SessionTimeZone
      */
     public static function expression(PDO $connection, array $dbConfig, ?DateTimeZone $zone = null, ?DateTimeImmutable $now = null): string
     {
-        if (isset($dbConfig['timezone'])) {
-            return $connection->quote((string) $dbConfig['timezone']);
+        $configured = $dbConfig['session']['time_zone'] ?? $dbConfig['timezone'] ?? null;
+        if (\is_scalar($configured)) {
+            return $connection->quote((string) $configured);
         }
 
         $zone ??= new DateTimeZone(date_default_timezone_get());
@@ -63,5 +64,22 @@ final class SessionTimeZone
 
         return 'CASE WHEN ' . implode(' AND ', $own) . ' THEN @@session.time_zone WHEN ' . implode(' AND ', $named) . ' THEN ' . $name
             . ' ELSE ' . ($now->getOffset() > self::MAX_OFFSET ? '@@session.time_zone' : "'" . $now->format('P') . "'") . ' END';
+    }
+
+    /**
+     * Time zone that PHP has in the shop, for the updater, which runs without the kernel. Same order and same rules as
+     * Kernel::setPhpSettings() with the default of engine/Shopware/Configs/Default.php: PHP ignores an unknown zone.
+     *
+     * @param array<string, mixed> $phpSettings section "phpsettings" of config.php
+     */
+    public static function ofShop(array $phpSettings): DateTimeZone
+    {
+        foreach ([$phpSettings['date.timezone'] ?? 'Europe/Berlin', $phpSettings['date']['timezone'] ?? null] as $zone) {
+            if (\is_scalar($zone)) {
+                @ini_set('date.timezone', (string) $zone);
+            }
+        }
+
+        return new DateTimeZone(\ini_get('date.timezone') ?: 'UTC');
     }
 }
