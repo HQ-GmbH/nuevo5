@@ -3643,8 +3643,13 @@ SQL;
         }
 
         // Prevent brute force login attempts
-        if (!empty($email)) {
-            $sql = '
+        // nuevo5: found first, because the database refuses an UPDATE that compares the column with an emoji (WideText)
+        $accounts = empty($email) ? [] : $this->db->fetchCol(
+            'SELECT id FROM s_user WHERE email = ? AND accountmode=? ' . $addScopeSql,
+            [$email, Customer::ACCOUNT_MODE_CUSTOMER]
+        );
+        if ($accounts !== []) {
+            $this->db->query('
                 UPDATE s_user SET
                     failedlogins = failedlogins + 1,
                     lockeduntil = IF(
@@ -3652,8 +3657,7 @@ SQL;
                         DATE_ADD(NOW(), INTERVAL (failedlogins + 1) * 30 SECOND),
                         NULL
                     )
-                WHERE email = ? AND accountmode=? ' . $addScopeSql;
-            $this->db->query($sql, [$email, Customer::ACCOUNT_MODE_CUSTOMER]);
+                WHERE id IN (' . implode(', ', array_map(intval(...), $accounts)) . ')');
         }
 
         $this->eventManager->notify(

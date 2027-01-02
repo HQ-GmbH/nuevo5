@@ -202,6 +202,18 @@ class AdminApiTest extends TestCase
         static::assertSame($this->decode($wrong), $this->decode($locked), 'locked and wrong password must give the same answer');
     }
 
+    public function testEmojiInTheUserNameIsAnsweredLikeAnUnknownUser(): void
+    {
+        $sum = fn (): string => (string) $this->getContainer()->get(Connection::class)->fetchOne('SELECT SUM(failedlogins) FROM s_core_auth');
+        $before = $sum();
+        $unknown = $this->login('n5-nobody', 'wrong-password');
+        $emoji = $this->login('demo😀', 'wrong-password');
+
+        static::assertSame([401, 401], [$unknown->getStatusCode(), $emoji->getStatusCode()]);
+        static::assertSame($this->decode($unknown), $this->decode($emoji));
+        static::assertSame($before, $sum());
+    }
+
     public function testMenuIsFilteredTreeWithLegacyTargets(): void
     {
         $this->login('demo', 'demo');
