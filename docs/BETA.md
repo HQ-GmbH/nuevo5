@@ -88,7 +88,7 @@ Welche Version läuft, steht im neuen Backend auf der Seite „Updates“ und in
 
 ## Was noch fehlt oder nicht fertig ist
 
-Stand der [Roadmap](./ROADMAP.md) und der [Featureliste](../FEATURELISTE.md) vom 30.12.2026:
+Stand der [Roadmap](./ROADMAP.md) und der [Featureliste](../FEATURELISTE.md) vom 02.01.2027:
 
 - **nuevo5-Store:** noch nicht enthalten. Plugins installierst Du als ZIP-Datei.
 - **Neues Backend:** Einstellungen von Plugins mit eigenem Ext-JS-Code (z. B. Schaltflächen) öffnest Du im klassischen Backend; das neue Backend verlinkt es dort.
@@ -96,6 +96,7 @@ Stand der [Roadmap](./ROADMAP.md) und der [Featureliste](../FEATURELISTE.md) vom
 - **Umstieg:** geprüft an Probeshops. Mit einem großen echten Shop und auf gewöhnlichem Webhosting steht die Probe noch aus.
 - **Produktexporte:** Der Ausbau der Vorlagen für Google Shopping und Preisportale kommt später.
 - **DATEV-Export:** vorhanden, aber noch in Arbeit. Stimme die Ergebnisse mit Deiner Steuerberatung ab.
+- **Gutscheine:** Rabattaktionen mit Code sind enthalten. Gutscheine als Zahlungsmittel, bei denen der Rest auf dem Code bleibt, folgen nach der Beta und vor Release 1.0.
 - **Barrierefreiheit und Suchmaschinen:** Vieles ist umgesetzt, Prüfungen von Hand und mit echten Shopdaten laufen noch.
 - **Updates über das Backend:** ausgeschaltet, bis Du sie auf der Seite „Updates“ einschaltest. Von Hand geht es weiterhin, die Seite nennt die Schritte. Ein Shop mit einer Testversion bekommt dort weitere Testversionen und die fertige Version angeboten, danach nur noch fertige Versionen. Ein Shop mit einer fertigen Version bekommt Testversionen nur, wenn Du „Auch Vorabversionen anbieten“ einschaltest.
 - **Sicherheit:** Bekannte Punkte in mitgelieferten Bibliotheken stehen in [`SECURITY.md`](../SECURITY.md), Abschnitt 7.1.

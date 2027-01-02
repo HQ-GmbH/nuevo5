@@ -75,8 +75,8 @@ final class CancelledOrderController
     public static function definition(string $language = 'en'): ListDefinition
     {
         $texts = $language === 'de'
-            ? ['none' => 'Keine E-Mail', 'question' => 'Rückfrage gesendet', 'voucher' => 'Gutschein gesendet', 'both' => 'Rückfrage und Gutschein gesendet']
-            : ['none' => 'No e-mail', 'question' => 'Question sent', 'voucher' => 'Voucher sent', 'both' => 'Question and voucher sent'];
+            ? ['none' => 'Keine E-Mail', 'question' => 'Rückfrage gesendet', 'voucher' => 'Code gesendet', 'both' => 'Rückfrage und Code gesendet']
+            : ['none' => 'No e-mail', 'question' => 'Question sent', 'voucher' => 'Code sent', 'both' => 'Question and code sent'];
         $options = [];
         foreach ($texts as $value => $label) {
             $options[] = ['value' => $value, 'label' => $label];

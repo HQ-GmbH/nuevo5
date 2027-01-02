@@ -90,7 +90,7 @@ The running version is shown in the new backend on the page “Updates” and in
 
 ## What is still missing or not finished
 
-According to the [roadmap](./ROADMAP.md) (in German) and the [feature list](../FEATURELISTE.md) (in German), as of 30 December 2026:
+According to the [roadmap](./ROADMAP.md) (in German) and the [feature list](../FEATURELISTE.md) (in German), as of 2 January 2027:
 
 - **nuevo5 Store:** not included yet. You install plugins as a ZIP file.
 - **New backend:** You open settings of plugins with their own Ext JS code (e.g. buttons) in the classic backend; the new backend links to it there.
@@ -98,6 +98,7 @@ According to the [roadmap](./ROADMAP.md) (in German) and the [feature list](../F
 - **Migration:** tested with trial shops. The trial with a large real shop and on ordinary shared hosting is still to come.
 - **Product exports:** The extension of the templates for Google Shopping and price comparison sites will come later.
 - **DATEV export:** available, but still in progress. Check the results with your tax adviser.
+- **Vouchers:** Discount promotions with a code are included. Gift vouchers as a means of payment, where the remaining balance stays on the code, will follow after the beta and before release 1.0.
 - **Accessibility and search engines:** Much has been implemented; checks by hand and with real shop data are still under way.
 - **Updates through the backend:** off until you switch them on on the page “Updates”. You can still install new versions by hand, the page explains the steps. A shop with a test version is offered further test versions and the finished version there, after that only finished versions. A shop with a finished version is offered test versions only if you switch on “Offer pre-releases as well”.
 - **Security:** Known issues in bundled libraries are listed in [`SECURITY.md`](../SECURITY.md) (in German), section 7.1.
