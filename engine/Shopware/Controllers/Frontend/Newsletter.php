@@ -104,16 +104,24 @@ class Shopware_Controllers_Frontend_Newsletter extends Enlight_Controller_Action
         $duration = new EvenDuration();
         if (empty($config->get('sOPTINNEWSLETTER')) || $this->View()->getAssign('voteConfirmed')) {
             $subscribe = static fn (): array => Shopware()->Modules()->Admin()->sNewsletterSubscription(Shopware()->System()->_POST['newsletter']);
-            $status = null;
             if ($this->View()->getAssign('voteConfirmed')) {
+                $status = null;
                 $this->container->get(ConfirmationLinks::class)->redeem('swNewsletter', $request->get('sConfirmation'), static function () use ($subscribe, &$status): bool {
                     $status = $subscribe();
 
                     return $status['code'] === 3;
                 });
+                // Without a status another request has just used the link and subscribed the address
+                $status ??= [
+                    'code' => 3,
+                    'message' => $this->container->get('snippets')->getNamespace('frontend/account/internalMessages')
+                        ->get('NewsletterSuccess', 'Thank you for receiving our newsletter'),
+                    'isNewRegistration' => false,
+                ];
+            } else {
+                $status = $subscribe();
             }
-            // Without a status: no confirmation, or another request has just used the link
-            $this->View()->assign('sStatus', $status ?? $subscribe());
+            $this->View()->assign('sStatus', $status);
             if ($this->View()->getAssign('sStatus')['code'] == 3 && $this->View()->getAssign('sStatus')['isNewRegistration']) {
                 // Send mail to subscriber
                 $this->sendMail(Shopware()->System()->_POST['newsletter'], 'sNEWSLETTERCONFIRMATION');

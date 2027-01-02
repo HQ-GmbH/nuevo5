@@ -302,21 +302,24 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
                 $mail->send();
             } else {
                 $this->container->get(Config::class)->offsetUnset('sOPTINVOTE');
-                $save = function () use ($decision, $verification, $id): void {
-                    if ($decision->token !== null) {
-                        // one-time use: a token used in the meantime saves the review without verification
-                        if (!$verification->consumeToken($decision->token)) {
-                            $decision = $decision->withoutVerification();
-                        }
-                        $this->forgetReviewToken($id);
+                $save = function () use ($decision, $verification, $id): bool {
+                    // one-time use: a token used in the meantime saves the review without verification
+                    if ($decision->token !== null && !$verification->consumeToken($decision->token)) {
+                        $decision = $decision->withoutVerification();
                     }
                     $this->container->get('modules')->Articles()->sSaveComment($id);
                     $inserts = $this->container->get('session')->get('sArticleCommentInserts');
                     if (isset($inserts[$id])) {
                         $verification->apply((int) $inserts[$id], $decision);
                     }
+
+                    return true;
                 };
-                $voteConfirmed ? $links->redeem('swProductVote', $hash, $save) : $save();
+                $saved = $voteConfirmed ? $links->redeem('swProductVote', $hash, $save) : $save();
+                // Only now: if saving fails, the next attempt still needs it
+                if ($saved && $decision->token !== null) {
+                    $this->forgetReviewToken($id);
+                }
             }
         } else {
             $view->assign('sFormData', $this->container->get('front')->ensureRequest()->getPost());

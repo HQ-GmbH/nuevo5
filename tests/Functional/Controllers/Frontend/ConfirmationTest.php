@@ -20,6 +20,8 @@ namespace Shopware\Tests\Functional\Controllers\Frontend;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase;
+use Enlight_Event_EventArgs;
+use Enlight_Event_Handler_Default;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Shopware\Components\ConfigWriter;
 use Shopware\Tests\Functional\Traits\ContainerTrait;
@@ -120,6 +122,45 @@ class ConfirmationTest extends Enlight_Components_Test_Controller_TestCase
             ['name' => 'n5', 'eMail' => 'n5-emoji@example.org', 'headline' => $text, 'comment' => $text, 'points' => '10'],
             "SELECT headline FROM s_blog_comments WHERE blog_id = 3 AND email = 'n5-emoji@example.org'",
         ];
+    }
+
+    /**
+     * Another request uses the link after this one has read it.
+     */
+    public function testNewsletterLinkUsedAtTheSameTimeCountsOnce(): void
+    {
+        $email = 'n5-twice@example.org';
+        $connection = $this->getContainer()->get(Connection::class);
+        $connection->insert('s_core_optin', ['type' => 'swNewsletter', 'datum' => date('Y-m-d H:i:s'), 'hash' => self::HASH, 'data' => serialize(['newsletter' => $email, 'subscribeToNewsletter' => 1])]);
+        $reported = 0;
+        $status = null;
+        $handlers = [
+            new Enlight_Event_Handler_Default('Shopware_Modules_Admin_CheckUser_Start', static function () use ($connection, $email): void {
+                if ((Shopware()->System()->_POST['newsletter'] ?? null) === $email && $connection->delete('s_core_optin', ['hash' => self::HASH]) > 0) {
+                    $connection->insert('s_campaigns_mailaddresses', ['customer' => 0, 'groupID' => 1, 'email' => $email, 'added' => date('Y-m-d H:i:s')]);
+                }
+            }),
+            new Enlight_Event_Handler_Default('Shopware_Modules_Admin_Newsletter_Registration_Success', static function () use (&$reported): void {
+                ++$reported;
+            }),
+            // The widgets of the page replace the view of the test
+            new Enlight_Event_Handler_Default('Enlight_Controller_Action_PostDispatch_Frontend_Newsletter', static function (Enlight_Event_EventArgs $args) use (&$status): void {
+                $status = $args->get('subject')->View()->getAssign('sStatus');
+            }),
+        ];
+        $events = $this->getContainer()->get('events');
+        array_walk($handlers, static fn (Enlight_Event_Handler_Default $handler) => $events->registerListener($handler));
+        try {
+            $this->dispatch('/newsletter/index?sConfirmation=' . self::HASH);
+        } finally {
+            array_walk($handlers, static fn (Enlight_Event_Handler_Default $handler) => $events->removeListener($handler));
+        }
+
+        static::assertSame(0, $reported);
+        static::assertIsArray($status);
+        static::assertSame([3, false], [$status['code'], $status['isNewRegistration']]);
+        static::assertNotEmpty($status['message']);
+        static::assertSame(1, (int) $connection->fetchOne('SELECT COUNT(*) FROM s_campaigns_mailaddresses WHERE email = ?', [$email]));
     }
 
     public function testFormOfACustomerIsFilledFromTheSession(): void
