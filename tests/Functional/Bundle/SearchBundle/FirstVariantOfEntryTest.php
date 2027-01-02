@@ -21,6 +21,7 @@ namespace Shopware\Tests\Functional\Bundle\SearchBundle;
 use ArrayObject;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Nuevo5\Components\DeliveryTime\DeliveryTimeKey;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -299,6 +300,96 @@ class FirstVariantOfEntryTest extends TestCase
             'column without table' => ['', 'instock', false],
             'same for all variants' => ["COUNT(DISTINCT variant.id) > 0 AND product.id > 0 AND 'variant.x' <> ''", 'IFNULL(MAX(variant.instock), 0)', true],
             'number of variants, sorting of a plugin' => ['COUNT(DISTINCT variant.id) > 1', '', false, self::sortingOfPlugin()],
+        ];
+    }
+
+    /**
+     * A handler may name its parameters anew at every call, and the query is built from several ones.
+     */
+    #[DataProvider('expressionsWithParameter')]
+    public function testParametersOfPluginWithNewNames(string $having, string $order, string $sortBy): void
+    {
+        $plugin = new class($having, $order, $sortBy) implements ConditionHandlerInterface, SortingHandlerInterface, ConditionInterface, SortingInterface {
+            public bool $withParameters = false;
+
+            private int $number = 0;
+
+            public function __construct(private readonly string $having, private readonly string $order, private readonly string $sortBy)
+            {
+            }
+
+            public function getName()
+            {
+                return 'parameters_of_plugin';
+            }
+
+            public function supportsCondition(ConditionInterface $condition)
+            {
+                return $condition === $this;
+            }
+
+            public function supportsSorting(SortingInterface $sorting)
+            {
+                return $sorting === $this;
+            }
+
+            public function generateCondition(ConditionInterface $condition, QueryBuilder $query, ShopContextInterface $context)
+            {
+                $query->andWhere($this->fill('MOD(variant.id, 5) <> %s', $query));
+                if ($this->having !== '') {
+                    $query->andHaving($this->fill($this->having, $query));
+                }
+                if ($this->order !== '') {
+                    $query->addOrderBy($this->fill($this->order, $query), 'DESC');
+                }
+            }
+
+            public function generateSorting(SortingInterface $sorting, QueryBuilder $query, ShopContextInterface $context)
+            {
+                $query->addOrderBy($this->fill($this->sortBy, $query), 'DESC');
+            }
+
+            private function fill(string $expression, QueryBuilder $query): string
+            {
+                if (!$this->withParameters) {
+                    return sprintf($expression, '2');
+                }
+                $name = 'ofPlugin' . ++$this->number;
+                $query->setParameter($name, 2, ParameterType::INTEGER);
+
+                return sprintf($expression, ':' . $name);
+            }
+        };
+        $search = $this->createSearchWithLastVariantFirst([$plugin], [$plugin]);
+        $context = $this->getContainer()->get(ContextServiceInterface::class)->createShopContext(1, 1, 'EK');
+        $find = function (Criteria $criteria, bool $withParameters) use ($plugin, $search, $context): array {
+            $plugin->withParameters = $withParameters;
+
+            return array_map(static fn (BaseProduct $product): int => $product->getVariantId(), array_values($search->search(clone $criteria, $context)->getProducts()));
+        };
+        foreach ([false, true] as $expand) {
+            $criteria = (new Criteria())->offset(0)->limit(1000);
+            foreach ([new VariantCondition($this->getColors(), $expand, self::COLOR), $plugin, self::lastVariantFirst()] as $condition) {
+                $criteria->addCondition($condition);
+            }
+            $criteria->addSorting($sortBy !== '' ? $plugin : new ProductNumberSorting());
+            $expected = $find($criteria, false);
+            static::assertNotEmpty($expected);
+            static::assertSame($expected, $find($criteria, true));
+        }
+    }
+
+    /**
+     * @return array<string, array{string, string, string}> HAVING and ORDER BY of the condition, sorting
+     */
+    public static function expressionsWithParameter(): array
+    {
+        return [
+            'ORDER BY' => ['', 'MOD(variant.instock, 7 + %s)', ''],
+            'HAVING with the variant' => ['MOD(variant.id, %s) = 1', '', ''],
+            'HAVING of the entry' => ['COUNT(DISTINCT variant.id) >= %s', '', ''],
+            'sorting' => ['', '', 'MOD(variant.instock, 7 + %s)'],
+            'HAVING of the entry, sorting' => ['COUNT(DISTINCT variant.id) >= %s', 'variant.instock * %s', 'variant.width * %s'],
         ];
     }
 

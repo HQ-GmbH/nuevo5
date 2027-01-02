@@ -236,6 +236,8 @@ class QueryBuilderFactory implements QueryBuilderFactoryInterface
         ($this->isSameForEntry($this->getHaving($query)) ? $query : $first)->resetHaving();
         // With the product the database only reads the first variants and not all of them a second time
         $query->innerJoin('variant', '(' . $first->getSQL() . ')', 'firstVariant', 'firstVariant.product_id = product.id AND firstVariant.id = variant.id');
+        // A handler of a plugin can name its parameters anew at every call
+        $this->addParametersOf($first, $query);
 
         return $query;
     }
@@ -271,11 +273,16 @@ class QueryBuilderFactory implements QueryBuilderFactoryInterface
         $query = $this->createQuery($filtered, $context);
         $this->prepareHandlers($criteria);
         $query->andWhere('product.id IN (' . $products->getSQL() . ')');
-        foreach ($products->getParameters() as $name => $value) {
-            $query->setParameter($name, $value, $products->getParameterType($name));
-        }
+        $this->addParametersOf($products, $query);
 
         return $query;
+    }
+
+    private function addParametersOf(QueryBuilder $subQuery, QueryBuilder $query): void
+    {
+        foreach ($subQuery->getParameters() as $name => $value) {
+            $query->setParameter($name, $value, $subQuery->getParameterType($name));
+        }
     }
 
     /**
