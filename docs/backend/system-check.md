@@ -60,7 +60,7 @@ Plugins nutzen `Nuevo5\PluginSdk\Check\PluginCheck` mit dem Tag `nuevo5.plugin_s
 
 - `SystemCheckRegistry` nimmt erst die Kernprüfungen, dann `PluginChecks`. Doppelte Schlüssel lassen nur die Prüfung des Plugins weg.
 - Bereich `plugins`. Die Texte stehen im Eintrag (`plugin`), in der Sprache des Benutzers. Die Seite ergänzt die Anzahl.
-- Zeitgrenze je Datenbankabfrage: 5 Sekunden (`QueryTimeLimit`), unter MySQL nur für lesende `SELECT`. PHP selbst begrenzt niemand.
+- Zeitgrenze je Datenbankabfrage: 5 Sekunden (`QueryTimeLimit`), unter MySQL nur für lesende `SELECT`; dort gelten die 5 Sekunden nachträglich auch für die ganze Prüfung. PHP selbst begrenzt niemand.
 
 Eigene Prüfungen des Kerns in diesem Bereich (`Check\ExtensionChecks`), beide brauchen zusätzlich `pluginmanager` / `read`:
 

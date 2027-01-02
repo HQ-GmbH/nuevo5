@@ -14,7 +14,7 @@
 
 ## HANDBUCH: Betreiberinnen und Betreiber
 ### Gutschein und Rabatte über dem Warenwert
-- Sind Gutschein und Rabatte zusammen höher als der Warenwert, entfernt der Shop den Gutschein und sagt es dem Kunden. Rabatte sind hier Kundengruppenrabatte und Abschläge für Zahlungs- oder Versandarten. Der Gutschein gilt nicht als eingelöst: Der Kunde kann den Code noch einmal eingeben, wenn weitere Artikel dazukommen.
+- Sind Gutschein und Rabatte zusammen höher als der Warenwert, entfernt der Shop den Gutschein und sagt es dem Kunden. Rabatte sind hier Kundengruppenrabatte und Abschläge für Zahlungs- oder Versandarten. Der Gutschein gilt nicht als eingelöst: Der Kunde kann den Code noch einmal eingeben, wenn weitere Artikel dazukommen. Steht der Abschlag bei freiem Versand in den Versandkosten, bleibt der Gutschein und der Abschlag wird gekürzt.
 - Ohne Gutschein gelten Rabatte und Abschläge höchstens bis zum Warenwert. Beispiel: Artikel für 14,18 €, Abschlag der Zahlungsart 50 €: Abgezogen werden 14,18 €, der Kunde zahlt nur den Versand. Wer das nicht möchte, sperrt die Zahlungsart für kleine Warenkörbe über das Risikomanagement.
 - Kunden mit Nettopreisen: Hat der Gutschein einen höheren Steuersatz als die Artikel, kann er mit Steuer mehr wert sein als sie, obwohl die Nettobeträge gleich sind. Auch dann entfällt er, außer bei steuerfreien Bestellungen.
 - Textbaustein: `VoucherAboveCartValue` in `frontend/checkout/error_messages`. Eigene Themes mit eigener Datei `error_messages.tpl` oder `ajax_cart.tpl` zeigen weiter den allgemeinen Hinweis, dass der Gutschein entfernt wurde.
