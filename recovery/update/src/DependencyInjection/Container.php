@@ -47,6 +47,7 @@ use Shopware\Recovery\Update\PathBuilder;
 use Shopware\Recovery\Update\StoreApi;
 use Shopware\Recovery\Update\UpdateHtaccess;
 use Shopware\Recovery\Update\UpdateLeftovers;
+use Shopware\Recovery\Update\UpdateProgress;
 use Shopware\Recovery\Update\Utils;
 
 class Container extends BaseContainer
@@ -94,6 +95,10 @@ class Container extends BaseContainer
 
         $container['update.leftovers'] = function () {
             return new UpdateLeftovers(\dirname(UPDATE_META_FILE), UPDATE_FILES_PATH, UPDATE_ASSET_PATH, UPDATE_META_FILE, SW_PATH . '/var/updates');
+        };
+
+        $container['update.progress'] = function () use ($me) {
+            return new UpdateProgress(UPDATE_IS_MANUAL ? null : $me->get('update.leftovers'), $me->get('migration.manager'));
         };
 
         $container['migration.manager'] = function () use ($me) {

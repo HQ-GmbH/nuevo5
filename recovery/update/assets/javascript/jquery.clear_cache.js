@@ -129,5 +129,6 @@
 
     // init clear cache process
     clearCacheProcess.init();
+    $.clearCacheProcess = clearCacheProcess;
 
 })(jQuery);

@@ -77,6 +77,11 @@ return [
     'migration_counter_text_snippets' => 'Textbausteine werden aktualisiert',
     'migration_counter_text_unpack' => 'Dateien werden ersetzt',
     'migration_update_success' => 'Dateien und Datenbank sind aktualisiert',
+    'step_open' => 'Das Update ist noch nicht fertig. %s Klicke auf „Starten“, dann macht der Updater dort weiter. Kommt diese Meldung danach wieder, beende das Update auf der Konsole des Servers, im Verzeichnis des Shops: <code>php recovery/update/index.php</code>',
+    'step_open_files' => 'Es sind noch nicht alle Dateien ersetzt.',
+    'step_open_migrations' => 'Die Datenbank ist noch nicht vollständig aktualisiert.',
+    'step_open_snippets' => 'Die Textbausteine sind noch nicht als aktualisiert bestätigt.',
+    'scripts_missing' => 'Die Skripte des Updaters wurden nicht geladen, ohne sie geht es hier nicht weiter. Schalte JavaScript ein, schalte Werbeblocker für diese Seite aus und lade sie neu. Ohne JavaScript geht es auf der Konsole des Servers, im Verzeichnis des Shops: <code>php recovery/update/index.php</code>',
 
     'cleanup_header' => 'Aufräumen',
     'cleanup_disclaimer' => 'Diese Dateien und Verzeichnisse gehören zur bisherigen Version oder sind Zwischenspeicher. Nach dem Update werden sie nicht mehr gebraucht. Mit „Weiter“ löschst du sie und schließt das Update ab.<br /><strong>Bei vielen Dateien kann das einige Zeit dauern.</strong>',

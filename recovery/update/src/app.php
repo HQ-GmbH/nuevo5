@@ -74,7 +74,8 @@ $app->hook('slim.before.dispatch', function () use ($app, $container) {
     // Silence errors during session start, Work around session_start(): ps_files_cleanup_dir: opendir(/var/lib/php5) failed: Permission denied (13)
     @session_start();
     if (\is_array($_SESSION ?? null)) {
-        $_SESSION = UpdateRun::sessionOf($updateConfig, $_SESSION);
+        // A manual update has no name of its own, the version tells it apart from an earlier one in the same browser
+        $_SESSION = UpdateRun::sessionOf(UPDATE_IS_MANUAL ? ['run' => 'manual ' . $container->get('shopware.version')] : $updateConfig, $_SESSION);
     }
     @set_time_limit(0);
 
@@ -120,13 +121,19 @@ $app->hook('slim.before.dispatch', function () use ($app, $container) {
         $app->stop();
     }
 
-    // Redirect to "done" page if file cleanup was done
-    if (false && isset($_SESSION['CLEANUP_DONE']) && $app->router()->getCurrentRoute()->getName() !== 'done') {
-        $url = $app->urlFor('done');
-        $app->response()->redirect($url);
-    } elseif (isset($_SESSION['DB_DONE']) && !isset($_SESSION['CLEANUP_DONE']) && $app->router()->getCurrentRoute()->getName() !== 'cleanup') {
-        $url = $app->urlFor('cleanup');
-        $app->response()->redirect($url);
+    // nuevo5: whatever the browser asks for, old files are only deleted and the shop only opens after all steps before
+    $route = $app->router()->getCurrentRoute()->getName();
+    $isBeforeCleanup = \in_array($route, ['welcome', 'checks', 'dbmigration'], true);
+    if (\in_array($route, ['cleanup', 'clearCache', 'done', 'redirect'], true) && $container->get('update.progress')->openStep($_SESSION ?? []) !== null) {
+        $url = $app->urlFor('dbmigration') . '?open=1';
+        if ($route === 'clearCache') {
+            $app->contentType('application/json');
+            $app->halt(409, (string) json_encode(['redirect' => $url]));
+        }
+        $app->redirect($url);
+    } elseif (($isBeforeCleanup || $route === 'done') && isset($_SESSION['DB_DONE']) && !isset($_SESSION['CLEANUP_DONE'])
+        && $container->get('update.progress')->openStep($_SESSION) === null) {
+        $app->redirect($app->urlFor('cleanup'));
     }
 });
 
@@ -169,8 +176,10 @@ $app->map('/checks', function () use ($container) {
     $container->get('controller.requirements')->checkRequirements();
 })->via('GET', 'POST')->name('checks');
 
-$app->map('/dbmigration', function () use ($app) {
-    $app->render('dbmigration.php');
+$app->map('/dbmigration', function () use ($app, $container) {
+    // "open": sent back from a later page, see above
+    $openStep = $app->request()->get('open') !== null ? $container->get('update.progress')->openStep($_SESSION ?? []) : null;
+    $app->render('dbmigration.php', ['openStep' => $openStep]);
 })->via('GET', 'POST')->name('dbmigration');
 
 $app->map('/applyMigrations', function () use ($container) {
@@ -181,9 +190,12 @@ $app->map('/importSnippets', function () use ($container) {
     $container->get('controller.batch')->importSnippets();
 })->via('GET', 'POST')->name('importSnippets');
 
-$app->map('/unpack', function () use ($container) {
+$app->map('/unpack', function () use ($app, $container) {
     if (!$container->get('controller.batch')->checkDatabase()) {
         return;
+    }
+    if ((int) $app->request()->get('offset') === 0) {
+        $_SESSION = UpdateRun::restarted($_SESSION ?? []);
     }
 
     $container->get('controller.batch')->unpack();

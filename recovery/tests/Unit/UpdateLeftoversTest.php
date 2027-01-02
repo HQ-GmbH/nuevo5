@@ -80,6 +80,7 @@ class UpdateLeftoversTest extends TestCase
         chmod($closed, 0);
         try {
             static::assertFalse($this->leftovers()->delete());
+            static::assertTrue($this->leftovers()->hasOpenFiles());
         } finally {
             chmod($closed, 0755);
         }

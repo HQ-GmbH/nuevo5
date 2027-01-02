@@ -39,6 +39,18 @@ final class UpdateRun
             return $session;
         }
 
-        return ['run' => $run] + array_diff_key($session, array_flip(self::STEPS));
+        return ['run' => $run] + self::restarted($session);
+    }
+
+    /**
+     * The updater starts with the first step again: none is done.
+     *
+     * @param array<string, mixed> $session
+     *
+     * @return array<string, mixed>
+     */
+    public static function restarted(array $session): array
+    {
+        return array_diff_key($session, array_flip(self::STEPS));
     }
 }

@@ -79,18 +79,19 @@ class BatchController
     public function importSnippets()
     {
         $dump = $this->container->get('dump');
-        if (!$dump) {
-            $result = new FinishResult(0, 0);
-            $this->toJson(200, $this->resultMapper->toExtJs($result));
+        if ($dump) {
+            $conn = $this->container->get('db');
+            $snippetStep = new SnippetStep($conn, $dump);
 
-            return;
+            $offset = $this->request->get('offset');
+            $result = $snippetStep->run($offset);
+        } else {
+            $result = new FinishResult(0, 0);
         }
 
-        $conn = $this->container->get('db');
-        $snippetStep = new SnippetStep($conn, $dump);
-
-        $offset = $this->request->get('offset');
-        $result = $snippetStep->run($offset);
+        if ($result instanceof FinishResult) {
+            $_SESSION = $this->container->get('update.progress')->withSnippets($_SESSION ?? []);
+        }
 
         $this->toJson(200, $this->resultMapper->toExtJs($result));
     }

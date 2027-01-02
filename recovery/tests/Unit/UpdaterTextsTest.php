@@ -18,6 +18,7 @@ declare(strict_types=1);
 namespace Shopware\Recovery\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
+use Shopware\Recovery\Update\UpdateProgress;
 
 class UpdaterTextsTest extends TestCase
 {
@@ -38,6 +39,17 @@ class UpdaterTextsTest extends TestCase
             preg_match_all('/%(?:\d\$)?s/', $text, $expected);
             preg_match_all('/%(?:\d\$)?s/', $english[$key], $actual);
             static::assertSame($expected, $actual, $key);
+        }
+    }
+
+    public function testEveryOpenStepHasAText(): void
+    {
+        foreach (['de', 'en', 'nl'] as $language) {
+            $texts = $this->texts($language);
+            static::assertSame(1, substr_count($texts['step_open'], '%'), $language);
+            foreach ([UpdateProgress::FILES, UpdateProgress::MIGRATIONS, UpdateProgress::SNIPPETS] as $step) {
+                static::assertArrayHasKey('step_open_' . $step, $texts, $language);
+            }
         }
     }
 

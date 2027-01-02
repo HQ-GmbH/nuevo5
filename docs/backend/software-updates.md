@@ -7,7 +7,7 @@ Entschieden am 02.01.2027: Updates laufen ohne Signaturschlüssel, wie in Shopwa
 ## Ablauf
 
 1. Betreiber schaltet Updates ein (Passwort nötig): auf der Seite „Updates“ mit einem Knopf, der auch die tägliche Suche einschaltet. Die Checkliste zur Einrichtung erinnert daran (`software-updates`, wegklickbar). Vorher fragt der Shop keinen Server.
-2. Suche, auf Knopfdruck oder nachts über den Cronjob `Shopware_CronJob_Nuevo5UpdateSearch` (eigener Schalter). Der Shop liest die Liste der Releases und die Beschreibung des neuesten passenden. Ein Fund steht auch auf der Startseite.
+2. Suche, auf Knopfdruck oder nachts über den Cronjob `Shopware_CronJob_Nuevo5UpdateSearch` (eigener Schalter; ohne laufende Cronjobs des Shops sucht niemand). Der Shop liest die Liste der Releases und die Beschreibung des neuesten passenden. Ein Fund steht auch auf der Startseite.
 3. Herunterladen nach `var/updates/`, in Schritten mit Fortsetzung. Erst wenn Größe und SHA-256 zur Beschreibung passen, wird das ZIP geöffnet. Ein falsches Paket wird gelöscht.
 4. Voraussetzungen prüfen, Sicherung bestätigen.
 5. Entpacken nach `files/update/`, in Schritten mit Fortsetzung. Am Shop ändert sich noch nichts.
@@ -106,6 +106,8 @@ Zusätzlich gilt der Code aus der Datei `access-code.php` (`AccessCodeFile`): be
 Reihenfolge im Browser und auf der Konsole: Dateien ersetzen (nur bei Updates aus dem Backend), `.htaccess`, Migrationen, Textbausteine, alte Dateien entfernen und Caches leeren, Themes abgleichen, Kennwörter verschlüsseln ([Gespeicherte Kennwörter](../handbuch/gespeicherte-kennwoerter.md)). Die Kennwörter kommen zuletzt, weil sie die neuen Tabellen und Klassen brauchen. Misslingt dieser Schritt, bleibt alles lesbar, wie es war, und die Systemprüfung nennt den Grund.
 
 Ersetzte Dateien legt der Updater bis zum Ende des Updates in `files/backup/auto_update` ab. Setzt man ihn nach einer Unterbrechung fort, bekommt der erste Teil den Namen `auto_update_…`; am Ende werden alle Teile gelöscht.
+
+Aufräumen, Abschlussseite und das Öffnen des Shops prüft der Updater selbst, unabhängig vom Skript im Browser (`UpdateProgress`): In `files/update/files` liegt keine Datei mehr, `s_schema_version` kennt alle Migrationen des Pakets, und die Textbausteine sind eingespielt. Das Letzte lässt sich nicht nachsehen und steht deshalb in der Sitzung (`DB_DONE`); ist sie abgelaufen, spielt der Updater sie noch einmal ein. Fehlt ein Schritt, führt er zurück zu „Dateien und Datenbank“ und nennt ihn. Dort startet dann nichts von allein. Bei Updates von Hand kann er nicht erkennen, ob alle Dateien hochgeladen sind. Ohne JavaScript, oder wenn die Skripte nicht laden, zeigt die Seite einen Hinweis und den Befehl für die Konsole.
 
 Nach einem Abbruch bleiben Paket, Migrationen und noch nicht ersetzte Dateien liegen, damit das Update weitergehen kann. Bei Updates von Hand löscht der Updater `update-assets/` nicht, das bleibt Aufgabe des Betreibers.
 

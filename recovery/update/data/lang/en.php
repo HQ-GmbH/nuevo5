@@ -77,6 +77,11 @@ return [
     'migration_counter_text_snippets' => 'Updating the snippets',
     'migration_counter_text_unpack' => 'Replacing the files',
     'migration_update_success' => 'Files and database are up to date',
+    'step_open' => 'The update is not finished yet. %s Click “Start” and the updater continues there. If this message appears again afterwards, finish the update on the console of the server, in the directory of the shop: <code>php recovery/update/index.php</code>',
+    'step_open_files' => 'Not all files have been replaced yet.',
+    'step_open_migrations' => 'The database is not completely up to date yet.',
+    'step_open_snippets' => 'The update of the snippets has not been confirmed yet.',
+    'scripts_missing' => 'The scripts of the updater were not loaded, and it cannot go on here without them. Switch on JavaScript, switch off ad blockers for this page and reload it. Without JavaScript, use the console of the server, in the directory of the shop: <code>php recovery/update/index.php</code>',
 
     'cleanup_header' => 'File cleanup',
     'cleanup_disclaimer' => 'These files and directories belong to the previous version or are caches. They are no longer needed after the update. Click "Forward" to delete them and finish the update.<br /><strong>This can take some time if there are many files.</strong>',

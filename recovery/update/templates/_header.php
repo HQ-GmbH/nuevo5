@@ -1,4 +1,5 @@
 <!doctype html>
+<?php $needsScripts = in_array($tab, ['dbmigration', 'cleanup'], true); ?>
 <html class="no-js" lang="<?= $selectedLanguage; ?>">
 
 <head>
@@ -26,9 +27,12 @@
             'leaveWarning' => $language['leave_warning'],
         ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE); ?>;
     </script>
+    <?php if ($needsScripts): ?>
+        <noscript><style>#needs-scripts { display: block !important; } .actions { display: none; }</style></noscript>
+    <?php endif; ?>
 </head>
 
-<body class="<?= (!UPDATE_IS_MANUAL && $tab == 'dbmigration' || !UPDATE_IS_MANUAL && $tab == 'done') ? 'auto' : ''; ?>">
+<body class="<?= (!UPDATE_IS_MANUAL && $tab == 'dbmigration' && empty($openStep) || !UPDATE_IS_MANUAL && $tab == 'done') ? 'auto' : ''; ?>">
 <div class="page--wrap">
 
     <!-- Header -->
@@ -67,3 +71,6 @@
             </ul>
         </nav>
         <section class="content--main block">
+            <?php if ($needsScripts): ?>
+                <div id="needs-scripts" class="alert alert-warning" role="alert" style="display: none;"><?= $language['scripts_missing']; ?></div>
+            <?php endif; ?>

@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2027-01-02; see CHANGELOG.md and the Git history for details.
  */
 
 namespace Shopware\Recovery\Update\Controller;
@@ -111,8 +114,6 @@ class CleanupController
 
     public function cleanupOldFiles()
     {
-        $_SESSION['DB_DONE'] = true;
-
         $cleanupList = $this->getCleanupList();
 
         if ($this->request->isPost()) {

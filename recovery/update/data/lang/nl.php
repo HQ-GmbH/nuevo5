@@ -77,6 +77,11 @@ return [
     'migration_counter_text_snippets' => 'Tekstblokken worden geactualiseerd',
     'migration_counter_text_unpack' => 'Bestanden worden uitgepakt',
     'migration_update_success' => 'De update is succesvol uitgevoerd',
+    'step_open' => 'De update is nog niet klaar. %s Klik op "Starten", dan gaat de updater daar verder. Verschijnt deze melding daarna opnieuw, voltooi de update dan op de console van de server, in de map van de shop: <code>php recovery/update/index.php</code>',
+    'step_open_files' => 'Nog niet alle bestanden zijn vervangen.',
+    'step_open_migrations' => 'De database is nog niet volledig bijgewerkt.',
+    'step_open_snippets' => 'De actualisatie van de tekstblokken is nog niet bevestigd.',
+    'scripts_missing' => 'De scripts van de updater zijn niet geladen, zonder deze kan het hier niet verdergaan. Schakel JavaScript in, schakel adblockers voor deze pagina uit en laad de pagina opnieuw. Zonder JavaScript kan het via de console van de server, in de map van de shop: <code>php recovery/update/index.php</code>',
 
     'cleanup_header' => 'Opruimen',
     'cleanup_disclaimer' => 'De volgende bestanden behoren tot een oudere versie en zijn na deze update niet langer nodig. Klik op "Verder" om de bestanden automatisch te verwijderen en de update te voltooien.<br /><strong>Afhankelijk van het aantal bestanden kan dit enige tijd duren.</strong>',

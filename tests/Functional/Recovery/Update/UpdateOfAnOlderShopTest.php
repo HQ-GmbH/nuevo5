@@ -55,6 +55,10 @@ class UpdateOfAnOlderShopTest extends TestCase
 
     private ?Process $server = null;
 
+    private string $session = '';
+
+    private string $location = '';
+
     public static function setUpBeforeClass(): void
     {
         foreach (['AccessCodeFile', 'AccessGuard'] as $class) {
@@ -278,7 +282,78 @@ class UpdateOfAnOlderShopTest extends TestCase
         [$status, $body] = $this->request('/unpack', true);
         static::assertSame(200, $status, $body);
         static::assertTrue(json_decode($body, true)['success'] ?? null, $body);
+        static::assertSame(200, $this->request('/importSnippets', true)[0]);
+        static::assertSame(302, $this->request('/cleanup', true)[0]);
         static::assertSame([200, 'Kernel: Asia/Tokyo'], $this->request('/done', true));
+    }
+
+    /**
+     * A browser without the scripts of the updater, or somebody who enters the address.
+     */
+    public function testNothingIsDeletedOrFinishedBeforeTheMigrationsAndTexts(): void
+    {
+        $this->shopWithDeclarations();
+        $migration = $this->shop . '/update-assets/migrations/999999-future.php';
+        $this->filesystem->dumpFile($migration, '<?php class Migrations_Migration999999 extends Shopware\Components\Migrations\AbstractMigration { public function up($modus) {} }');
+        $this->filesystem->dumpFile($this->shop . '/var/cache/old/a.txt', '');
+        $this->startServer();
+
+        $this->assertSentBack('Die Datenbank ist noch nicht');
+        static::assertSame(302, $this->request('/cleanup', true, 'POST')[0]);
+        static::assertSame(409, $this->request('/clearCache', true, 'POST')[0]);
+        static::assertFileExists($this->shop . '/var/cache/old/a.txt');
+        static::assertSame(200, $this->request('/importSnippets', true)[0]);
+        $this->assertSentBack('Die Datenbank ist noch nicht');
+
+        $this->filesystem->remove($migration);
+        $this->assertSentBack('Die Textbausteine sind noch nicht');
+
+        static::assertSame(200, $this->request('/importSnippets', true)[0]);
+        static::assertStringContainsString('var/cache/old', $this->request('/cleanup', true)[1]);
+        foreach (['/checks', '/dbmigration', '/done'] as $page) {
+            static::assertSame(302, $this->request($page, true)[0], $page);
+            static::assertStringEndsWith('/cleanup', $this->location, $page);
+        }
+
+        static::assertSame(200, $this->request('/unpack', true)[0]);
+        $this->assertSentBack('Die Textbausteine sind noch nicht');
+
+        static::assertSame(200, $this->request('/importSnippets', true)[0]);
+        $this->filesystem->remove($this->shop . '/var/cache/old');
+        static::assertSame(302, $this->request('/cleanup', true)[0]);
+        static::assertStringEndsWith('/done', $this->location);
+        static::assertSame([200, 'Kernel: Asia/Tokyo'], $this->request('/done', true));
+    }
+
+    public function testAnUpdateFromTheBackendNeedsAllFilesFirst(): void
+    {
+        $this->shopWithDeclarations();
+        $update = $this->shop . '/files/update';
+        $this->filesystem->mkdir($update);
+        $this->filesystem->rename($this->shop . '/update-assets', $update . '/update-assets');
+        $this->filesystem->rename($update . '/update-assets/access-code.php', $update . '/access-code.php');
+        $this->filesystem->dumpFile($update . '/update.json', '{"locale":"de_DE","run":"test"}');
+        foreach ([$this->shop, $update . '/files'] as $directory) {
+            $this->filesystem->dumpFile($directory . '/shopware.php', '');
+        }
+        $this->filesystem->dumpFile($update . '/files/engine/new.txt', 'new');
+        $this->startServer();
+
+        static::assertSame(200, $this->request('/importSnippets', true)[0]);
+        $this->assertSentBack('Es sind noch nicht alle Dateien ersetzt');
+        static::assertFileExists($update . '/update.json', 'the shop stays closed');
+
+        [$status, $body] = $this->request('/unpack', true);
+        static::assertSame(200, $status, $body);
+        static::assertStringEqualsFile($this->shop . '/engine/new.txt', 'new');
+        $this->assertSentBack('Die Textbausteine sind noch nicht');
+
+        static::assertSame(200, $this->request('/importSnippets', true)[0]);
+        static::assertSame(302, $this->request('/cleanup', true)[0]);
+        static::assertStringEndsWith('/done', $this->location);
+        static::assertSame(302, $this->request('/redirect/backend', true)[0]);
+        static::assertStringEndsWith('/backend', $this->location);
+        static::assertDirectoryDoesNotExist($update);
     }
 
     #[DataProvider('addressChecks')]
@@ -332,6 +407,19 @@ class UpdateOfAnOlderShopTest extends TestCase
         $this->filesystem->dumpFile($this->shop . '/autoload.php', '<?php require ' . var_export(realpath(self::ROOT . '/autoload.php'), true) . '; require __DIR__ . "/engine/Shopware/Kernel.php";');
     }
 
+    private function assertSentBack(string $message): void
+    {
+        foreach (['/cleanup', '/done', '/redirect/backend'] as $page) {
+            [$status, $body] = $this->request($page, true);
+            static::assertSame(302, $status, $page . $body);
+            static::assertStringEndsWith('/dbmigration?open=1', $this->location, $page);
+        }
+        [$status, $body] = $this->request('/dbmigration?open=1', true);
+        static::assertSame(200, $status, $body);
+        static::assertStringContainsString($message, $body);
+        static::assertStringContainsString('<body class="">', $body, 'nothing starts on its own');
+    }
+
     /**
      * @param array<string, string> $environment
      */
@@ -346,20 +434,30 @@ class UpdateOfAnOlderShopTest extends TestCase
     /**
      * @return array{int, string} status and content
      */
-    private function request(string $page, bool $withCode): array
+    private function request(string $page, bool $withCode, string $method = 'GET'): array
     {
         static::assertNotNull($this->server);
         static::assertSame(1, preg_match('#\((http://127\.0\.0\.1:\d+)\) started#', $this->server->getErrorOutput() . $this->server->getOutput(), $match));
         $context = stream_context_create(['http' => [
+            'method' => $method,
             'ignore_errors' => true,
             'follow_location' => 0,
             'timeout' => 30,
-            'header' => $withCode ? 'Cookie: ' . AccessGuard::COOKIE . '=' . self::CODE : '',
+            'header' => 'Cookie: ' . implode('; ', array_filter([$withCode ? AccessGuard::COOKIE . '=' . self::CODE : '', $this->session])),
         ]]);
         $stream = fopen($match[1] . '/recovery/update/index.php' . $page, 'r', false, $context);
         static::assertIsResource($stream);
         $body = (string) stream_get_contents($stream);
-        $status = explode(' ', stream_get_meta_data($stream)['wrapper_data'][0])[1];
+        $headers = stream_get_meta_data($stream)['wrapper_data'];
+        $status = explode(' ', $headers[0])[1];
+        $this->location = '';
+        foreach ($headers as $header) {
+            if (preg_match('/^Location: (.+)$/iD', $header, $match) === 1) {
+                $this->location = $match[1];
+            } elseif (preg_match('/^Set-Cookie: (PHPSESSID=[^;]+)/i', $header, $match) === 1) {
+                $this->session = $match[1];
+            }
+        }
 
         return [(int) $status, $body];
     }

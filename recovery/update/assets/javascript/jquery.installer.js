@@ -111,6 +111,13 @@
     $(document).ajaxError(function(event, jqxhr, settings, exception) {
         $('body').removeClass('auto');
 
+        // A step before this one is open, the page behind the address explains it
+        if (jqxhr.status === 409 && jqxhr.responseJSON && jqxhr.responseJSON.redirect) {
+            $(window).unbind('beforeunload');
+            window.location.href = jqxhr.responseJSON.redirect;
+            return;
+        }
+
         showError(exception, settings.url + '\n' + (jqxhr.responseText || ''));
         return;
     });

@@ -61,10 +61,23 @@ final class UpdateLeftovers
         }
     }
 
+    /**
+     * @return bool true if a file of the package is not in its place yet, or if nobody can tell
+     */
+    public function hasOpenFiles(): bool
+    {
+        clearstatcache();
+        try {
+            return $this->hasFiles($this->filesPath);
+        } catch (UnexpectedValueException) {
+            return true;
+        }
+    }
+
     private function deleteUnlessNeeded(): bool
     {
         clearstatcache();
-        if (is_link($this->directory) || is_file($this->metaFile) || $this->hasFiles($this->filesPath)) {
+        if (is_link($this->directory) || is_file($this->metaFile) || $this->hasOpenFiles()) {
             return false;
         }
 

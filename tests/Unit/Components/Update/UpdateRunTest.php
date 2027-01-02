@@ -32,6 +32,11 @@ class UpdateRunTest extends TestCase
         static::assertSame(['run' => 'second', 'language' => 'de'], UpdateRun::sessionOf(['run' => 'second'], $session));
     }
 
+    public function testAnotherStartForgetsTheSteps(): void
+    {
+        static::assertSame(['run' => 'first', 'language' => 'de'], UpdateRun::restarted(['run' => 'first', 'DB_DONE' => true, 'CLEANUP_DONE' => true, 'language' => 'de']));
+    }
+
     public function testUpdatesWithoutANameKeepTheirSession(): void
     {
         static::assertSame(['DB_DONE' => true], UpdateRun::sessionOf([], ['DB_DONE' => true]));

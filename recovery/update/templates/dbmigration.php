@@ -2,6 +2,12 @@
 
 <h2><?= $language['migration_header']; ?></h2>
 
+<?php if ($openStep !== null): ?>
+    <div class="alert alert-warning" role="alert">
+        <?= sprintf($language['step_open'], $language['step_open_' . $openStep]); ?>
+    </div>
+<?php endif; ?>
+
 <div style="display: none;" class="alert alert-error">
     &nbsp;
 </div>
@@ -27,9 +33,10 @@
     </div>
 </div>
 
-<form action="<?= $app->urlFor('cleanup'); ?>" method="get">
+<!-- Only for the script, which sends it after the last step -->
+<form action="<?= $app->urlFor('cleanup'); ?>" method="get" style="display: none;">
     <div class="actions clearfix">
-        <input type="submit" class="btn btn-primary btn-arrow-right is--right is--hidden" id="forward-button" value="<?= $language['forward']; ?>"" />
+        <input type="submit" class="btn btn-primary btn-arrow-right is--right is--hidden" id="forward-button" value="<?= $language['forward']; ?>" />
     </div>
 </form>
 
