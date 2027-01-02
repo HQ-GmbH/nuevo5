@@ -1907,6 +1907,24 @@ Später, sobald es signierte Pakete gibt (vorbereitet, noch gesperrt):
 - Eine Stornorechnung braucht eine Rechnung. Gibt es keine, erstelle sie zuerst.
 - Ob Stornorechnung oder Gutschrift passt, klärst du mit deiner Steuerberatung.
 
+### Uhrzeit der Datenbank
+
+- Was: Shop und Datenbank rechnen seit 02.01.2027 mit derselben Uhrzeit, der von PHP (`phpsettings` > `date.timezone` in der `config.php`, sonst `Europe/Berlin`). Einzustellen ist nichts.
+- Lief die Datenbank schon bisher in dieser Zeitzone, ändert sich nichts.
+- Lief sie in einer anderen, oft in Weltzeit: Neue Einträge haben ab dem Update die richtige Uhrzeit. **Alte Einträge bleiben, wie sie sind**, bei Weltzeit eine Stunde (Winter) oder zwei Stunden (Sommer) zu früh. Das betrifft z. B. Bestellungen, Statistiken und das Datum von Belegen, die kurz nach Mitternacht entstanden sind. Auswertungen über den Tag des Updates hinweg können deshalb um diese Stunden abweichen.
+- Vor einem DATEV-Export: Belege, die in den ersten ein bis zwei Stunden eines Monats entstanden sind, können aus der Zeit vor dem Update noch im Vormonat stehen.
+- Einmalig beim Update von Weltzeit: Angemeldete Kundinnen und Kunden müssen sich meist neu anmelden, der Warenkorb bleibt. Links zum Zurücksetzen des Passworts, die kurz vorher verschickt wurden, können abgelaufen sein; dann neu anfordern. Eine laufende Anmeldesperre eines Kundenkontos endet früher. Läuft der Cronjob für Bewertungs-Erinnerungen nachts in den ersten ein bis zwei Stunden, fällt die Erinnerung für die Bestellungen eines Tages aus. Ging die Datenbank vor, gilt das umgekehrt: Sperren und Links gelten einmalig länger, und die Erinnerung kann für einen Tag doppelt kommen.
+- Andere Programme, die direkt in die Datenbank schreiben (z. B. eine Warenwirtschaft), haben weiter die Zeitzone des Datenbank-Servers. Stelle sie dort ein.
+- Meldet die Systeminfo trotzdem verschiedene Uhren: Zeitzone in der `config.php` prüfen, sonst die Uhren der Server stellen lassen.
+
+### Gutschein und Rabatte über dem Warenwert
+
+- Sind Gutschein und Rabatte zusammen höher als der Warenwert, entfernt der Shop den Gutschein und sagt es dem Kunden. Rabatte sind hier Kundengruppenrabatte und Abschläge für Zahlungs- oder Versandarten. Der Gutschein gilt nicht als eingelöst: Der Kunde kann den Code noch einmal eingeben, wenn weitere Artikel dazukommen. Steht der Abschlag bei freiem Versand in den Versandkosten, bleibt der Gutschein und der Abschlag wird gekürzt.
+- Ohne Gutschein gelten Rabatte und Abschläge höchstens bis zum Warenwert. Beispiel: Artikel für 14,18 €, Abschlag der Zahlungsart 50 €: Abgezogen werden 14,18 €, der Kunde zahlt nur den Versand. Wer das nicht möchte, sperrt die Zahlungsart für kleine Warenkörbe über das Risikomanagement.
+- Kunden mit Nettopreisen: Hat der Gutschein einen höheren Steuersatz als die Artikel, kann er mit Steuer mehr wert sein als sie, obwohl die Nettobeträge gleich sind. Auch dann entfällt er, außer bei steuerfreien Bestellungen.
+- Textbaustein: `VoucherAboveCartValue` in `frontend/checkout/error_messages`. Eigene Themes mit eigener Datei `error_messages.tpl` oder `ajax_cart.tpl` zeigen weiter den allgemeinen Hinweis, dass der Gutschein entfernt wurde.
+- Beträge unter 0 sind nur möglich, wenn jemand sie ausdrücklich angibt: in der Detailansicht einer Bestellung über die Positionen oder über `POST /api/orders` mit eigenem `invoiceAmount`. Eine Rechnung gibt es dafür nicht.
+
 ---
 
 ## 2. Plugin-Anbieter
@@ -3941,3 +3959,14 @@ Geändert am 22.12.2026 nach einem Praxistest mit echten Plugins; wo die Tabelle
 <a id="pruefung-suche-skripte"></a>
 - Suche: Der Workflow „Suche mit OpenSearch“ läuft einmal in der Woche und auf Wunsch von Hand. Er vergleicht Suchserver und Datenbank. Er gehört nicht zur Pflichtprüfung; nach Änderungen an Suche oder Artikellisten von Hand starten.
 - Storefront-Skripte: Der Job „Storefront-Skripte (jest)“ gehört zur Pflichtprüfung. Lokal: `make test-jest`. Neue Tests liegen in `themes/Frontend/Responsive/tests` und enden auf `spec.js`.
+
+### Zeitzone der Datenbankverbindung
+
+- Eine Stelle legt sie fest: `Nuevo5\Components\Dbal\SessionTimeZone`, verwendet von `Shopware\Components\DependencyInjection\Bridge\Db::createPDO()` (Shop, Backend, APIs, Konsole, Cronjobs, Sitzungen) und vom Updater mit denselben Einträgen der `config.php`. Es bleibt bei einer Anweisung je Verbindung, zusammen mit `sql_mode`.
+- Reihenfolge: 1. `db.session['time_zone']`, 2. `db.timezone`, 3. Zone des Servers, wenn sie im Winter und im Sommer dieselbe Uhrzeit wie PHP hat, 4. Zone von PHP mit Namen (braucht die Zeitzonentabellen der Datenbank), 5. aktueller Abstand zur Weltzeit, z. B. `+01:00`.
+- Der Abstand (5.) folgt der Zeitumstellung nicht. Der Worker `nuevo5:runs:work` endet deshalb, wenn sich der Abstand ändert, und der Dienst startet ihn neu. Andere lange Befehle rechnen bis zu ihrem Ende mit dem alten Abstand. Zeitzonentabellen laden vermeidet das.
+- Bei anweisungsbasierter Replikation (`binlog_format` `STATEMENT` oder `MIXED`) kann der Name der Zone im Binärlog stehen: Auch das Replikat braucht dann die Zeitzonentabellen.
+- Der Updater läuft bis zum Entpacken im alten Shop. Klassen aus `engine/`, die er vorher braucht (`Nuevo5\Components\Dbal`, `Shopware\Components\Migrations`), nimmt `recovery/update/index.php` deshalb zuerst aus dem entpackten Paket in `files/update/files`. Braucht er weitere, gehören sie dort in die Liste.
+- Früheres Verhalten: `'db' => ['timezone' => 'SYSTEM']`.
+- Nicht angeglichen: eine eigene `db.factory`, eigene Verbindungen von Plugins, der Installer und ein Plugin, das im Betrieb `date_default_timezone_set()` aufruft.
+- Spalten: `DATETIME` und `DATE` speichern die Uhrzeit, wie sie ist; sie werden nie umgerechnet. Der Shop selbst hat keine Spalte vom Typ `TIMESTAMP`. Spalten dieses Typs aus Plugins rechnet die Datenbank je Verbindung um: Auch alte Werte erscheinen dann in der Zeit von PHP.
