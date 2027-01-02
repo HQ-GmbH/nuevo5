@@ -93,9 +93,9 @@ const de = {
       mail: { label: 'E-Mail-Vorlagen', text: 'Texte der E-Mails, die der Shop verschickt' },
       snippet: { label: 'Textbausteine', text: 'Alle kurzen Texte im Shop und ihre Übersetzungen' },
       banner: { label: 'Banner', text: 'Werbebilder in Kategorien' },
-      voucher: { label: 'Gutscheine', text: 'Gutscheine und Rabattcodes', privilege: {
-        export: 'Gutscheincodes exportieren',
-        generate: 'Gutscheincodes erzeugen',
+      voucher: { label: 'Rabattaktionen und Gutscheine', text: 'Rabattaktionen, Gutscheine und ihre Codes', privilege: {
+        export: 'Codes exportieren',
+        generate: 'Codes erzeugen',
       } },
       premium: { label: 'Prämienartikel', text: 'Geschenke ab einem Bestellwert' },
       newslettermanager: { label: 'Newsletter', text: 'Newsletter und ihre Empfänger' },
@@ -257,9 +257,9 @@ const en = {
       mail: { label: 'E-mail templates', text: 'Texts of the e-mails the shop sends' },
       snippet: { label: 'Snippets', text: 'All short texts in the shop and their translations' },
       banner: { label: 'Banners', text: 'Advertising pictures in categories' },
-      voucher: { label: 'Vouchers', text: 'Vouchers and discount codes', privilege: {
-        export: 'Export voucher codes',
-        generate: 'Generate voucher codes',
+      voucher: { label: 'Discount promotions and gift vouchers', text: 'Discount promotions, gift vouchers and their codes', privilege: {
+        export: 'Export codes',
+        generate: 'Generate codes',
       } },
       premium: { label: 'Premium articles', text: 'Gifts from a certain order value' },
       newslettermanager: { label: 'Newsletter', text: 'Newsletters and their recipients' },

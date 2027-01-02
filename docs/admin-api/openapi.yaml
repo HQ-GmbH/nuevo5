@@ -183,7 +183,7 @@ tags:
   - name: users
     description: Users of the backend with their roles and rights
   - name: vouchers
-    description: Vouchers with one code for everybody or individual codes
+    description: Discount promotions and gift vouchers with one code for everybody or individual codes; "voucher" below means an entry of any type
   - name: webhooks
     description: Messages about saved changes to other systems (docs/backend/webhooks.md)
 paths:
@@ -23548,7 +23548,7 @@ paths:
     get:
       tags: [vouchers]
       operationId: vouchers.list
-      summary: Vouchers as a list (list schema, see /v1/vouchers/schema)
+      summary: Discount promotions and gift vouchers as a list (list schema, see /v1/vouchers/schema)
       description: >-
         Needs the privilege voucher/read. Search (q) in description, codes, order number and value; individual codes are found
         as well. The filter individualCode finds the voucher of a code.
@@ -23576,7 +23576,7 @@ paths:
     post:
       tags: [vouchers]
       operationId: vouchers.create
-      summary: Create a voucher
+      summary: Create a discount promotion or gift voucher
       description: >-
         Needs the privilege voucher/create. Required: description, mode, orderCode and value; for a general code also voucherCode
         and numberOfUnits. Codes of a voucher with individual codes are created afterwards (POST /v1/vouchers/{id}/codes/runs).
@@ -33436,7 +33436,7 @@ components:
       properties:
         id: {type: integer}
         description: {type: string}
-        type: {type: string, enum: [discount, none], description: "if the voucher and the discounts are worth more than the products: discount is reduced to their value and the rest is forfeited, none (no type) leaves the cart and stays valid"}
+        type: {type: string, enum: [discount, none], description: "discount: discount promotion, redeemed with a discount code; none: no type. If it and the other discounts are worth more than the products, a discount promotion is reduced to their value and the rest is forfeited, an entry without a type leaves the cart and stays valid"}
         mode: {type: string, enum: [general, individual]}
         voucherCode: {type: [string, 'null'], description: null with individual codes}
         orderCode: {type: string}
@@ -33456,7 +33456,7 @@ components:
       type: object
       properties:
         description: {type: string, maxLength: 255, description: name in the backend}
-        type: {type: string, enum: [discount, none], default: discount, description: "if the voucher and the discounts are worth more than the products: discount is reduced to their value and the rest is forfeited, none (no type) leaves the cart and stays valid"}
+        type: {type: string, enum: [discount, none], default: discount, description: "discount: discount promotion, redeemed with a discount code; none: no type. If it and the other discounts are worth more than the products, a discount promotion is reduced to their value and the rest is forfeited, an entry without a type leaves the cart and stays valid"}
         mode: {type: string, enum: [general, individual], description: one code for everybody or individual codes}
         voucherCode: {type: [string, 'null'], maxLength: 100, description: 'code of a voucher with one code, unique among all codes, upper and lower case are the same'}
         orderCode: {type: string, maxLength: 100, description: 'order number of the position in cart and order, unique among vouchers and articles'}
@@ -33464,7 +33464,7 @@ components:
         perCustomer: {type: integer, minimum: 1, maximum: 9999999, default: 1, description: 'redeemable per customer account, only with a general code'}
         percental: {type: boolean, default: false}
         value: {type: number, minimum: 0, maximum: 9999999.99, description: 'amount, or percent above 0 up to 100'}
-        minimumCharge: {type: number, minimum: 0, maximum: 9999999.99, description: 'minimum order value; at least the amount of a voucher with the type none; default when creating: the amount, 0 with percent'}
+        minimumCharge: {type: number, minimum: 0, maximum: 9999999.99, description: 'minimum order value; at least the amount with the type none; default when creating: the amount, 0 with percent. With this default a discount promotion is hardly ever reduced, because its code is not valid in smaller carts'}
         shippingFree: {type: boolean, default: false}
         validFrom: {type: [string, 'null'], format: date}
         validTo: {type: [string, 'null'], format: date, description: last day}
@@ -33482,7 +33482,7 @@ components:
       properties:
         id: {type: integer}
         description: {type: string}
-        type: {type: string, enum: [discount, none], description: "if the voucher and the discounts are worth more than the products: discount is reduced to their value and the rest is forfeited, none (no type) leaves the cart and stays valid"}
+        type: {type: string, enum: [discount, none], description: "discount: discount promotion, redeemed with a discount code; none: no type. If it and the other discounts are worth more than the products, a discount promotion is reduced to their value and the rest is forfeited, an entry without a type leaves the cart and stays valid"}
         mode: {type: string, enum: [general, individual]}
         voucherCode: {type: [string, 'null'], description: null with individual codes}
         orderCode: {type: string}

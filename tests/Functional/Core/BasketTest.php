@@ -701,7 +701,7 @@ class BasketTest extends TestCase
         static::assertArrayHasKey('sErrorFlag', $result);
         static::assertArrayHasKey('sErrorMessages', $result);
         static::assertTrue($result['sErrorFlag']);
-        static::assertStringContainsString('Der Mindestumsatz für diesen Gutschein beträgt 10,00&nbsp;&euro;', $result['sErrorMessages'][0]);
+        static::assertStringContainsString('Der Mindestumsatz für diesen Code beträgt 10,00&nbsp;&euro;', $result['sErrorMessages'][0]);
 
         // Check if a currency switch is reflected in the snippet correctly
         $currencyDe = $this->getContainer()->get(Zend_Currency::class);
@@ -714,7 +714,7 @@ class BasketTest extends TestCase
         static::assertArrayHasKey('sErrorMessages', $result);
         static::assertTrue($result['sErrorFlag']);
 
-        static::assertContains('Der Mindestumsatz für diesen Gutschein beträgt &pound;10.00', $result['sErrorMessages']);
+        static::assertContains('Der Mindestumsatz für diesen Code beträgt &pound;10.00', $result['sErrorMessages']);
 
         $this->getContainer()->set('currency', $currencyDe);
 
@@ -838,7 +838,7 @@ class BasketTest extends TestCase
         static::assertArrayHasKey('sErrorFlag', $result);
         static::assertArrayHasKey('sErrorMessages', $result);
         static::assertTrue($result['sErrorFlag']);
-        static::assertContains('Der Mindestumsatz für diesen Gutschein beträgt 10,00&nbsp;&euro;', $result['sErrorMessages']);
+        static::assertContains('Der Mindestumsatz für diesen Code beträgt 10,00&nbsp;&euro;', $result['sErrorMessages']);
 
         // Add one product to the basket with enough value to use discount
         $randomProduct = $this->getProductWithLowestVariantId();

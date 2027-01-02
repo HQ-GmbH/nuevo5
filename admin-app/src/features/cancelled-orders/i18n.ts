@@ -73,7 +73,7 @@ const de = {
       voucherItem: '{name} ({value})',
       voucherItemUntil: '{name} ({value}, bis {date})',
       noVouchers: 'Es gibt keinen passenden Gutschein. Nötig ist ein gültiger Gutschein mit individuellen Codes, von denen noch einer frei ist.',
-      openVouchers: 'Gutscheine öffnen',
+      openVouchers: 'Rabattaktionen und Gutscheine öffnen',
       reserved: 'Der Kunde hat von diesem Gutschein schon einen Code, den er nicht eingelöst hat. Er bekommt denselben noch einmal.',
       fixed: {
         voucher: 'In der E-Mail-Vorlage stehen feste Angaben: {details}. Sie richten sich nicht nach dem gewählten Gutschein. Prüfe, ob sie stimmen, oder ändere die Vorlage.',
@@ -173,7 +173,7 @@ const en: typeof de = {
       voucherItem: '{name} ({value})',
       voucherItemUntil: '{name} ({value}, until {date})',
       noVouchers: 'There is no suitable voucher. Needed is a valid voucher with individual codes of which one is still free.',
-      openVouchers: 'Open vouchers',
+      openVouchers: 'Open discount promotions and gift vouchers',
       reserved: 'The customer already has a code of this voucher that was not redeemed. The same code is sent again.',
       fixed: {
         voucher: 'The e-mail template contains fixed details: {details}. They do not follow the chosen voucher. Check whether they are correct or change the template.',

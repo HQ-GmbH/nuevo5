@@ -54,7 +54,7 @@ Stand: offen · in Arbeit seit TT.MM.JJJJ (bei Teilschritten: in Arbeit (D2a) se
 | 9 | SEO-Prüfung und Performance-Optimierung von Storefront, Backend und Admin-API, siehe „SEO und Performance vor dem Release“ unten (entschieden am 20.12.2026) | – | in Arbeit seit 24.12.2026 |
 | parallel | OpenSSF-Abzeichen: Grundstufe mit der Beta, Silber zu Release 1.0, siehe „OpenSSF-Abzeichen“ unten (entschieden am 31.12.2026) | – | in Arbeit seit 31.12.2026 |
 | vor 10 | Öffentliche Beta von 1.0.0 zum Testen, geplant für die Woche ab 18.01.2027, siehe „Beta vor dem Release Candidate“ oben (entschieden am 27.12.2026) | – | offen |
-| vor 10 | Wertgutschein als zweite Art von Gutschein, nach der Beta und vor Release 1.0, siehe „Gutscheinarten“ unten (entschieden am 02.01.2027) | – | offen |
+| vor 10 | Gutschein als gekauftes Zahlungsmittel neben der Rabattaktion, Teilrabatt auf Versandkosten, Rabattaktionen für Kategorien und Product Streams, nach der Beta und vor Release 1.0, siehe „Gutscheinarten“ unten (entschieden am 02.01.2027) | – | offen |
 | 10 | Release Candidate im ersten Quartal 2027 für Pilotkunden, danach Abnahme und Release 1.0 nach [`RELEASE-CHECKLISTE.md`](./RELEASE-CHECKLISTE.md) | – | offen |
 
 Das neue Backend kann beginnen, sobald Symfony 7.4 steht (Admin-API), und parallel zu Schritt 6 und 7 laufen. Die übrigen rechtlichen Pflichten (Phase R) laufen parallel. Große Brüche (D6) und die Abschaltung des Ext-JS-Backends (C5) folgen in einer späteren Major-Version.
@@ -359,15 +359,19 @@ Anbindungen an ERP- und Warenwirtschaftssysteme gehören nicht in den Kern. Sie 
 
 ## Gutscheinarten – zum ersten Release
 
-**Entschieden am 02.01.2027:** Gutscheine bekommen eine Art. Sie legt fest, was geschieht, wenn ein Gutschein mehr wert ist als die Artikel im Warenkorb. Aufbau und Regeln: [`backend/vouchers.md`](./backend/vouchers.md#arten).
+**Entschieden am 02.01.2027:** Nachlass und Zahlungsmittel werden getrennt. Eine **Rabattaktion** ist ein Nachlass, den Kunden mit einem Rabattcode einlösen. Ein **Gutschein** ist ein gekauftes Zahlungsmittel. Beide stehen im neuen Backend unter „Rabattaktionen und Gutscheine“ und unterscheiden sich durch ihre Art. Aufbau und Regeln: [`backend/vouchers.md`](./backend/vouchers.md#arten).
 
-- **Rabattgutschein** (vor der Beta, Stand: umgesetzt am 02.01.2027): wird auf den Warenwert gekürzt, der Rest verfällt. Versandkosten deckt er nicht. Vorhandene Gutscheine bleiben ohne Art und verhalten sich wie bisher: Sie entfallen ganz und bleiben gültig.
-- **Wertgutschein** (nach der Beta und vor Release 1.0, Stand: offen): gekaufter Gutschein als Zahlungsmittel.
-  - Anteilige Einlösung mit Restguthaben je Code und Verlauf der Einlösungen
-  - Abzug nach der Steuer vom Endbetrag einschließlich Versand, nicht als Rabatt auf die Artikel
+- **Rabattaktion** (vor der Beta, Stand: umgesetzt am 02.01.2027): wird auf den Warenwert gekürzt, der Rest verfällt. Versandkosten deckt sie nicht. Vorhandene Einträge bleiben ohne Art und verhalten sich wie bisher: Sie entfallen ganz und bleiben gültig.
+  - Das gibt es schon: Betrag oder Prozent auf den ganzen Warenkorb oder nur auf bestimmte Artikel oder die eines Herstellers, dazu versandkostenfrei. Grenzen nach Kundengruppe, Customer Stream, Shop, Zeitraum und Mindestbestellwert.
+- **Gutschein** (nach der Beta und vor Release 1.0, Stand: offen): gekauftes Zahlungsmittel.
+  - Verkauf und Einlösung ohne Mehrwertsteuer, volle Steuer auf die Ware
+  - Abzug vom Endpreis brutto einschließlich Versand, auch bei Nettokunden; bei steuerfreien Bestellungen ist der Nettobetrag der Endpreis
+  - Restguthaben bleibt auf dem Code, mit Verlauf; Rückbuchung auf den Code bei Storno
   - DATEV-Export über das Gutscheinkonto
-  - Rückbuchung auf den Code bei Storno
-  - Zu klären mit der Steuerberatung: die steuerliche Behandlung von Verkauf, Einlösung und Restguthaben
+  - Nur Mehrzweckgutscheine; Einzweckgutscheine sind nicht vorgesehen
+  - Die steuerliche Einordnung hängt vom Sortiment ab und ist mit der Steuerberatung zu klären.
+- **Nach der Beta und vor Release 1.0 außerdem** (Stand: offen): Teilrabatt auf Versandkosten, Rabattaktionen für Kategorien und Product Streams
+- **Später mit der [Regel-Engine](#regel-engine--konzept)** (Stand: offen): Aktionen ohne Code, „3 für 2“, Sets
 
 ## Regel-Engine – Konzept
 
@@ -380,7 +384,7 @@ Anbindungen an ERP- und Warenwirtschaftssysteme gehören nicht in den Kern. Sie 
 - Risikomanagement der Zahlungsarten (`s_core_rulesets`)
 - Versandarten und Versandkosten mit festen Bedingungen und freiem SQL (`s_premium_dispatch`, Spalten `bind_sql` und `calculation_sql`)
 - Customer Streams und Product Streams (`s_customer_streams`, `s_product_streams`)
-- Gutscheine und Rabatte (`s_emarketing_vouchers`, Kundengruppenrabatte, Preisgruppen)
+- Rabattaktionen und Rabatte (`s_emarketing_vouchers`, Kundengruppenrabatte, Preisgruppen)
 
 **Bausteine:**
 
@@ -584,5 +588,5 @@ Entschieden am 31.12.2026, Stand: in Arbeit seit 31.12.2026. Die Open Source Sec
 - **Product exports for Google Shopping and price comparison sites (first release, decided 27.12.2026, open):** the Google templates get sale price, item group, unit price and manufacturer details (GPSR) as far as Google's specification has fields for them, and a selectable shipping country instead of fixed Germany. The templates for price comparison sites are checked; outdated ones are dropped for new installations only. Templates changed by the operator and existing exports stay as they are.
 - **Unchangeable documents (first release, decided 27.12.2026, in progress):** invoices, credit notes and cancellation invoices can be neither deleted nor overwritten in both backends (the new backend already protects them, the familiar one only after the final DATEV export). In addition numbers of their own for all cancellation invoices, a log per document, XML originals of e-invoices in the DATEV export and a German template for the procedural documentation (draft available).
 - **Shipping plugin `nuevo5-shipping` (after the first release, decided 24.12.2026, open):** separate optional plugin with direct connections to DHL, Deutsche Post, Hermes, DPD, UPS and GLS, each switched on individually; shipping from Germany and Austria and customs data for shipments to Switzerland in the first version.
-- **Types of vouchers (decided 02.01.2027):** discount vouchers (before the beta, done 02.01.2027) are reduced to the value of the products and the rest is forfeited; existing vouchers have no type and work as before. Value vouchers (after the beta and before release 1.0, open) are bought and used as a means of payment: partial redemption, remaining credit per code with history, deducted after tax from the total including shipping, DATEV export through the voucher account, credited back on cancellation; the tax treatment is to be clarified with a tax adviser.
+- **Discount promotions and gift vouchers (decided 02.01.2027):** a discount promotion is a price reduction redeemed with a discount code (before the beta, done 02.01.2027). It is reduced to the value of the products and the rest is forfeited; existing entries have no type and work as before. Available already: an amount or a percentage on the whole cart or only on certain articles or those of a manufacturer, and free shipping, limited by customer group, customer stream, shop, period and minimum order value. A gift voucher is bought and used as a means of payment (after the beta and before release 1.0, open): sold and redeemed without VAT, full tax on the goods, deducted from the final gross price including shipping, also for customers with net prices; for tax-free orders the net amount is the final price. The remaining credit stays on the code with a history and is credited back on cancellation; DATEV export through the voucher account. Only multi-purpose vouchers, single-purpose vouchers are not planned; the tax treatment depends on the range of products and is to be clarified with a tax adviser. Also after the beta and before release 1.0 (open): partial discount on shipping costs, discount promotions for categories and product streams. Later with the rule engine (open): promotions without a code, "3 for 2", sets.
 - **Phase E:** open-source ERP plugin (stock, purchasing, picking, returns, invoices, DATEV export), after the core updates.

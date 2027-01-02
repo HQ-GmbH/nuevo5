@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import type { AdminModule } from '../../modules';
 
-// Vouchers with a general code or individual codes (docs/backend/vouchers.md)
+// Discount promotions and gift vouchers with a general code or individual codes (docs/backend/vouchers.md)
 
 export default {
   routes: [
@@ -17,8 +17,8 @@ export default {
     { route: 'vouchers', area: 'marketing', order: 30 },
   ],
   navTexts: {
-    de: { nav: { pages: { vouchers: { label: 'Gutscheine', hint: 'Codes und Rabatte verwalten' } } } },
-    en: { nav: { pages: { vouchers: { label: 'Vouchers', hint: 'Manage codes and discounts' } } } },
+    de: { nav: { pages: { vouchers: { label: 'Rabattaktionen und Gutscheine', hint: 'Codes und Rabatte verwalten' } } } },
+    en: { nav: { pages: { vouchers: { label: 'Discount promotions and gift vouchers', hint: 'Manage codes and discounts' } } } },
   },
   messages: [() => import('./i18n'), () => import('../../i18n/shared'), () => import('../../i18n/backgroundRuns')],
 } satisfies AdminModule;

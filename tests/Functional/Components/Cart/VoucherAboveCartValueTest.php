@@ -227,7 +227,7 @@ class VoucherAboveCartValueTest extends CheckoutTest
     {
         $page = $this->Response()->getBody();
         static::assertIsString($page);
-        static::assertStringContainsString('Gutschein und Rabatte sind zusammen höher als der Warenwert', $page);
+        static::assertStringContainsString('Der Gutschein- oder Rabattcode und andere Rabatte sind zusammen höher als der Warenwert', $page);
     }
 
     private function addVoucher(float $value, string $tax = '0'): void

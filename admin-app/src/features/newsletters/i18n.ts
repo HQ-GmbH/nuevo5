@@ -158,7 +158,7 @@ const de = {
       done: 'Der Newsletter ist freigegeben.',
       missing: {
         voucher_invalid: 'Der Gutschein ist beim Versand nicht gültig: Prüfe Zeitraum, Shop und ob er individuelle Codes hat.',
-        voucher_codes: 'Der Gutschein hat weniger freie Codes, als es Empfänger gibt. Erzeuge weitere Codes unter „Gutscheine“.',
+        voucher_codes: 'Der Gutschein hat weniger freie Codes, als es Empfänger gibt. Erzeuge weitere Codes unter „Rabattaktionen und Gutscheine“.',
         content: 'Der Newsletter hat noch keinen Inhalt.',
         recipients: 'Mit dieser Auswahl gibt es keine Empfänger. Wähle eine andere Gruppe oder prüfe den Schalter „Nur bestätigte Adressen“.',
         shopId: 'Der gewählte Shop ist nicht aktiv. Wähle einen anderen oder aktiviere ihn.',
@@ -443,7 +443,7 @@ const en: typeof de = {
       done: 'The newsletter is released.',
       missing: {
         voucher_invalid: 'The voucher is not valid when the newsletter is sent: check its period, its shop and whether it has individual codes.',
-        voucher_codes: 'The voucher has fewer free codes than there are recipients. Create more codes under "Vouchers".',
+        voucher_codes: 'The voucher has fewer free codes than there are recipients. Create more codes under "Discount promotions and gift vouchers".',
         content: 'The newsletter has no content yet.',
         recipients: 'There are no recipients with this selection. Choose another group or check the switch "Confirmed addresses only".',
         shopId: 'The chosen shop is not active. Choose another one or activate it.',

@@ -19,14 +19,14 @@ declare(strict_types=1);
 namespace Nuevo5\Components\Voucher;
 
 /**
- * What becomes of a voucher that is worth more than the products, alone or together with discounts
- * (s_emarketing_vouchers.voucher_type, docs/backend/vouchers.md). Vouchers without a type, e.g. those of Shopware 5 and
- * of the classic backend, leave the cart as a whole and stay valid.
+ * Type of an entry of s_emarketing_vouchers (voucher_type, docs/backend/vouchers.md): what becomes of it if it is worth
+ * more than the products, alone or together with discounts. Entries without a type, e.g. those of Shopware 5 and of the
+ * classic backend, leave the cart as a whole and stay valid.
  */
 enum VoucherType: string
 {
     /**
-     * Reduced to the value of the products, the rest is forfeited
+     * Discount promotion, redeemed with a discount code: reduced to the value of the products, the rest is forfeited
      */
     case Discount = 'discount';
 

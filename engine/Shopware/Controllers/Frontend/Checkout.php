@@ -159,7 +159,7 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
         if ($this->session->offsetExists('sBasketVoucherRemovedInCart')) {
             $this->View()->assign('sBasketVoucherRemovedInCart', $this->session->offsetGet('sBasketVoucherRemovedInCart'));
         }
-        // nuevo5: how much of a discount voucher is used if the products cost less, set by sBasket
+        // nuevo5: how much of a discount promotion is used if the products cost less, set by sBasket
         $this->View()->assign('sBasketVoucherReduced', $this->session->get('sBasketVoucherReduced'));
     }
 

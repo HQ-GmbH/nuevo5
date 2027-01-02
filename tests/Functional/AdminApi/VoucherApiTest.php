@@ -78,7 +78,7 @@ class VoucherApiTest extends TestCase
     }
 
     /**
-     * New vouchers are discount vouchers, stored ones without a type are not changed.
+     * New entries are discount promotions, stored ones without a type are not changed.
      */
     public function testType(): void
     {

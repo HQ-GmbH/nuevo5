@@ -25,15 +25,17 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
 use sBasket;
+use Shopware\Components\Model\ModelManager;
+use Shopware\Models\Shop\Locale;
 use Shopware\Tests\Functional\Components\CheckoutTest;
 use Shopware_Models_Document_Order;
 
 /**
- * A discount voucher that is worth more than the products is reduced to their value, the rest is forfeited. Vouchers without
+ * A discount promotion that is worth more than the products is reduced to their value, the rest is forfeited. Vouchers without
  * a type: see VoucherAboveCartValueTest.
  */
 #[Group('Basket')]
-class DiscountVoucherTest extends CheckoutTest
+class DiscountPromotionTest extends CheckoutTest
 {
     public bool $clearBasketOnReset = false;
 
@@ -81,6 +83,7 @@ class DiscountVoucherTest extends CheckoutTest
             $body = $this->Response()->getBody();
             static::assertIsString($body);
             static::assertStringContainsString('Genutzt werden ' . number_format($price, 2, ','), $body, $page);
+            static::assertStringContainsString('Der Rabatt ist höher als der Warenwert', $body, $page);
         }
 
         $order = $this->finishOrder();
@@ -89,6 +92,50 @@ class DiscountVoucherTest extends CheckoutTest
         static::assertSame((float) $order['invoice_shipping_net'], (float) $order['invoice_amount_net']);
         static::assertSame(-$price, (float) $this->connection->fetchOne('SELECT price FROM s_order_details WHERE orderID = ? AND modus = 2', [$order['id']]));
         $this->assertInvoice($order);
+    }
+
+    /**
+     * Cart, order and invoice have the name of the position; it does not depend on the entry in s_emarketing_vouchers later.
+     */
+    #[TestWith(['de_DE', false, 'Rabatt'])]
+    #[TestWith(['de_DE', true, 'Rabatt 100 %'])]
+    #[TestWith(['en_GB', false, 'Discount'])]
+    public function testNameOfThePosition(string $language, bool $percental, string $name): void
+    {
+        $this->loginFrontendCustomer();
+        $this->addProduct($this->createProduct(14.18, 19.0));
+        $snippets = $this->getContainer()->get('snippets');
+        $locale = $this->getContainer()->get(ModelManager::class)->getRepository(Locale::class)->findOneBy(['locale' => $language]);
+        static::assertInstanceOf(Locale::class, $locale);
+        $snippets->setLocale($locale);
+        try {
+            $this->addVoucher($percental ? 100.0 : 20.0, 'default', $percental);
+        } finally {
+            $snippets->setShop($this->getContainer()->get('shop'));
+        }
+        static::assertSame($name, $this->connection->fetchOne('SELECT articlename FROM s_order_basket WHERE modus = 2'));
+        if ($language !== 'de_DE') {
+            return;
+        }
+
+        $this->visitConfirm();
+        $order = $this->finishOrder();
+        static::assertSame($name, $this->connection->fetchOne('SELECT name FROM s_order_details WHERE orderID = ? AND modus = 2', [$order['id']]));
+        $document = new Shopware_Models_Document_Order((int) $order['id'], ['_preview' => false, '_previewSample' => false, 'shippingCostsAsPosition' => true]);
+        static::assertSame([$name], array_column(array_filter((array) $document->__get('positions'), static fn (array $position): bool => (int) $position['modus'] === 2), 'name'));
+    }
+
+    /**
+     * Without a type it is a voucher, as before.
+     */
+    public function testNameWithoutAType(): void
+    {
+        $this->loginFrontendCustomer();
+        $this->addProduct($this->createProduct(14.18, 19.0));
+        static::assertTrue($this->basket->sAddVoucher($this->createVoucher(5.0, 0, false)));
+        $this->visitConfirm();
+
+        static::assertSame('Gutschein', $this->connection->fetchOne('SELECT articlename FROM s_order_basket WHERE modus = 2'));
     }
 
     #[DataProvider('customerGroups')]
@@ -125,6 +172,7 @@ class DiscountVoucherTest extends CheckoutTest
             $this->visitConfirm();
             $this->visitConfirm();
 
+            static::assertSame(['Rabatt (19%)', 'Rabatt (7%)'], $this->connection->fetchFirstColumn('SELECT articlename FROM s_order_basket WHERE modus = 2 ORDER BY articlename'));
             foreach ($this->connection->fetchAllKeyValue('SELECT tax_rate, SUM(ROUND(price, 2)) FROM s_order_basket GROUP BY tax_rate') as $rate => $left) {
                 static::assertEqualsWithDelta(0.0, (float) $left, $group === 'EK' ? 0.001 : 0.011, $rate . ' %');
             }

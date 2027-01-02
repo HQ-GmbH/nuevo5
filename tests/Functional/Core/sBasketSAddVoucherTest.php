@@ -20,6 +20,9 @@
  * The licensing of the program under the AGPLv3 does not imply a
  * trademark license. Therefore any rights, title and interest in
  * our trademarks remain entirely with us.
+ *
+ * Modified by the nuevo5 project (HQ GmbH and contributors)
+ * since 2027-01-02; see CHANGELOG.md and the Git history for details.
  */
 
 use PHPUnit\Framework\TestCase;
@@ -51,7 +54,7 @@ class sBasketSAddVoucherTest extends TestCase
 
         static::assertIsArray($result);
         static::assertTrue($result['sErrorFlag']);
-        static::assertSame('Gutschein konnte nicht gefunden werden oder ist nicht mehr gültig', $result['sErrorMessages'][0]);
+        static::assertSame('Der Gutschein- oder Rabattcode konnte nicht gefunden werden oder ist nicht mehr gültig', $result['sErrorMessages'][0]);
 
         $this->logOutCustomer();
     }

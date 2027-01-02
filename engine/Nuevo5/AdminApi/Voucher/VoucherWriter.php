@@ -242,7 +242,7 @@ class VoucherWriter
                     $errors[] = ['field' => 'value', 'code' => 'min'];
                 }
             } elseif (($merged['type'] ?? VoucherType::Discount->value) === VoucherInput::NO_TYPE && ($merged['minimumCharge'] ?? $value) < $value) {
-                // It would leave smaller carts again; a discount voucher is reduced
+                // It would leave smaller carts again; a discount promotion is reduced
                 $errors[] = ['field' => 'minimumCharge', 'code' => 'below_value'];
             }
         }

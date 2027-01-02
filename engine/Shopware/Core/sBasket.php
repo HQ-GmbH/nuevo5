@@ -931,9 +931,10 @@ class sBasket implements \Enlight_Hook
 
         $timeInsert = date('Y-m-d H:i:s');
 
-        $voucherName = $this->snippetManager
-            ->getNamespace('backend/static/discounts_surcharges')
-            ->get('voucher_name', 'Voucher');
+        // nuevo5: the only place that names the position; cart, order, documents and e-mails have this text
+        $isDiscountPromotion = VoucherType::ofStored($voucherDetails['voucher_type'] ?? null) === VoucherType::Discount;
+        $discountNames = $this->snippetManager->getNamespace('backend/static/discounts_surcharges');
+        $voucherName = $isDiscountPromotion ? $discountNames->get('discount_promotion_name', 'Discount') : $discountNames->get('voucher_name', 'Voucher');
 
         $voucherValue = 0.;
         if ($voucherDetails['percental']) {
@@ -945,9 +946,8 @@ class sBasket implements \Enlight_Hook
         // nuevo5: percentages and currency factors give fractions of a cent; payment, order and documents need one amount
         $voucherDetails['value'] = Cents::round((float) $voucherDetails['value']);
 
-        // nuevo5: a discount voucher is worth as much as the products it is for at most
-        $isDiscountVoucher = VoucherType::ofStored($voucherDetails['voucher_type'] ?? null) === VoucherType::Discount;
-        $forfeited = $isDiscountVoucher ? max(0.0, $voucherDetails['value'] - Cents::round((float) ($amount['totalAmount'] ?? 0))) : 0.0;
+        // nuevo5: a discount promotion is worth as much as the products it is for at most
+        $forfeited = $isDiscountPromotion ? max(0.0, $voucherDetails['value'] - Cents::round((float) ($amount['totalAmount'] ?? 0))) : 0.0;
         $voucherDetails['value'] = Cents::round($voucherDetails['value'] - $forfeited);
 
         // Tax calculation for vouchers
@@ -1034,7 +1034,7 @@ class sBasket implements \Enlight_Hook
                 $this->connection->insert('s_order_basket_attributes', ['basketID' => $insertId]);
             }
 
-            return !empty($prices) && $isDiscountVoucher ? $this->limitDiscountVoucher($forfeited) : !empty($prices);
+            return !empty($prices) && $isDiscountPromotion ? $this->limitDiscountPromotion($forfeited) : !empty($prices);
         }
         // Finally, add the discount entry to the basket
         $sql = '
@@ -1102,7 +1102,7 @@ class sBasket implements \Enlight_Hook
             ]
         );
 
-        return $isDiscountVoucher ? $this->limitDiscountVoucher($forfeited) : true;
+        return $isDiscountPromotion ? $this->limitDiscountPromotion($forfeited) : true;
     }
 
     /**
@@ -1467,7 +1467,7 @@ class sBasket implements \Enlight_Hook
             return $basket;
         }
         $voucher = $this->sGetVoucher();
-        if ($voucher && $this->isDiscountVoucher((string) $voucher['ordernumber'])) {
+        if ($voucher && $this->isDiscountPromotion((string) $voucher['ordernumber'])) {
             // It has been reduced already, now the discounts in percent that are calculated from the rest
             $this->limitDiscounts();
             $basket = $this->sGetBasketData();
@@ -2687,20 +2687,20 @@ class sBasket implements \Enlight_Hook
             && !\in_array($position['ordernumber'], $calculated, true));
     }
 
-    private function isDiscountVoucher(string $orderCode): bool
+    private function isDiscountPromotion(string $orderCode): bool
     {
         return VoucherType::ofStored($this->connection->fetchOne('SELECT voucher_type FROM s_emarketing_vouchers WHERE ordercode = ?', [$orderCode])) === VoucherType::Discount;
     }
 
     /**
-     * nuevo5: reduces the discount voucher in the cart to what the products cost after the fixed discounts. It does not
+     * nuevo5: reduces the discount promotion in the cart to what the products cost after the fixed discounts. It does not
      * pay surcharges. Every refresh of the cart starts again with its full value, see sUpdateVoucher().
      *
      * @param float $forfeited what it has lost already because the products cost less
      *
      * @return array{sErrorFlag: true, sErrorMessages: list<string>, reason: string}|true the error if nothing is left of it
      */
-    private function limitDiscountVoucher(float $forfeited): array|bool
+    private function limitDiscountPromotion(float $forfeited): array|bool
     {
         $positions = array_filter($this->loadFixedPositions(), static fn (array $position): bool => (int) $position['modus'] !== CartPositionsMode::PAYMENT_SURCHARGE_OR_DISCOUNT || $position['price'] < 0);
         $before = $this->getVoucherAmount();

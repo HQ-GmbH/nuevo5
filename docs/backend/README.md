@@ -182,7 +182,7 @@ Alle Module, auch die geplanten, deren Dienstdateien schon leer angelegt und imp
 | `content-types` | Inhaltstypen: Verwaltung |
 | `content-entries` | Inhaltstypen: Datensätze |
 | `banners-partners` | Banner und Partnerprogramm |
-| `vouchers` | Gutscheine |
+| `vouchers` | Rabattaktionen und Gutscheine |
 | `newsletters` | Newsletter |
 | `product-exports` | Produktexporte |
 | `reports` | Auswertungen und Übersicht |

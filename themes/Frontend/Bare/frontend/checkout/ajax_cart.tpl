@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2027-01-02; see CHANGELOG.md and the Git history for details. *}
 {block name='frontend_checkout_ajax_cart'}
     <div class="ajax--cart">
         {block name='frontend_checkout_ajax_cart_buttons_offcanvas'}

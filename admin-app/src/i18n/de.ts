@@ -17,7 +17,7 @@ export default {
     areas: { today: 'Heute', orders: 'Bestellungen', articles: 'Artikel', customers: 'Kunden', content: 'Inhalte', marketing: 'Marketing', reports: 'Auswertungen', settings: 'Einstellungen', more: 'Weitere' },
     short: {
       orders: 'Bestellungen, Widerrufe, DATEV', articles: 'Artikel, Kategorien, Bewertungen', customers: 'Kundenliste, Customer Streams', content: 'Shopseiten, Blog, Medien',
-      marketing: 'Einkaufswelten, Gutscheine', reports: 'Umsatz, Besucher, Suchbegriffe', settings: 'Shop, Verkauf, Plugins, System',
+      marketing: 'Einkaufswelten, Rabattaktionen', reports: 'Umsatz, Besucher, Suchbegriffe', settings: 'Shop, Verkauf, Plugins, System',
     },
     groups: { shop: 'Shop', sales: 'Verkauf', documents: 'Belege und E-Mails', access: 'Zugang', plugins: 'Plugins', system: 'System' },
     moreTitle: 'Weitere Bereiche',
@@ -60,7 +60,7 @@ export default {
     onlineHelp: 'Onlinehilfe',
     feedback: 'Feedback senden',
     shortcuts: 'Tastenkürzel',
-    createItems: { order: 'Bestellung', article: 'Artikel', customer: 'Kunde', voucher: 'Gutschein', shopPage: 'Shopseite', category: 'Kategorie', manufacturer: 'Hersteller' },
+    createItems: { order: 'Bestellung', article: 'Artikel', customer: 'Kunde', voucher: 'Rabattaktion', shopPage: 'Shopseite', category: 'Kategorie', manufacturer: 'Hersteller' },
   },
   search: {
     title: 'Suche',

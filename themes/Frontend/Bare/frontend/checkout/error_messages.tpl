@@ -1,3 +1,5 @@
+{* Modified by the nuevo5 project (HQ GmbH and contributors)
+   since 2027-01-02; see CHANGELOG.md and the Git history for details. *}
 {* Basket informations *}
 {block name='frontend_checkout_error_messages_basket_error'}
     {if $sBasketInfo}
@@ -65,7 +67,7 @@
     {/if}
 {/block}
 
-{* nuevo5: discount voucher that is worth more than the products *}
+{* nuevo5: discount promotion that is worth more than the products *}
 {block name="frontend_checkout_error_messages_voucher_reduced"}
     {if $sBasketVoucherReduced}
         {s name="VoucherReduced" assign="snippetVoucherReduced"}{/s}

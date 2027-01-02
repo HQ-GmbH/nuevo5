@@ -17,7 +17,7 @@ export default {
     areas: { today: 'Today', orders: 'Orders', articles: 'Items', customers: 'Customers', content: 'Content', marketing: 'Marketing', reports: 'Analytics', settings: 'Settings', more: 'More' },
     short: {
       orders: 'Orders, withdrawals, DATEV', articles: 'Items, categories, reviews', customers: 'Customer list, Customer Streams', content: 'Shop pages, blog, media',
-      marketing: 'Shopping worlds, vouchers', reports: 'Revenue, visitors, search terms', settings: 'Shop, sales, plugins, system',
+      marketing: 'Shopping worlds, discount promotions', reports: 'Revenue, visitors, search terms', settings: 'Shop, sales, plugins, system',
     },
     groups: { shop: 'Shop', sales: 'Sales', documents: 'Documents and emails', access: 'Access', plugins: 'Plugins', system: 'System' },
     moreTitle: 'More from plugins',
@@ -60,7 +60,7 @@ export default {
     onlineHelp: 'Online help',
     feedback: 'Send feedback',
     shortcuts: 'Keyboard shortcuts',
-    createItems: { order: 'Order', article: 'Item', customer: 'Customer', voucher: 'Voucher', shopPage: 'Shop page', category: 'Category', manufacturer: 'Manufacturer' },
+    createItems: { order: 'Order', article: 'Item', customer: 'Customer', voucher: 'Discount promotion', shopPage: 'Shop page', category: 'Category', manufacturer: 'Manufacturer' },
   },
   search: {
     title: 'Search',
