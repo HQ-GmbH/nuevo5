@@ -478,6 +478,7 @@ const de = {
         unlock: 'Export aufgehoben',
         download: 'Heruntergeladen',
         confirmation: 'Import bestätigt',
+        oss_rules: 'OSS-Steuerregeln geändert',
       },
     },
     error: {
@@ -975,6 +976,7 @@ const en: typeof de = {
         unlock: 'Export reversed',
         download: 'Downloaded',
         confirmation: 'Import confirmed',
+        oss_rules: 'OSS tax rules changed',
       },
     },
     error: {

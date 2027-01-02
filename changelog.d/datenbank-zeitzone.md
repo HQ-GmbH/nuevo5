@@ -5,7 +5,7 @@
   *The database connection now uses the time zone of PHP unless `db.timezone` is set. Before, `NOW()` and `CURDATE()` gave another time, and shortly after midnight another day, if the database server ran in another time zone. Existing entries are not converted.*
 - **Ostern in der Feiertagstabelle** (2027-01-02; `engine/Shopware/Components/HolidayTableUpdater.php`): War das Betriebssystem des Servers der Zeitzone von PHP voraus, lagen Ostern und alle davon abhängigen Feiertage der Versandarten einen Tag zu früh.
   *Easter and the holidays that depend on it were a day early if the operating system was ahead of the time zone of PHP.*
-- **Update in der Konsole: Migrationen mit dem neuen Ablauf** (2027-01-02; `recovery/update/index.php`): Der Updater führte sie dort noch mit der Klasse des alten Shops aus. Korrekturen daran wirkten erst beim übernächsten Update.
+- **Update in der Konsole: Migrationen mit dem neuen Ablauf** (2027-01-02; `recovery/update/index.php`): Der Updater führte sie dort noch mit der Klasse des alten Shops aus. Korrekturen daran wirkten erst ein Update später.
   *Updates on the console ran the migrations with the class of the old shop, so corrections to it came one update late.*
 
 ## HANDBUCH: Betreiberinnen und Betreiber

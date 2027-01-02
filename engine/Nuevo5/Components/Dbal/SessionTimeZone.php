@@ -74,7 +74,8 @@ final class SessionTimeZone
      */
     public static function ofShop(array $phpSettings): DateTimeZone
     {
-        foreach ([$phpSettings['date.timezone'] ?? 'Europe/Berlin', $phpSettings['date']['timezone'] ?? null] as $zone) {
+        $flat = \array_key_exists('date.timezone', $phpSettings) ? $phpSettings['date.timezone'] : 'Europe/Berlin';
+        foreach ([$flat, $phpSettings['date']['timezone'] ?? null] as $zone) {
             if (\is_scalar($zone)) {
                 @ini_set('date.timezone', (string) $zone);
             }

@@ -231,6 +231,7 @@ class SessionTimeZoneTest extends ControllerTestCase
         yield 'zone of PHP' => [[], ['date.timezone' => 'Pacific/Pago_Pago'], 'Pacific/Pago_Pago'];
         yield 'zone of PHP, nested' => [[], ['date' => ['timezone' => 'Asia/Tokyo']], 'Asia/Tokyo'];
         yield 'zone of PHP, both spellings' => [[], ['date' => ['timezone' => 'Asia/Tokyo'], 'date.timezone' => 'Pacific/Pago_Pago'], 'Asia/Tokyo'];
+        yield 'empty zone' => [[], ['date.timezone' => null], 'UTC'];
         yield 'unknown zone' => [[], ['date.timezone' => 'Nowhere/City'], 'UTC'];
         yield 'zone of the database' => [['timezone' => '-09:30'], ['date.timezone' => 'Asia/Tokyo'], '-09:30'];
         yield 'session' => [['session' => ['time_zone' => '+03:00']], ['date.timezone' => 'Asia/Tokyo'], '+03:00'];
