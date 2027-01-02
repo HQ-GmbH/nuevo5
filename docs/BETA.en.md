@@ -3,7 +3,7 @@
 
 *German version: [BETA.md](./BETA.md)*
 
-As of 31 December 2026 · The files are listed under [Releases](https://github.com/HQ-GmbH/nuevo5/releases) once the test version is published.
+As of 2 January 2027 · The files are listed under [Releases](https://github.com/HQ-GmbH/nuevo5/releases) once the test version is published.
 
 > [!WARNING]
 > **For testing only, not for live shops.** The beta may contain bugs that affect orders, prices or data. Use it only in a test environment without real customers and without real payments.
@@ -36,6 +36,7 @@ All details: [System requirements](./SYSTEMANFORDERUNGEN.en.md).
 | `nuevo5-umstiegs-check.php` | only the check beforehand, for the console |
 | `update.json` | details of the package that the shop reads for an update in the backend |
 | `nuevo5-1.0.0-beta.1.sha256` | checksums |
+| `nuevo5-1.0.0-beta.1.audit.json` | proof of the check for known vulnerabilities, not needed for the installation |
 | `composer.cdx.json` | bill of materials of the PHP libraries included (CycloneDX), not needed for the installation |
 | `THIRD-PARTY-LICENSES.txt` | licence texts of these libraries, not needed for the installation |
 
@@ -81,7 +82,7 @@ Test payments only with a test account from the provider.
 
 Install every new version in a copy of the shop first and check it there, then do the same in the shop. Back up files and database before, every time.
 
-**In the backend:** Switch on the updates on the page “Updates”. The shop then looks at the releases on GitHub once a day and shows new versions on the start page. Click the message and follow the steps. GitHub sees the IP address of your server.
+**In the backend:** Switch on the updates on the page “Updates”. The shop then looks at the releases on GitHub once a day and shows new versions on the start page. The [cron jobs](#first-steps) must be running for this; otherwise you search on the page yourself. Click the message and follow the steps. GitHub sees the IP address of your server.
 
 **By hand:** Unpack the package without `-installation` in its name over the files of the shop, open `/recovery/update/` and follow the steps (on the console: `php recovery/update/index.php`). The access code that the page asks for is in the file `update-assets/access-code.php`. At the end, delete the folder `update-assets`. The only way back to an older test version is your backup: empty the directory and the database and restore both completely. Unpacking an older package over the shop is not enough.
 

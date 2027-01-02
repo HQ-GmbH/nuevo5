@@ -1,7 +1,7 @@
 <!-- nuevo5 – Copyright (c) 2026 HQ GmbH and contributors – SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception -->
 # Testversion 1.0.0-beta
 
-Stand: 31.12.2026 · Die Dateien stehen unter [Releases](https://github.com/HQ-GmbH/nuevo5/releases), sobald die Testversion erschienen ist. *English version: [BETA.en.md](./BETA.en.md)*
+Stand: 02.01.2027 · Die Dateien stehen unter [Releases](https://github.com/HQ-GmbH/nuevo5/releases), sobald die Testversion erschienen ist. *English version: [BETA.en.md](./BETA.en.md)*
 
 > [!WARNING]
 > **Nur zum Testen, nicht für echte Shops.** Die Beta kann Fehler haben, die Bestellungen, Preise oder Daten betreffen. Nimm sie nur in einer Testumgebung ohne echte Kunden und ohne echte Zahlungen.
@@ -34,6 +34,7 @@ Alle Einzelheiten: [Systemanforderungen](./SYSTEMANFORDERUNGEN.md).
 | `nuevo5-umstiegs-check.php` | nur die Prüfung vorab, für die Konsole |
 | `update.json` | Angaben zum Paket, die der Shop beim Update im Backend liest |
 | `nuevo5-1.0.0-beta.1.sha256` | Prüfsummen |
+| `nuevo5-1.0.0-beta.1.audit.json` | Nachweis der Prüfung auf bekannte Schwachstellen, zum Installieren nicht nötig |
 | `composer.cdx.json` | Stückliste der enthaltenen PHP-Bibliotheken (CycloneDX), zum Installieren nicht nötig |
 | `THIRD-PARTY-LICENSES.txt` | Lizenztexte dieser Bibliotheken, zum Installieren nicht nötig |
 
@@ -79,7 +80,7 @@ Zahlungen testest Du nur mit einem Testzugang des Anbieters.
 
 Spiele jede neue Version zuerst in einer [Kopie des Shops](./handbuch/umstieg-von-shopware-5.md#3-zuerst-mit-einer-testkopie-üben) ein und prüfe sie dort, danach genauso im Shop. Sichere jedes Mal vorher Dateien und Datenbank.
 
-**Im Backend:** Schalte auf der Seite „Updates“ die Updates ein. Der Shop sucht dann einmal täglich in den Releases auf GitHub und meldet neue Versionen auf der Startseite. Klicke die Meldung an und folge den Schritten. GitHub sieht dabei die IP-Adresse Deines Servers.
+**Im Backend:** Schalte auf der Seite „Updates“ die Updates ein. Der Shop sucht dann einmal täglich in den Releases auf GitHub und meldet neue Versionen auf der Startseite. Dafür müssen die [Cronjobs](#erste-schritte) laufen; sonst suchst Du auf der Seite selbst. Klicke die Meldung an und folge den Schritten. GitHub sieht dabei die IP-Adresse Deines Servers.
 
 **Von Hand:** Entpacke das Paket ohne `-installation` im Namen über die Dateien des Shops, rufe `/recovery/update/` auf und folge den Schritten (auf der Konsole: `php recovery/update/index.php`). Der Zugangscode, nach dem die Seite fragt, steht in der Datei `update-assets/access-code.php`. Lösche am Ende den Ordner `update-assets`. Einen Weg zurück auf eine ältere Testversion gibt es nur über Deine Sicherung: Leere das Verzeichnis und die Datenbank und spiele beides vollständig ein. Ein älteres Paket darüber zu entpacken genügt nicht.
 
