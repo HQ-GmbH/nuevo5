@@ -21,7 +21,6 @@ namespace Shopware\Tests\Unit\Plugin\Backend\SwagUpdate\Components;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use ShopwarePlugins\SwagUpdate\Components\UpdateCheck;
-use Zend_Http_Client;
 
 /**
  * The backend update must not fetch or offer upstream (shopware AG) packages,
@@ -35,21 +34,9 @@ class UpdateSourceTest extends TestCase
         'update-api.shopware.com',
     ];
 
-    public function testDisabledUpdateCheckSendsNoRequestAndOffersNoUpdate(): void
+    public function testNeverFindsAnUpdate(): void
     {
-        $client = $this->createMock(Zend_Http_Client::class);
-        $client->expects(static::never())->method('request');
-
-        $updateCheck = new UpdateCheck($client, false, false, false);
-
-        static::assertNull($updateCheck->checkUpdate('5.7.20'));
-    }
-
-    public function testUpdateCheckIsDisabledByDefault(): void
-    {
-        $config = (string) file_get_contents(__DIR__ . '/../../../../../../engine/Shopware/Configs/Default.php');
-
-        static::assertMatchesRegularExpression("/'update' => \\[\\s*(\\/\\/[^\\n]*\\s*)*'enabled' => false,\\s*'url' => null,/", $config);
+        static::assertNull((new UpdateCheck())->checkUpdate('5.7.20'));
     }
 
     #[DataProvider('coreFileProvider')]

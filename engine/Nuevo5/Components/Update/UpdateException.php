@@ -26,24 +26,19 @@ use Throwable;
 final class UpdateException extends RuntimeException
 {
     /**
-     * The description or the package could not be fetched
+     * The list of the releases, the description or the package could not be fetched
      */
     public const UNREACHABLE = 'unreachable';
     /**
-     * No valid signature of a trusted key
+     * GitHub only allows a number of requests per hour and address; on shared servers others use it up as well
      */
-    public const SIGNATURE = 'signature';
+    public const LIMITED = 'limited';
     /**
-     * Signed, but this version cannot read it
+     * The description is missing, cannot be read or does not fit its release
      */
     public const INVALID = 'invalid';
-    public const EXPIRED = 'expired';
     /**
-     * Older than something this shop has already seen
-     */
-    public const ROLLBACK = 'rollback';
-    /**
-     * The package is not the one the signed description names
+     * The package is not the one of the description
      */
     public const PACKAGE = 'package';
     public const NOT_DOWNLOADED = 'not_downloaded';

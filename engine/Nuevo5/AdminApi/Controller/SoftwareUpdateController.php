@@ -103,17 +103,13 @@ final class SoftwareUpdateController
             $dailySearch = $fields->flag('dailySearch');
             $preReleases = $fields->flag('preReleases');
             $fields->assertValid();
-            $new = ['preReleases' => $preReleases] + $stored;
             if ($enabled && !$stored['enabled']) {
-                $this->assertNotBlocked($new);
-            }
-            if ($preReleases && !$stored['preReleases'] && !$this->source->isConfigured(true)) {
-                throw self::conflict('blocked', 'There is no address for pre-releases.', ['blockers' => ['no_source']]);
+                $this->assertNotBlocked();
             }
             $values = ['enabled' => (int) $enabled, 'daily_search' => (int) $dailySearch, 'pre_releases' => (int) $preReleases];
-            if ($this->updates->usesPreReleases($new) !== $this->updates->usesPreReleases($stored)) {
-                // The last search has asked other addresses
-                $values += ['manifest' => null, 'pre_manifest' => null, 'searched_at' => null, 'search_result' => null];
+            if ($this->updates->usesPreReleases(['preReleases' => $preReleases] + $stored) !== $this->updates->usesPreReleases($stored)) {
+                // The last search has looked at other versions
+                $values += ['manifest' => null, 'searched_at' => null, 'search_result' => null];
             }
             if ($enabled !== $stored['enabled']) {
                 $values += ['enabled_by' => self::userName($context), 'enabled_at' => (new DateTimeImmutable())->format('Y-m-d H:i:s')];
@@ -153,10 +149,10 @@ final class SoftwareUpdateController
     #[AdminRoute(path: '/software-updates/download', methods: ['POST'], name: 'software_updates.download.step', acl: 'swagupdate:update')]
     public function download(Request $request, AdminApiContext $context): array
     {
-        ['manifest' => $manifest, 'preReleases' => $preReleases] = $this->offer($request);
+        $manifest = $this->manifest($request);
 
-        return $this->locked(function () use ($manifest, $preReleases): array {
-            $bytes = $this->package->download($manifest, self::STEP_SECONDS, $preReleases);
+        return $this->locked(function () use ($manifest): array {
+            $bytes = $this->package->download($manifest, self::STEP_SECONDS);
 
             return ['bytes' => $bytes, 'size' => $manifest->size, 'complete' => $this->package->isDownloaded($manifest)];
         });
@@ -221,12 +217,9 @@ final class SoftwareUpdateController
         return ResponseFactory::noContent();
     }
 
-    /**
-     * @param Settings|null $settings
-     */
-    private function assertNotBlocked(?array $settings = null): void
+    private function assertNotBlocked(): void
     {
-        $blockers = $this->updates->blockers($settings);
+        $blockers = $this->updates->blockers();
         if ($blockers !== []) {
             throw self::conflict('blocked', 'Updates from the backend are not possible in this shop.', ['blockers' => $blockers]);
         }
@@ -240,26 +233,18 @@ final class SoftwareUpdateController
         }
     }
 
-    private function manifest(?Request $request = null): UpdateManifest
-    {
-        return $this->offer($request)['manifest'];
-    }
-
     /**
      * The update that was found. With a request, it must be the one the user has seen.
-     *
-     * @return array{manifest: UpdateManifest, preReleases: bool}
      */
-    private function offer(?Request $request = null): array
+    private function manifest(?Request $request = null): UpdateManifest
     {
         $this->assertEnabled();
-        $offer = $this->updates->offer(new DateTimeImmutable()) ?? throw self::conflict('no_update', 'There is no update, search again.');
-        $manifest = $offer['manifest'];
+        $manifest = $this->updates->available() ?? throw self::conflict('no_update', 'There is no update, search again.');
         if ($request !== null && ($version = JsonBody::string(JsonBody::decode($request), 'version', 40)) !== $manifest->version) {
             throw self::conflict('other_version', sprintf('The update is version %s now, not %s.', $manifest->version, $version));
         }
 
-        return $offer;
+        return $manifest;
     }
 
     /**
@@ -289,8 +274,8 @@ final class SoftwareUpdateController
         } catch (UpdateException $exception) {
             // The message may contain paths and answers of the server
             $this->logger->error('Update from the backend: ' . $exception->getMessage());
-            throw $exception->reason === UpdateException::UNREACHABLE
-                ? new ProblemException(502, 'Bad Gateway', 'The server with the updates could not be reached. The log of the shop has the reason.', previous: $exception, extensions: ['code' => $exception->reason])
+            throw \in_array($exception->reason, [UpdateException::UNREACHABLE, UpdateException::LIMITED], true)
+                ? new ProblemException(502, 'Bad Gateway', 'The server with the updates did not deliver the package. The log of the shop has the reason.', previous: $exception, extensions: ['code' => $exception->reason])
                 : self::conflict($exception->reason, 'The update cannot go on. The log of the shop has the reason.');
         } finally {
             ShopLock::release($this->connection, SoftwareUpdates::LOCK);
@@ -337,13 +322,12 @@ final class SoftwareUpdateController
     private function state(): array
     {
         $settings = $this->settings->read();
-        $manifest = $settings['enabled'] ? $this->updates->available(new DateTimeImmutable()) : null;
+        $manifest = $settings['enabled'] ? $this->updates->available() : null;
 
         return [
             'installedVersion' => $this->updates->installedVersion(),
-            'blockers' => $this->updates->blockers($settings),
-            'sourceHost' => $this->source->host(),
-            'preReleaseHost' => $this->source->host(true),
+            'blockers' => $this->updates->blockers(),
+            'repository' => $this->source->repository(),
             'enabled' => $settings['enabled'],
             'dailySearch' => $settings['dailySearch'],
             'preReleases' => $settings['preReleases'],
@@ -358,9 +342,7 @@ final class SoftwareUpdateController
                 'version' => $manifest->version,
                 'preRelease' => Nuevo5Version::isPreRelease($manifest->version),
                 'security' => $manifest->security,
-                'createdAt' => self::local($manifest->created),
                 'releasedAt' => self::local($manifest->released),
-                'expiresAt' => self::local($manifest->expires),
                 'size' => $manifest->size,
                 'notes' => $manifest->notes,
                 'downloadedBytes' => min($manifest->size, $this->package->size($manifest)),

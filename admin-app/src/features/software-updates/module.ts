@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import type { AdminModule } from '../../modules';
 
-// Signed updates of nuevo5 (docs/backend/software-updates.md), instead of the classic module "SwagUpdate".
+// Updates of nuevo5 (docs/backend/software-updates.md), instead of the classic module "SwagUpdate".
 
 export default {
   routes: [{ path: '/software-updates', name: 'software-updates', component: () => import('./SoftwareUpdatesView.vue') }],

@@ -115,6 +115,11 @@ const de = {
         why: 'Sie erledigen Regelmäßiges im Hintergrund, z. B. Suchindex, Sitemap und Aufräumen. Der Server muss sie anstoßen; ob sie laufend laufen, zeigt die Systemprüfung.',
         finding: { not_set_up: 'Die Cronjobs sind noch nicht eingerichtet: Der Server hat sie noch nie aufgerufen.', never_started: 'Seit mindestens 30 Tagen ist kein Cronjob gestartet.' },
       },
+      'software-updates': {
+        title: 'Updates von nuevo5',
+        why: 'Eingeschaltet sucht der Shop einmal täglich nach neuen Versionen und meldet sie auf der Startseite. So verpasst du kein Sicherheitsupdate. Installiert wird nur, was du selbst startest.',
+        finding: { off: 'Der Shop sucht nicht nach Updates.' },
+      },
     },
     page: {
       masterData: 'Stammdaten öffnen',
@@ -131,6 +136,7 @@ const de = {
       articles: 'Artikel öffnen',
       shops: 'Shops öffnen',
       cronjobs: 'Cronjobs öffnen',
+      softwareUpdates: 'Updates einschalten',
       locales: 'Lokalisierungen öffnen',
       snippets: 'Textbausteine öffnen',
       plugins: 'Plugin Manager öffnen',
@@ -314,6 +320,11 @@ const en: typeof de = {
         why: 'They do regular work in the background, e.g. search index, sitemap and cleaning up. The server has to start them; the system check shows whether they keep running.',
         finding: { not_set_up: 'The cron jobs are not set up yet: the server has never called them.', never_started: 'No cron job has started for at least 30 days.' },
       },
+      'software-updates': {
+        title: 'Updates of nuevo5',
+        why: 'Once switched on, the shop looks for new versions once a day and shows them on the start page. That way you do not miss a security update. Only what you start yourself is installed.',
+        finding: { off: 'The shop does not look for updates.' },
+      },
     },
     page: {
       masterData: 'Open master data',
@@ -330,6 +341,7 @@ const en: typeof de = {
       articles: 'Open articles',
       shops: 'Open shops',
       cronjobs: 'Open cron jobs',
+      softwareUpdates: 'Switch on updates',
       locales: 'Open localizations',
       snippets: 'Open snippets',
       plugins: 'Open plugin manager',

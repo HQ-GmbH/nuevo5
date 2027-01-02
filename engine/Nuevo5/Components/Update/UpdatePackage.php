@@ -26,7 +26,7 @@ use ZipArchive;
  * The package on the disk: download in var/, check, unpack for the updater, start of the updater. Every step can break
  * off and goes on where it stopped.
  *
- * Nothing opens the ZIP file before its check sum is the one of the signed description.
+ * Nothing opens the ZIP file before its check sum is the one of the description.
  */
 class UpdatePackage
 {
@@ -83,13 +83,11 @@ class UpdatePackage
     /**
      * One step of the download. When the last byte is there, the package is checked; a wrong one is deleted at once.
      *
-     * @param bool $preReleases whether the description came from the address of the pre-releases
-     *
      * @throws UpdateException
      *
      * @return int bytes that are here now
      */
-    public function download(UpdateManifest $manifest, int $seconds, bool $preReleases = false): int
+    public function download(UpdateManifest $manifest, int $seconds): int
     {
         if ($this->isDownloaded($manifest)) {
             return $manifest->size;
@@ -97,7 +95,7 @@ class UpdatePackage
         $this->prepareWorkDirectory();
         $this->removeOthers($manifest);
         $part = $this->file($manifest) . '.part';
-        $bytes = $this->source->download($manifest, $part, microtime(true) + $seconds, $preReleases);
+        $bytes = $this->source->download($manifest, $part, microtime(true) + $seconds);
         if ($bytes < $manifest->size) {
             return $bytes;
         }
@@ -264,7 +262,7 @@ class UpdatePackage
         clearstatcache(true, $file);
         if (filesize($file) !== $manifest->size || !hash_equals($manifest->sha256, (string) hash_file('sha256', $file))) {
             $this->filesystem->remove($file);
-            throw new UpdateException(UpdateException::PACKAGE, 'The package is not the one of the signed description and was deleted.');
+            throw new UpdateException(UpdateException::PACKAGE, 'The package is not the one of the description and was deleted.');
         }
     }
 

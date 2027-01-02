@@ -1,0 +1,9 @@
+{
+    "version": "1.0.0-beta.1",
+    "minimumVersion": "1.0.0-beta.1",
+    "security": false,
+    "notes": {
+        "de": "Erste Testversion von nuevo5.",
+        "en": "First test version of nuevo5."
+    }
+}

@@ -48,19 +48,7 @@
         <service id="shop" class="Shopware\Models\Shop\Shop" synthetic="true"/>
         <service id="auth" class="Shopware_Components_Auth" synthetic="true"/>
 
-        <service id="swagupdateupdatecheck" class="ShopwarePlugins\SwagUpdate\Components\UpdateCheck">
-            <argument type="service" id="update_api_client"/>
-            <argument>%shopware.update.draft%</argument>
-            <argument>%shopware.update.prerelease%</argument>
-            <argument>%shopware.update.enabled%</argument>
-        </service>
-
-        <service id="update_api_client" class="\Zend_Http_Client">
-            <argument>%shopware.update.url%</argument>
-            <argument type="collection">
-                <argument key="timeout">5</argument>
-            </argument>
-        </service>
+        <service id="swagupdateupdatecheck" class="ShopwarePlugins\SwagUpdate\Components\UpdateCheck"/>
 
         <service id="shopware.release" class="Shopware\Components\ShopwareReleaseStruct">
             <argument>%shopware.release.version%</argument>

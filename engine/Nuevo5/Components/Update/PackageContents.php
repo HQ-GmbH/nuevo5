@@ -22,7 +22,7 @@ use Nuevo5\PluginMigration\Archive\SafeZipExtractor;
 use ZipArchive;
 
 /**
- * Rules for the files of an update package, used when it is signed and again in the shop: only plain relative paths,
+ * Rules for the files of an update package, used when it is built and again in the shop: only plain relative paths,
  * no links, nothing that belongs to the operator, and everything the updater needs.
  */
 final class PackageContents

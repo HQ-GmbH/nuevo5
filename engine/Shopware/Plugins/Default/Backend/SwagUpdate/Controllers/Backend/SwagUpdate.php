@@ -224,8 +224,8 @@ class Shopware_Controllers_Backend_SwagUpdate extends Shopware_Controllers_Backe
     }
 
     /**
-     * nuevo5: packages of this module have no signature, so it does not install anything any more. The new backend
-     * does (docs/backend/software-updates.md), and the updater can still be started by hand.
+     * nuevo5: this module does not install anything any more. The new backend does
+     * (docs/backend/software-updates.md), and the updater can still be started by hand.
      *
      * @return void
      */
@@ -277,7 +277,7 @@ class Shopware_Controllers_Backend_SwagUpdate extends Shopware_Controllers_Backe
         $this->Response()->setStatusCode(403);
         $this->View()->assign([
             'success' => false,
-            'message' => $this->get('snippets')->getNamespace('backend/swag_update/main')->get('nuevo5/signed_updates_only'),
+            'message' => $this->get('snippets')->getNamespace('backend/swag_update/main')->get('nuevo5/updates_in_new_backend'),
         ]);
     }
 

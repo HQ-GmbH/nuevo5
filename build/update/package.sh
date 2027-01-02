@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Builds the package nuevo5-<version>.zip for the migration from Shopware 5.7.20 and for updates, the package
-# nuevo5-<version>-installation.zip for new shops, plus the migration assistant, the list of the libraries with their
-# licences and the checksums:
+# nuevo5-<version>-installation.zip for new shops, plus the description for updates from the backend (update.json), the
+# migration assistant, the list of the libraries with their licences and the checksums:
 #
 #     bash build/update/package.sh <version> <earlier version>[:<earlier version>…] <target directory>
 #
 # An earlier version is the vendor directory of Shopware 5.7.20 ("composer install --no-dev" of the first commit of this
 # repository), always needed, or the directory of an unpacked package of nuevo5, one for each version that can be
 # updated. The updater removes the files of theirs that are gone. A version like 1.0.0-beta.1 is a pre-release.
+# build/update/release.json has to be for this version: its notes are what shops show before the update.
 # Needs a clone with the whole history without local changes, PHP 8.3 (PHP_BIN), Composer, zip and the version of Node.js
 # in admin-app/.nvmrc. NUEVO5_TRIAL_BUILD=1 accepts another one, for packages that are not published.
 # Builds from the commit that is checked out, in a temporary directory; nothing in the clone is changed.
@@ -17,7 +18,7 @@
 set -euo pipefail
 umask 022
 
-[ $# -eq 3 ] || { sed -n '2,16p' "$0"; exit 2; }
+[ $# -eq 3 ] || { sed -n '2,17p' "$0"; exit 2; }
 version=$1
 IFS=: read -r -a earlier <<< "$2"
 mkdir -p "$3"
@@ -38,11 +39,14 @@ for i in "${!earlier[@]}"; do
     [ -f "${earlier[i]}/autoload.php" ] || { echo "${earlier[i]} is neither a vendor directory nor a package"; exit 2; }
 done
 audit=$target/nuevo5-$version.audit.json
-for file in "$zip" "$install_zip" "$audit"; do
+release=$repository/build/update/release.json
+for file in "$zip" "$install_zip" "$audit" "$target/update.json"; do
     [ ! -e "$file" ] || { echo "$file exists already"; exit 2; }
 done
 [ "$(git -C "$repository" rev-parse --is-shallow-repository)" = false ] || { echo "Needs the whole history: git fetch --unshallow"; exit 2; }
 [ -z "$(git -C "$repository" status --porcelain)" ] || { echo "The clone has local changes"; exit 2; }
+[ "${NUEVO5_TRIAL_BUILD:-}" = 1 ] || "$php" -r 'exit((json_decode((string) file_get_contents($argv[1]), true)["version"] ?? null) === $argv[2] ? 0 : 1);' "$release" "$version" \
+    || { echo "build/update/release.json is not for version $version"; exit 2; }
 node_version=$(tr -d 'v[:space:]' < "$repository/admin-app/.nvmrc")
 case "$(node --version)" in
     "v$node_version" | "v$node_version".*) ;;
@@ -57,7 +61,7 @@ trap 'rm -rf "$work"' EXIT
 
 echo "== Known vulnerabilities in the libraries"
 if [ "${NUEVO5_TRIAL_BUILD:-}" = 1 ]; then
-    echo "Not checked: trial build, must not be published and cannot be signed"
+    echo "Not checked: trial build, gets no update.json and must not be published"
 else
     COMPOSER_BIN=$composer "$php" "$repository/.github/scripts/dependency-audit.php" --evidence="$work/audit.json"
 fi
@@ -145,9 +149,15 @@ done
 if [ -f "$work/audit.json" ]; then
     "$php" "$repository/.github/scripts/dependency-audit.php" --bind="$work/audit.json" "$zip" "$install_zip"
     cp "$work/audit.json" "$audit"
+    "$php" "$repository/build/update/update.php" describe "$zip" "$release"
 fi
 cp "$sources/sbom/composer.cdx.json" "$package/THIRD-PARTY-LICENSES.txt" "$target/"
 cp "$sources/tools/umstieg/nuevo5-umstieg.php" "$sources/tools/umstiegs-check/nuevo5-umstiegs-check.php" "$target/"
 # The assistant applies the same checks to the package before it changes anything
 "$php" -r 'require $argv[1]; print_r(Nuevo5\Umstieg\Package::check($argv[2]));' "$target/nuevo5-umstieg.php" "$zip"
-(cd "$target" && { command -v sha256sum > /dev/null && sha256sum "nuevo5-$version.zip" "nuevo5-$version-installation.zip" ./*.php composer.cdx.json THIRD-PARTY-LICENSES.txt || shasum -a 256 "nuevo5-$version.zip" "nuevo5-$version-installation.zip" ./*.php composer.cdx.json THIRD-PARTY-LICENSES.txt; } | sed 's|\./||' | tee "nuevo5-$version.sha256")
+(
+    cd "$target"
+    files=("nuevo5-$version.zip" "nuevo5-$version-installation.zip" nuevo5-umstieg.php nuevo5-umstiegs-check.php composer.cdx.json THIRD-PARTY-LICENSES.txt)
+    [ ! -f update.json ] || files+=(update.json)
+    if command -v sha256sum > /dev/null; then sha256sum "${files[@]}"; else shasum -a 256 "${files[@]}"; fi | tee "nuevo5-$version.sha256"
+)

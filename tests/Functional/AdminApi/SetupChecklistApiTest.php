@@ -52,9 +52,9 @@ class SetupChecklistApiTest extends TestCase
         $this->signIn();
         $list = $this->requestJson(200, 'GET', '/v1/setup-checklist');
 
-        static::assertSame(['shop-data', 'legal-pages', 'mail', 'theme', 'document-logo', 'taxes', 'shipping', 'payment', 'articles', 'https', 'cronjobs'], array_column($list['items'], 'key'));
+        static::assertSame(['shop-data', 'legal-pages', 'mail', 'theme', 'document-logo', 'taxes', 'shipping', 'payment', 'articles', 'https', 'cronjobs', 'software-updates'], array_column($list['items'], 'key'));
         static::assertNotContains('unknown', array_column($list['items'], 'status'));
-        static::assertSame(11, array_sum($list['counts']));
+        static::assertSame(12, array_sum($list['counts']));
         static::assertSame('done', $this->item('articles')['status']);
         static::assertNotSame([], $this->item('taxes')['facts']);
     }

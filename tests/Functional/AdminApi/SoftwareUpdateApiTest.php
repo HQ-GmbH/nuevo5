@@ -18,7 +18,9 @@ declare(strict_types=1);
 namespace Shopware\Tests\Functional\AdminApi;
 
 use Doctrine\DBAL\Connection;
+use GuzzleHttp\Psr7\Response;
 use Nuevo5\AdminApi\Controller\SoftwareUpdateController;
+use Nuevo5\AdminApi\Cronjob\CronStatus;
 use Nuevo5\AdminApi\Dashboard\Task\SoftwareUpdateTask;
 use Nuevo5\AdminApi\Dashboard\TaskResult;
 use Nuevo5\AdminApi\Http\AdminApiHandler;
@@ -27,12 +29,14 @@ use Nuevo5\AdminApi\Routing\AdminPaths;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Security\BackendSessionManager;
 use Nuevo5\AdminApi\Security\PasswordConfirmation;
+use Nuevo5\AdminApi\Setup\SetupFinding;
+use Nuevo5\AdminApi\Setup\SetupItems;
+use Nuevo5\AdminApi\SystemCheck\Check\ShopSettings;
 use Nuevo5\AdminApi\SystemInfo\FileIntegrity;
 use Nuevo5\Components\Update\SoftwareUpdates;
 use Nuevo5\Components\Update\UpdateChecks;
 use Nuevo5\Components\Update\UpdateSearchCronSubscriber;
 use Nuevo5\Components\Update\UpdateSettings;
-use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Shopware\Tests\Functional\Traits\AdminApiBehaviour;
@@ -40,10 +44,9 @@ use Shopware\Tests\Unit\Components\Update\UpdateWorld;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
- * Updates from the backend (docs/backend/software-updates.md). The shop that is updated, its keys and the server exist
- * only during the test; no test contacts another server or touches the files of the installation.
+ * Updates from the backend (docs/backend/software-updates.md). The shop that is updated and the server exist only
+ * during the test; no test contacts another server or touches the files of the installation.
  */
-#[RequiresPhpExtension('sodium')]
 class SoftwareUpdateApiTest extends TestCase
 {
     use AdminApiBehaviour;
@@ -77,14 +80,14 @@ class SoftwareUpdateApiTest extends TestCase
     }
 
     /**
-     * As delivered: off, and not possible without the key of the project.
+     * As delivered: off, and a development version cannot be updated.
      */
-    public function testTheInstallationIsLockedAsLongAsThereIsNoKey(): void
+    public function testADevelopmentVersionCannotBeUpdated(): void
     {
         $this->signIn();
         $state = $this->requestJson(200, 'GET', self::PATH);
         static::assertSame([false, false, null, []], [$state['enabled'], $state['dailySearch'], $state['update'], $state['history']]);
-        static::assertSame(['no_key', 'no_version', 'no_source'], $state['blockers']);
+        static::assertSame([['no_version'], 'HQ-GmbH/nuevo5'], [$state['blockers'], $state['repository']]);
 
         $body = ['enabled' => true, 'dailySearch' => false, 'preReleases' => false, 'changed' => $state['changed']];
         static::assertSame('password_required', $this->requestJson(403, 'PUT', self::PATH . '/settings', $body)['code']);
@@ -118,18 +121,17 @@ class SoftwareUpdateApiTest extends TestCase
 
         $this->call($handler, 200, 'PUT', '/settings', ['enabled' => true, 'dailySearch' => true, 'preReleases' => false, 'changed' => $saved['changed']]);
         static::assertSame(['result' => 'available'], $this->cron()->run());
-        static::assertCount(1, $this->world->requests);
+        static::assertCount(2, $this->world->requests);
     }
 
     public function testPreReleasesAreADeliberateChoice(): void
     {
-        $this->world->publish(UpdateWorld::files('1.2.0-beta.1'), ['version' => '1.2.0-beta.1'], 'pre');
-        $this->world->publish(UpdateWorld::files('1.1.0'), ['version' => '1.1.0']);
+        $this->world->publish(UpdateWorld::files('1.2.0-beta.1'), ['version' => '1.2.0-beta.1']);
         $this->switchOn();
         $this->signIn();
         $handler = $this->handler();
         $state = $this->call($handler, 200, 'POST', '/search', []);
-        static::assertSame(['current', null, false, false, 'updates.example', 'beta.example'], [$state['searchResult'], $state['update'], $state['preReleases'], $state['usesPreReleases'], $state['sourceHost'], $state['preReleaseHost']]);
+        static::assertSame(['current', null, false, false], [$state['searchResult'], $state['update'], $state['preReleases'], $state['usesPreReleases']]);
 
         $body = ['enabled' => true, 'dailySearch' => false, 'preReleases' => true, 'changed' => $state['changed']];
         static::assertSame('password_required', $this->call($handler, 403, 'PUT', '/settings', $body)['code']);
@@ -141,33 +143,20 @@ class SoftwareUpdateApiTest extends TestCase
         $this->settings->update(['enabled' => 1, 'pre_releases' => 0]);
         $body['changed'] = $this->call($handler, 200, 'GET', '')['changed'];
 
+        // The next search asks at once, whatever the last one has found
         $this->confirmPassword();
         $state = $this->call($handler, 200, 'PUT', '/settings', $body);
-        static::assertSame([true, true, 'updates.example', null], [$state['preReleases'], $state['usesPreReleases'], $state['sourceHost'], $state['searchedAt']]);
-
+        static::assertSame([true, true, null], [$state['preReleases'], $state['usesPreReleases'], $state['searchedAt']]);
         $state = $this->call($handler, 200, 'POST', '/search', []);
         static::assertSame(['1.2.0-beta.1', true], [$state['update']['version'], $state['update']['preRelease']]);
         static::assertTrue($this->call($handler, 200, 'POST', '/download', ['version' => '1.2.0-beta.1'])['complete']);
-        foreach ($this->world->requests as $request) {
-            static::assertSame(['nuevo5', ''], [$request->getHeaderLine('User-Agent'), $request->getUri()->getQuery()]);
-        }
 
         $state = $this->call($handler, 200, 'PUT', '/settings', ['preReleases' => false, 'changed' => $state['changed']] + $body);
-        static::assertSame(['updates.example', null, null], [$state['sourceHost'], $state['update'], $state['searchResult']]);
-
-        // A finished version comes first and is downloaded from its own address
-        $this->world->publish(UpdateWorld::files('1.1.1'), ['version' => '1.1.1', 'security' => true]);
-        $this->call($handler, 200, 'PUT', '/settings', ['changed' => $state['changed']] + $body);
-        $state = $this->call($handler, 200, 'POST', '/search', []);
-        static::assertSame(['available', '1.1.1', false], [$state['searchResult'], $state['update']['version'], $state['update']['preRelease']]);
-        static::assertTrue($this->call($handler, 200, 'POST', '/download', ['version' => '1.1.1'])['complete']);
-        static::assertSame('updates.example', array_pop($this->world->requests)?->getUri()->getHost());
-        static::assertSame('1.2.0-beta.1', $this->call($this->handler('1.1.1'), 200, 'GET', '')['update']['version']);
-        $this->call($handler, 200, 'PUT', '/settings', ['preReleases' => false, 'changed' => $state['changed']] + $body);
+        static::assertSame([null, null], [$state['update'], $state['searchResult']]);
 
         // A shop that runs a pre-release needs no choice
         $state = $this->call($this->handler('1.2.0-beta.1'), 200, 'GET', '');
-        static::assertSame([false, true, 'updates.example'], [$state['preReleases'], $state['usesPreReleases'], $state['sourceHost']]);
+        static::assertSame([false, true], [$state['preReleases'], $state['usesPreReleases']]);
     }
 
     public function testInstallsAnUpdateStepByStep(): void
@@ -248,6 +237,7 @@ class SoftwareUpdateApiTest extends TestCase
 
         // The same update for a newer PHP than any
         $this->world->publish(UpdateWorld::files(), ['minimumPhp' => '99.0', 'minimumVersion' => '1.1.5']);
+        $this->searchedLongAgo();
         $this->call($handler, 200, 'POST', '/search', []);
         $this->call($handler, 200, 'POST', '/download', ['version' => '1.2.0']);
         $problem = $this->call($handler, 409, 'POST', '/start', ['acceptWarnings' => true] + $start);
@@ -272,18 +262,50 @@ class SoftwareUpdateApiTest extends TestCase
         $this->switchOn();
         $this->signIn();
         $handler = $this->handler();
-        static::assertSame('unreachable', $this->call($handler, 200, 'POST', '/search', [])['searchResult']);
-        $this->world->server['/latest/update.json'] = '<html>';
-        static::assertSame('signature', $this->call($handler, 200, 'POST', '/search', [])['searchResult']);
+        $list = '/repos' . UpdateWorld::REPOSITORY . '/releases';
+        foreach (['unreachable' => new Response(500), 'limited' => new Response(403, ['X-RateLimit-Remaining' => '0']), 'invalid' => new Response(200, [], '<html>')] as $result => $answer) {
+            $this->world->answers[$list] = $answer;
+            static::assertSame($result, $this->call($handler, 200, 'POST', '/search', [])['searchResult']);
+            static::assertSame($result, $this->call($handler, 200, 'GET', '')['searchResult']);
+            $this->searchedLongAgo();
+        }
+        // Results of earlier versions
+        $this->settings->update(['search_result' => 'signature', 'highest_version' => '9.0.0', 'highest_created' => '2099-01-01 00:00:00']);
+        static::assertNull($this->call($handler, 200, 'GET', '')['searchResult']);
 
+        $this->world->answers = [];
         $this->world->publish(UpdateWorld::files());
-        $this->call($handler, 200, 'POST', '/search', []);
-        $package = $this->world->server['/latest/nuevo5-1.2.0.zip'];
-        unset($this->world->server['/latest/nuevo5-1.2.0.zip']);
+        static::assertSame('1.2.0', $this->call($handler, 200, 'POST', '/search', [])['update']['version']);
+        $path = UpdateWorld::path('nuevo5-1.2.0.zip');
+        $package = $this->world->server[$path];
+        unset($this->world->server[$path]);
         static::assertSame('unreachable', $this->call($handler, 502, 'POST', '/download', ['version' => '1.2.0'])['code']);
-        $this->world->server['/latest/nuevo5-1.2.0.zip'] = strrev($package);
+        $this->world->answers[$path] = new Response(429);
+        static::assertSame('limited', $this->call($handler, 502, 'POST', '/download', ['version' => '1.2.0'])['code']);
+        $this->world->answers = [];
+        $this->world->server[$path] = strrev($package);
         static::assertSame('package', $this->call($handler, 409, 'POST', '/download', ['version' => '1.2.0'])['code']);
         static::assertSame([], glob($this->world->root . '/var/updates/*.zip*'));
+    }
+
+    public function testChecklistRemindsOfUpdatesUntilTheyAreOn(): void
+    {
+        static::assertSame(['off'], $this->setupFindings('1.1.0'));
+        // A development version cannot be updated, there is nothing to do
+        static::assertSame([], $this->setupFindings(null));
+        $this->switchOn();
+        static::assertSame([], $this->setupFindings('1.1.0'));
+        static::assertSame([], $this->world->requests);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function setupFindings(?string $installed): array
+    {
+        $items = new SetupItems($this->connection, new ShopSettings($this->connection), static::createStub(CronStatus::class), $this->updates($installed), $this->settings);
+
+        return array_map(static fn (SetupFinding $finding): string => $finding->code, iterator_to_array(($items->get('software-updates')->find)(), false));
     }
 
     private function switchOn(): void
@@ -291,11 +313,16 @@ class SoftwareUpdateApiTest extends TestCase
         $this->settings->update(['enabled' => 1, 'daily_search' => 0]);
     }
 
-    private function updates(string $installed = '1.1.0'): SoftwareUpdates
+    private function searchedLongAgo(): void
+    {
+        $this->settings->update(['searched_at' => '2026-01-01 00:00:00']);
+    }
+
+    private function updates(?string $installed = '1.1.0'): SoftwareUpdates
     {
         $source = $this->world->source();
 
-        return new SoftwareUpdates($this->settings, $source, $this->world->keys(), $this->world->package($source), $installed);
+        return new SoftwareUpdates($this->settings, $source, $this->world->package($source), $installed);
     }
 
     private function cron(): UpdateSearchCronSubscriber

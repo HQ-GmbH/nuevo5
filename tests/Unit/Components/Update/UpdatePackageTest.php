@@ -17,17 +17,16 @@ declare(strict_types=1);
 
 namespace Shopware\Tests\Unit\Components\Update;
 
+use GuzzleHttp\Psr7\Response;
 use Nuevo5\Components\Update\PackageContents;
 use Nuevo5\Components\Update\UpdateException;
 use Nuevo5\Components\Update\UpdateManifest;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\TestCase;
 
 /**
  * Download, check, unpacking and start of the updater, in a shop of its own in a temporary directory.
  */
-#[RequiresPhpExtension('sodium')]
 class UpdatePackageTest extends TestCase
 {
     private UpdateWorld $world;
@@ -84,7 +83,7 @@ class UpdatePackageTest extends TestCase
         $manifest = $this->world->publish(UpdateWorld::files());
         $file = $this->world->root . '/var/updates/' . $manifest->sha256 . '.zip.part';
         mkdir(\dirname($file), 0750, true);
-        file_put_contents($file, substr($this->world->server['/latest/nuevo5-1.2.0.zip'], 0, 100));
+        file_put_contents($file, substr($this->world->server[UpdateWorld::path('nuevo5-1.2.0.zip')], 0, 100));
         file_put_contents(\dirname($file) . '/' . str_repeat('a', 64) . '.zip', 'package of an older update');
         $package = $this->world->package();
         static::assertSame(100, $package->size($manifest));
@@ -144,9 +143,10 @@ class UpdatePackageTest extends TestCase
     public function testRequestsSayNothingAboutTheShop(): void
     {
         $manifest = $this->world->publish(UpdateWorld::files());
-        $this->world->source()->manifest();
+        $source = $this->world->source();
+        $source->description($source->releases()[0]);
         $this->world->package()->download($manifest, 5);
-        static::assertSame([UpdateWorld::URL, 'https://updates.example/latest/nuevo5-1.2.0.zip'], array_map(static fn ($request): string => (string) $request->getUri(), $this->world->requests));
+        static::assertSame(['https://api.github.com/repos/HQ-GmbH/nuevo5/releases?per_page=100&page=1', 'https://github.com' . UpdateWorld::path(), 'https://github.com' . UpdateWorld::path('nuevo5-1.2.0.zip')], array_map(static fn ($request): string => (string) $request->getUri(), $this->world->requests));
         foreach ($this->world->requests as $request) {
             static::assertSame('nuevo5', $request->getHeaderLine('User-Agent'));
             static::assertFalse($request->hasHeader('Referer') || $request->hasHeader('Cookie'));
@@ -158,20 +158,20 @@ class UpdatePackageTest extends TestCase
     /**
      * A swapped package never gets opened.
      */
-    public function testDeletesAPackageThatIsNotTheSignedOne(): void
+    public function testDeletesAPackageThatIsNotTheDescribedOne(): void
     {
         $manifest = $this->world->publish(UpdateWorld::files());
         $package = $this->world->package();
-        $right = $this->world->server['/latest/nuevo5-1.2.0.zip'];
+        $right = $this->world->server[UpdateWorld::path('nuevo5-1.2.0.zip')];
         foreach (['same size' => str_repeat('x', $manifest->size), 'longer' => $right . 'x'] as $name => $content) {
-            $this->world->server['/latest/nuevo5-1.2.0.zip'] = $content;
+            $this->world->server[UpdateWorld::path('nuevo5-1.2.0.zip')] = $content;
             $this->world->supportsRanges = $name === 'same size';
             static::assertSame(UpdateException::PACKAGE, $this->reason(fn () => $package->download($manifest, 5)), $name);
             static::assertSame(0, $package->size($manifest), $name);
         }
 
         // Swapped on the disk after the download
-        $this->world->server['/latest/nuevo5-1.2.0.zip'] = $right;
+        $this->world->server[UpdateWorld::path('nuevo5-1.2.0.zip')] = $right;
         $package->download($manifest, 5);
         file_put_contents($this->world->root . '/var/updates/' . $manifest->sha256 . '.zip', str_repeat('x', $manifest->size));
         static::assertSame(UpdateException::PACKAGE, $this->reason(fn () => $package->unpack($manifest, 5)));
@@ -183,7 +183,7 @@ class UpdatePackageTest extends TestCase
         $manifest = $this->world->publish(UpdateWorld::files());
         $this->world->server = [];
         static::assertSame(UpdateException::UNREACHABLE, $this->reason(fn () => $this->world->package()->download($manifest, 5)));
-        static::assertSame(UpdateException::UNREACHABLE, $this->reason(fn () => $this->world->source()->manifest()));
+        static::assertSame(UpdateException::UNREACHABLE, $this->reason(fn () => $this->world->source()->description($this->world->source()->releases()[0])));
         static::assertSame(UpdateException::NOT_DOWNLOADED, $this->reason(fn () => $this->world->package()->unpack($manifest, 5)));
     }
 
@@ -261,28 +261,52 @@ class UpdatePackageTest extends TestCase
         static::assertSame(UpdateException::PACKAGE, $this->reason(static fn () => PackageContents::check($file, '1.2.0', 50, 10)));
     }
 
-    #[DataProvider('addressProvider')]
-    public function testOnlyAcceptsPlainHttpsAddresses(?string $url, ?string $host): void
+    /**
+     * GitHub sends the files from another server; no other redirect is followed.
+     */
+    public function testOnlyFollowsRedirectsToGitHub(): void
     {
-        $source = $this->world->source($url);
-        static::assertSame([$host !== null, $host], [$source->isConfigured(), $source->host()]);
-        $source = $this->world->source(null, true, $url);
-        static::assertSame([$host !== null, $host, null], [$source->isConfigured(true), $source->host(true), $source->host()]);
+        $manifest = $this->world->publish(UpdateWorld::files());
+        $path = UpdateWorld::path('nuevo5-1.2.0.zip');
+        $this->world->server['/production-asset/1'] = $this->world->server[$path];
+        foreach ([
+            'https://release-assets.githubusercontent.com/production-asset/1?token=x' => null,
+            'https://github.com/production-asset/1' => null,
+            'http://release-assets.githubusercontent.com/production-asset/1' => UpdateException::UNREACHABLE,
+            'https://example.com/production-asset/1' => UpdateException::UNREACHABLE,
+            'https://githubusercontent.com.example.com/production-asset/1' => UpdateException::UNREACHABLE,
+            'https://release-assets.githubusercontent.com:8443/production-asset/1' => UpdateException::UNREACHABLE,
+            'https://raw.githack.com/production-asset/1' => UpdateException::UNREACHABLE,
+        ] as $address => $reason) {
+            $this->world->requests = [];
+            $this->world->answers[$path] = new Response(302, ['Location' => $address]);
+            $package = $this->world->package();
+            static::assertSame($reason, $this->reason(fn () => $package->download($manifest, 5)), $address);
+            static::assertSame($reason === null, $package->isDownloaded($manifest), $address);
+            static::assertCount($reason === null ? 2 : 1, $this->world->requests, $address);
+            $package->remove();
+        }
+    }
+
+    #[DataProvider('repositoryProvider')]
+    public function testOnlyAcceptsTheNameOfARepository(?string $repository, ?string $expected): void
+    {
+        static::assertSame($expected, $this->world->source(true, $repository)->repository());
     }
 
     /**
      * @return iterable<array{string|null, string|null}>
      */
-    public static function addressProvider(): iterable
+    public static function repositoryProvider(): iterable
     {
-        yield [null, null];
+        yield [null, 'HQ-GmbH/nuevo5'];
+        yield ['my-company/nuevo5.fork', 'my-company/nuevo5.fork'];
         yield ['', null];
-        yield ['http://updates.example/update.json', null];
-        yield ['https://user:secret@updates.example/update.json', null];
-        yield ['https://updates.example/update.json?shop=1', null];
-        yield ['https://updates.example/', null];
-        yield ['file:///etc/update.json', null];
-        yield ['https://Updates.example/a/update.json', 'updates.example'];
+        yield ['nuevo5', null];
+        yield ['https://github.com/HQ-GmbH/nuevo5', null];
+        yield ['HQ-GmbH/..', null];
+        yield ['HQ-GmbH/nuevo5?x=1', null];
+        yield ["HQ-GmbH/nuevo5\n", null];
     }
 
     /**

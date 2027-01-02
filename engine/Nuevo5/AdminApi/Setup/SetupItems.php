@@ -23,6 +23,8 @@ use Nuevo5\AdminApi\Cronjob\CronStatus;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\AdminApi\ShopPage\PageInput;
 use Nuevo5\AdminApi\SystemCheck\Check\ShopSettings;
+use Nuevo5\Components\Update\SoftwareUpdates;
+use Nuevo5\Components\Update\UpdateSettings;
 
 /**
  * The items of the setup checklist in their order (docs/backend/setup-checklist.md, "Punkte"). What the system check
@@ -64,6 +66,8 @@ class SetupItems
         private readonly Connection $connection,
         private readonly ShopSettings $settings,
         private readonly CronStatus $cronStatus,
+        private readonly SoftwareUpdates $updates,
+        private readonly UpdateSettings $updateSettings,
     ) {
     }
 
@@ -85,6 +89,7 @@ class SetupItems
             new SetupItem('articles', ['article', 'read'], $this->articles(...)),
             new SetupItem('https', ['config', 'read'], static fn (): array => [], ['https-shop']),
             new SetupItem('cronjobs', ['config', 'read'], $this->cronjobs(...)),
+            new SetupItem('software-updates', ['swagupdate', 'read'], $this->softwareUpdates(...)),
         ] as $item) {
             $items[$item->key] = $item;
         }
@@ -417,6 +422,18 @@ class SetupItems
             yield new SetupFinding('not_set_up');
         } elseif (strtotime($last) < strtotime('-' . self::CRON_DAYS . ' days')) {
             yield new SetupFinding('never_started');
+        }
+    }
+
+    /**
+     * Only where updates from the backend are possible at all.
+     *
+     * @return iterable<SetupFinding>
+     */
+    private function softwareUpdates(): iterable
+    {
+        if (!$this->updateSettings->read()['enabled'] && $this->updates->blockers() === []) {
+            yield new SetupFinding('off');
         }
     }
 

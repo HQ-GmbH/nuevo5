@@ -1,8 +1,8 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 // Updates of nuevo5 from the backend (docs/admin-api/software-updates.md).
-export type UpdateBlocker = 'locked' | 'no_key' | 'no_version' | 'no_source' | 'no_sodium' | 'no_zip';
-export type UpdateSearchResult = 'current' | 'available' | 'unreachable' | 'signature' | 'invalid' | 'expired' | 'rollback';
+export type UpdateBlocker = 'locked' | 'no_version' | 'no_source' | 'no_zip';
+export type UpdateSearchResult = 'current' | 'available' | 'unreachable' | 'limited' | 'invalid';
 export type UpdateCheckStatus = 'ok' | 'warning' | 'error' | 'unknown';
 export type UpdateCheckKey = 'version' | 'php' | 'database' | 'linked' | 'writable' | 'space' | 'plugins' | 'files';
 
@@ -11,10 +11,7 @@ export interface AvailableUpdate {
   /** Beta or release candidate */
   preRelease: boolean;
   security: boolean;
-  /** Of the signed description; newer than the release once it was renewed */
-  createdAt: string;
   releasedAt: string;
-  expiresAt: string;
   /** Bytes of the package */
   size: number;
   notes: { de: string; en: string };
@@ -39,15 +36,13 @@ export interface SoftwareUpdateState {
   installedVersion: string | null;
   /** Why updates from the backend are not possible in this shop at all */
   blockers: UpdateBlocker[];
-  /** Server with the stable versions */
-  sourceHost: string | null;
-  /** Server with the pre-releases; null: they cannot be chosen */
-  preReleaseHost: string | null;
+  /** On GitHub, "owner/name"; null: the one in config.php is not valid */
+  repository: string | null;
   enabled: boolean;
   dailySearch: boolean;
   /** Chosen by the operator */
   preReleases: boolean;
-  /** The shop asks their server as well: chosen, or a pre-release is installed */
+  /** They are offered as well: chosen, or a pre-release is installed */
   usesPreReleases: boolean;
   enabledBy: string | null;
   enabledAt: string | null;

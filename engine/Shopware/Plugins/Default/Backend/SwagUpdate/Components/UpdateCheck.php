@@ -27,38 +27,14 @@
 
 namespace ShopwarePlugins\SwagUpdate\Components;
 
-use ShopwarePlugins\SwagUpdate\Components\Exception\ApiLimitExceededException;
-use ShopwarePlugins\SwagUpdate\Components\Exception\ReleasePackageNotFoundException;
-use ShopwarePlugins\SwagUpdate\Components\Exception\UpdatePackageNotFoundException;
 use ShopwarePlugins\SwagUpdate\Components\Struct\Version;
-use Symfony\Component\HttpFoundation\Response;
-use Zend_Http_Client;
-use Zend_Json;
-use Zend_Json_Exception;
 
+/**
+ * nuevo5: this module never finds an update and asks no server, whatever is in config.php. The former source offers
+ * packages of Shopware, which would overwrite nuevo5. Updates are in the new backend (docs/backend/software-updates.md).
+ */
 class UpdateCheck
 {
-    public const SECURITY_IDENTIFIER = '[SECURITY_RELEASE]';
-
-    private Zend_Http_Client $client;
-
-    private bool $preRelease;
-
-    private bool $draft;
-
-    private bool $enabled;
-
-    /**
-     * @param bool $enabled nuevo5: config "update.enabled"; when false, no request is sent and no update is offered
-     */
-    public function __construct(Zend_Http_Client $client, bool $draft, bool $preRelease, bool $enabled = true)
-    {
-        $this->client = $client;
-        $this->draft = $draft;
-        $this->preRelease = $preRelease;
-        $this->enabled = $enabled;
-    }
-
     /**
      * @deprecated Additional Parameter `$params` will be removed with Shopware 5.8, as it is not used anymore
      *
@@ -69,114 +45,6 @@ class UpdateCheck
      */
     public function checkUpdate($shopwareVersion, array $params = [])
     {
-        if (!$this->enabled || $shopwareVersion === '___VERSION___') {
-            return null;
-        }
-
-        $response = $this->client->request();
-
-        if ($response->getStatus() === Response::HTTP_FORBIDDEN) {
-            throw new ApiLimitExceededException();
-        }
-
-        if ($response->getStatus() === Response::HTTP_NOT_FOUND) {
-            return null;
-        }
-
-        $body = $response->getBody();
-
-        if (!\is_string($body)) {
-            return null;
-        }
-
-        if ($body === '') {
-            return null;
-        }
-
-        try {
-            $json = Zend_Json::decode($body);
-        } catch (Zend_Json_Exception $e) {
-            return null;
-        }
-
-        try {
-            return $this->createVersionFromGithubResponse($shopwareVersion, $json);
-        } catch (ReleasePackageNotFoundException|UpdatePackageNotFoundException $exception) {
-            return null;
-        }
-    }
-
-    /**
-     * @param array<string, mixed> $releaseInformation
-     *
-     * @throws UpdatePackageNotFoundException
-     * @throws ReleasePackageNotFoundException
-     */
-    private function createVersionFromGithubResponse(string $shopwareVersion, array $releaseInformation): Version
-    {
-        $latestRelease = $this->getRelease($shopwareVersion, $releaseInformation);
-
-        $installPackage = $this->getUpdatePackage($latestRelease['assets']);
-
-        $parts = explode('_', $installPackage['name']);
-        $sha1 = array_pop($parts);
-
-        return new Version([
-            'version' => $latestRelease['tag_name'],
-            'release_date' => $latestRelease['created_at'],
-            'size' => $installPackage['size'],
-            'uri' => $installPackage['browser_download_url'],
-            'changelog' => $latestRelease['html_url'],
-            'isNewer' => true,
-            'security_update' => str_contains((string) ($latestRelease['body'] ?? ''), self::SECURITY_IDENTIFIER),
-            'sha1' => str_replace('.zip', '', $sha1),
-        ]);
-    }
-
-    /**
-     * @param array<string, mixed> $releaseInformation
-     *
-     * @throws ReleasePackageNotFoundException
-     *
-     * @return array<string, mixed>
-     */
-    private function getRelease(string $shopwareVersion, array $releaseInformation): array
-    {
-        foreach ($releaseInformation as $release) {
-            // Normalise both sides: a leading "v" would make version_compare() treat the version as lower.
-            if (version_compare(ltrim($shopwareVersion, 'v'), ltrim($release['tag_name'], 'v'), '>=')) {
-                continue;
-            }
-
-            if ((bool) $release['draft'] !== $this->draft) {
-                continue;
-            }
-
-            if ((bool) $release['prerelease'] !== $this->preRelease) {
-                continue;
-            }
-
-            return $release;
-        }
-
-        throw new ReleasePackageNotFoundException();
-    }
-
-    /**
-     * @param array<string, mixed> $assets
-     *
-     * @throws UpdatePackageNotFoundException
-     *
-     * @return array<string, mixed>
-     */
-    private function getUpdatePackage(array $assets): array
-    {
-        foreach ($assets as $asset) {
-            if (str_contains($asset['name'], 'update_')) {
-                return $asset;
-            }
-        }
-
-        throw new UpdatePackageNotFoundException();
+        return null;
     }
 }

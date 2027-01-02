@@ -28,6 +28,7 @@ const PAGES: Readonly<Record<string, { to: RouteLocationRaw; right: readonly [st
   articles: { to: { name: 'articles' }, right: ['article', 'read'] },
   shops: { to: { name: 'shops' }, right: ['config', 'read'] },
   cronjobs: { to: { name: 'cronjobs' }, right: ['config', 'read'] },
+  softwareUpdates: { to: { name: 'software-updates' }, right: ['swagupdate', 'read'] },
   locales: { to: { name: 'locales' }, right: ['config', 'read'] },
   snippets: { to: { name: 'snippets' }, right: ['snippet', 'read'] },
   plugins: { to: { name: 'plugins' }, right: ['pluginmanager', 'read'] },
@@ -47,6 +48,7 @@ const ITEMS: Readonly<Record<string, readonly string[]>> = {
   articles: ['newArticle', 'articles'],
   https: ['shops'],
   cronjobs: ['cronjobs'],
+  'software-updates': ['softwareUpdates'],
 };
 
 /** Findings that are solved on one certain page of the item */

@@ -50,7 +50,7 @@ class DependencyAuditTest extends TestCase
     {
         $this->directory = (string) realpath(sys_get_temp_dir()) . '/n5-audit-' . bin2hex(random_bytes(6));
         $files = new Filesystem();
-        foreach (['.github/scripts/dependency-audit.php', 'build/update/AuditEvidence.php', 'build/update/package.sh', 'engine/Nuevo5/Components/Update/Nuevo5Version.php'] as $file) {
+        foreach (['.github/scripts/dependency-audit.php', 'build/update/AuditEvidence.php', 'build/update/package.sh', 'build/update/release.json', 'engine/Nuevo5/Components/Update/Nuevo5Version.php'] as $file) {
             $files->copy(self::ROOT . '/' . $file, $this->directory . '/repository/' . $file);
         }
         foreach (self::LOCK_FILES as $file) {
@@ -232,8 +232,9 @@ class DependencyAuditTest extends TestCase
     public function testNoPackageIsBuiltWithAFinding(): void
     {
         $this->answer(['composer' => self::COMPOSER_FINDING]);
+        $version = json_decode((string) file_get_contents(self::ROOT . '/build/update/release.json'), true)['version'];
         $process = new Process(
-            ['bash', $this->directory . '/repository/build/update/package.sh', '1.0.0-beta.1', $this->directory . '/earlier', $this->directory . '/out'],
+            ['bash', $this->directory . '/repository/build/update/package.sh', $version, $this->directory . '/earlier', $this->directory . '/out'],
             null,
             $this->environment() + ['PHP_BIN' => PHP_BINARY, 'PATH' => $this->directory . '/bin:' . getenv('PATH'), 'NUEVO5_TRIAL_BUILD' => false]
         );

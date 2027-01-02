@@ -21,8 +21,7 @@ use DateTimeImmutable;
 use JsonException;
 
 /**
- * What a release says about its package (docs/backend/software-updates.md, "Beschreibung"). Only created from signed
- * bytes, see {@see SignedManifest}.
+ * What a release says about its package (docs/backend/software-updates.md, "Beschreibung").
  */
 final class UpdateManifest
 {
@@ -30,7 +29,7 @@ final class UpdateManifest
     public const PRODUCT = 'nuevo5';
 
     /**
-     * Limits, so that even a mistake while signing cannot fill the disk of a shop.
+     * Limits, so that even a mistake in a release cannot fill the disk of a shop.
      */
     public const MAX_PACKAGE_BYTES = 536870912;
     public const MAX_UNPACKED_BYTES = 2147483648;
@@ -53,12 +52,7 @@ final class UpdateManifest
         public readonly string $minimumPhp,
         public readonly string $minimumMysql,
         public readonly string $minimumMariadb,
-        public readonly DateTimeImmutable $created,
-        /**
-         * Day of the release; $created is newer once the description was renewed
-         */
         public readonly DateTimeImmutable $released,
-        public readonly DateTimeImmutable $expires,
         public readonly bool $security,
         public readonly array $notes,
     ) {
@@ -80,16 +74,6 @@ final class UpdateManifest
             throw new UpdateException(UpdateException::INVALID, 'The description has another format or is for another product.');
         }
         $notes = $data['notes'] ?? null;
-        $created = self::time($data, 'created');
-        $expires = self::time($data, 'expires');
-        if ($expires <= $created) {
-            throw self::invalid('expires');
-        }
-        // Optional: without it the description was never renewed, or by a tool that did not know the field
-        $released = isset($data['released']) ? self::time($data, 'released') : $created;
-        if ($released > $created) {
-            throw self::invalid('released');
-        }
 
         return new self(
             self::version($data, 'version'),
@@ -102,17 +86,10 @@ final class UpdateManifest
             self::match($data, 'minimumPhp', self::SYSTEM_VERSION),
             self::match($data, 'minimumMysql', self::SYSTEM_VERSION),
             self::match($data, 'minimumMariadb', self::SYSTEM_VERSION),
-            $created,
-            $released,
-            $expires,
+            self::time($data, 'released'),
             \is_bool($data['security'] ?? null) ? $data['security'] : throw self::invalid('security'),
             ['de' => self::note($notes, 'de'), 'en' => self::note($notes, 'en')],
         );
-    }
-
-    public function isExpired(DateTimeImmutable $now): bool
-    {
-        return $this->expires <= $now;
     }
 
     /**

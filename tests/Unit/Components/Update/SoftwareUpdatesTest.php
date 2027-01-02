@@ -18,21 +18,21 @@ declare(strict_types=1);
 namespace Shopware\Tests\Unit\Components\Update;
 
 use DateTimeImmutable;
-use DateTimeZone;
+use GuzzleHttp\Psr7\Response;
 use Nuevo5\Components\Update\SoftwareUpdates;
 use Nuevo5\Components\Update\UpdateException;
-use Nuevo5\Components\Update\UpdateKeys;
 use Nuevo5\Components\Update\UpdateSettings;
-use PHPUnit\Framework\Attributes\RequiresPhpExtension;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 
 /**
- * Search and what is offered: only newer, signed, not expired and never older than something seen before.
+ * Search among the releases on GitHub and what is offered.
  */
-#[RequiresPhpExtension('sodium')]
 class SoftwareUpdatesTest extends TestCase
 {
+    private const LIST_PATH = '/repos' . UpdateWorld::REPOSITORY . '/releases';
+
     private UpdateWorld $world;
 
     private UpdateSettings $settings;
@@ -64,11 +64,6 @@ class SoftwareUpdatesTest extends TestCase
                     'searchedAt' => $text('searched_at'),
                     'searchResult' => $text('search_result'),
                     'manifest' => $text('manifest'),
-                    'highestVersion' => $text('highest_version'),
-                    'highestCreated' => $text('highest_created'),
-                    'preManifest' => $text('pre_manifest'),
-                    'preHighestVersion' => $text('pre_highest_version'),
-                    'preHighestCreated' => $text('pre_highest_created'),
                 ];
             }
 
@@ -86,28 +81,109 @@ class SoftwareUpdatesTest extends TestCase
 
     public function testNamesEveryReasonWhyUpdatesAreNotPossible(): void
     {
-        $source = $this->world->source(null, false);
-        $updates = new SoftwareUpdates($this->settings, $source, new UpdateKeys(), $this->world->package($source), null);
-        static::assertSame(['locked', 'no_key', 'no_version', 'no_source'], $updates->blockers());
+        $source = $this->world->source(false, 'nothing');
+        $updates = new SoftwareUpdates($this->settings, $source, $this->world->package($source), null);
+        static::assertSame(['locked', 'no_version', 'no_source'], $updates->blockers());
         static::assertSame([], $this->updates()->blockers());
     }
 
-    public function testFindsAnUpdateAndKeepsItWhenTheServerFails(): void
+    /**
+     * @param list<string> $published
+     */
+    #[DataProvider('choiceProvider')]
+    public function testChoosesTheVersion(string $installed, bool $preReleases, array $published, ?string $expected): void
     {
-        $this->world->publish(UpdateWorld::files());
+        $this->settings->update(['pre_releases' => (int) $preReleases]);
+        foreach ($published as $version) {
+            $this->world->publish(UpdateWorld::files($version), ['version' => $version]);
+        }
+        static::assertSame($expected !== null ? SoftwareUpdates::AVAILABLE : SoftwareUpdates::CURRENT, $this->updates($installed)->search(new DateTimeImmutable()));
+        static::assertSame($expected, $this->updates($installed)->available()?->version);
+        // The list, and the description of the chosen version only
+        static::assertCount($expected !== null ? 2 : 1, $this->world->requests);
+    }
+
+    /**
+     * @return iterable<string, array{string, bool, list<string>, string|null}>
+     */
+    public static function choiceProvider(): iterable
+    {
+        yield 'nothing published' => ['1.0.0', false, [], null];
+        yield 'the installed version' => ['1.2.0', false, ['1.1.0', '1.2.0'], null];
+        yield 'only older ones' => ['1.3.0', false, ['1.1.0', '1.2.0'], null];
+        yield 'the highest, in any order' => ['1.0.0', false, ['1.9.0', '1.10.0', '1.2.0'], '1.10.0'];
+        yield 'no beta for a stable shop' => ['1.0.0', false, ['1.1.0-beta.1', '1.1.0-rc.1'], null];
+        yield 'a beta if it was chosen' => ['1.0.0', true, ['1.1.0-beta.1'], '1.1.0-beta.1'];
+        yield 'the stable version first, also if the beta is higher' => ['1.0.0', true, ['1.1.0-beta.1', '1.0.1'], '1.0.1'];
+        yield 'then the beta' => ['1.0.1', true, ['1.1.0-beta.1', '1.0.1'], '1.1.0-beta.1'];
+        yield 'from beta to beta' => ['1.0.0-beta.1', false, ['1.0.0-beta.1', '1.0.0-beta.10', '1.0.0-beta.2'], '1.0.0-beta.10'];
+        yield 'from beta to release candidate' => ['1.0.0-beta.2', false, ['1.0.0-beta.2', '1.0.0-rc.1'], '1.0.0-rc.1'];
+        yield 'from release candidate to the release' => ['1.0.0-rc.1', false, ['1.0.0', '1.0.0-rc.1'], '1.0.0'];
+        yield 'a beta gets no lower stable version' => ['1.1.0-beta.1', false, ['1.0.1', '1.1.0-beta.1'], null];
+    }
+
+    public function testIgnoresDraftsAndOtherReleases(): void
+    {
         $now = new DateTimeImmutable();
-        static::assertNull($this->updates()->available($now));
-        static::assertSame(SoftwareUpdates::AVAILABLE, $this->updates()->search($now));
-        static::assertSame('1.2.0', $this->updates()->available($now)?->version);
+        $this->world->publish(UpdateWorld::files('1.4.0'), ['version' => '1.4.0'], ['draft' => true]);
+        $this->world->publish(UpdateWorld::files('1.5.0'), ['version' => '1.5.0'], ['tag_name' => 'v1.5.0']);
+        $this->world->publish(UpdateWorld::files('1.6.0'), ['version' => '1.6.0'], ['tag_name' => 'sdk-1.6.0']);
+        $this->world->releases[] = 'broken';
+        static::assertSame(SoftwareUpdates::CURRENT, $this->updates()->search($now));
+    }
 
-        $this->world->server = [];
-        static::assertSame(UpdateException::UNREACHABLE, $this->updates()->search($now));
-        static::assertSame('1.2.0', $this->updates()->available($now)?->version);
-        static::assertSame(UpdateException::UNREACHABLE, $this->settings->read()['searchResult']);
+    /**
+     * The version looks stable, but the release is marked as a pre-release.
+     */
+    public function testTheMarkOfGitHubCountsAsWell(): void
+    {
+        $this->world->publish(UpdateWorld::files(), [], ['prerelease' => true]);
+        static::assertSame(SoftwareUpdates::CURRENT, $this->updates()->search(new DateTimeImmutable()));
+        static::assertSame(SoftwareUpdates::AVAILABLE, $this->updates('1.2.0-beta.1')->search(new DateTimeImmutable('+1 day')));
 
-        // Nobody can put a description into the database without a signature
-        $this->settings->update(['manifest' => json_encode(['manifest' => base64_encode(UpdateWorld::manifest()), 'signatures' => []], JSON_THROW_ON_ERROR)]);
-        static::assertNull($this->updates()->available($now));
+        $this->world->publish(UpdateWorld::files('1.3.0-beta.1'), ['version' => '1.3.0-beta.1'], ['prerelease' => false]);
+        static::assertSame(SoftwareUpdates::CURRENT, $this->updates()->search(new DateTimeImmutable('+2 days')));
+    }
+
+    public function testReadsEveryPageOfTheList(): void
+    {
+        foreach (['1.1.5', '1.1.4', '1.2.0'] as $version) {
+            $this->world->publish(UpdateWorld::files($version), ['version' => $version]);
+        }
+        $this->world->pageSize = 1;
+        static::assertSame(SoftwareUpdates::AVAILABLE, $this->updates()->search(new DateTimeImmutable()));
+        static::assertSame('1.2.0', $this->updates()->available()?->version);
+        static::assertCount(4, $this->world->requests);
+    }
+
+    public function testChoosingPreReleasesNoLongerHidesTheBetaAtOnce(): void
+    {
+        $this->settings->update(['pre_releases' => 1]);
+        $this->world->publish(UpdateWorld::files('1.2.0-beta.1'), ['version' => '1.2.0-beta.1']);
+        $this->updates()->search(new DateTimeImmutable());
+        static::assertNotNull($this->updates()->available());
+        $this->settings->update(['pre_releases' => 0]);
+        static::assertNull($this->updates()->available());
+    }
+
+    public function testKeepsAnUpdateWhenTheServerFails(): void
+    {
+        $now = new DateTimeImmutable();
+        $this->world->publish(UpdateWorld::files());
+        $this->updates()->search($now);
+        $this->world->answers[self::LIST_PATH] = new Response(500);
+        static::assertSame(UpdateException::UNREACHABLE, $this->updates()->search($now->modify('+1 day')));
+        static::assertSame('1.2.0', $this->updates()->available()?->version);
+
+        // Taken back by the project
+        $this->world->answers = [];
+        $this->world->releases = [];
+        static::assertSame(SoftwareUpdates::CURRENT, $this->updates()->search($now->modify('+1 day')));
+        static::assertNull($this->updates()->available());
+
+        // Stored by a version that still had signatures
+        $this->settings->update(['manifest' => '{"manifest":"e30=","signatures":[]}']);
+        static::assertNull($this->updates()->available());
     }
 
     /**
@@ -115,211 +191,91 @@ class SoftwareUpdatesTest extends TestCase
      */
     public function testTheLogHasTheReasonOfAFailedSearch(): void
     {
+        $this->world->answers[self::LIST_PATH] = new Response(404);
         $source = $this->world->source();
         $logger = $this->createMock(LoggerInterface::class);
         $logger->expects(static::once())->method('error')->with(static::stringContains('status 404'));
-        $updates = new SoftwareUpdates($this->settings, $source, $this->world->keys(), $this->world->package($source), '1.1.0', $logger);
+        $updates = new SoftwareUpdates($this->settings, $source, $this->world->package($source), '1.1.0', $logger);
         static::assertSame(UpdateException::UNREACHABLE, $updates->search(new DateTimeImmutable()));
     }
 
-    public function testTheInstalledVersionIsNoUpdate(): void
+    public function testRefusesADescriptionThatDoesNotFitItsRelease(): void
     {
+        $now = new DateTimeImmutable();
         $this->world->publish(UpdateWorld::files());
-        static::assertSame(SoftwareUpdates::CURRENT, $this->updates('1.2.0')->search(new DateTimeImmutable()));
-        static::assertSame(SoftwareUpdates::CURRENT, $this->updates('1.3.0')->search(new DateTimeImmutable()));
-        static::assertNull($this->updates('1.2.0')->available(new DateTimeImmutable()));
-    }
-
-    public function testAStableShopIsNeverOfferedAPreRelease(): void
-    {
-        $now = new DateTimeImmutable();
-        $this->world->publish(UpdateWorld::files('1.2.0-beta.1'), ['version' => '1.2.0-beta.1']);
-        static::assertSame(SoftwareUpdates::CURRENT, $this->updates()->search($now));
-        static::assertNull($this->updates()->available($now));
-
-        // It does not get in the way of the next stable version, although that one is lower
-        static::assertNull($this->settings->read()['highestVersion']);
-        $this->world->publish(UpdateWorld::files('1.1.1'), ['version' => '1.1.1']);
-        static::assertSame(SoftwareUpdates::AVAILABLE, $this->updates()->search($now));
-        static::assertSame('1.1.1', $this->updates()->available($now)?->version);
-    }
-
-    public function testABetaGetsTheNextBetaAndTheRelease(): void
-    {
-        $now = new DateTimeImmutable();
-        foreach (['1.0.0-beta.1' => '1.0.0-beta.2', '1.0.0-beta.2' => '1.0.0-rc.1', '1.0.0-rc.1' => '1.0.0'] as $installed => $next) {
-            $this->world->publish(UpdateWorld::files($next), ['version' => $next, 'minimumVersion' => '1.0.0-beta.1'], 'pre');
-            // There is no address for stable versions before the first one
-            $source = $this->world->source(null);
-            $updates = new SoftwareUpdates($this->settings, $source, $this->world->keys(), $this->world->package($source), $installed);
-            static::assertSame(SoftwareUpdates::AVAILABLE, $updates->search($now));
-            static::assertSame($next, $updates->available($now)?->version);
+        $release = $this->world->releases[0];
+        $json = $this->world->server[UpdateWorld::path()];
+        $size = \strlen($this->world->server[UpdateWorld::path('nuevo5-1.2.0.zip')]);
+        static::assertIsArray($release);
+        foreach ([
+            'other version' => [[], ['version' => '1.3.0']],
+            'other size' => [[], ['size' => $size + 1]],
+            'other package' => [[], ['package' => 'other.zip']],
+            'no package' => [['assets' => [$release['assets'][0]]], []],
+            'no description' => [['assets' => [$release['assets'][1]]], []],
+        ] as $name => [$changedRelease, $changes]) {
+            $this->world->releases = [$changedRelease + $release];
+            $this->world->server[UpdateWorld::path()] = json_encode($changes + json_decode($json, true), JSON_THROW_ON_ERROR);
+            $now = $now->modify('+1 day');
+            static::assertSame(UpdateException::INVALID, $this->updates()->search($now), $name);
+            static::assertNull($this->updates()->available(), $name);
         }
-
-        // With the finished version, the shop goes back to the stable versions
-        $this->world->publish(UpdateWorld::files('1.1.0-beta.1'), ['version' => '1.1.0-beta.1'], 'pre');
-        $this->world->publish(UpdateWorld::files('1.0.1'), ['version' => '1.0.1']);
-        static::assertSame(SoftwareUpdates::AVAILABLE, $this->updates('1.0.0')->search($now));
-        static::assertSame('1.0.1', $this->updates('1.0.0')->available($now)?->version);
+        $this->world->releases = [$release];
+        foreach (['<html>', '', '{'] as $content) {
+            $this->world->server[UpdateWorld::path()] = $content;
+            $now = $now->modify('+1 day');
+            static::assertSame(UpdateException::INVALID, $this->updates()->search($now), $content);
+        }
+        foreach (['<html>', '{"message":"x"}', ''] as $content) {
+            $this->world->answers[self::LIST_PATH] = new Response(200, [], $content);
+            $now = $now->modify('+1 day');
+            static::assertSame(UpdateException::INVALID, $this->updates()->search($now), $content);
+        }
     }
 
-    public function testAStableShopGetsPreReleasesOnlyIfTheOperatorChoosesThem(): void
+    public function testDoesNotAskAgainRightAway(): void
     {
         $now = new DateTimeImmutable();
-        $this->world->publish(UpdateWorld::files('1.2.0-beta.1'), ['version' => '1.2.0-beta.1'], 'pre');
-        $this->world->publish(UpdateWorld::files('1.1.0'), ['version' => '1.1.0']);
-        static::assertSame(SoftwareUpdates::CURRENT, $this->updates()->search($now));
-        static::assertCount(1, $this->world->requests);
-
-        $this->settings->update(['pre_releases' => 1]);
-        static::assertSame(SoftwareUpdates::AVAILABLE, $this->updates()->search($now));
-        static::assertSame('1.2.0-beta.1', $this->updates()->available($now)?->version);
-
-        // Chosen no longer: what was found is gone at once
-        $this->settings->update(['pre_releases' => 0]);
-        static::assertNull($this->updates()->available($now));
-    }
-
-    public function testASeenPreReleaseDoesNotMakeTheNextStableVersionOlder(): void
-    {
-        $now = new DateTimeImmutable();
-        $this->settings->update(['pre_releases' => 1]);
-        $this->world->publish(UpdateWorld::files('1.2.0-beta.1'), ['version' => '1.2.0-beta.1'], 'pre');
-        static::assertSame(UpdateException::UNREACHABLE, $this->updates()->search($now));
-        static::assertSame(['1.2.0-beta.1', null], [$this->settings->read()['preHighestVersion'], $this->settings->read()['highestVersion']]);
-
-        $this->settings->update(['pre_releases' => 0]);
-        $this->world->publish(UpdateWorld::files('1.1.1'), ['version' => '1.1.1']);
-        static::assertSame(SoftwareUpdates::AVAILABLE, $this->updates()->search($now));
-        static::assertSame('1.1.1', $this->updates()->available($now)?->version);
-    }
-
-    public function testNeverFallsBackToTheOtherAddress(): void
-    {
-        $source = $this->world->source(UpdateWorld::URL, true, null);
-        $updates = function (string $installed) use (&$source): SoftwareUpdates {
-            return new SoftwareUpdates($this->settings, $source, $this->world->keys(), $this->world->package($source), $installed);
-        };
-        static::assertSame([], $updates('1.0.0')->blockers());
-        static::assertSame(['no_source'], $updates('1.0.0-beta.1')->blockers());
-        $this->settings->update(['pre_releases' => 1]);
-        static::assertSame(['no_source'], $updates('1.0.0')->blockers());
-
-        // Without the address of the stable versions, a stable shop would miss security updates
-        $source = $this->world->source(null);
-        static::assertSame(['no_source'], $updates('1.0.0')->blockers());
-        static::assertSame([], $updates('1.0.0-beta.1')->blockers());
-    }
-
-    public function testAPreReleaseDoesNotHideASecurityUpdate(): void
-    {
-        $now = new DateTimeImmutable();
-        $this->settings->update(['pre_releases' => 1]);
-        $this->world->publish(UpdateWorld::files('1.2.0-beta.1'), ['version' => '1.2.0-beta.1'], 'pre');
-        $this->world->publish(UpdateWorld::files('1.1.1'), ['version' => '1.1.1', 'security' => true]);
-        static::assertSame(SoftwareUpdates::AVAILABLE, $this->updates()->search($now));
-        $offer = $this->updates()->offer($now);
-        static::assertSame(['1.1.1', false], [$offer['manifest']->version ?? null, $offer['preReleases'] ?? null]);
-
-        // Once it is installed, the beta is next
-        $offer = $this->updates('1.1.1')->offer($now);
-        static::assertSame(['1.2.0-beta.1', true], [$offer['manifest']->version ?? null, $offer['preReleases'] ?? null]);
-
-        // A shop that runs the beta gets no older version
-        static::assertSame(SoftwareUpdates::CURRENT, $this->updates('1.2.0-beta.1')->search($now));
-    }
-
-    public function testAFailureOfOneAddressIsShownAndKeepsWhatWasFound(): void
-    {
-        $now = new DateTimeImmutable();
-        $this->settings->update(['pre_releases' => 1]);
-        $this->world->publish(UpdateWorld::files('1.2.0-beta.1'), ['version' => '1.2.0-beta.1'], 'pre');
-        $this->world->publish(UpdateWorld::files('1.1.1'), ['version' => '1.1.1']);
-        $this->updates()->search($now);
-        $server = $this->world->server;
-
-        unset($this->world->server['/latest/update.json']);
-        static::assertSame(UpdateException::UNREACHABLE, $this->updates()->search($now));
-        static::assertSame('1.1.1', $this->updates()->available($now)?->version);
-
-        $this->world->server = $server;
-        $this->world->server['/pre/update.json'] = '<html>';
-        static::assertSame(UpdateException::SIGNATURE, $this->updates()->search($now));
-        static::assertSame('1.1.1', $this->updates()->available($now)?->version);
-        static::assertSame('1.2.0-beta.1', $this->updates('1.1.1')->available($now)?->version);
-    }
-
-    public function testAStableVersionSeenAtTheAddressOfThePreReleasesCountsForBoth(): void
-    {
-        $now = new DateTimeImmutable();
-        $time = static fn (string $change): string => $now->modify($change)->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
-        $this->settings->update(['pre_releases' => 1]);
-        $this->world->publish(UpdateWorld::files('1.1.1'), ['version' => '1.1.1']);
-        $this->world->publish(UpdateWorld::files(), ['created' => $time('-1 minute')], 'pre');
-        static::assertSame(SoftwareUpdates::AVAILABLE, $this->updates()->search($now));
-        static::assertSame('1.2.0', $this->updates()->available($now)?->version);
-
-        // Also after switching the pre-releases off, nobody can offer the older version again
-        $this->settings->update(['pre_releases' => 0]);
-        static::assertNull($this->updates()->available($now));
-        static::assertSame(UpdateException::ROLLBACK, $this->updates()->search($now));
-        // The same version is fine, although its description is older than the one at the other address
-        $this->world->publish(UpdateWorld::files(), ['created' => $time('-30 minutes')]);
-        static::assertSame(SoftwareUpdates::AVAILABLE, $this->updates()->search($now));
-
-        // An older stable version there changes nothing
-        $this->settings->update(['pre_releases' => 1, 'highest_version' => '1.3.0']);
-        $this->updates()->search($now);
-        static::assertSame('1.3.0', $this->settings->read()['highestVersion']);
-    }
-
-    public function testNoBetaOfAVersionThatIsFinished(): void
-    {
-        $now = new DateTimeImmutable();
-        $this->settings->update(['pre_releases' => 1]);
-        $this->world->publish(UpdateWorld::files('1.2.0-beta.1'), ['version' => '1.2.0-beta.1'], 'pre');
-        $this->world->publish(UpdateWorld::files(), ['expires' => gmdate('Y-m-d\TH:i:s\Z', $now->getTimestamp() + 60)]);
-        $this->updates()->search($now);
-        static::assertSame('1.2.0', $this->updates()->available($now)?->version);
-        // The description of the finished version has expired, the one of the beta has not
-        static::assertNull($this->updates()->available($now->modify('+1 hour')));
-    }
-
-    public function testRefusesOlderAndExpiredDescriptions(): void
-    {
-        $now = new DateTimeImmutable();
-        $time = static fn (string $change): string => $now->modify($change)->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
         $this->world->publish(UpdateWorld::files());
         $this->updates()->search($now);
+        static::assertCount(2, $this->world->requests);
+        static::assertSame(SoftwareUpdates::AVAILABLE, $this->updates()->search($now->modify('+299 seconds')));
+        static::assertCount(2, $this->world->requests);
+        $this->updates()->search($now->modify('+300 seconds'));
+        static::assertCount(4, $this->world->requests);
+        // The clock was set back
+        $this->updates()->search($now->modify('-1 day'));
+        static::assertCount(6, $this->world->requests);
+    }
 
-        // Older version, also if it is newer than the installed one
-        $this->world->publish(UpdateWorld::files('1.1.5'), ['version' => '1.1.5']);
-        static::assertSame(UpdateException::ROLLBACK, $this->updates()->search($now));
-        // Same version, but an earlier description
-        $this->world->publish(UpdateWorld::files(), ['created' => $time('-2 days')]);
-        static::assertSame(UpdateException::ROLLBACK, $this->updates()->search($now));
-        static::assertSame('1.2.0', $this->settings->read()['highestVersion']);
+    #[DataProvider('limitProvider')]
+    public function testWaitsAnHourWhenGitHubAcceptsNoMoreRequests(Response $answer, string $result): void
+    {
+        $now = new DateTimeImmutable();
+        $this->world->answers[self::LIST_PATH] = $answer;
+        static::assertSame($result, $this->updates()->search($now));
+        $this->world->answers = [];
+        $isLimit = $result === UpdateException::LIMITED;
+        static::assertSame($isLimit ? $result : SoftwareUpdates::CURRENT, $this->updates()->search($now->modify('+59 minutes')));
+        static::assertCount($isLimit ? 1 : 2, $this->world->requests);
+        static::assertSame(SoftwareUpdates::CURRENT, $this->updates()->search($now->modify('+2 hours')));
+    }
 
-        $this->world->publish(UpdateWorld::files('1.3.0'), ['version' => '1.3.0', 'expires' => $time('-1 minute')]);
-        static::assertSame(UpdateException::EXPIRED, $this->updates()->search($now));
-        $this->world->publish(UpdateWorld::files('1.3.0'), ['version' => '1.3.0', 'created' => $time('+3 days'), 'expires' => $time('+9 days')]);
-        static::assertSame(UpdateException::INVALID, $this->updates()->search($now));
-
-        // What was found expires as well
-        static::assertNotNull($this->updates()->available($now));
-        static::assertNull($this->updates()->available($now->modify('+2 days')));
-
-        $other = new UpdateWorld();
-        $other->remove();
-        $this->world->server['/latest/update.json'] = \Nuevo5\Components\Update\SignedManifest::create(UpdateWorld::manifest('', ['size' => 1, 'version' => '9.0.0']), $other->secretKey);
-        static::assertSame(UpdateException::SIGNATURE, $this->updates()->search($now));
-        static::assertSame('1.2.0', $this->settings->read()['highestVersion']);
+    /**
+     * @return iterable<string, array{Response, string}>
+     */
+    public static function limitProvider(): iterable
+    {
+        yield 'nothing left' => [new Response(403, ['X-RateLimit-Remaining' => '0']), UpdateException::LIMITED];
+        yield 'too many at once' => [new Response(403, ['Retry-After' => '60']), UpdateException::LIMITED];
+        yield 'too many requests' => [new Response(429), UpdateException::LIMITED];
+        yield 'another reason' => [new Response(403, ['X-RateLimit-Remaining' => '12']), UpdateException::UNREACHABLE];
     }
 
     private function updates(string $installed = '1.1.0'): SoftwareUpdates
     {
         $source = $this->world->source();
 
-        return new SoftwareUpdates($this->settings, $source, $this->world->keys(), $this->world->package($source), $installed);
+        return new SoftwareUpdates($this->settings, $source, $this->world->package($source), $installed);
     }
 }

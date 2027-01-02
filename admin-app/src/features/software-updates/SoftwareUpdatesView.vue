@@ -3,7 +3,7 @@
   SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 -->
 <script setup lang="ts">
-// Updates of nuevo5: search, the steps to install one, the switch and the updates so far
+// Updates of nuevo5: switching them on, search, the steps to install one, the way by hand and the updates so far
 // (docs/backend/software-updates.md).
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -15,6 +15,7 @@ import { formatDateTime } from '../../format';
 import { useSessionStore } from '../../stores/session';
 import ManualUpdate from './ManualUpdate.vue';
 import SettingsCard from './SettingsCard.vue';
+import TurnOnCard from './TurnOnCard.vue';
 import { searchProblem } from './updates';
 import UpdateSteps from './UpdateSteps.vue';
 
@@ -26,8 +27,6 @@ const searching = ref(false);
 const error = ref<string | null>(null);
 
 const canUpdate = computed(() => session.can('swagupdate', 'update'));
-/** Without a key in the code nothing can be offered here: the page explains the way by hand and has no switches. */
-const byHand = computed(() => state.value?.blockers.includes('no_key') ?? false);
 const possible = computed(() => state.value !== null && state.value.blockers.length === 0);
 const problem = computed(() => searchProblem(state.value?.searchResult ?? null));
 const canSeeLog = computed(() => session.can('log', 'read'));
@@ -65,11 +64,17 @@ async function search(): Promise<void> {
     searching.value = false;
   }
 }
+
+/** Whoever switches the updates on wants to know whether there is one. */
+function turnedOn(value: SoftwareUpdateState): void {
+  state.value = value;
+  void search();
+}
 </script>
 
 <template>
   <div class="page">
-    <PageHeader :title="t('softwareUpdates.title')" :subtitle="t(byHand ? 'softwareUpdates.manual.subtitle' : 'softwareUpdates.subtitle')">
+    <PageHeader :title="t('softwareUpdates.title')" :subtitle="t('softwareUpdates.subtitle')">
       <template v-if="state?.enabled && possible && canUpdate" #actions>
         <v-btn :color="state.update ? undefined : 'primary'" :variant="state.update ? 'tonal' : 'flat'" :loading="searching" @click="search">{{ t('softwareUpdates.search.start') }}</v-btn>
       </template>
@@ -84,24 +89,25 @@ async function search(): Promise<void> {
     <template v-if="state">
       <p>{{ state.installedVersion ? t('softwareUpdates.installed', { version: state.installedVersion }) : t('softwareUpdates.development') }}</p>
 
-      <ManualUpdate v-if="byHand" />
-      <v-alert v-else-if="state.blockers.length > 0" type="info" variant="tonal" class="mb-4" :title="t('softwareUpdates.blocked.title')">
+      <v-alert v-if="state.blockers.length > 0" type="info" variant="tonal" class="mb-4" :title="t('softwareUpdates.blocked.title')">
         <ul class="reasons">
           <li v-for="blocker in state.blockers" :key="blocker">{{ t(`softwareUpdates.blocked.${blocker}`) }}</li>
         </ul>
         <p class="mt-2 mb-0">{{ t('softwareUpdates.blocked.byHand') }}</p>
       </v-alert>
+      <TurnOnCard v-else-if="!state.enabled && canUpdate" :state="state" @saved="turnedOn" @reload="load" />
       <v-alert v-else-if="!state.enabled" type="info" variant="tonal" class="mb-4" :title="t('softwareUpdates.off.title')">{{ t('softwareUpdates.off.text') }}</v-alert>
       <template v-else>
-        <v-alert v-if="problem" :type="problem === 'unreachable' ? 'warning' : 'error'" variant="tonal" role="alert" class="mb-4" :title="t(`softwareUpdates.search.${problem}.title`)">{{ t(`softwareUpdates.search.${problem}.text`) }}</v-alert>
+        <v-alert v-if="problem" :type="problem === 'invalid' ? 'error' : 'warning'" variant="tonal" role="alert" class="mb-4" :title="t(`softwareUpdates.search.${problem}.title`)">{{ t(`softwareUpdates.search.${problem}.text`) }}</v-alert>
         <v-alert v-else-if="state.searchResult === 'current' && !state.update" type="success" variant="tonal" role="status" class="mb-4">{{ t('softwareUpdates.search.current') }}</v-alert>
         <p class="text-body-2 text-medium-emphasis">{{ state.searchedAt ? t('softwareUpdates.search.last', { time: formatDateTime(state.searchedAt) }) : t('softwareUpdates.search.never') }}</p>
         <UpdateSteps v-if="state.update" :update="state.update" :installed-version="state.installedVersion" @reload="load" />
       </template>
 
-      <SettingsCard v-if="!byHand" :state="state" @saved="(value) => { state = value; }" @reload="load" />
+      <ManualUpdate :open="!possible" />
+      <SettingsCard v-if="state.enabled" :state="state" @saved="(value) => { state = value; }" @reload="load" />
 
-      <v-card v-if="!byHand || state.history.length > 0" variant="outlined">
+      <v-card v-if="state.enabled || state.history.length > 0" variant="outlined">
         <v-card-title tag="h2" class="text-wrap">{{ t('softwareUpdates.history.title') }}</v-card-title>
         <v-card-text>
           <p v-if="state.history.length === 0">{{ t('softwareUpdates.history.empty') }}</p>

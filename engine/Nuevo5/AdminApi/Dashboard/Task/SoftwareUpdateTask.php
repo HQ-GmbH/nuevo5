@@ -17,7 +17,6 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Dashboard\Task;
 
-use DateTimeImmutable;
 use Nuevo5\AdminApi\Dashboard\DashboardTask;
 use Nuevo5\AdminApi\Dashboard\TaskResult;
 use Nuevo5\AdminApi\Security\AdminApiContext;
@@ -52,7 +51,7 @@ final class SoftwareUpdateTask implements DashboardTask
 
     public function load(AdminApiContext $context, string $language): TaskResult
     {
-        $manifest = $this->settings->read()['enabled'] ? $this->updates->available(new DateTimeImmutable()) : null;
+        $manifest = $this->settings->read()['enabled'] ? $this->updates->available() : null;
 
         return new TaskResult($manifest !== null ? 1 : 0, $manifest !== null ? ['version' => $manifest->version, 'security' => $manifest->security ? '1' : null] : []);
     }

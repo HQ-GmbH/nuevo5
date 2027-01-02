@@ -24,7 +24,7 @@ use Doctrine\DBAL\Connection;
  * The one row with the switch and the result of the last search, and the updates started from the backend. Off by
  * default: the shop asks no server before someone switches it on.
  *
- * @phpstan-type Settings array{enabled: bool, dailySearch: bool, preReleases: bool, enabledBy: string|null, enabledAt: string|null, searchedAt: string|null, searchResult: string|null, manifest: string|null, highestVersion: string|null, highestCreated: string|null, preManifest: string|null, preHighestVersion: string|null, preHighestCreated: string|null}
+ * @phpstan-type Settings array{enabled: bool, dailySearch: bool, preReleases: bool, enabledBy: string|null, enabledAt: string|null, searchedAt: string|null, searchResult: string|null, manifest: string|null}
  * @phpstan-type HistoryRow array{id: int, fromVersion: string, toVersion: string, sha256: string, userName: string|null, startedAt: string, finishedAt: string|null}
  */
 class UpdateSettings
@@ -54,13 +54,9 @@ class UpdateSettings
             'enabledBy' => self::text($row['enabled_by'] ?? null),
             'enabledAt' => self::text($row['enabled_at'] ?? null),
             'searchedAt' => self::text($row['searched_at'] ?? null),
-            'searchResult' => self::text($row['search_result'] ?? null),
+            // Earlier versions have stored results that do not exist any more
+            'searchResult' => \in_array($row['search_result'] ?? null, SoftwareUpdates::RESULTS, true) ? $row['search_result'] : null,
             'manifest' => self::text($row['manifest'] ?? null),
-            'highestVersion' => self::text($row['highest_version'] ?? null),
-            'highestCreated' => self::text($row['highest_created'] ?? null),
-            'preManifest' => self::text($row['pre_manifest'] ?? null),
-            'preHighestVersion' => self::text($row['pre_highest_version'] ?? null),
-            'preHighestCreated' => self::text($row['pre_highest_created'] ?? null),
         ];
     }
 

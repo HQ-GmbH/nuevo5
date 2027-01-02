@@ -140,12 +140,13 @@ Thumbs.db
 # nuevo5: counts queries, memory and sizes per page of a test shop (build/performance/README.md)
 !/build/performance/
 !/build/performance/**
-# nuevo5: tool that signs update packages, never keys (build/update/README.md)
+# nuevo5: builds the packages of a release (build/update/README.md)
 !/build/update/
 !/build/update/README.md
 !/build/update/update.php
 !/build/update/AuditEvidence.php
 !/build/update/package.sh
+!/build/update/release.json
 !/build/artifacts/.gitkeep
 !/build/logs/mink/.gitkeep
 /tests/nightwatch/node_modules

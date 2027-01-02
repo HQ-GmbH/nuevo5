@@ -157,6 +157,7 @@ async function remove(): Promise<void> {
 
 <template>
   <v-alert v-if="error" type="error" variant="tonal" role="alert" class="mb-4">{{ error }}</v-alert>
+  <v-alert type="info" variant="tonal" class="mb-4" :title="t('softwareUpdates.copyFirst.title')">{{ t('softwareUpdates.copyFirst.text') }}</v-alert>
 
   <v-card variant="outlined" class="mb-4">
     <v-card-title tag="h2" class="text-wrap">
@@ -167,7 +168,7 @@ async function remove(): Promise<void> {
     <v-card-text>
       <p>{{ t('softwareUpdates.download.facts', { installed: installedVersion ?? '–', released: formatDate(update.releasedAt), size: formatFileSize(update.size) }) }}</p>
       <p v-if="update.preRelease">{{ t('softwareUpdates.download.preRelease') }}</p>
-      <p>{{ t('softwareUpdates.download.signed') }}</p>
+      <p>{{ t('softwareUpdates.download.compared') }}</p>
       <template v-if="notes">
         <h3 class="mt-4 mb-1">{{ t('softwareUpdates.download.notes') }}</h3>
         <p class="notes">{{ notes }}</p>

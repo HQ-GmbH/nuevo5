@@ -7,12 +7,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Component, type ComponentInternalInstance, createRenderer, createSSRApp, defineComponent, h, ssrContextKey } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { type AdminApiClient, ApiError } from '../src/api/client';
-import type { AvailableUpdate, SoftwareUpdateState, UpdateCheck, UpdateCheckKey, UpdateCheckStatus } from '../src/api/types/software-updates';
+import type { AvailableUpdate, SoftwareUpdateState, UpdateBlocker, UpdateCheck, UpdateCheckKey, UpdateCheckStatus, UpdateSearchResult } from '../src/api/types/software-updates';
 import CheckList from '../src/features/software-updates/CheckList.vue';
 import texts from '../src/features/software-updates/i18n';
 import ManualUpdate from '../src/features/software-updates/ManualUpdate.vue';
 import SoftwareUpdatesView from '../src/features/software-updates/SoftwareUpdatesView.vue';
-import { askedHosts, missingStep, runSteps, searchProblem, worstStatus } from '../src/features/software-updates/updates';
+import TurnOnCard from '../src/features/software-updates/TurnOnCard.vue';
+import { missingStep, runSteps, searchProblem, worstStatus } from '../src/features/software-updates/updates';
 import UpdateSteps from '../src/features/software-updates/UpdateSteps.vue';
 import { i18n, loadModuleMessages, loadSharedMessages } from '../src/i18n';
 import { useSessionStore } from '../src/stores/session';
@@ -58,7 +59,7 @@ async function text(component: Component, props: Record<string, unknown>): Promi
 }
 
 const update = (changes: Partial<AvailableUpdate> = {}): AvailableUpdate => ({
-  version: '1.2.0', preRelease: false, security: true, createdAt: '2027-02-20T10:00:00+01:00', releasedAt: '2027-01-10T10:00:00+01:00', expiresAt: '2027-04-10T10:00:00+02:00', size: 1000, notes: { de: 'Schneller', en: 'Faster' }, downloadedBytes: 0, downloaded: false, unpacked: false, ...changes,
+  version: '1.2.0', preRelease: false, security: true, releasedAt: '2027-01-10T10:00:00+01:00', size: 1000, notes: { de: 'Schneller', en: 'Faster' }, downloadedBytes: 0, downloaded: false, unpacked: false, ...changes,
 });
 const check = (key: UpdateCheckKey, status: UpdateCheckStatus, changes: Partial<UpdateCheck> = {}): UpdateCheck => ({ key, status, params: {}, items: [], more: 0, ...changes });
 const post = vi.fn();
@@ -110,7 +111,7 @@ describe('order of the steps', () => {
     expect(searchProblem(null)).toBeNull();
     expect(searchProblem('current')).toBeNull();
     expect(searchProblem('available')).toBeNull();
-    expect(searchProblem('rollback')).toBe('rollback');
+    expect(searchProblem('limited')).toBe('limited');
   });
 
   it('repeats a step until it is complete, and stops without progress or after leaving the page', async () => {
@@ -153,16 +154,6 @@ describe('texts', () => {
   });
 });
 
-describe('settings', () => {
-  it('names every server the shop asks, each one once', () => {
-    const hosts = { sourceHost: 'updates.example', preReleaseHost: 'beta.example', usesPreReleases: true };
-    expect(askedHosts({ ...hosts, usesPreReleases: false })).toEqual(['updates.example']);
-    expect(askedHosts(hosts)).toEqual(['updates.example', 'beta.example']);
-    expect(askedHosts({ ...hosts, preReleaseHost: 'updates.example' })).toEqual(['updates.example']);
-    expect(askedHosts({ ...hosts, sourceHost: null })).toEqual(['beta.example']);
-  });
-});
-
 describe('page of an update', () => {
   it('shows the version, the changes and what is missing', async () => {
     const shown = await text(UpdateSteps, { update: update(), installedVersion: '1.1.0' });
@@ -170,6 +161,7 @@ describe('page of an update', () => {
     expect(shown).toContain('Sicherheitsupdate');
     expect(shown).toContain('Schneller');
     expect(shown).toContain('Lade zuerst das Paket herunter.');
+    expect(shown).toContain('Öffne diese Seite in der Kopie');
   });
 
   it('names a pre-release as such', async () => {
@@ -230,28 +222,48 @@ describe('page of an update', () => {
   });
 });
 
-describe('updates by hand', () => {
-  const STATE = { installedVersion: '1.0.0', blockers: ['no_key'], enabled: false, history: [], update: null, searchResult: null, searchedAt: null } as unknown as SoftwareUpdateState;
+describe('page in each state', () => {
+  const STATE: SoftwareUpdateState = {
+    installedVersion: '1.0.0', blockers: [], repository: 'HQ-GmbH/nuevo5', enabled: false, dailySearch: false, preReleases: false, usesPreReleases: false, enabledBy: null, enabledAt: null, changed: 'a', searchedAt: null, searchResult: null, running: false, update: null, history: [],
+  };
 
-  it('replaces the reasons and switches as long as there is no key in the code', async () => {
-    const get = vi.fn().mockResolvedValue(STATE);
-    useSessionStore().use({ get, post } as unknown as AdminApiClient);
-    const page = mount<{ state: SoftwareUpdateState | null; byHand: boolean; possible: boolean }>(SoftwareUpdatesView, {});
+  it('switches updates and daily search on with one click and searches at once', async () => {
+    const shown = await text(TurnOnCard, { state: STATE });
+    expect(shown).toContain('HQ-GmbH/nuevo5');
+    expect(shown).toContain('IP-Adresse');
+
+    const put = vi.fn().mockResolvedValue({ ...STATE, enabled: true, dailySearch: true });
+    useSessionStore().use({ get: vi.fn().mockResolvedValue(STATE), put, post } as unknown as AdminApiClient);
+    const saved = vi.fn();
+    mount<{ turnOn: () => void }>(TurnOnCard, { state: STATE, onSaved: saved }).turnOn();
+    await vi.waitFor(() => expect(saved).toHaveBeenCalled());
+    expect(put).toHaveBeenCalledWith('/software-updates/settings', { enabled: true, dailySearch: true, preReleases: false, changed: 'a' });
+
+    const page = mount<{ state: SoftwareUpdateState | null; turnedOn: (state: SoftwareUpdateState) => void }>(SoftwareUpdatesView, {});
     await vi.waitFor(() => expect(page.state).not.toBeNull());
-    expect([page.byHand, page.possible]).toEqual([true, false]);
-
-    get.mockResolvedValue({ ...STATE, blockers: ['no_zip'] });
-    const other = mount<{ state: SoftwareUpdateState | null; byHand: boolean }>(SoftwareUpdatesView, {});
-    await vi.waitFor(() => expect(other.state).not.toBeNull());
-    expect(other.byHand).toBe(false);
+    expect(post).not.toHaveBeenCalled();
+    post.mockResolvedValue({ ...STATE, enabled: true, dailySearch: true, searchResult: 'current' });
+    page.turnedOn({ ...STATE, enabled: true, dailySearch: true });
+    expect(post).toHaveBeenCalledWith('/software-updates/search', {});
+    await vi.waitFor(() => expect(page.state?.searchResult).toBe('current'));
   });
 
-  it('names the copy before the shop, in both languages', async () => {
-    const german = await text(ManualUpdate, {});
+  it('has a text for every reason and every result, in both languages', () => {
+    const blockers: UpdateBlocker[] = ['locked', 'no_version', 'no_source', 'no_zip'];
+    const problems: UpdateSearchResult[] = ['unreachable', 'limited', 'invalid'];
+    for (const language of ['de', 'en'] as const) {
+      const { blocked, search } = texts[language].softwareUpdates;
+      expect(Object.keys(blocked)).toEqual(['title', ...blockers, 'byHand']);
+      expect(problems.filter((problem) => !(problem in search))).toEqual([]);
+    }
+  });
+
+  it('names the copy before the shop in the steps by hand, in both languages', async () => {
+    const german = await text(ManualUpdate, { open: true });
     expect(german.indexOf('In der Kopie einspielen')).toBeGreaterThan(german.indexOf('Kopie des Shops anlegen'));
     expect(german.indexOf('Im Shop einspielen')).toBeGreaterThan(german.indexOf('Prüfen'));
     expect(german).toContain('/recovery/update/');
     i18n.global.locale.value = 'en';
-    expect(await text(ManualUpdate, {})).toContain('Install it in the shop');
+    expect(await text(ManualUpdate, { open: false })).toContain('Install it in the shop');
   });
 });

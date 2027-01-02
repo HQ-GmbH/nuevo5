@@ -262,24 +262,13 @@ return array_replace_recursive([
     'mail' => [
         'charset' => 'utf-8',
     ],
-    'update' => [
-        // nuevo5: the backend update (SwagUpdate) is disabled until the project provides its own
-        // release source. The former upstream source would install shopware AG packages and overwrite the
-        // changes of this project. To enable it, set 'enabled' => true and 'url' to a compatible releases.json.
-        'enabled' => false,
-        'url' => null,
-        'draft' => false,
-        'prerelease' => false,
-    ],
     'nuevo5_update' => [
-        // nuevo5: signed updates from the backend (docs/backend/software-updates.md). They stay off until a user
-        // switches them on in the backend. 'enabled' => false forbids that for the whole installation, e.g. if the
-        // hoster installs the updates. 'url' is the https address of the signed description (update.json) of the stable
-        // versions, 'preReleaseUrl' the one of betas and release candidates; shops that run or choose a pre-release ask it
-        // as well. The package is in the same directory. Without an address, nothing is fetched.
+        // nuevo5: updates from the backend (docs/backend/software-updates.md). They come from the releases of nuevo5 on
+        // GitHub and stay off until a user switches them on in the backend; before that, no server is asked. 'enabled' =>
+        // false forbids that for the whole installation, e.g. if the hoster installs the updates. 'repository' is another
+        // repository on GitHub ("owner/name"), e.g. to rehearse an update or for a fork.
         'enabled' => true,
-        'url' => null,
-        'preReleaseUrl' => null,
+        'repository' => null,
     ],
     'nuevo5_price_history' => [
         // nuevo5: price history for the lowest price of the last 30 days (§ 11 PAngV, docs/ROADMAP.md R7). The history is

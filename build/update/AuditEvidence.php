@@ -23,7 +23,7 @@ use JsonException;
 
 /**
  * Proof that the dependencies of a package were checked for known vulnerabilities, written by
- * .github/scripts/dependency-audit.php next to the package. Without a valid one nothing is built and nothing is signed.
+ * .github/scripts/dependency-audit.php next to the package. Without a valid one no package and no description is built.
  *
  * @phpstan-type Evidence array{format: int, commit: string, checkedAt: string, lockFiles: array<string, string>, exceptions: list<array{id: string, package: string, expires: string}>, packages: array<string, string>}
  */

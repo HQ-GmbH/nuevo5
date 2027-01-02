@@ -18,13 +18,12 @@ declare(strict_types=1);
 namespace Nuevo5\Components\Update;
 
 use DateTimeImmutable;
-use DateTimeZone;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Filesystem\Exception\IOException;
 
 /**
- * Updates of nuevo5 from the backend (docs/backend/software-updates.md): what is possible, the search and the
- * description that is valid right now. The signature is checked again every time the description is used.
+ * Updates of nuevo5 from the backend (docs/backend/software-updates.md): what is possible, the search and the update that
+ * was found.
  *
  * @phpstan-import-type Settings from UpdateSettings
  */
@@ -34,28 +33,34 @@ class SoftwareUpdates
     public const AVAILABLE = 'available';
 
     /**
+     * Everything a search can end with
+     */
+    public const RESULTS = [self::CURRENT, self::AVAILABLE, UpdateException::UNREACHABLE, UpdateException::LIMITED, UpdateException::INVALID];
+
+    /**
      * One search, download or start at a time (ShopLock).
      */
     public const LOCK = 'nuevo5_software_update';
 
     /**
-     * How far the clock of a server may be wrong.
+     * Seconds in which the last result is used again. GitHub allows 60 requests per hour and address; on shared
+     * servers others use them up as well.
      */
-    private const CLOCK_TOLERANCE = '+1 day';
+    private const PAUSE = 300;
+    private const PAUSE_AFTER_LIMIT = 3600;
 
     public function __construct(
         private readonly UpdateSettings $settings,
         private readonly UpdateSource $source,
-        private readonly UpdateKeys $keys,
         private readonly UpdatePackage $package,
         private readonly ?string $installed,
         private readonly ?LoggerInterface $logger = null,
     ) {
     }
 
-    public static function create(UpdateSettings $settings, UpdateSource $source, UpdateKeys $keys, UpdatePackage $package, LoggerInterface $logger): self
+    public static function create(UpdateSettings $settings, UpdateSource $source, UpdatePackage $package, LoggerInterface $logger): self
     {
-        return new self($settings, $source, $keys, $package, Nuevo5Version::installed(), $logger);
+        return new self($settings, $source, $package, Nuevo5Version::installed(), $logger);
     }
 
     public function installedVersion(): ?string
@@ -64,8 +69,7 @@ class SoftwareUpdates
     }
 
     /**
-     * Whether the shop also asks the address of the pre-releases: if a beta or release candidate is installed or the
-     * operator has chosen them.
+     * Whether pre-releases are offered as well: if a beta or release candidate is installed or the operator has chosen them.
      *
      * @param Settings $settings
      */
@@ -77,85 +81,60 @@ class SoftwareUpdates
     /**
      * Why updates from the backend are not possible in this shop, no matter what the user switches on.
      *
-     * @param Settings|null $settings if they are known already
-     *
-     * @return list<'locked'|'no_key'|'no_sodium'|'no_source'|'no_version'|'no_zip'>
+     * @return list<'locked'|'no_source'|'no_version'|'no_zip'>
      */
-    public function blockers(?array $settings = null): array
+    public function blockers(): array
     {
-        $addresses = $this->addresses($settings ?? $this->settings->read());
-
         return array_keys(array_filter([
             'locked' => $this->source->isLocked(),
-            'no_key' => $this->keys->isEmpty(),
             'no_version' => $this->installed === null,
-            'no_source' => \in_array(false, array_map($this->source->isConfigured(...), $addresses), true),
-            'no_sodium' => !SignedManifest::isSupported(),
+            'no_source' => $this->source->repository() === null,
             'no_zip' => !\extension_loaded('zip'),
         ]));
     }
 
     /**
-     * Asks every address of the shop once. The result is stored, also a failure, so that nobody takes an old answer for a
-     * new one. If one address fails, what was found at the other one is still offered, but the result is the failure.
+     * Looks for a newer version. The result is stored, also a failure, so that nobody takes an old answer for a new one. An
+     * update found before stays if the search fails.
      *
-     * @return string "current", "available" or a reason of UpdateException
+     * @return string one of RESULTS
      */
     public function search(DateTimeImmutable $now): string
     {
-        $problem = null;
-        foreach ($this->addresses($this->settings->read()) as $preReleases) {
-            try {
-                $this->ask($preReleases, $now);
-            } catch (UpdateException $exception) {
-                $problem ??= $exception->reason;
-                // The page only names the kind of problem and points to the log
-                $this->logger?->error('Search for updates' . ($preReleases ? ' (pre-releases): ' : ': ') . $exception->getMessage());
-            }
+        $settings = $this->settings->read();
+        if ($settings['searchResult'] !== null && $this->isPaused($settings, $now)) {
+            return $settings['searchResult'];
         }
-        $result = $problem ?? ($this->offer($now) !== null ? self::AVAILABLE : self::CURRENT);
-        $this->settings->update(['searched_at' => $now->format('Y-m-d H:i:s'), 'search_result' => $result]);
+        $values = ['searched_at' => $now->format('Y-m-d H:i:s')];
+        try {
+            $values['manifest'] = $this->find($settings);
+            $values['search_result'] = $values['manifest'] !== null ? self::AVAILABLE : self::CURRENT;
+        } catch (UpdateException $exception) {
+            $values['search_result'] = $exception->reason;
+            // The page only names the kind of problem and points to the log
+            $this->logger?->error('Search for updates: ' . $exception->getMessage());
+        }
+        $this->settings->update($values);
 
-        return $result;
+        return $values['search_result'];
     }
 
     /**
      * Description of the update that was found, null if there is none (any more).
      */
-    public function available(DateTimeImmutable $now): ?UpdateManifest
-    {
-        return $this->offer($now)['manifest'] ?? null;
-    }
-
-    /**
-     * The update that was found and the address it is from. A newer stable version always comes first: a beta must not hide
-     * a security update. The beta is offered afterwards.
-     *
-     * @return array{manifest: UpdateManifest, preReleases: bool}|null
-     */
-    public function offer(DateTimeImmutable $now): ?array
+    public function available(): ?UpdateManifest
     {
         $settings = $this->settings->read();
-        if ($this->blockers($settings) !== []) {
+        if ($settings['manifest'] === null || $this->blockers() !== []) {
             return null;
         }
-        foreach ($this->addresses($settings) as $preReleases) {
-            $envelope = $settings[$preReleases ? 'preManifest' : 'manifest'];
-            if ($envelope === null) {
-                continue;
-            }
-            try {
-                $manifest = SignedManifest::open($envelope, $this->keys);
-                $this->assertUsable($manifest, $settings, $now, $preReleases);
-            } catch (UpdateException) {
-                continue;
-            }
-            if ($this->isOffered($manifest, $settings, $preReleases)) {
-                return ['manifest' => $manifest, 'preReleases' => $preReleases];
-            }
+        try {
+            $manifest = UpdateManifest::fromJson($settings['manifest']);
+        } catch (UpdateException) {
+            return null;
         }
 
-        return null;
+        return $this->isOffered($manifest->version, Nuevo5Version::isPreRelease($manifest->version), $settings) ? $manifest : null;
     }
 
     /**
@@ -167,7 +146,7 @@ class SoftwareUpdates
             return;
         }
         if ($this->settings->finished($this->installed, $now)) {
-            $this->settings->update(['manifest' => null, 'pre_manifest' => null, 'search_result' => null, 'searched_at' => null]);
+            $this->settings->update(['manifest' => null, 'search_result' => null, 'searched_at' => null]);
             $this->removePackage();
 
             return;
@@ -179,67 +158,71 @@ class SoftwareUpdates
     }
 
     /**
-     * The addresses the shop asks, the one of the stable versions first; true is the one of the pre-releases. Before the
-     * first stable version exists, a shop with a pre-release has no address for them. A shop with a stable version always
-     * needs it, otherwise it would miss security updates without knowing.
-     *
-     * @param Settings $settings
-     *
-     * @return non-empty-list<bool>
-     */
-    private function addresses(array $settings): array
-    {
-        if (!$this->usesPreReleases($settings)) {
-            return [false];
-        }
-
-        return Nuevo5Version::isPreRelease((string) $this->installed) && !$this->source->isConfigured() ? [true] : [false, true];
-    }
-
-    /**
-     * @throws UpdateException
-     */
-    private function ask(bool $preReleases, DateTimeImmutable $now): void
-    {
-        $envelope = $this->source->manifest($preReleases);
-        $manifest = SignedManifest::open($envelope, $this->keys);
-        $settings = $this->settings->read();
-        $this->assertUsable($manifest, $settings, $now, $preReleases);
-        $prefix = $preReleases ? 'pre_' : '';
-        $values = [$prefix . 'manifest' => $this->isOffered($manifest, $settings, $preReleases) ? $envelope : null];
-        // A pre-release at the wrong address must not become the highest version: later stable ones would be "older"
-        if (!self::isMisplaced($manifest, $preReleases)) {
-            $values += [$prefix . 'highest_version' => $manifest->version, $prefix . 'highest_created' => self::stored($manifest->created)];
-        }
-        // A stable version seen here counts for the other address as well. Its date does not: each address has descriptions
-        // of its own, renewed at different times.
-        if ($preReleases && !Nuevo5Version::isPreRelease($manifest->version)
-            && ($settings['highestVersion'] === null || version_compare($manifest->version, $settings['highestVersion'], '>'))
-        ) {
-            $values['highest_version'] = $manifest->version;
-        }
-        $this->settings->update($values);
-    }
-
-    /**
      * @param Settings $settings
      */
-    private function isOffered(UpdateManifest $manifest, array $settings, bool $preReleases): bool
+    private function isPaused(array $settings, DateTimeImmutable $now): bool
     {
-        if (self::isMisplaced($manifest, $preReleases) || !version_compare($manifest->version, (string) $this->installed, '>')) {
+        // The server could not be reached, so it has counted nothing
+        if ($settings['searchedAt'] === null || $settings['searchResult'] === UpdateException::UNREACHABLE) {
             return false;
         }
+        $seconds = $now->getTimestamp() - (new DateTimeImmutable($settings['searchedAt'], $now->getTimezone()))->getTimestamp();
 
-        // No beta of a version, if the shop has already seen the finished one or a later one
-        return !$preReleases || $settings['highestVersion'] === null || version_compare($manifest->version, $settings['highestVersion'], '>=');
+        return $seconds >= 0 && $seconds < ($settings['searchResult'] === UpdateException::LIMITED ? self::PAUSE_AFTER_LIMIT : self::PAUSE);
     }
 
     /**
-     * Pre-releases only come from their own address, even if one is published at the one of the stable versions.
+     * @param Settings $settings
+     *
+     * @throws UpdateException
+     *
+     * @return string|null description of the newest version, as it was published
      */
-    private static function isMisplaced(UpdateManifest $manifest, bool $preReleases): bool
+    private function find(array $settings): ?string
     {
-        return !$preReleases && Nuevo5Version::isPreRelease($manifest->version);
+        $release = $this->newest($settings);
+        if ($release === null) {
+            return null;
+        }
+        if (!isset($release->files[UpdateSource::DESCRIPTION])) {
+            throw new UpdateException(UpdateException::INVALID, sprintf('Release %s has no file "%s".', $release->version, UpdateSource::DESCRIPTION));
+        }
+        $description = $this->source->description($release);
+        $manifest = UpdateManifest::fromJson($description);
+        if ($manifest->version !== $release->version || ($release->files[$manifest->package] ?? null) !== $manifest->size) {
+            throw new UpdateException(UpdateException::INVALID, sprintf('The description of release %s is for another version or package.', $release->version));
+        }
+
+        return $description;
+    }
+
+    /**
+     * A newer stable version always comes first: a beta must not hide a security update. The beta is offered afterwards.
+     *
+     * @param Settings $settings
+     *
+     * @throws UpdateException
+     */
+    private function newest(array $settings): ?Release
+    {
+        $newest = null;
+        foreach ($this->source->releases() as $release) {
+            if ($this->isOffered($release->version, $release->preRelease, $settings)
+                && ($newest === null || ($release->preRelease !== $newest->preRelease ? $newest->preRelease : version_compare($release->version, $newest->version, '>')))
+            ) {
+                $newest = $release;
+            }
+        }
+
+        return $newest;
+    }
+
+    /**
+     * @param Settings $settings
+     */
+    private function isOffered(string $version, bool $preRelease, array $settings): bool
+    {
+        return version_compare($version, (string) $this->installed, '>') && (!$preRelease || $this->usesPreReleases($settings));
     }
 
     /**
@@ -252,40 +235,5 @@ class SoftwareUpdates
         } catch (IOException $exception) {
             $this->logger?->warning('The files of the finished update could not be deleted: ' . $exception->getMessage());
         }
-    }
-
-    /**
-     * A signed description stays valid until it expires and is never followed by an older one: nobody can hold back a
-     * security update for long or offer a version with known gaps again. Each address has its own order: a beta seen before
-     * must not make the next stable version "older".
-     *
-     * @param Settings $settings
-     *
-     * @throws UpdateException
-     */
-    private function assertUsable(UpdateManifest $manifest, array $settings, DateTimeImmutable $now, bool $preReleases): void
-    {
-        [$version, $created] = $preReleases
-            ? [$settings['preHighestVersion'], $settings['preHighestCreated']]
-            : [$settings['highestVersion'], $settings['highestCreated']];
-        if (($version !== null && version_compare($manifest->version, $version, '<'))
-            || ($created !== null && self::stored($manifest->created) < $created)
-        ) {
-            throw new UpdateException(UpdateException::ROLLBACK, 'The description is older than one this shop has already seen.');
-        }
-        if ($manifest->isExpired($now)) {
-            throw new UpdateException(UpdateException::EXPIRED, 'The description has expired.');
-        }
-        if ($manifest->created > $now->modify(self::CLOCK_TOLERANCE)) {
-            throw new UpdateException(UpdateException::INVALID, 'The description is from the future, the clock of the server is wrong.');
-        }
-    }
-
-    /**
-     * Always UTC, so that the order does not depend on the time zone of PHP.
-     */
-    private static function stored(DateTimeImmutable $time): string
-    {
-        return $time->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
     }
 }

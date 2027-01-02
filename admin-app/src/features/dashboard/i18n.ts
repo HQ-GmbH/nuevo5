@@ -58,7 +58,7 @@ const de = {
       progress: '{finished} von {total} Punkten erledigt',
       next: 'Als Nächstes: {items}',
       more: 'und ein weiterer Punkt | und {n} weitere Punkte',
-      item: { 'shop-data': 'Shopdaten', 'legal-pages': 'Impressum und Rechtstexte', mail: 'E-Mail-Absender', theme: 'Logo', 'document-logo': 'Logo für Belege', taxes: 'Steuern', shipping: 'Versand', payment: 'Zahlung', articles: 'Erster Artikel', https: 'Verschlüsselung (HTTPS)', cronjobs: 'Cronjobs' },
+      item: { 'shop-data': 'Shopdaten', 'legal-pages': 'Impressum und Rechtstexte', mail: 'E-Mail-Absender', theme: 'Logo', 'document-logo': 'Logo für Belege', taxes: 'Steuern', shipping: 'Versand', payment: 'Zahlung', articles: 'Erster Artikel', https: 'Verschlüsselung (HTTPS)', cronjobs: 'Cronjobs', 'software-updates': 'Updates von nuevo5' },
     },
     task: {
       none: 'Zurzeit ist nichts zu erledigen.',
@@ -173,7 +173,7 @@ const en: typeof de = {
       progress: '{finished} of {total} items done',
       next: 'Next: {items}',
       more: 'and one more item | and {n} more items',
-      item: { 'shop-data': 'Shop details', 'legal-pages': 'Legal notice and legal texts', mail: 'E-mail sender', theme: 'Logo', 'document-logo': 'Logo for documents', taxes: 'Taxes', shipping: 'Shipping', payment: 'Payment', articles: 'First article', https: 'Encryption (HTTPS)', cronjobs: 'Cron jobs' },
+      item: { 'shop-data': 'Shop details', 'legal-pages': 'Legal notice and legal texts', mail: 'E-mail sender', theme: 'Logo', 'document-logo': 'Logo for documents', taxes: 'Taxes', shipping: 'Shipping', payment: 'Payment', articles: 'First article', https: 'Encryption (HTTPS)', cronjobs: 'Cron jobs', 'software-updates': 'Updates of nuevo5' },
     },
     task: {
       none: 'There is nothing to do at the moment.',

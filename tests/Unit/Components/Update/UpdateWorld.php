@@ -21,8 +21,6 @@ use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Response;
-use Nuevo5\Components\Update\SignedManifest;
-use Nuevo5\Components\Update\UpdateKeys;
 use Nuevo5\Components\Update\UpdateManifest;
 use Nuevo5\Components\Update\UpdatePackage;
 use Nuevo5\Components\Update\UpdateSource;
@@ -32,22 +30,25 @@ use Symfony\Component\Filesystem\Filesystem;
 use ZipArchive;
 
 /**
- * A shop in a temporary directory, a package, a server in memory and keys that exist only for the test.
+ * A shop in a temporary directory, a package, and GitHub in memory.
  */
 final class UpdateWorld
 {
-    public const URL = 'https://updates.example/latest/update.json';
-
-    public const PRE_RELEASE_URL = 'https://beta.example/pre/update.json';
+    public const REPOSITORY = '/HQ-GmbH/nuevo5';
 
     public readonly string $root;
 
     /**
-     * @var non-empty-string
+     * List of the releases, as GitHub sends it.
+     *
+     * @var list<mixed>
      */
-    public readonly string $secretKey;
+    public array $releases = [];
 
-    public readonly string $publicKey;
+    /**
+     * Releases on one page of the list
+     */
+    public int $pageSize = 100;
 
     /**
      * Path on the server => content.
@@ -55,6 +56,13 @@ final class UpdateWorld
      * @var array<string, string>
      */
     public array $server = [];
+
+    /**
+     * Path on the server => answer instead of the content.
+     *
+     * @var array<string, Response>
+     */
+    public array $answers = [];
 
     /**
      * @var list<RequestInterface>
@@ -78,9 +86,6 @@ final class UpdateWorld
         $this->root = sys_get_temp_dir() . '/nuevo5_update_' . bin2hex(random_bytes(6));
         $this->filesystem->mkdir([$this->root . '/files', $this->root . '/engine', $this->root . '/recovery/update']);
         $this->filesystem->dumpFile($this->root . '/recovery/update/index.php', 'old');
-        $pair = sodium_crypto_sign_keypair();
-        $this->secretKey = sodium_crypto_sign_secretkey($pair);
-        $this->publicKey = base64_encode(sodium_crypto_sign_publickey($pair));
     }
 
     public function remove(): void
@@ -88,12 +93,15 @@ final class UpdateWorld
         $this->filesystem->remove($this->root);
     }
 
-    public function keys(): UpdateKeys
+    /**
+     * Path of a file of a release.
+     */
+    public static function path(string $file = 'update.json', string $version = '1.2.0'): string
     {
-        return new UpdateKeys([$this->publicKey]);
+        return self::REPOSITORY . '/releases/download/' . $version . '/' . $file;
     }
 
-    public function source(?string $url = self::URL, bool $enabled = true, ?string $preReleaseUrl = self::PRE_RELEASE_URL): UpdateSource
+    public function source(bool $enabled = true, ?string $repository = null): UpdateSource
     {
         $handler = function (RequestInterface $request, array $options): \GuzzleHttp\Promise\PromiseInterface {
             $this->requests[] = $request;
@@ -117,7 +125,7 @@ final class UpdateWorld
             {
                 return new Client($guzzleConfig + ['handler' => HandlerStack::create($this->handler)]);
             }
-        }, ['enabled' => $enabled, 'url' => $url, 'preReleaseUrl' => $preReleaseUrl]);
+        }, ['enabled' => $enabled, 'repository' => $repository]);
     }
 
     public function package(?UpdateSource $source = null): UpdatePackage
@@ -168,11 +176,13 @@ final class UpdateWorld
      */
     public static function manifest(string $package = 'package', array $changes = []): string
     {
+        $version = $changes['version'] ?? '1.2.0';
+
         return json_encode($changes + [
             'format' => 1,
             'product' => 'nuevo5',
-            'version' => '1.2.0',
-            'package' => 'nuevo5-1.2.0.zip',
+            'version' => $version,
+            'package' => 'nuevo5-' . $version . '.zip',
             'size' => \strlen($package),
             'sha256' => hash('sha256', $package),
             'files' => 50,
@@ -181,34 +191,58 @@ final class UpdateWorld
             'minimumPhp' => '8.3.0',
             'minimumMysql' => '8.0',
             'minimumMariadb' => '10.6',
-            'created' => gmdate('Y-m-d\TH:i:s\Z', time() - 3600),
-            'expires' => gmdate('Y-m-d\TH:i:s\Z', time() + 86400),
+            'released' => '2027-01-15T10:00:00Z',
             'security' => false,
             'notes' => ['de' => 'Neu', 'en' => 'New'],
         ], JSON_THROW_ON_ERROR);
     }
 
     /**
-     * Puts a package and its signed description onto the server, for stable versions unless $directory says otherwise.
+     * Puts a release with a package and its description onto the server.
      *
      * @param array<string, string> $files
      * @param array<string, mixed>  $changes of the description
+     * @param array<string, mixed>  $release what GitHub says differently about the release
      */
-    public function publish(array $files, array $changes = [], string $directory = 'latest'): UpdateManifest
+    public function publish(array $files, array $changes = [], array $release = []): UpdateManifest
     {
         $package = $this->zip($files);
-        $manifest = self::manifest($package, $changes);
-        $this->server = array_merge($this->server, [
-            '/' . $directory . '/update.json' => SignedManifest::create($manifest, $this->secretKey),
-            '/' . $directory . '/nuevo5-1.2.0.zip' => $package,
-        ]);
+        $json = self::manifest($package, $changes);
+        $manifest = UpdateManifest::fromJson($json);
+        $this->server[self::path('update.json', $manifest->version)] = $json;
+        $this->server[self::path($manifest->package, $manifest->version)] = $package;
+        $this->releases = array_values(array_filter($this->releases, static fn (mixed $other): bool => !\is_array($other) || $other['tag_name'] !== $manifest->version));
+        $this->releases[] = $release + [
+            'tag_name' => $manifest->version,
+            'draft' => false,
+            'prerelease' => str_contains($manifest->version, '-'),
+            'assets' => [
+                ['name' => 'update.json', 'size' => \strlen($json)],
+                ['name' => $manifest->package, 'size' => \strlen($package)],
+            ],
+        ];
 
-        return UpdateManifest::fromJson($manifest);
+        return $manifest;
     }
 
     private function answer(RequestInterface $request): Response
     {
-        $content = $this->server[$request->getUri()->getPath()] ?? null;
+        $path = $request->getUri()->getPath();
+        if (isset($this->answers[$path])) {
+            return $this->answers[$path];
+        }
+        if ($request->getUri()->getHost() === 'api.github.com' && $path === '/repos' . self::REPOSITORY . '/releases') {
+            parse_str($request->getUri()->getQuery(), $query);
+            $page = (int) ($query['page'] ?? 1);
+            $isLast = $page * $this->pageSize >= \count($this->releases);
+
+            return new Response(
+                200,
+                $isLast ? [] : ['Link' => sprintf('<https://api.github.com/repositories/1/releases?page=%d>; rel="next"', $page + 1)],
+                json_encode(\array_slice($this->releases, ($page - 1) * $this->pageSize, $this->pageSize), JSON_THROW_ON_ERROR)
+            );
+        }
+        $content = $this->server[$path] ?? null;
         if ($content === null) {
             return new Response(404);
         }
