@@ -49,7 +49,7 @@
                     <div class="alert--icon">
                         <div class="icon--element icon--info"></div>
                     </div>
-                    <div class="alert--content">{s name="InvalidVoucherGotRemoved" namespace="frontend/checkout/error_messages"}{/s}</div>
+                    <div class="alert--content">{if $sBasketVoucherRemovedInCart === 'aboveCartValue'}{s name="VoucherAboveCartValue" namespace="frontend/checkout/error_messages"}{/s}{else}{s name="InvalidVoucherGotRemoved" namespace="frontend/checkout/error_messages"}{/s}{/if}</div>
                 </div>
             {/if}
         {/block}

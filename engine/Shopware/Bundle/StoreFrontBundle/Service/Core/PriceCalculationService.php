@@ -27,6 +27,7 @@
 
 namespace Shopware\Bundle\StoreFrontBundle\Service\Core;
 
+use Nuevo5\Components\Price\PriceGroupPrice;
 use Nuevo5\Math\Rounding;
 use RuntimeException;
 use Shopware\Bundle\StoreFrontBundle\Exception\StructNotFoundException;
@@ -64,7 +65,7 @@ class PriceCalculationService implements PriceCalculationServiceInterface
 
         $prices = [];
         foreach ($rules as $rule) {
-            $prices[] = $this->calculatePriceStruct($rule, $tax, $context, true);
+            $prices[] = $this->calculatePriceStruct($rule, $tax, $context);
         }
 
         $product->setPrices($prices);
@@ -104,20 +105,17 @@ class PriceCalculationService implements PriceCalculationServiceInterface
         PriceRule $priceRule,
         ShopContextInterface $context
     ): Price {
-        if ($priceRule->getUnit() instanceof Unit) {
-            $priceRule->setPrice(
-                $priceRule->getUnit()->getMinPurchase() * $priceRule->getPrice()
-            );
-            $priceRule->getUnit()->setPurchaseUnit(
-                $priceRule->getUnit()->getMinPurchase() * $priceRule->getUnit()->getPurchaseUnit()
-            );
-            $priceRule->setPseudoPrice(
-                $priceRule->getUnit()->getMinPurchase() * $priceRule->getPseudoPrice()
-            );
-
-            $priceRule->setRegulationPrice(
-                $priceRule->getUnit()->getMinPurchase() * $priceRule->getRegulationPrice()
-            );
+        $unit = $priceRule->getUnit();
+        if ($unit instanceof Unit) {
+            $quantity = $unit->getMinPurchase();
+            $discount = $priceRule->getPriceGroupDiscount();
+            $priceRule->setPrice($quantity * ($priceRule->getUndiscountedPrice() ?? $priceRule->getPrice()));
+            if ($discount > 0) {
+                $priceRule->applyPriceGroupDiscount($discount);
+            }
+            $unit->setPurchaseUnit($quantity * $unit->getPurchaseUnit());
+            $priceRule->setPseudoPrice($quantity * $priceRule->getPseudoPrice());
+            $priceRule->setRegulationPrice($quantity * $priceRule->getRegulationPrice());
         }
 
         $tax = $context->getTaxRule($product->getTax()->getId());
@@ -134,22 +132,19 @@ class PriceCalculationService implements PriceCalculationServiceInterface
      * and the cheapest price struct.
      * All price structs will be calculated through this function.
      *
-     * With $asInBasket the discount of a price group is taken off the rounded price, see sBasket::getTaxesForUpdateProduct().
-     * Prices of lists are rounded once, as in the database queries for filters and sorting.
+     * The discount of a price group is taken off the rounded price, as in the basket.
      */
     private function calculatePriceStruct(
         PriceRule $rule,
         Tax $tax,
-        ShopContextInterface $context,
-        bool $asInBasket = false
+        ShopContextInterface $context
     ): Price {
         $price = new Price($rule);
 
         // Calculates the normal price of the struct.
         $price->setCalculatedPrice(
-            $asInBasket && $rule->getUndiscountedPrice() !== null
-                // Six decimals at most, as in sArticles::sRound()
-                ? Rounding::round(round($this->priceCalculatorService->calculatePrice($rule->getUndiscountedPrice(), $tax, $context) / 100 * (100 - $rule->getPriceGroupDiscount()), 6), 2)
+            $rule->getUndiscountedPrice() !== null
+                ? PriceGroupPrice::discounted((float) $this->priceCalculatorService->calculatePrice($rule->getUndiscountedPrice(), $tax, $context), $rule->getPriceGroupDiscount())
                 : $this->priceCalculatorService->calculatePrice($rule->getPrice(), $tax, $context)
         );
 

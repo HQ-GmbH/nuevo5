@@ -109,6 +109,7 @@ describe('texts and tabs', () => {
     const problem = (status: number, code?: string): Problem => ({ type: 'about:blank', title: '', status, code });
     expect(convertError({ ...problem(409, 'not_enough_stock'), numbers: ['SW1', 'SW2'] })).toEqual({ key: 'cancelledOrders.notEnoughStock', params: { numbers: 'SW1, SW2' } });
     expect(convertError(problem(409, 'customer_missing')).key).toBe('cancelledOrders.customerMissing');
+    expect(convertError(problem(409, 'negative_amount')).key).toBe('cancelledOrders.negativeAmount');
     expect(convertError(problem(403)).key).toBe('cancelledOrders.forbidden');
     expect(convertError(problem(404)).key).toBe('cancelledOrders.gone');
     expect(convertError(null).key).toBe('cancelledOrders.convertFailed');

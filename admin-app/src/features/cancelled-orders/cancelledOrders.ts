@@ -69,6 +69,9 @@ export function convertError(problem: Problem | null): { key: string; params: Re
   if (problem?.status === 409 && problem.code === 'customer_missing') {
     return { key: 'cancelledOrders.customerMissing', params: {} };
   }
+  if (problem?.status === 409 && problem.code === 'negative_amount') {
+    return { key: 'cancelledOrders.negativeAmount', params: {} };
+  }
   if (problem?.status === 403) {
     return { key: 'cancelledOrders.forbidden', params: {} };
   }

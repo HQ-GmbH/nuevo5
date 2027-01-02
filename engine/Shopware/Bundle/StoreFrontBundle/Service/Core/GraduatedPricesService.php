@@ -104,11 +104,8 @@ class GraduatedPricesService implements GraduatedPricesServiceInterface
         $priceGroups = $context->getPriceGroups();
 
         /*
-         * If one of the products has a configured price group,
-         * the graduated prices has to be build over the defined price group graduations.
-         *
-         * The price group discounts are defined with a percentage discount. With graduated prices of its own, a product
-         * gets both, as in the basket: the discount is taken off the graduated price for the quantity.
+         * The discounts of a price group are percentages by quantity. With graduated prices of its own, a product gets
+         * both, as in the basket: the discount is taken off the graduated price for the quantity.
          */
         foreach ($products as $product) {
             if (!$product->isPriceGroupActive() || !$product->getPriceGroup()) {
@@ -122,31 +119,14 @@ class GraduatedPricesService implements GraduatedPricesServiceInterface
             $priceGroupId = $product->getPriceGroup()->getId();
 
             $rules = array_values($prices[$product->getNumber()]);
-            // Also a single price from a higher quantity: the minimum purchase can hide the prices before it
-            if (\count($rules) > 1 || ($rules !== [] && $rules[0]->getFrom() > 1)) {
-                $prices[$product->getNumber()] = $this->buildDiscountedGraduations(
-                    $rules,
-                    $context->getCurrentCustomerGroup(),
-                    isset($priceGroups[$priceGroupId]) ? $priceGroups[$priceGroupId]->getDiscounts() : []
-                );
+            if ($rules === []) {
                 continue;
             }
 
-            if (!isset($priceGroups[$priceGroupId])) {
-                continue;
-            }
-
-            $priceGroup = $priceGroups[$priceGroupId];
-
-            $firstGraduation = array_shift($prices[$product->getNumber()]);
-            if (!$firstGraduation instanceof PriceRule) {
-                continue;
-            }
-
-            $prices[$product->getNumber()] = $this->buildDiscountGraduations(
-                $firstGraduation,
+            $prices[$product->getNumber()] = $this->buildDiscountedGraduations(
+                $rules,
                 $context->getCurrentCustomerGroup(),
-                $priceGroup->getDiscounts()
+                isset($priceGroups[$priceGroupId]) ? $priceGroups[$priceGroupId]->getDiscounts() : []
             );
         }
 
@@ -220,63 +200,6 @@ class GraduatedPricesService implements GraduatedPricesServiceInterface
                 $price->setCustomerGroup($customerGroup);
             }
             $prices[] = $price;
-        }
-
-        return $prices;
-    }
-
-    /**
-     * Helper function which builds the graduated prices
-     * of a product for the passed price group discount array.
-     *
-     * This function is used to override the normal graduated prices
-     * with a definition of the product price group discounts.
-     *
-     * @param PriceDiscount[] $discounts
-     *
-     * @return array<PriceRule>
-     */
-    private function buildDiscountGraduations(
-        PriceRule $reference,
-        Group $customerGroup,
-        array $discounts
-    ): array {
-        $prices = [];
-
-        $firstDiscount = $discounts[0];
-
-        $previous = null;
-        if ($firstDiscount->getQuantity() > 1) {
-            $firstGraduation = clone $reference;
-            $previous = $firstGraduation;
-
-            $prices[] = $firstGraduation;
-        }
-
-        foreach ($discounts as $discount) {
-            $rule = clone $reference;
-
-            $percent = (100 - $discount->getPercent()) / 100;
-
-            $price = $reference->getPrice() * $percent;
-
-            $pseudo = $reference->getPseudoPrice();
-
-            $rule->setPrice($price);
-
-            $rule->setPseudoPrice($pseudo);
-
-            $rule->setFrom($discount->getQuantity());
-
-            $rule->setCustomerGroup($customerGroup);
-
-            $rule->setTo(null);
-            if ($previous) {
-                $previous->setTo($rule->getFrom() - 1);
-            }
-
-            $previous = $rule;
-            $prices[] = $rule;
         }
 
         return $prices;

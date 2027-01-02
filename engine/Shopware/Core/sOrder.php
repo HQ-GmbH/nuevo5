@@ -26,10 +26,12 @@
  */
 
 use Nuevo5\Components\Document\DocumentLock;
+use Nuevo5\Components\Order\PayableAmount;
 use Nuevo5\Components\Order\ShippingTaxes;
 use Nuevo5\Components\Order\ShippingTaxStore;
 use Nuevo5\Components\Partner\PartnerAttribution;
 use Nuevo5\Components\Payment\PaymentTable;
+use Nuevo5\Math\Cents;
 use Nuevo5\Math\Rounding;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Event\ChangeType;
@@ -415,9 +417,7 @@ class sOrder implements Enlight_Hook
         if (!$this->sShippingcostsNumeric) {
             $this->sShippingcostsNumeric = 0.;
         }
-        if (!$this->sBasketData[CartKey::AMOUNT_WITH_TAX_NUMERIC]) {
-            $this->sBasketData[CartKey::AMOUNT_WITH_TAX_NUMERIC] = $this->sBasketData[CartKey::AMOUNT_NUMERIC];
-        }
+        $this->sBasketData[CartKey::AMOUNT_WITH_TAX_NUMERIC] = PayableAmount::withTax($this->sBasketData);
 
         $net = '0';
         if ($this->isTaxFree(
@@ -1458,6 +1458,11 @@ EOT;
             return false;
         }
 
+        // nuevo5: the checkout has no such cart; this is for plugins and carts that were saved before
+        if (Cents::round(PayableAmount::of($this->sBasketData, !empty($this->sNet))) < 0) {
+            throw new RuntimeException('The order was not saved: its total is below zero.');
+        }
+
         // Insert basic-data of the order
         $orderNumber = $this->sGetOrderNumber();
         $this->sOrderNumber = $orderNumber;
@@ -1466,9 +1471,7 @@ EOT;
             $this->sShippingcostsNumeric = 0.;
         }
 
-        if (!$this->sBasketData[CartKey::AMOUNT_WITH_TAX_NUMERIC]) {
-            $this->sBasketData[CartKey::AMOUNT_WITH_TAX_NUMERIC] = $this->sBasketData[CartKey::AMOUNT_NUMERIC];
-        }
+        $this->sBasketData[CartKey::AMOUNT_WITH_TAX_NUMERIC] = PayableAmount::withTax($this->sBasketData);
 
         if ($this->isTaxFree($this->sSYSTEM->sUSERGROUPDATA['tax'], $this->sSYSTEM->sUSERGROUPDATA['id'])) {
             $net = '1';
@@ -1731,14 +1734,15 @@ EOT;
             $this->sBasketData[CartKey::POSITIONS]
         );
 
+        $amount = $this->sAmountWithTax || (!$this->sNet && PayableAmount::hasNetPrices($this->sBasketData)) ? $this->sAmountWithTax : $this->sAmount;
         $variables = [
             'sOrderDetails' => $details,
             'billingaddress' => $this->sUserData['billingaddress'],
             'shippingaddress' => $this->sUserData['shippingaddress'],
             'additional' => $this->sUserData['additional'],
             'sShippingCosts' => $this->sSYSTEM->sMODULES['sArticles']->sFormatPrice($this->sShippingcosts) . ' ' . $this->sBasketData[CheckoutKey::CURRENCY_NAME],
-            'sAmount' => $this->sAmountWithTax ? $this->sSYSTEM->sMODULES['sArticles']->sFormatPrice($this->sAmountWithTax) . ' ' . $this->sBasketData[CheckoutKey::CURRENCY_NAME] : $this->sSYSTEM->sMODULES['sArticles']->sFormatPrice($this->sAmount) . ' ' . $this->sBasketData[CheckoutKey::CURRENCY_NAME],
-            'sAmountNumeric' => $this->sAmountWithTax ? $this->sAmountWithTax : $this->sAmount,
+            'sAmount' => $this->sSYSTEM->sMODULES['sArticles']->sFormatPrice($amount) . ' ' . $this->sBasketData[CheckoutKey::CURRENCY_NAME],
+            'sAmountNumeric' => $amount,
             'sAmountNet' => $this->sSYSTEM->sMODULES['sArticles']->sFormatPrice($this->sBasketData[CartKey::AMOUNT_NET_NUMERIC]) . ' ' . $this->sBasketData[CheckoutKey::CURRENCY_NAME],
             'sAmountNetNumeric' => $this->sBasketData[CartKey::AMOUNT_NET_NUMERIC],
             'sTaxRates' => $this->sBasketData[CheckoutKey::TAX_RATES],

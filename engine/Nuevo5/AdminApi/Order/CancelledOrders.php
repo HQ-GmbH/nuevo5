@@ -22,6 +22,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityNotFoundException;
 use Nuevo5\AdminApi\Http\ProblemException;
 use Nuevo5\Components\Document\DocumentLock;
+use Nuevo5\Math\Cents;
 use Shopware\Components\Model\ModelManager;
 use Shopware\Components\NumberRangeIncrementerInterface;
 use Shopware\Models\Article\Detail as ProductVariant;
@@ -73,6 +74,9 @@ class CancelledOrders
             $order = self::lock($this->connection, $id) ? $this->models->find(Order::class, $id) : null;
             if (!$order instanceof Order) {
                 throw ProblemException::notFound('Unknown cancelled order.');
+            }
+            if (Cents::round((float) $order->getInvoiceAmount()) < 0) {
+                throw new ProblemException(409, 'Conflict', 'The total of the order is below zero.', extensions: ['code' => 'negative_amount']);
             }
             try {
                 [$customer, $billing, $shipping] = self::addresses($order);

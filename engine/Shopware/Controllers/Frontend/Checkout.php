@@ -30,9 +30,11 @@ declare(strict_types=1);
 use Doctrine\DBAL\Connection;
 use Enlight_Controller_Request_Request as Request;
 use Nuevo5\Components\Http\PostOnlyException;
+use Nuevo5\Components\Order\PayableAmount;
 use Nuevo5\Components\Order\ShippingTaxCalculator;
 use Nuevo5\Components\Payment\EmbeddedPaymentPage;
 use Nuevo5\Components\Payment\PaymentTable;
+use Nuevo5\Math\Cents;
 use Nuevo5\Math\Rounding;
 use Shopware\Bundle\AccountBundle\Service\AddressServiceInterface;
 use Shopware\Bundle\AccountBundle\Service\Validator\AddressValidatorInterface;
@@ -155,7 +157,7 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
         }
 
         if ($this->session->offsetExists('sBasketVoucherRemovedInCart')) {
-            $this->View()->assign('sBasketVoucherRemovedInCart', true);
+            $this->View()->assign('sBasketVoucherRemovedInCart', $this->session->offsetGet('sBasketVoucherRemovedInCart'));
         }
     }
 
@@ -287,7 +289,8 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
 
         $this->saveTemporaryOrder();
 
-        if ($this->getMinimumCharge() || \count($this->View()->getAssign('sBasket')[CartKey::POSITIONS]) <= 0 || $this->View()->getAssign('sInvalidCartItems')) {
+        // Without "content" the cart counts as empty
+        if ($this->getMinimumCharge() || empty($this->View()->getAssign('sBasket')[CartKey::POSITIONS]) || $this->View()->getAssign('sInvalidCartItems')) {
             $this->forward('cart');
 
             return;
@@ -749,6 +752,9 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
             $voucher = $this->basket->sAddVoucher($this->Request()->getParam('sVoucher'));
             if (!empty($voucher['sErrorMessages'])) {
                 $this->View()->assign('sVoucherError', $voucher['sErrorMessages']);
+            } elseif ($voucher) {
+                // The message about the voucher before is out of date
+                $this->session->offsetUnset('sBasketVoucherRemovedInCart');
             }
         }
         $this->forward($this->Request()->getParam('sTargetAction', 'index'));
@@ -1058,7 +1064,7 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
         $order->sComment = $this->session['sComment'] ?? '';
         $order->sBasketData = $normalizer->normalize($this->View()->getAssign('sBasket'));
         $order->sAmount = $this->View()->getAssign('sBasket')[CheckoutKey::AMOUNT];
-        $order->sAmountWithTax = !empty($this->View()->getAssign('sBasket')[CartKey::AMOUNT_WITH_TAX_NUMERIC]) ? $this->View()->getAssign('sBasket')[CartKey::AMOUNT_WITH_TAX_NUMERIC] : $this->View()->getAssign('sBasket')[CartKey::AMOUNT_NUMERIC];
+        $order->sAmountWithTax = PayableAmount::withTax($this->View()->getAssign('sBasket'));
         $order->sAmountNet = $this->View()->getAssign('sBasket')[CartKey::AMOUNT_NET_NUMERIC];
         $order->sShippingcosts = $this->View()->getAssign('sBasket')[CheckoutKey::SHIPPING_COSTS];
         $order->sShippingcostsNumeric = $this->View()->getAssign('sBasket')[CheckoutKey::SHIPPING_COSTS_WITH_TAX];
@@ -1088,7 +1094,7 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
         $order->sComment = $this->session['sComment'] ?? '';
         $order->sBasketData = $normalizer->normalize($this->View()->getAssign('sBasket'));
         $order->sAmount = $this->View()->getAssign('sBasket')[CheckoutKey::AMOUNT];
-        $order->sAmountWithTax = !empty($this->View()->getAssign('sBasket')[CartKey::AMOUNT_WITH_TAX_NUMERIC]) ? $this->View()->getAssign('sBasket')[CartKey::AMOUNT_WITH_TAX_NUMERIC] : $this->View()->getAssign('sBasket')[CartKey::AMOUNT_NUMERIC];
+        $order->sAmountWithTax = PayableAmount::withTax($this->View()->getAssign('sBasket'));
         $order->sAmountNet = $this->View()->getAssign('sBasket')[CartKey::AMOUNT_NET_NUMERIC];
         $order->sShippingcosts = $this->View()->getAssign('sBasket')[CheckoutKey::SHIPPING_COSTS];
         $order->sShippingcostsNumeric = $this->View()->getAssign('sBasket')[CheckoutKey::SHIPPING_COSTS_WITH_TAX];
@@ -1224,9 +1230,17 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
      */
     public function getBasket($mergeProportional = true)
     {
+        $hadVoucher = (bool) $this->basket->sGetVoucher();
         $shippingCosts = $this->getShippingCosts();
 
         $basket = $this->basket->sGetBasket();
+        if ($hadVoucher && !$this->basket->sGetVoucher()) {
+            // nuevo5: shipping costs and surcharges were calculated with the voucher that the cart has just removed
+            $shippingCosts = $this->getShippingCosts();
+            $basket = $this->basket->sGetBasket();
+        }
+        $showsNetPrices = !Shopware()->System()->sUSERGROUPDATA['tax'] && Shopware()->System()->sUSERGROUPDATA['id'];
+        $shippingCosts = $this->limitShippingDiscount($shippingCosts, $basket, $showsNetPrices);
 
         $currency = $this->get('shop')->getCurrency();
 
@@ -1284,15 +1298,12 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
             }
         }
 
-        if (!empty($basket[CartKey::AMOUNT_WITH_TAX_NUMERIC])) {
-            $basket[CartKey::AMOUNT_WITH_TAX_NUMERIC] += $shippingCosts['brutto'];
+        // nuevo5: with net prices the products can cost exactly 0.00 with tax
+        if ($showsNetPrices || !empty($basket[CartKey::AMOUNT_WITH_TAX_NUMERIC])) {
+            $basket[CartKey::AMOUNT_WITH_TAX_NUMERIC] = ($basket[CartKey::AMOUNT_WITH_TAX_NUMERIC] ?? 0.0) + $shippingCosts['brutto'];
         }
 
-        if (!Shopware()->System()->sUSERGROUPDATA['tax'] && Shopware()->System()->sUSERGROUPDATA['id']) {
-            if (!\array_key_exists(CartKey::AMOUNT_WITH_TAX_NUMERIC, $basket)) {
-                $basket[CartKey::AMOUNT_WITH_TAX_NUMERIC] = 0.0;
-            }
-
+        if ($showsNetPrices) {
             $basket[CheckoutKey::TAX_RATES] = $this->getTaxRates($basket);
 
             $basket[CheckoutKey::SHIPPING_COSTS] = $shippingCosts['netto'];
@@ -1883,6 +1894,34 @@ class Shopware_Controllers_Frontend_Checkout extends Enlight_Controller_Action i
         }
 
         return !empty($userData['shippingaddress']['ustid']);
+    }
+
+    /**
+     * nuevo5: with free shipping the discount of a payment method becomes negative shipping costs. It takes off the value of
+     * the products at most.
+     *
+     * @param ShippingCostArray    $shippingCosts
+     * @param array<string, mixed> $basket        from sBasket::sGetBasket()
+     *
+     * @return ShippingCostArray
+     */
+    private function limitShippingDiscount(array $shippingCosts, array $basket, bool $showsNetPrices): array
+    {
+        $tax = (float) $shippingCosts['tax'];
+        $limit = (float) ($basket[CartKey::AMOUNT_NUMERIC] ?? 0);
+        if ($showsNetPrices) {
+            $limit *= (100 + $tax) / 100;
+            if (!$this->session->get('taxFree')) {
+                $limit = min($limit, (float) ($basket[CartKey::AMOUNT_WITH_TAX_NUMERIC] ?? 0));
+            }
+        }
+        $limit = Cents::round($limit);
+        if ($shippingCosts['brutto'] + $limit < 0) {
+            $shippingCosts['brutto'] = 0.0 - $limit;
+            $shippingCosts['netto'] = Cents::net($shippingCosts['brutto'], $tax);
+        }
+
+        return $shippingCosts;
     }
 
     /**

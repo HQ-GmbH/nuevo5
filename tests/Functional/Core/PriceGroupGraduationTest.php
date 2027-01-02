@@ -26,7 +26,9 @@ use Shopware\Bundle\EmotionBundle\ComponentHandler\ComponentHandlerInterface;
 use Shopware\Bundle\EmotionBundle\Struct\Collection\ResolvedDataCollection;
 use Shopware\Bundle\EmotionBundle\Struct\Element;
 use Shopware\Bundle\EmotionBundle\Struct\ElementConfig;
+use Shopware\Bundle\ESIndexingBundle\Product\ProductListingPriceLoader;
 use Shopware\Bundle\SearchBundle\BatchProductSearchResult;
+use Shopware\Bundle\SearchBundleDBAL\ListingPriceTableInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ListProductServiceInterface;
 use Shopware\Bundle\StoreFrontBundle\Struct\ListProduct;
@@ -102,6 +104,14 @@ class PriceGroupGraduationTest extends ControllerTestCase
             'merchants, net' => [$merchants, [['EK', 10, 10.0], ['H', 1, 3.0], ['H', 10, 15.0]], 'H'],
             'merchants with prices of the shop customers' => [$two, [['EK', 10, 10.0], ['H', 5, 15.0]], 'H'],
             'discount of the customer group' => [$merchants, [['H', 5, 15.0]], 'H', 1, 1, [1, 7.5]],
+            'single price' => [[['EK', 1, 'beliebig', $net(10)]], [['EK', 1, 5.0], ['EK', 10, 12.5]]],
+            'single price, discount later' => [[['EK', 1, 'beliebig', $net(10)]], [['EK', 5, 5.0]]],
+            'single price, same percentage twice' => [[['EK', 1, 'beliebig', $net(10)]], [['EK', 1, 5.0], ['EK', 6, 10.0], ['EK', 12, 5.0]]],
+            'single price, cents that depend on the order of rounding' => [[['EK', 1, 'beliebig', 8.39]], [['EK', 1, 15.0], ['EK', 8, 17.25]]],
+            'single price, merchants' => [[['H', 1, 'beliebig', 9.9841], ['EK', 1, 'beliebig', 20.0]], [['H', 1, 15.0]], 'H'],
+            'single price, half a cent' => [[['EK', 1, 'beliebig', $net(10.3)]], [['EK', 1, 5.0]]],
+            'no discount, US dollar, close to half a cent' => [[['EK', 1, 'beliebig', 6.3865546218487]], [['EK', 1, 0.0]], 'EK', 2],
+            'single price, US dollar' => [[['EK', 1, 'beliebig', $net(7.33)]], [['EK', 1, 4.9], ['EK', 3, 15.0]], 'EK', 2],
             'US dollar' => [$two, [['EK', 5, 12.5]], 'EK', 2],
         ];
     }
@@ -133,6 +143,52 @@ class PriceGroupGraduationTest extends ControllerTestCase
             }
         }
         static::assertSame($expected, $page);
+    }
+
+    /**
+     * What a list shows, what its filter and sorting use, and what the search server stores.
+     *
+     * @param list<array{string, int, string, float}> $prices
+     * @param list<array{string, int, float}>         $discounts
+     * @param array{int, float}|null                  $group     mode and discount
+     */
+    #[DataProvider('products')]
+    public function testListsShowThePriceOfTheBasketForOnePiece(array $prices, array $discounts, string $customerGroup = 'EK', int $currency = 1, int $minPurchase = 1, ?array $group = null): void
+    {
+        $productId = $this->createProduct($prices, $discounts);
+        if ($group !== null) {
+            $this->connection->update('s_core_customergroups', ['mode' => $group[0], 'discount' => $group[1]], ['groupkey' => $customerGroup]);
+        }
+        $context = $this->getContainer()->get(ContextServiceInterface::class)->createShopContext(1, $currency, $customerGroup);
+        $variantId = (int) $this->connection->fetchOne('SELECT id FROM s_articles_details WHERE ordernumber = ?', [self::NUMBER]);
+        $filter = $this->getContainer()->get(ListingPriceTableInterface::class)->get($context)
+            ->andWhere('product.id = ' . $productId)->executeQuery()->fetchAssociative();
+        static::assertIsArray($filter);
+        $index = $this->getContainer()->get(ProductListingPriceLoader::class)->load([$productId => [$variantId => []]], [$context], null);
+
+        $expected = $this->basketPrice(1, $context);
+        static::assertSame($expected, $this->product($context)->getListingPrice()?->getCalculatedPrice(), 'list');
+        static::assertSame($expected, (float) $filter['cheapest_price'], 'filter and sorting');
+        static::assertSame([$expected], array_values($index[$variantId]['product']), 'search server');
+    }
+
+    /**
+     * With "calculateCheapestPriceWithMinPurchase" lists show the price of the minimum purchase.
+     */
+    public function testListsWithMinimumPurchaseUseTheSamePriceEverywhere(): void
+    {
+        $productId = $this->createProduct([['EK', 1, 'beliebig', 7.01]], [['EK', 1, 15.0]], 3);
+        $this->getContainer()->get('config')->offsetSet('calculateCheapestPriceWithMinPurchase', true);
+        try {
+            $context = $this->getContainer()->get(ContextServiceInterface::class)->createShopContext(1, 1, 'EK');
+            $filter = $this->getContainer()->get(ListingPriceTableInterface::class)->get($context)
+                ->andWhere('product.id = ' . $productId)->executeQuery()->fetchAssociative();
+            static::assertIsArray($filter);
+            static::assertSame(21.28, $this->product($context)->getListingPrice()?->getCalculatedPrice());
+            static::assertSame(21.28, (float) $filter['cheapest_price']);
+        } finally {
+            $this->getContainer()->get('config')->offsetSet('calculateCheapestPriceWithMinPurchase', null);
+        }
     }
 
     public function testExampleOfTheSettings(): void

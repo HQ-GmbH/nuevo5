@@ -27,6 +27,7 @@
 
 namespace Shopware\Bundle\SearchBundleDBAL;
 
+use Nuevo5\Components\Price\PriceGroupPrice;
 use Shopware\Bundle\StoreFrontBundle\Struct\ShopContextInterface;
 use Shopware_Components_Config;
 
@@ -70,16 +71,12 @@ class PriceHelper implements PriceHelperInterface
 
         // rounded to filter this value correctly
         // => 2,99999999 displayed as 3,- € but won't be displayed with a filter on price >= 3,- €
-        return 'ROUND(' .
-
+        $price =
             // customer group price (with fallback switch)
             $priceField .
 
             // multiplied with the variant min purchase
             ($considerMinPurchase ? ' * availableVariant.minpurchase' : '') .
-
-            // multiplied with the percentage price group discount
-            ' * ((100 - IFNULL(priceGroup.discount, 0)) / 100)' .
 
             // multiplied with the product tax if the current customer group should see gross prices
             ($current->displayGrossPrices() ? ' * (( ' . $taxCase . ' + 100) / 100)' : '') .
@@ -88,9 +85,9 @@ class PriceHelper implements PriceHelperInterface
             ($discount ? ' * ' . (100 - (float) $discount) / 100 : '') .
 
             // multiplied with the shop currency factor
-            ($currency->getFactor() ? ' * ' . $currency->getFactor() : '') .
+            ($currency->getFactor() ? ' * ' . $currency->getFactor() : '');
 
-        ', 2)';
+        return PriceGroupPrice::sql($price, 'IFNULL(priceGroup.discount, 0)');
     }
 
     /**

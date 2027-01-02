@@ -27,6 +27,7 @@ Recht `canceledorder` / `read`. Wie eine Zeile der Liste, dazu `items` (Position
 Rechte `order` / `update` und `canceledorder` / `read`. Optional `refreshInStock: true` (Lagerbestand um die Mengen verringern). Die Bestellung bekommt die nächste Nummer des Nummernkreises „Bestellungen“ und den Status „In Bearbeitung (Wartet)“, Adressen aus dem Kundenkonto, falls sie keine hat. Antwort `id` und `number`.
 
 - `409` mit `code: customer_missing` ohne Kundenkonto, Rechnungsadresse oder Land.
+- `409` mit `code: negative_amount`, wenn die Summe der Bestellung unter 0 liegt.
 - `409` mit `code: not_enough_stock` und `numbers`, wenn ein Abverkaufsartikel unter null fiele (nur mit `refreshInStock`). Mehrere Positionen derselben Variante zählen zusammen.
 - Die Verbindung zur Sitzung des Besuchers wird gelöst. Ein individueller Gutscheincode der Bestellung gilt danach als eingelöst.
 
