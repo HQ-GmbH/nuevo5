@@ -20,6 +20,7 @@ use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
 use Nuevo5\Components\Review\ReviewVerification;
 use Shopware\Components\Captcha\DefaultCaptcha;
+use TypeError;
 
 /**
  * Server-side checks of the rating action (R8b): restriction for guests and the link of the reminder mail. The
@@ -50,6 +51,7 @@ class DetailReviewTest extends ControllerTestCase
     protected function tearDown(): void
     {
         $this->connection->executeStatement('DELETE FROM s_articles_vote WHERE headline = ?', [self::HEADLINE]);
+        $this->connection->delete('s_core_optin', ['hash' => 'n5review0123456789abcdef01234567']);
         foreach ($this->orderIds as $orderId) {
             $this->connection->delete('s_order', ['id' => $orderId]);
         }
@@ -84,6 +86,38 @@ class DetailReviewTest extends ControllerTestCase
         $tokens = Shopware()->Session()->get(ReviewVerification::SESSION_TOKENS);
         static::assertIsArray($tokens);
         static::assertSame($token, $tokens[self::ARTICLE] ?? null);
+    }
+
+    /**
+     * A review confirmed by mail, in the browser in which the link of the reminder mail was opened.
+     */
+    public function testTokenStaysUntilTheReviewIsSaved(): void
+    {
+        $hash = 'n5review0123456789abcdef01234567';
+        $verification = Shopware()->Container()->get(ReviewVerification::class);
+        $token = $verification->createToken($this->createOrder(1), self::ARTICLE);
+        Shopware()->Session()->set(ReviewVerification::SESSION_TOKENS, [self::ARTICLE => $token]);
+        $form = ['sVoteSummary' => self::HEADLINE, 'sVoteComment' => 'Gut', 'sVoteStars' => '10', 'sVoteMail' => 'test@example.com'];
+
+        $this->connection->insert('s_core_optin', ['type' => 'swProductVote', 'datum' => date('Y-m-d H:i:s'), 'hash' => $hash, 'data' => serialize($form + ['sVoteName' => ['no text']])]);
+        $level = ob_get_level();
+        try {
+            $this->dispatch('/detail/rating?sArticle=' . self::ARTICLE . '&sConfirmation=' . $hash);
+            static::fail('The review was saved.');
+        } catch (TypeError) {
+            while (ob_get_level() > $level) {
+                ob_end_clean();
+            }
+        }
+        static::assertSame([self::ARTICLE => $token], Shopware()->Session()->get(ReviewVerification::SESSION_TOKENS));
+        static::assertSame(0, $this->countVotes());
+
+        $this->connection->update('s_core_optin', ['data' => serialize($form + ['sVoteName' => 'Max'])], ['hash' => $hash]);
+        $this->reset();
+        $this->dispatch('/detail/rating?sArticle=' . self::ARTICLE . '&sConfirmation=' . $hash);
+        static::assertSame([], Shopware()->Session()->get(ReviewVerification::SESSION_TOKENS));
+        static::assertSame(1, $this->countVotes());
+        static::assertEquals(1, $this->connection->fetchOne('SELECT verified_purchase FROM s_articles_vote WHERE headline = ?', [self::HEADLINE]));
     }
 
     public function testInvalidReminderLinkStoresNothing(): void

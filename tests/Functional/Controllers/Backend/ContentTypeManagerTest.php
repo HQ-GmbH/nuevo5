@@ -101,6 +101,17 @@ class ContentTypeManagerTest extends TestCase
         static::assertSame($rows, $connection->fetchAllAssociative("SELECT * FROM s_content_types WHERE internalName = 'n5testplugin'"));
     }
 
+    public function testDeletingAnUnknownTypeChangesNothing(): void
+    {
+        $connection = $this->getContainer()->get(Connection::class);
+        $rows = $connection->fetchAllAssociative('SELECT * FROM s_content_types ORDER BY id');
+        $controller = $this->getController();
+        $controller->deleteAction('n5test😀');
+
+        static::assertTrue($controller->View()->getAssign('success'));
+        static::assertSame($rows, $connection->fetchAllAssociative('SELECT * FROM s_content_types ORDER BY id'));
+    }
+
     public static function changes(): Generator
     {
         yield 'A new type of the same name' => ['create'];

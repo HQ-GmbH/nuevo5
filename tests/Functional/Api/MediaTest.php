@@ -415,5 +415,6 @@ class MediaTest extends AbstractApiTestCase
         $media = new MediaResource();
 
         static::assertSame('image.jpg', $media->getUniqueFileName('/tmp', $file));
+        static::assertSame('a-b.jpg', $media->getUniqueFileName('/tmp', "a\u{85}\u{202E}b.jpg"));
     }
 }

@@ -30,6 +30,7 @@ namespace Shopware\Components;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use InvalidArgumentException;
+use Nuevo5\Components\Dbal\SerializedText;
 
 class OptinService implements OptinServiceInterface
 {
@@ -65,7 +66,7 @@ class OptinService implements OptinServiceInterface
            (:type, :datum, :hash, :data)
 SQL;
 
-        $serializedData = serialize($data);
+        $serializedData = SerializedText::pack($data);
         $newDatum = date('Y-m-d H:i:s', time() + $duration);
 
         $this->connection->executeStatement($sql, [
@@ -111,7 +112,9 @@ SQL;
             return null;
         }
 
-        return unserialize($data, ['allowed_classes' => false]);
+        $data = SerializedText::unpack($data);
+
+        return \is_array($data) ? $data : null;
     }
 
     /**

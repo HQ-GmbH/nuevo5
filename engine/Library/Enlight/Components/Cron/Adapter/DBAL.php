@@ -23,6 +23,7 @@
 use Doctrine\DBAL\Connection;
 use Nuevo5\Components\Cron\CronjobRuns;
 use Nuevo5\Components\Cron\RunTracking;
+use Nuevo5\Components\Dbal\SerializedText;
 
 /**
  * Database adapter for the cron job component.
@@ -74,7 +75,7 @@ class Enlight_Components_Cron_Adapter_DBAL implements Enlight_Components_Cron_Ad
         $data = [];
         $data['action'] = $job->getAction();
         $data[$this->connection->quoteIdentifier('interval')] = $job->getInterval();
-        $data['data'] = serialize($job->getData());
+        $data['data'] = SerializedText::encode($job->getData());
         $data['active'] = $job->getActive() ? '1' : '0';
         $data['next'] = $job->getNext() ? $job->getNext()->toString('YYYY-MM-dd HH:mm:ss') : null;
         $data['start'] = $job->getStart() ? $job->getStart()->toString('YYYY-MM-dd HH:mm:ss') : null;

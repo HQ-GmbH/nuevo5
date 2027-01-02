@@ -28,6 +28,7 @@
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\AbstractQuery;
 use Nuevo5\Components\Blog\BlogVisibility;
+use Nuevo5\Components\Form\ConfirmationLinks;
 use Nuevo5\Components\HttpCache\PersonalAnswer;
 use Nuevo5\Components\ResultLimit;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
@@ -402,20 +403,11 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
 
             if ($hash = $this->Request()->sConfirmation) {
                 // Customer confirmed the link in the mail
-                $commentConfirmQuery = $this->getCommentConfirmRepository()->getConfirmationByHashBuilder($hash)
-                    ->andWhere('commentConfirmation.type = :type')
-                    ->setParameter('type', 'swComment')
-                    ->getQuery();
-                $getComment = $commentConfirmQuery->getOneOrNullResult();
+                $links = $this->get(ConfirmationLinks::class);
+                $confirmation = $links->find('swComment', $hash);
 
-                if ($getComment) {
-                    $commentData = unserialize($getComment->getData(), ['allowed_classes' => false]);
-
-                    // Delete the data in the s_core_optin table. We don't need it anymore
-                    $this->get('models')->remove($getComment);
-                    $this->get('models')->flush();
-
-                    $this->sSaveComment($commentData, $blogArticleId);
+                if ($confirmation !== null) {
+                    $links->redeem('swComment', $hash, fn () => $this->sSaveComment($confirmation['data'], $blogArticleId));
 
                     $this->showCommentResult();
                     $this->forward('detail');
@@ -468,16 +460,7 @@ class Shopware_Controllers_Frontend_Blog extends Enlight_Controller_Action
 
             if (empty($sErrorFlag)) {
                 if (!empty(Shopware()->Config()->sOPTINVOTE) && empty(Shopware()->Session()->get('sUserId'))) {
-                    $hash = Random::getAlphanumericString(32);
-
-                    // Save comment confirm for the optin
-                    $blogCommentModel = new CommentConfirm();
-                    $blogCommentModel->setCreationDate(new DateTime('now'));
-                    $blogCommentModel->setHash($hash);
-                    $blogCommentModel->setData(serialize($this->Request()->getPost()));
-
-                    $this->get('models')->persist($blogCommentModel);
-                    $this->get('models')->flush();
+                    $hash = $this->get(ConfirmationLinks::class)->create('swComment', $this->Request()->getPost());
 
                     $link = $this->Front()->ensureRouter()->assemble(['sViewport' => 'blog', 'action' => 'rating', 'blogArticle' => $blogArticleId, 'sConfirmation' => $hash]);
 

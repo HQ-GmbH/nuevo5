@@ -78,7 +78,7 @@ Angemeldet, Recht `theme` / `configureTheme`; mit Sitzung zusätzlich `X-CSRF-To
 
 - Nur die genannten Einstellungen ändern sich, `null` stellt den Standard her.
 - Größen ohne Einheit erhalten die Einheit des Felds.
-- `422` mit `errors`: Name der Einstellung und Code. Zusätzliche Codes: `theme_color` (keine Farbe), `theme_length` (keine Größe), `theme_style` (Zeichen oder Funktionen, die im Stylesheet nicht erlaubt sind: `;`, `{`, `}`, `` ` ``, `url()`, `data-uri()`, `@import`).
+- `422` mit `errors`: Name der Einstellung und Code. Zusätzliche Codes: `theme_color` (keine Farbe), `theme_length` (keine Größe), `theme_style` (Zeichen oder Funktionen, die im Stylesheet nicht erlaubt sind: `;`, `{`, `}`, `` ` ``, `url()`, `data-uri()`, `@import`), `characters` (Emojis lassen sich nicht speichern).
 - Zu geringer Kontrast verhindert das Speichern nicht.
 
 ## `POST /v1/shop-themes/{id}/config/check` – Farben und Kontrast prüfen

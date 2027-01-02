@@ -210,7 +210,7 @@ class PluginConfigApiTest extends TestCase
         $cookies = $this->sessionCookie();
 
         $response = $this->request('PUT', '/v1/plugins/' . self::PLUGIN . '/config', $cookies, ['HTTP_X_CSRF_TOKEN' => $csrf], ['values' => [
-            'apiUrl' => 'https://ok.example',
+            'apiUrl' => 'https://ok.example/😀',
             'timeout' => 500,
             'mode' => 'c',
             'debug' => 'yes',
@@ -219,6 +219,7 @@ class PluginConfigApiTest extends TestCase
         ]]);
         static::assertSame(422, $response->getStatusCode(), (string) $response->getContent());
         static::assertSame([
+            ['field' => 'apiUrl', 'code' => 'characters'],
             ['field' => 'timeout', 'code' => 'max'],
             ['field' => 'mode', 'code' => 'option'],
             ['field' => 'debug', 'code' => 'type'],

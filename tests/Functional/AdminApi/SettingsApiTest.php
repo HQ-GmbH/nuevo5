@@ -193,6 +193,7 @@ class SettingsApiTest extends TestCase
             ['field' => 'company', 'code' => 'type'],
             ['field' => 'doesNotExist', 'code' => 'unknown'],
         ], $this->save('MasterData', 1, ['mail' => 'no address', 'company' => 5, 'doesNotExist' => 1], 422)['errors']);
+        static::assertSame([['field' => 'shopName', 'code' => 'characters']], $this->save('MasterData', 1, ['shopName' => 'Shop 😀'], 422)['errors']);
         static::assertSame([['field' => 'captchaColor', 'code' => 'invalid']], $this->save('Captcha', 1, ['captchaColor' => '300,0,0'], 422)['errors']);
         static::assertSame([['field' => 'mailer_mailer', 'code' => 'option']], $this->save('Mail', 1, ['mailer_mailer' => 'pigeon'], 422)['errors']);
         static::assertSame([['field' => 'mailer_host', 'code' => 'required']], $this->save('Mail', 1, ['mailer_mailer' => 'smtp', 'mailer_host' => ''], 422)['errors']);

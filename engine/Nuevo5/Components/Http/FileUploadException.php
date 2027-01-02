@@ -34,15 +34,18 @@ final class FileUploadException extends RuntimeException
 
     public const FAILED = 'failed';
 
+    public const NAME = 'name';
+
     private const TEXTS = [
         self::MISSING => 'No file was received. Please send exactly one file.',
         self::TOO_LARGE => 'The file is larger than the upload limit of the server.',
         self::INCOMPLETE => 'The file was not transferred completely. Please try again.',
         self::FAILED => 'The file could not be uploaded.',
+        self::NAME => 'The name of the file contains characters that are not allowed.',
     ];
 
     /**
-     * @param self::MISSING|self::TOO_LARGE|self::INCOMPLETE|self::FAILED $problem
+     * @param self::MISSING|self::TOO_LARGE|self::INCOMPLETE|self::FAILED|self::NAME $problem
      */
     public function __construct(public readonly string $problem)
     {

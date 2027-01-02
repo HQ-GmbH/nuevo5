@@ -24,7 +24,7 @@ Angemeldet, Recht `config` / `read`. Was Screenreader auf den Belegen des Shops 
 
 ## `PUT /v1/document-types/logo-text/{shopId}` – Text für das Logo ändern
 
-Angemeldet, Recht `config` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Body: `text` (Pflicht, bis 255 Zeichen, leer: Name des Shops) und `changed`; `409` mit `code: changed` wie bei der Belegart. Gilt für Belege, die danach entstehen, und nur, wo das Logo keinen eigenen Text hat.
+Angemeldet, Recht `config` / `update`; mit Sitzung zusätzlich `X-CSRF-Token`. Body: `text` (Pflicht, bis 255 Zeichen, ohne Emojis, sonst `characters`; leer: Name des Shops) und `changed`; `409` mit `code: changed` wie bei der Belegart. Gilt für Belege, die danach entstehen, und nur, wo das Logo keinen eigenen Text hat.
 
 ## `GET /v1/document-types/{id}` – Belegart
 

@@ -157,7 +157,7 @@ final class ExportInput
      */
     private static function isFileName(string $name): bool
     {
-        if (preg_match('~[/\\\\?#%\x00-\x1F\x7F]|^\.|\.\.~', $name) === 1 || preg_match('/\.(php\d*|phtml|phar|htaccess)(\.|$)/i', $name) === 1) {
+        if (preg_match('~[/\\\\?#%\p{C}]|^\.|\.\.~u', $name) !== 0 || preg_match('/\.(php\d*|phtml|phar|htaccess)(\.|$)/i', $name) === 1) {
             return false;
         }
         $extension = strtolower(pathinfo($name, \PATHINFO_EXTENSION));

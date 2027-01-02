@@ -29,6 +29,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Nuevo5\Components\Dbal\ShopLock;
+use Nuevo5\Components\Form\ConfirmationLinks;
 use Nuevo5\Components\HttpCache\PersonalAnswer;
 use Shopware\Bundle\AttributeBundle\Service\DataLoaderInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\ContextServiceInterface;
@@ -36,7 +37,6 @@ use Shopware\Bundle\StoreFrontBundle\Service\ListProductServiceInterface;
 use Shopware\Components\Captcha\CaptchaValidator;
 use Shopware\Components\Captcha\NoCaptcha;
 use Shopware\Components\Model\ModelManager;
-use Shopware\Components\Random;
 use Shopware\Components\Routing\Context;
 use Shopware\Components\Routing\RouterInterface;
 use Shopware\Components\ShopRegistrationServiceInterface;
@@ -170,7 +170,6 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
         $sError = false;
         $action->View()->assign('NotifyEmailError', false);
         $notifyOrderNumber = $action->Request()->getParam('notifyOrdernumber');
-        $connection = $this->get(Connection::class);
 
         $session = $this->get('session');
 
@@ -213,16 +212,6 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
                 // nuevo5: the same answer and mail also if the address is on the list already; confirming it again adds nothing
                 $action->View()->assign('NotifyAlreadyRegistered', false);
 
-                $hash = Random::getAlphanumericString(32);
-                $link = $action->Front()->ensureRouter()->assemble([
-                    'sViewport' => 'detail',
-                    'sArticle' => $id,
-                    'sNotificationConfirmation' => $hash,
-                    'sNotify' => '1',
-                    'action' => 'notifyConfirm',
-                    'number' => $notifyOrderNumber,
-                ]);
-
                 /** @var Shopware_Components_Modules $modules */
                 $modules = $this->get('modules');
 
@@ -232,11 +221,15 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
                 $modules->System()->_POST['sLanguage'] = Shopware()->Shop()->getId();
                 $modules->System()->_POST['sShopPath'] = $basePath . Shopware()->Config()->get('sBASEFILE');
 
-                $sql = '
-                    INSERT INTO s_core_optin (datum, hash, data, type)
-                    VALUES (NOW(), ?, ?, "swNotification")
-                ';
-                $connection->executeQuery($sql, [$hash, serialize(Shopware()->System()->_POST->toArray())]);
+                $hash = $this->get(ConfirmationLinks::class)->create('swNotification', Shopware()->System()->_POST->toArray());
+                $link = $action->Front()->ensureRouter()->assemble([
+                    'sViewport' => 'detail',
+                    'sArticle' => $id,
+                    'sNotificationConfirmation' => $hash,
+                    'sNotify' => '1',
+                    'action' => 'notifyConfirm',
+                    'number' => $notifyOrderNumber,
+                ]);
 
                 $context = [
                     'sConfirmLink' => $link,
@@ -271,83 +264,17 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
         /** @var Shopware_Controllers_Frontend_Detail $action */
         $action = $args->getSubject();
 
-        $db = $this->get(Connection::class);
-
         $action->View()->assign('NotifyValid', false);
         $action->View()->assign('NotifyInvalid', false);
         $sNotificationConfirmation = $action->Request()->getParam('sNotificationConfirmation');
         $sNotify = $action->Request()->getParam('sNotify');
 
         if (!empty($sNotificationConfirmation) && !empty($sNotify)) {
-            $getConfirmation = $db->fetchAssociative('
-            SELECT * FROM s_core_optin WHERE hash = ? AND type = "swNotification"
-            ', [$sNotificationConfirmation]);
-
-            $notificationConfirmed = false;
-            $json_data = [];
-            if (!empty($getConfirmation['hash'])) {
-                $notificationConfirmed = true;
-                $json_data = unserialize($getConfirmation['data'], ['allowed_classes' => false]);
-                $db->executeQuery('DELETE FROM s_core_optin WHERE hash = ? AND type = ?', [$sNotificationConfirmation, 'swNotification']);
-            }
-            $isListed = $notificationConfirmed && $db->fetchOne(
-                'SELECT 1 FROM s_articles_notification WHERE ordernumber = ? AND mail = ? AND send = 0',
-                [$json_data['notifyOrdernumber'], $json_data['sNotificationEmail']]
-            ) !== false;
-            if ($isListed) {
+            $links = $this->get(ConfirmationLinks::class);
+            $confirmation = $links->find('swNotification', $sNotificationConfirmation);
+            if ($confirmation !== null) {
+                $links->redeem('swNotification', $sNotificationConfirmation, fn () => $this->saveNotification($confirmation['data']));
                 $action->View()->assign('NotifyValid', true);
-            } elseif ($notificationConfirmed) {
-                $sql = '
-                    INSERT INTO `s_articles_notification` (
-                        `ordernumber` ,
-                        `date` ,
-                        `mail` ,
-                        `language` ,
-                        `shopLink` ,
-                        `send`
-                    )
-                    VALUES (
-                        ?, NOW(), ?, ?, ?, 0
-                    );
-                ';
-                $db->executeQuery($sql, [
-                    $json_data['notifyOrdernumber'],
-                    $json_data['sNotificationEmail'],
-                    $json_data['sLanguage'],
-                    $json_data['sShopPath'],
-                ]);
-
-                $insertId = $db->lastInsertId();
-
-                $eventManager = $this->get('events');
-
-                $params = [
-                    'notificationID' => $insertId,
-                ];
-
-                $params = $eventManager->filter('Shopware_Notification_Notification_FilterParams', $params, [
-                    'subject' => $this,
-                    'id' => $insertId,
-                    'data' => $json_data,
-                ]);
-
-                $db->insert(
-                    's_articles_notification_attributes',
-                    $params
-                );
-
-                $eventManager->notify('Shopware_Notification_Notification_Saved', [
-                    'subject' => $this,
-                    'id' => $insertId,
-                    'data' => $json_data,
-                ]);
-
-                $action->View()->assign('NotifyValid', true);
-
-                $session = $this->get('session');
-                $sNotificationArticleWaitingForOptInApprovement = $session->get('sNotifcationArticleWaitingForOptInApprovement', []);
-                $sNotificationArticleWaitingForOptInApprovement[$json_data['notifyOrdernumber']] = true;
-                $session->set('sNotifcationArticleWaitingForOptInApprovement', $sNotificationArticleWaitingForOptInApprovement);
             } else {
                 $action->View()->assign('NotifyInvalid', true);
             }
@@ -375,6 +302,47 @@ class Shopware_Plugins_Frontend_Notification_Bootstrap extends Shopware_Componen
         } finally {
             ShopLock::release($connection, self::CRON_LOCK);
         }
+    }
+
+    /**
+     * @param array<array-key, mixed> $data the confirmed form
+     */
+    private function saveNotification(array $data): void
+    {
+        $db = $this->get(Connection::class);
+        $isListed = $db->fetchOne(
+            'SELECT 1 FROM s_articles_notification WHERE ordernumber = ? AND mail = ? AND send = 0',
+            [$data['notifyOrdernumber'], $data['sNotificationEmail']]
+        ) !== false;
+        if ($isListed) {
+            return;
+        }
+
+        $db->executeStatement(
+            'INSERT INTO `s_articles_notification` (`ordernumber`, `date`, `mail`, `language`, `shopLink`, `send`)
+             VALUES (?, NOW(), ?, ?, ?, 0)',
+            [$data['notifyOrdernumber'], $data['sNotificationEmail'], $data['sLanguage'], $data['sShopPath']]
+        );
+        $insertId = $db->lastInsertId();
+        $eventManager = $this->get('events');
+
+        $params = $eventManager->filter('Shopware_Notification_Notification_FilterParams', ['notificationID' => $insertId], [
+            'subject' => $this,
+            'id' => $insertId,
+            'data' => $data,
+        ]);
+        $db->insert('s_articles_notification_attributes', $params);
+
+        $eventManager->notify('Shopware_Notification_Notification_Saved', [
+            'subject' => $this,
+            'id' => $insertId,
+            'data' => $data,
+        ]);
+
+        $session = $this->get('session');
+        $waiting = $session->get('sNotifcationArticleWaitingForOptInApprovement', []);
+        $waiting[$data['notifyOrdernumber']] = true;
+        $session->set('sNotifcationArticleWaitingForOptInApprovement', $waiting);
     }
 
     private function sendNotifications(Shopware_Components_Cron_CronJob $job): void

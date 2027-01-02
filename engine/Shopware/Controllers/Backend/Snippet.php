@@ -25,8 +25,10 @@
  * since 2026-12-12; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Enlight_Components_Db_Adapter_Pdo_Mysql as PdoConnection;
+use Nuevo5\Components\Dbal\MatchingRows;
 use Nuevo5\Components\Dbal\RequestedSorting;
 use Nuevo5\Components\Http\FileUpload;
 use Nuevo5\Components\Http\FileUploadException;
@@ -745,16 +747,12 @@ class Shopware_Controllers_Backend_Snippet extends Shopware_Controllers_Backend_
             return;
         }
 
-        /** @var \Doctrine\ORM\QueryBuilder $builder */
-        $builder = $this->get('models')->createQueryBuilder();
-
-        $builder->delete('Shopware\Models\Snippet\Snippet', 's')
-                ->andWhere('s.namespace = :namespace')
-                ->orWhere('s.namespace LIKE :namespaceWildcard')
-                ->setParameter('namespace', $namespace)
-                ->setParameter('namespaceWildcard', addcslashes((string) $namespace, '\\%_') . '/%');
-
-        $result = $result = $builder->getQuery()->execute();
+        $result = MatchingRows::delete(
+            $this->get(Connection::class),
+            's_core_snippets',
+            'namespace = :namespace OR namespace LIKE :below',
+            ['namespace' => (string) $namespace, 'below' => addcslashes((string) $namespace, '\\%_') . '/%']
+        );
 
         $this->View()->assign([
             'success' => true,

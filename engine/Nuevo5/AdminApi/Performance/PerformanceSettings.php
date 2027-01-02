@@ -310,7 +310,7 @@ final class PerformanceSettings
      */
     private function checkValue(array $field, mixed $value): array
     {
-        $result = FieldValidator::validate($field, $value, true);
+        $result = FieldValidator::validateSetting($field, $value, true);
         if (isset($result['error'])) {
             return $result;
         }

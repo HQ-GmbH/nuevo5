@@ -152,7 +152,7 @@ final class PluginConfigController
             }
             $stored = ConfigValueFormat::toApi($field['type'], $effective[$name] ?? null, $field);
             $field = $fields[$name] = ConfigValueFormat::keepStoredOption(['value' => $stored] + $field);
-            $result = FieldValidator::validate($field, $value, $requiredApplies);
+            $result = FieldValidator::validateSetting($field, $value, $requiredApplies);
             if (isset($result['error'])) {
                 $errors[] = ['field' => $name, 'code' => $result['error']];
                 continue;

@@ -70,13 +70,13 @@ class Element extends ModelEntity
     /**
      * @var array|null
      */
-    #[ORM\Column(name: 'default_value', type: 'array', nullable: true)]
+    #[ORM\Column(name: 'default_value', type: 'utf8_array', nullable: true)]
     protected $defaultValue;
 
     /**
      * @var array|null
      */
-    #[ORM\Column(name: 'selection', type: 'array', nullable: true)]
+    #[ORM\Column(name: 'selection', type: 'utf8_array', nullable: true)]
     protected $selection;
 
     /**
@@ -106,7 +106,7 @@ class Element extends ModelEntity
     /**
      * @var string|null
      */
-    #[ORM\Column(name: 'attributes', type: 'array', nullable: true)]
+    #[ORM\Column(name: 'attributes', type: 'utf8_array', nullable: true)]
     protected $attributes;
 
     /**

@@ -26,6 +26,7 @@
  */
 
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Form\ConfirmationLinks;
 use Nuevo5\Components\Form\EvenDuration;
 use Nuevo5\Components\Newsletter\NewsletterUnsubscribeLinks;
 use Nuevo5\Components\Newsletter\NewsletterViewSignature;
@@ -102,7 +103,25 @@ class Shopware_Controllers_Frontend_Newsletter extends Enlight_Controller_Action
 
         $duration = new EvenDuration();
         if (empty($config->get('sOPTINNEWSLETTER')) || $this->View()->getAssign('voteConfirmed')) {
-            $this->View()->assign('sStatus', Shopware()->Modules()->Admin()->sNewsletterSubscription(Shopware()->System()->_POST['newsletter']));
+            $subscribe = static fn (): array => Shopware()->Modules()->Admin()->sNewsletterSubscription(Shopware()->System()->_POST['newsletter']);
+            if ($this->View()->getAssign('voteConfirmed')) {
+                $status = null;
+                $this->container->get(ConfirmationLinks::class)->redeem('swNewsletter', $request->get('sConfirmation'), static function () use ($subscribe, &$status): bool {
+                    $status = $subscribe();
+
+                    return $status['code'] === 3;
+                });
+                // Without a status another request has just used the link and subscribed the address
+                $status ??= [
+                    'code' => 3,
+                    'message' => $this->container->get('snippets')->getNamespace('frontend/account/internalMessages')
+                        ->get('NewsletterSuccess', 'Thank you for receiving our newsletter'),
+                    'isNewRegistration' => false,
+                ];
+            } else {
+                $status = $subscribe();
+            }
+            $this->View()->assign('sStatus', $status);
             if ($this->View()->getAssign('sStatus')['code'] == 3 && $this->View()->getAssign('sStatus')['isNewRegistration']) {
                 // Send mail to subscriber
                 $this->sendMail(Shopware()->System()->_POST['newsletter'], 'sNEWSLETTERCONFIRMATION');
@@ -113,19 +132,11 @@ class Shopware_Controllers_Frontend_Newsletter extends Enlight_Controller_Action
             if ($this->View()->getAssign('sStatus')['code'] == 3) {
                 if ($this->View()->getAssign('sStatus')['isNewRegistration']) {
                     Shopware()->Modules()->Admin()->sNewsletterSubscription(Shopware()->System()->_POST['newsletter'], true);
-                    $hash = \Shopware\Components\Random::getAlphanumericString(32);
-                    $data = serialize(Shopware()->System()->_POST->toArray());
+                    $hash = $this->container->get(ConfirmationLinks::class)->create('swNewsletter', Shopware()->System()->_POST->toArray());
 
                     $link = $this->Front()->ensureRouter()->assemble(['sViewport' => 'newsletter', 'action' => 'index', 'sConfirmation' => $hash]);
 
                     $this->sendMail(Shopware()->System()->_POST['newsletter'], 'sOPTINNEWSLETTER', $link);
-
-                    Shopware()->Db()->query('
-                    INSERT INTO s_core_optin (datum,hash,data,type)
-                    VALUES (
-                    now(),?,?,"swNewsletter"
-                    )
-                    ', [$hash, $data]);
                 }
 
                 $this->View()->assign('sStatus', ['code' => 3, 'message' => Shopware()->Snippets()->getNamespace('frontend')->get('sMailConfirmation')]);
@@ -285,28 +296,15 @@ class Shopware_Controllers_Frontend_Newsletter extends Enlight_Controller_Action
      */
     protected function isConfirmed()
     {
-        if (empty($this->Request()->sConfirmation)) {
-            return false;
-        }
-
-        $getVote = Shopware()->Db()->fetchRow(
-            'SELECT * FROM s_core_optin WHERE hash = ? AND type = ?',
-            [$this->Request()->get('sConfirmation'), 'swNewsletter']
-        );
-
-        if (empty($getVote['data'])) {
+        $confirmation = $this->container->get(ConfirmationLinks::class)->find('swNewsletter', $this->Request()->get('sConfirmation'));
+        if ($confirmation === null) {
             return false;
         }
 
         // Needed for 'added' date
-        $this->front->setParam('optinDate', $getVote['datum']);
+        $this->front->setParam('optinDate', $confirmation['datum']);
 
-        Shopware()->System()->_POST = unserialize($getVote['data'], ['allowed_classes' => false]);
-
-        Shopware()->Db()->query(
-            'DELETE FROM s_core_optin WHERE hash = ? AND type = ?',
-            [$this->Request()->get('sConfirmation'), 'swNewsletter']
-        );
+        Shopware()->System()->_POST = $confirmation['data'];
 
         return true;
     }

@@ -49,6 +49,7 @@ class ThemeConfigValueTest extends TestCase
         yield 'calculated size' => ['theme-pixel-field', 14, '@font-size-base * 2', '@font-size-base * 2', null];
         yield 'text as size' => ['theme-pixel-field', 14, 'big', null, 'theme_length'];
         yield 'number like the default' => ['numberfield', 4, '4', 4, null];
+        yield 'emoji' => ['theme-text-field', '', 'Neu 😀', null, 'characters'];
         yield 'text as number' => ['numberfield', 4, 'four', null, 'type'];
         yield 'switch' => ['theme-checkbox-field', false, true, true, null];
         yield 'switch as text' => ['theme-checkbox-field', false, 'true', null, 'type'];

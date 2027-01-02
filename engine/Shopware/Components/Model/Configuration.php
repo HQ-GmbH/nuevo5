@@ -50,6 +50,8 @@ use Nuevo5\Components\Cache\CacheDirectory;
 use Nuevo5\Components\Cache\CacheFingerprint;
 use Nuevo5\Components\Cache\CacheMark;
 use Nuevo5\Components\Dbal\Types\JsonArrayType;
+use Nuevo5\Components\Dbal\Types\Utf8ArrayType;
+use Nuevo5\Components\Dbal\Types\Utf8ObjectType;
 use Nuevo5\Doctrine\Dbal\ObjectType;
 use Redis;
 use RuntimeException;
@@ -135,6 +137,8 @@ class Configuration extends BaseConfiguration
         self::registerType(AllowInvalidArrayType::NAME, AllowInvalidArrayType::class);
         self::registerType(ObjectType::NAME, ObjectType::class);
         self::registerType(JsonArrayType::NAME, JsonArrayType::class);
+        self::registerType(Utf8ArrayType::NAME, Utf8ArrayType::class);
+        self::registerType(Utf8ObjectType::NAME, Utf8ObjectType::class);
 
         $this->addCustomStringFunction('DATE_FORMAT', DateFormat::class);
         $this->addCustomStringFunction('IFNULL', IfNull::class);

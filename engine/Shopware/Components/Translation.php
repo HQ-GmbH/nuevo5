@@ -27,6 +27,8 @@
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Nuevo5\Components\Dbal\MatchingRows;
+use Nuevo5\Components\Dbal\SerializedText;
 use Nuevo5\PluginSdk\Internal\ChangeReports;
 use Shopware\Bundle\AttributeBundle\Service\CrudServiceInterface;
 use Shopware\Components\Translation\ObjectTranslator;
@@ -118,7 +120,7 @@ class Shopware_Components_Translation
             $data = $tmp;
         }
 
-        return serialize(self::removeUnstorableCharacters($data));
+        return SerializedText::encode($data);
     }
 
     /**
@@ -315,26 +317,8 @@ class Shopware_Components_Translation
      */
     public function delete($language, $type, $key = 1)
     {
-        $queryBuilder = $this->connection->createQueryBuilder()
-            ->delete('s_core_translations');
-
-        if ($language) {
-            $queryBuilder
-                ->andWhere('objectlanguage = :objectLanguage')
-                ->setParameter('objectLanguage', $language);
-        }
-        if ($type) {
-            $queryBuilder
-                ->andWhere('objecttype = :objectType')
-                ->setParameter('objectType', $type);
-        }
-        if ($key) {
-            $queryBuilder
-                ->andWhere('objectkey = :objectKey')
-                ->setParameter('objectKey', $key);
-        }
-
-        if ($queryBuilder->executeStatement() > 0 && $type && $key) {
+        $conditions = array_filter(['objectlanguage' => $language, 'objecttype' => $type, 'objectkey' => $key]);
+        if ($this->deleteRows($conditions) > 0 && $type && $key) {
             $this->changes?->translation($type, $key);
         }
     }
@@ -409,20 +393,7 @@ class Shopware_Components_Translation
                 ]
             );
         } else {
-            $sql = '
-                DELETE FROM `s_core_translations`
-                WHERE `objecttype`= :type
-                AND `objectkey`= :key
-                AND `objectlanguage`= :language
-            ';
-            $this->connection->executeQuery(
-                $sql,
-                [
-                    'type' => $type,
-                    'key' => $merge ? 1 : $key,
-                    'language' => $language,
-                ]
-            );
+            $this->deleteRows(['objecttype' => $type, 'objectkey' => $merge ? 1 : $key, 'objectlanguage' => $language]);
         }
         if (!$merge) {
             $this->changes?->translation($type, $key);
@@ -740,16 +711,13 @@ class Shopware_Components_Translation
     }
 
     /**
-     * The table has the character set "utf8" of MySQL: a character above U+FFFF, e.g. an emoji, would cut off the
-     * serialized row, so that none of its translations could be read any more. The admin API rejects such texts.
+     * @param array<string, mixed> $conditions value by column; none: all rows
      */
-    private static function removeUnstorableCharacters(mixed $value): mixed
+    private function deleteRows(array $conditions): int
     {
-        if (\is_array($value)) {
-            return array_map(self::removeUnstorableCharacters(...), $value);
-        }
+        $condition = implode(' AND ', array_map(static fn (string $column): string => $column . ' = :' . $column, array_keys($conditions)));
 
-        return \is_string($value) ? preg_replace('/[\x{10000}-\x{10FFFF}]/u', '', $value) ?? $value : $value;
+        return MatchingRows::delete($this->connection, 's_core_translations', $condition ?: '1 = 1', $conditions);
     }
 
     private function addProductTranslation(int $productId, int $languageId, array $data): void

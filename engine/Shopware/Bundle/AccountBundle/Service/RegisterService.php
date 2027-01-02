@@ -31,6 +31,7 @@ use DateTime;
 use Doctrine\DBAL\Connection;
 use Enlight_Controller_Request_Request as Request;
 use Exception;
+use Nuevo5\Components\Dbal\SerializedText;
 use Nuevo5\Components\Partner\PartnerAttribution;
 use Shopware\Bundle\AccountBundle\Service\Validator\CustomerValidatorInterface;
 use Shopware\Bundle\StoreFrontBundle\Service\Core\ContextService;
@@ -338,7 +339,7 @@ class RegisterService implements RegisterServiceInterface
             'fromCheckout' => $fromCheckout,
         ];
 
-        $this->connection->executeQuery($sql, [$customer->getDoubleOptinEmailSentDate()->format('Y-m-d H:i:s'), $hash, serialize($storedData)]);
+        $this->connection->executeQuery($sql, [$customer->getDoubleOptinEmailSentDate()->format('Y-m-d H:i:s'), $hash, SerializedText::pack($storedData)]);
 
         return (int) $this->connection->fetchOne('SELECT id FROM `s_core_optin` WHERE `hash` = :hash', ['hash' => $hash]);
     }

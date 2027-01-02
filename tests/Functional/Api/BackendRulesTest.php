@@ -79,6 +79,54 @@ class BackendRulesTest extends AbstractApiTestCase
     }
 
     /**
+     * Most columns cannot store an emoji, so nothing matches.
+     */
+    public function testFiltersFindNothingForAnEmoji(): void
+    {
+        $filters = [
+            'addresses' => 'address.city', 'articles' => 'name', 'categories' => 'name', 'countries' => 'countries.name', 'customerGroups' => 'name',
+            'customers' => 'email', 'manufacturers' => 'supplier.name', 'media' => 'media.name', 'orders' => 'number', 'paymentMethods' => 'payment.name',
+            'propertyGroups' => 'groups.name', 'shops' => 'name', 'users' => 'username', 'variants' => 'number',
+        ];
+        foreach ($filters as $resource => $field) {
+            [$status, $answer] = $this->request('GET', \sprintf('/api/%s?limit=1&filter[%s]=%s', $resource, $field, rawurlencode('😀')));
+            static::assertSame([200, []], [$status, $answer['data'] ?? null], $resource);
+        }
+    }
+
+    public function testFiltersNeedNoAlias(): void
+    {
+        $filters = [
+            'addresses' => ['address.id', 1], 'countries' => ['countries.name', 'Deutschland'], 'manufacturers' => ['supplier.name', '%a%'],
+            'media' => ['media.name', '%a%'], 'paymentMethods' => ['payment.name', 'invoice'], 'propertyGroups' => ['groups.name', '%e%'],
+        ];
+        foreach ($filters as $resource => [$field, $value]) {
+            $value = rawurlencode((string) $value);
+            $list = fn (string $query): array => $this->request('GET', '/api/' . $resource . '?limit=5&' . $query);
+            [$status, $expected] = $list('filter[' . $field . ']=' . $value);
+            static::assertSame(200, $status, $resource);
+            static::assertNotSame([], $expected['data'], $resource);
+            $field = explode('.', $field)[1];
+            static::assertSame([200, $expected], $list('filter[' . $field . ']=' . $value), $resource);
+            static::assertSame([], $list('filter[' . $field . ']=n5-none')[1]['data'], $resource);
+            static::assertSame([200, $expected], $list('filter[0][property]=' . $field . '&filter[0][value]=' . $value), $resource);
+        }
+    }
+
+    public function testSortingsNeedNoAlias(): void
+    {
+        $aliases = ['addresses' => 'address', 'countries' => 'countries', 'manufacturers' => 'supplier', 'media' => 'media', 'paymentMethods' => 'payment', 'propertyGroups' => 'groups'];
+        foreach ($aliases as $resource => $alias) {
+            $list = fn (string $property, string $direction): array => $this->request('GET', \sprintf('/api/%s?limit=5&sort[0][property]=%s&sort[0][direction]=%s', $resource, $property, $direction));
+            [$status, $expected] = $list($alias . '.id', 'DESC');
+            static::assertSame(200, $status, $resource);
+            static::assertNotSame([], $expected['data'], $resource);
+            static::assertSame([200, $expected], $list('id', 'DESC'), $resource);
+            static::assertSame($list($alias . '.id', 'ASC'), $list('id', 'ASC'), $resource);
+        }
+    }
+
+    /**
      * @return array{int, array<string, mixed>}
      */
     private function request(string $method, string $url): array

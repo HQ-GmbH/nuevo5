@@ -31,6 +31,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception as DBALException;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Nuevo5\Components\Config\Secret\SettingSecrets;
+use Nuevo5\Components\Dbal\SerializedText;
 use Nuevo5\PluginSdk\Event\ChangedEntity;
 use Nuevo5\PluginSdk\Internal\ChangeReports;
 
@@ -82,14 +83,14 @@ class ConfigWriter
      */
     public function save($name, $value, $namespace = null, $shopId = 1)
     {
-        $value = serialize($value);
+        $serialized = serialize($value);
 
         $query = $this->getConfigValueByNameQuery($name, $namespace, $shopId);
 
         $result = $query->executeQuery()->fetchAssociative();
-        if ($result !== false) {
-            $value = $this->secrets?->sealSerialized((int) $result['elementId'], $value) ?? $value;
-        }
+        $sealed = $result !== false ? $this->secrets?->sealSerialized((int) $result['elementId'], $serialized) : null;
+        // An encrypted value contains every character
+        $value = $sealed !== null && $sealed !== $serialized ? $sealed : SerializedText::encode($value);
 
         if ($result !== false && $result['valueId']) {
             $this->update($value, $result['valueId']);

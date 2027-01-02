@@ -47,6 +47,7 @@ use Nuevo5\AdminApi\NumberRange\NumberRangeWriter;
 use Nuevo5\AdminApi\Security\AdminApiContext;
 use Nuevo5\AdminApi\Shipping\BasketColumns;
 use Nuevo5\AdminApi\Shop\ShopDeletion;
+use Nuevo5\AdminApi\Translation\TranslationStore;
 use Nuevo5\AdminApi\Usage\UsageCheck;
 use Nuevo5\Components\Config\CredentialRights;
 use Nuevo5\Components\Config\Secret\SettingSecrets;
@@ -2028,8 +2029,8 @@ class Shopware_Controllers_Backend_Config extends Shopware_Controllers_Backend_E
                 continue;
             }
 
-            // Simple data validation
-            if (!$this->validateData($elementData, $valueData['value'])) {
+            // Simple data validation; the serialized value with an emoji could not be read any more
+            if (!$this->validateData($elementData, $valueData['value']) || !TranslationStore::isStorable($valueData['value'])) {
                 $current = $currentValues[$shop->getId()] ?? null;
                 if ($current !== null && !$isSecret && self::isSameValue($valueData['value'], $current->getValue())) {
                     // From before the limits of the field: the form sends all of its values, the others stay editable

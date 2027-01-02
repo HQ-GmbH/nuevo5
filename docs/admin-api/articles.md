@@ -239,7 +239,7 @@ Recht `article` / `save`, `multipart/form-data` mit `file` und `mode`: `fail` (S
 
 ## `GET /v1/articles/esd-files/download` – Datei aus dem ESD-Ordner herunterladen
 
-Recht `article` / `read`. `name` wie in der Liste; immer als Anhang (`application/octet-stream`).
+Recht `article` / `read`. `name` wie in der Liste; immer als Anhang (`application/octet-stream`). `400`, wenn `name` kein Dateiname ist, z. B. mit Ordner oder Steuerzeichen.
 
 ## `GET /v1/articles/{id}/statistic` – Umsatz und Verkäufe je Monat
 

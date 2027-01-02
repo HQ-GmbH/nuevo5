@@ -2070,6 +2070,12 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
             return;
         }
 
+        if (ArticleEsdInput::fileName($file->getClientOriginalName()) === null) {
+            $this->View()->assign(['success' => false, 'message' => (new FileUploadException(FileUploadException::NAME))->translated($this->get('snippets'))]);
+
+            return;
+        }
+
         $filesystem = $this->container->get('shopware.filesystem.private');
         $destinationPath = $this->container->get(Shopware_Components_Config::class)->offsetGet('esdKey') . '/' . ltrim($file->getClientOriginalName(), '.');
 
@@ -2118,9 +2124,10 @@ class Shopware_Controllers_Backend_Article extends Shopware_Controllers_Backend_
     public function getEsdDownloadAction()
     {
         $filesystem = $this->container->get('shopware.filesystem.private');
-        $path = $this->container->get(Shopware_Components_Config::class)->offsetGet('esdKey') . '/' . basename((string) $this->Request()->getParam('filename'));
+        $name = basename((string) $this->Request()->getParam('filename'));
+        $path = $this->container->get(Shopware_Components_Config::class)->offsetGet('esdKey') . '/' . $name;
 
-        if ($filesystem->has($path) === false) {
+        if (ArticleEsdInput::fileName($name) === null || $filesystem->has($path) === false) {
             $this->Front()->Plugins()->Json()->setRenderer();
             $this->View()->assign(['message' => 'File not found', 'success' => false]);
 

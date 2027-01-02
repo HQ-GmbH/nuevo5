@@ -126,6 +126,8 @@ class ProductExportApiTest extends TestCase
         yield 'program' => ['export.php', false];
         yield 'program in the middle' => ['export.phtml.csv', false];
         yield 'query' => ['a?b.csv', false];
+        yield 'control character' => ["a\u{85}b.csv", false];
+        yield 'writing direction' => ["a\u{202E}b.csv", false];
     }
 
     /**

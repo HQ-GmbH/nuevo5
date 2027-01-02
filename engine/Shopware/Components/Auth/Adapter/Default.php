@@ -26,6 +26,7 @@
  */
 
 use Nuevo5\Components\Auth\BackendIdentity;
+use Nuevo5\Components\Dbal\WideText;
 use Symfony\Component\HttpFoundation\Session\Session;
 
 /**
@@ -154,7 +155,7 @@ class Shopware_Components_Auth_Adapter_Default extends Enlight_Components_Auth_A
 
             // Reset failed login count
             $this->setFailedLogins(0);
-        } else {
+        } elseif ($user instanceof stdClass) {
             // If more then 4 previous failed logins lock account for n * failedlogins seconds
             if ($user->failedlogins >= 4) {
                 $lockedUntil = new Zend_Date();
@@ -264,14 +265,19 @@ class Shopware_Components_Auth_Adapter_Default extends Enlight_Components_Auth_A
      */
     protected function setFailedLogins($number)
     {
-        $this->_zendDb->update(
-            $this->_tableName,
-            ['failedlogins' => $number],
-            $this->_zendDb->quoteInto(
-                $this->_zendDb->quoteIdentifier($this->_identityColumn, true) . ' = ?',
-                $this->_identity
-            )
-        );
+        $this->updateAccount(['failedlogins' => $number]);
+
+        return $this;
+    }
+
+    /**
+     * @return Shopware_Components_Auth_Adapter_Default
+     */
+    protected function updateLockUntilDate(Zend_Date $date)
+    {
+        if ($this->lockedUntilColumn !== null) {
+            $this->updateAccount([$this->lockedUntilColumn => $date]);
+        }
 
         return $this;
     }
@@ -339,5 +345,22 @@ class Shopware_Components_Auth_Adapter_Default extends Enlight_Components_Auth_A
         $this->_authenticateResultInfo['messages'][] = 'Authentication successful.';
 
         return $this->_authenticateCreateAuthResult();
+    }
+
+    /**
+     * nuevo5: the account is found first, because the database refuses an UPDATE that compares the column with an emoji,
+     * see {@see WideText}.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function updateAccount(array $data): void
+    {
+        $column = $this->_zendDb->quoteIdentifier($this->_identityColumn, true);
+        $id = $this->_zendDb->fetchOne(
+            $this->_zendDb->select()->from($this->_tableName, ['id'])->where($column . ' = ?', $this->_identity)
+        );
+        if ($id) {
+            $this->_zendDb->update($this->_tableName, $data, ['id = ?' => (int) $id]);
+        }
     }
 }

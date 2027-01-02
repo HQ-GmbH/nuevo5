@@ -17,6 +17,8 @@ declare(strict_types=1);
 
 namespace Nuevo5\AdminApi\Form;
 
+use Nuevo5\AdminApi\Translation\TranslationStore;
+
 /**
  * Checks a value against a field description of ConfigFieldMapper. The server checks every value; the checks in
  * the new backend are only a convenience.
@@ -137,6 +139,21 @@ final class FieldValidator
         }
 
         return ['error' => 'type'];
+    }
+
+    /**
+     * As validate(), for a value of a setting. Settings are stored serialized in the character set "utf8" of MySQL, so a
+     * character above U+FFFF, e.g. an emoji, would make the stored value unreadable: code "characters".
+     *
+     * @param array<string, mixed> $field
+     *
+     * @return array{error: string}|array{value: mixed}
+     */
+    public static function validateSetting(array $field, mixed $value, bool $requiredApplies): array
+    {
+        $result = self::validate($field, $value, $requiredApplies);
+
+        return isset($result['error']) || TranslationStore::isStorable($value) ? $result : ['error' => 'characters'];
     }
 
     /**

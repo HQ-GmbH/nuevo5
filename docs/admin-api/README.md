@@ -125,7 +125,7 @@ Hinweis für Anbindungen und Skripte (seit 21.12.2026): Parameter, die bisher st
 
 Liest ein Endpunkt einen Query-Parameter als Text und die Anfrage enthält eine Liste (`limit[]=5`), antwortet er mit `422`, dem Namen des Parameters und dem Code `type`. Endpunkte, die den Wert selbst prüfen, antworten mit ihrem eigenen Fehler, meist `400`. Beides gilt für alle Endpunkte, auch für die von Plugins, und steht deshalb nicht bei jedem einzeln in `openapi.yaml`.
 
-Ist ein Wert oder ein Name innerhalb eines Array-Parameters kein gültiges UTF-8 (`q=%ff`), antwortet jeder Endpunkt mit `422`, dem Namen des Parameters und dem Code `invalid`. Steuerzeichen sind erlaubt und finden in der Regel nichts.
+Ist ein Wert oder ein Name innerhalb eines Array-Parameters kein gültiges UTF-8 (`q=%ff`), antwortet jeder Endpunkt mit `422`, dem Namen des Parameters und dem Code `invalid`. Steuerzeichen sind erlaubt und finden in der Regel nichts. Emojis sind in Suchen und Filtern ebenfalls erlaubt; in Spalten, die keine speichern können, finden sie nichts.
 
 ```json
 {"type": "about:blank", "title": "Unprocessable Content", "status": 422, "detail": "Some values are not valid.",
