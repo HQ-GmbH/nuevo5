@@ -24,6 +24,7 @@ Modulname `setup-checklist`. Endpunkte: [`../admin-api/setup-checklist.md`](../a
 | `articles` | `article` / `read` | kein Artikel, oder keiner ist aktiv | |
 | `https` | `config` / `read` | | `https-shop` |
 | `cronjobs` | `config` / `read` | noch nie ist ein Cronjob gestartet (mitgelieferte Startzeiten von 2010 zählen nicht), oder seit 30 Tagen keiner | |
+| `software-updates` | `swagupdate` / `read` | Updates aus dem Backend sind möglich, aber nicht eingeschaltet ([Updates](./software-updates.md)) | |
 
 - Findet der Punkt selbst etwas, laufen seine Systemprüfungen nicht: Ohne Versandart wäre auch jedes Land ohne Versandart.
 - Ein Punkt, der sich nicht lesen lässt, hat den Status `unknown`; die übrigen stimmen trotzdem.

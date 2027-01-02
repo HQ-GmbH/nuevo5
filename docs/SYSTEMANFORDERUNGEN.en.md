@@ -12,7 +12,6 @@ The authoritative sources are the system check in [`engine/Shopware/Components/C
 |---|---|
 | PHP version | 8.3, 8.4 or 8.5 (recommended: 8.4); PHP 7.4 to 8.2 are not supported |
 | Extensions | `ctype`, `curl` (7.0.0 or later), `date`, `dom`, `fileinfo`, `filter`, `ftp`, `gd` (2.0.0 or later, with JPEG and FreeType support), `hash`, `iconv`, `intl`, `json`, `libxml` (2.6.26 or later), `mbstring`, `openssl`, `pdo`, `pdo_mysql`, `session`, `simplexml`, `tokenizer`, `xml`, `xmlreader`, `xmlwriter` (since 20 December 2026, for the product import and export with PhpSpreadsheet), `zip`, `zlib` |
-| Recommended | `sodium` (checks the signature of updates; without this extension you can only install updates by hand, see [`backend/software-updates.md`](./backend/software-updates.md) (in German)) |
 | `memory_limit` | at least 256M |
 | `max_execution_time` | at least 30 seconds |
 | `upload_max_filesize` / `post_max_size` | at least 6M / 8M |

@@ -139,9 +139,10 @@ Beim Verschieben von Code wandern Copyright und Lizenzhinweis mit. Beim Löschen
 ## 8. Keine Verbindungen nach außen
 
 - Keine neuen Aufrufe externer Dienste (CDN, APIs, Telemetrie, Tracking, Update-Server, Schriften von Fremdservern) ohne Freigabe der Maintainer.
-- Store- und Update-Anbindung an die shopware AG bleiben standardmäßig aus (`store.enabled`, `update.enabled` = `false`); Tracking bleibt entfernt.
+- Die Store-Anbindung an die shopware AG bleibt standardmäßig aus (`store.enabled` = `false`), Updates der shopware AG bietet der Shop nie an; Tracking bleibt entfernt.
 - Belegvorlagen, Mails und Oberflächen laden keine Ressourcen von Hosts der shopware AG.
-- Einzige freigegebene Verbindung zum Projekt selbst: der News-Feed von nuevo5.de für das Dashboard-Widget „nuevo5 News“ (Entscheidung der Projektleitung vom 12.12.2026). Bedingungen: höchstens alle 8 Stunden je Sprache und nur beim Öffnen des Dashboards, ohne Parameter, Cookies oder Kennungen, in den Grundeinstellungen abschaltbar (`nuevo5NewsFetch`), für Hoster in `config.php` abschaltbar (`nuevo5_news.enabled`), Fehler werden ebenfalls gecacht. Weitere Abrufe brauchen eine eigene Entscheidung.
+- Einzige Verbindung zum Projekt, die von Anfang an besteht: der News-Feed von nuevo5.de für das Dashboard-Widget „nuevo5 News“ (Entscheidung der Projektleitung vom 12.12.2026). Bedingungen: höchstens alle 8 Stunden je Sprache und nur beim Öffnen des Dashboards, ohne Parameter, Cookies oder Kennungen, in den Grundeinstellungen abschaltbar (`nuevo5NewsFetch`), für Hoster in `config.php` abschaltbar (`nuevo5_news.enabled`), Fehler werden ebenfalls gecacht. Weitere Abrufe brauchen eine eigene Entscheidung.
+- Freigegeben, aber aus, bis die Betreiberin bzw. der Betreiber sie einschaltet: Updates von nuevo5 aus den Releases des Projekts auf GitHub (Entscheidungen der Projektleitung vom 22.12.2026 und 02.01.2027). Bedingungen: fest eingetragenes Repository, keine Angaben zum Shop in den Anfragen, in `config.php` abschaltbar (`nuevo5_update.enabled`), siehe `docs/backend/software-updates.md`.
 
 ## 9. Kostenlos, ohne Bezahlfassung (CRA-Einordnung)
 

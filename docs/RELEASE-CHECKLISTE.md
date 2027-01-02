@@ -33,7 +33,7 @@ Jedes Release dieses Projekts bekommt einen Nachweis über die enthaltene Softwa
 - [ ] Ab dem ersten Release mit Vue-Komponenten: Frontend-Dateien mit der festgelegten Node-LTS-Version bauen (`npm ci`, dann `npm run build` in `admin-app/`). Die gebauten Dateien kommen ins Archiv: `web/admin/` und `themes/Frontend/Responsive/javascript.min.json` (minimierte Kopien der Theme-Skripte); Quellen und Build-Skripte liegen im Repository, damit jede und jeder sie nachbauen kann (AGPLv3).
 - [ ] `composer install --no-dev` ausführen. `bin/composer-post-install.sh` entfernt nur Test- und Doku-Ordner von Google-Paketen; Lizenzdateien in `vendor/` dürfen nicht gelöscht werden.
 - [ ] `php .github/scripts/sbom.php notices THIRD-PARTY-LICENSES.txt` erzeugen. Das Skript bricht ab, wenn einem Paket in `vendor/` die Lizenzdatei fehlt, außer bei den in `packagesWithoutLicenseFile` dokumentierten Paketen.
-- [ ] `php .github/scripts/check-theme-javascript.php <entpacktes Archiv>` ist grün: Zu jedem Skript des Themes liegt eine minimierte Kopie bei, die zur Quelle im Archiv passt. `build/update/update.php sign` prüft dasselbe und unterschreibt sonst nicht.
+- [ ] `php .github/scripts/check-theme-javascript.php <entpacktes Archiv>` ist grün: Zu jedem Skript des Themes liegt eine minimierte Kopie bei, die zur Quelle im Archiv passt. `package.sh` prüft dasselbe und bricht sonst ab.
 - [ ] Das Archiv enthält `license.txt`, die Lizenzdateien unter `LICENSES/` (u. a. die nuevo5-Plugin-Erlaubnis), `README.md`, `CHANGELOG.md`, `THIRD-PARTY-NOTICES.md` (siehe `.gitattributes`), `THIRD-PARTY-LICENSES.txt`, die Lizenzdateien unter `engine/Library/*/` und `vendor/*/*/`.
 
 - [ ] Neuinstallation aus `nuevo5-<Version>-installation.zip` geprüft, im Browser und auf der Konsole, mit MySQL und MariaDB: Shop, neues und klassisches Backend öffnen sich, alle Migrationen sind eingetragen.
@@ -52,18 +52,19 @@ Bei einem Update entfernt der Updater (`recovery/update`) Dateien, die nicht meh
 - [ ] Dabei je einmal mittendrin abgebrochen und fortgesetzt und einmal nach dem Updater den Rückweg genommen: Dateien und Datenbank gleichen dem Stand vorher.
 - [ ] Prüfbericht im neuen Backend (`/admin/migration-report`) ohne unerwartete Abweichung bei den Zahlen.
 
-## 2b. Update-Paket: Version und Signatur
+## 2b. Update-Paket: Version, Beschreibung und Zugang
 
-Damit Shops das Release aus dem Backend einspielen können ([`backend/software-updates.md`](./backend/software-updates.md)). Anleitung des Werkzeugs: [`../build/update/README.md`](../build/update/README.md).
+Damit Shops das Release aus dem Backend einspielen können ([`backend/software-updates.md`](./backend/software-updates.md)). Anleitung: [`../build/update/README.md`](../build/update/README.md).
 
-- [ ] Vor dem ersten Release: Haupt- und Ersatzschlüssel offline erzeugt, Kopien getrennt bei zwei Personen, beide öffentlichen Schlüssel in `engine/Nuevo5/Components/Update/UpdateKeys.php`, in `engine/Shopware/Configs/Default.php` die Adresse `nuevo5_update.preReleaseUrl` für Vorabversionen und, erst ab der ersten stabilen Version, `nuevo5_update.url`.
+- [ ] **Ab RC 1 Voraussetzung, für die Beta noch nicht** (entschieden am 02.01.2027): Alle Personen mit Schreibzugriff auf das Repository melden sich bei GitHub mit Zwei-Faktor-Anmeldung an, und die Organisation verlangt sie. Nicht mehr gebrauchte Zugänge und Schlüssel sind entfernt. Grund: Paket und Prüfsumme liegen am selben Ort, die Herkunft sichert allein das GitHub-Konto.
+- [ ] `build/update/release.json` nennt diese Version, die älteste Version für ein direktes Update, ob Sicherheitslücken geschlossen werden, und die Hinweise auf Deutsch und Englisch.
 - [ ] Im Release-Archiv steht statt `___NUEVO5_VERSION___` in `engine/Nuevo5/Components/Update/Nuevo5Version.php` die Version von nuevo5. Der Platzhalter im Repository bleibt.
 - [ ] Ebenso trägt `package.sh` in `engine/Shopware/Kernel.php` die Version ein, die Plugins prüfen (`5.7.20`, nicht die von nuevo5), dazu die Revision, und in `recovery/install/data/version` die Version von nuevo5. `bin/console --version`, Installer, Updater und die Seite „Updates“ nennen die Version von nuevo5.
 - [ ] Ab dem zweiten Paket: alle früheren Versionen als zweiter Wert an `package.sh` übergeben, auch das `vendor` von Shopware 5.7.20.
 - [ ] Das Paket enthält oben die Dateien des Shops und `update-assets/` mit `version`, `cleanup.txt` und allen Migrationen aus `_sql/migrations/` als `migrations/`, aber keine Daten von Betreibern (das Werkzeug prüft es).
-- [ ] Nachweis der Prüfung auf bekannte Schwachstellen (`nuevo5-<Version>.audit.json`) liegt neben dem Paket und ist beim Veröffentlichen höchstens 24 Stunden alt, sonst [erneuern](../build/update/README.md#prüfung-auf-bekannte-schwachstellen). Gilt auch für Pakete ohne Unterschrift.
-- [ ] `php build/update/update.php sign …` auf dem Rechner mit dem Schlüssel ausgeführt, danach `verify` mit dem öffentlichen Schlüssel aus dem Code ohne Fehler.
-- [ ] In einem Testshop mit dem Vorgänger-Release aus dem Backend aktualisiert, danach Shop und Backend geprüft.
+- [ ] Nachweis der Prüfung auf bekannte Schwachstellen (`nuevo5-<Version>.audit.json`) liegt neben dem Paket und ist beim Veröffentlichen höchstens 24 Stunden alt, sonst [erneuern](../build/update/README.md#prüfung-auf-bekannte-schwachstellen).
+- [ ] Release als Entwurf angelegt, Tag gleich der Version ohne „v“, alle Dateien aus der Ausgabe von `package.sh` hochgeladen, auch `update.json`; erst danach [veröffentlicht](../build/update/README.md#veröffentlichen). Die heruntergeladenen Dateien bestehen `php build/update/update.php verify update.json nuevo5-<Version>.zip`.
+- [ ] Nach dem Veröffentlichen in einem Testshop mit dem Vorgänger-Release aus dem Backend aktualisiert, danach Shop und Backend geprüft.
 - [ ] Update je einmal von Shopware 5.7.20 und vom Vorgänger-Release geprüft: im Browser mit Zugangscode, aus dem Backend und auf der Konsole, je einmal mit Abbruch und Fortsetzung. Der Updater arbeitet immer in der Reihenfolge Dateien, `.htaccess`, Migrationen, Textbausteine, aufräumen und Caches, Themes, Kennwörter verschlüsseln.
 - [ ] Danach im Testshop, in dieser Reihenfolge:
   - alle Caches geleert, auch ein vorgeschalteter Varnish;
@@ -72,14 +73,12 @@ Damit Shops das Release aus dem Backend einspielen können ([`backend/software-u
   - Hinweise zu Ländern, Zahlungsarten und Shopseiten erscheinen in der Storefront.
 - [ ] Neuinstallation im Browser und auf der Konsole: Ein danach gespeichertes SMTP-Passwort steht verschlüsselt in der Datenbank.
 - [ ] Die Hinweise zum Release nennen `config_secrets.php` als Teil der Sicherung, getrennt von der Datenbank.
-- [ ] Stabile Version: Beschreibung und Paket liegen unter beiden Adressen, zuerst unter der für stabile, unter der für Vorabversionen nur, wenn dort keine höhere Version liegt ([Vorabversionen](../build/update/README.md#vorabversionen)).
-- [ ] Die Beschreibung gilt 90 Tage. Die tägliche Erinnerung (`php build/update/update.php expiry`, [Anleitung](../build/update/README.md#erinnerung)) läuft und prüft beide Adressen.
 
 ## 2c. Vorabversion (Beta, Release Candidate)
 
 - [ ] Das Paket ist mit `package.sh` ohne `NUEVO5_TRIAL_BUILD` gebaut; die Sperre aus [`SECURITY.md`](../SECURITY.md), Abschnitt 7.2, gilt ebenso.
 - [ ] Version mit Zusatz, z. B. `1.0.0-beta.1`; auf GitHub als „Pre-release“ gekennzeichnet, nicht als „Latest“.
-- [ ] Beschreibung (`update.json`) nur unter der Adresse für Vorabversionen, nie unter der für stabile ([Vorabversionen](../build/update/README.md#vorabversionen)). Ohne Schlüssel im Code gibt es keine Beschreibung; Tester spielen Updates von Hand ein.
+- [ ] Beta: Zwei-Faktor-Anmeldung für alle Personen mit Schreibzugriff ist empfohlen, aber noch keine Voraussetzung; ab RC 1 gilt Abschnitt 2b.
 - [ ] Update von der vorigen Vorabversion geprüft.
 - [ ] [`BETA.md`](./BETA.md) passt zur Version, die Liste der Lücken ist aktuell. Hinweise auf Testversionen („noch keine stabile Version“) in `README.md`, `SECURITY.md`, `docs/SYSTEMANFORDERUNGEN.md` und im Handbuch zum Umstieg angepasst.
 - [ ] Beim ersten stabilen Release: `minimumVersion` ist die erste Beta; ein Shop mit der letzten Vorabversion wurde darauf aktualisiert.
@@ -91,6 +90,7 @@ Als Anhang des GitHub-Releases:
 - [ ] `sbom/composer.cdx.json` (CycloneDX 1.5, Stand des Releases)
 - [ ] `THIRD-PARTY-LICENSES.txt` (gebündelte Lizenztexte aller Laufzeit-Pakete)
 - [ ] `nuevo5-<Version>.audit.json` (Nachweis der Prüfung auf bekannte Schwachstellen mit den genutzten Ausnahmen)
+- [ ] `update.json` und die übrigen Dateien aus der Ausgabe von `package.sh`
 - [ ] Prüfsumme (SHA-256) des Archivs in der Release-Beschreibung
 
 ## 4. Nach dem Release

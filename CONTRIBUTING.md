@@ -31,7 +31,7 @@ Diese Regeln gelten **für alle, die an diesem Repository arbeiten**, intern wie
 - **Maßgeblich ist der Quelltext von [shopware5/shopware](https://github.com/shopware5/shopware) im Tag `v5.7.20`** und die Entwicklerdokumentation [shopware5/devdocs](https://github.com/shopware5/devdocs). Für Bibliotheken gilt deren offizielle Dokumentation bzw. `UPGRADE`-Datei in der jeweiligen Version.
 - **Nichts aus dem Gedächtnis umsetzen.** Fundstellen (Datei:Zeile, Link auf Tag oder Commit) gehören in den Code-Kommentar oder den PR.
 - **Keine erfundenen Fakten:** CVE-Nummern, API-Verhalten, Versionsstände und Supportdaten nur mit Quelle. Was nicht belegt ist, wird als „zu verifizieren“ markiert.
-- **Keine neuen Verbindungen nach außen** (CDN, APIs, Telemetrie, Update-Server) ohne Freigabe der Maintainer. Freigegeben ist nur der News-Feed von nuevo5.de für das Dashboard (Bedingungen: `.github/PROGRAMMIERANWEISUNGEN.md` Abschnitt 8), dazu die Ausnahme in Abschnitt 9.
+- **Keine neuen Verbindungen nach außen** (CDN, APIs, Telemetrie, Update-Server) ohne Freigabe der Maintainer. Freigegeben sind nur der News-Feed von nuevo5.de für das Dashboard und, nach dem Einschalten, Updates von nuevo5 aus den Releases auf GitHub (Bedingungen: `.github/PROGRAMMIERANWEISUNGEN.md` Abschnitt 8), dazu die Ausnahme in Abschnitt 9.
 
 ## 3. Commits, Branches, Pull Requests
 

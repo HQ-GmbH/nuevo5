@@ -8,15 +8,15 @@ Gemeinsame Codes bei 409: `blocked` (in diesem Shop nicht möglich, Gründe in `
 
 ## `GET /v1/software-updates` – Zustand
 
-Recht `swagupdate` / `read`. Fragt keinen anderen Server. `update` ist das Update aus der letzten Suche oder `null`, `history` nennt die über das Backend gestarteten Updates.
+Recht `swagupdate` / `read`. Fragt keinen anderen Server. `repository` nennt das Repository auf GitHub, aus dessen Releases die Updates kommen. `update` ist das Update aus der letzten Suche oder `null`, `history` nennt die über das Backend gestarteten Updates.
 
 ## `PUT /v1/software-updates/settings` – ein- und ausschalten
 
-Recht `swagupdate` / `update`; beim Einschalten von Updates oder Vorabversionen zusätzlich das bestätigte Passwort (403, `password_required`). Rumpf: `enabled`, `dailySearch`, `preReleases`, `changed`, `force`. `preReleases` fragt zusätzlich nach Betas und Release Candidates (`preReleaseHost`); fehlt deren Adresse (`preReleaseHost` ist `null`), antwortet der Server mit `blocked`. Ändert sich dadurch `usesPreReleases`, verfällt das bisher gefundene Update.
+Recht `swagupdate` / `update`; beim Einschalten von Updates oder Vorabversionen zusätzlich das bestätigte Passwort (403, `password_required`). Rumpf: `enabled`, `dailySearch`, `preReleases`, `changed`, `force`. `preReleases` bietet auch Betas und Release Candidates an. Ändert sich dadurch `usesPreReleases`, verfällt das bisher gefundene Update.
 
 ## `POST /v1/software-updates/search` – nach Updates suchen
 
-Recht `swagupdate` / `update`. Antwortet mit dem Zustand. Ein Fehlschlag ist kein Fehler der Anfrage, sondern steht in `searchResult`: `unreachable`, `signature`, `invalid`, `expired`, `rollback`; sonst `current` oder `available`. Fragt der Shop zwei Adressen (`usesPreReleases`) und scheitert eine davon, kann `update` trotzdem gesetzt sein.
+Recht `swagupdate` / `update`. Antwortet mit dem Zustand. Ein Fehlschlag ist kein Fehler der Anfrage, sondern steht in `searchResult`: `unreachable`, `limited` (GitHub nimmt von dieser IP-Adresse vorerst keine Anfragen mehr an), `invalid`; sonst `current` oder `available`. Auch dann kann `update` gesetzt sein, mit dem Fund der vorigen Suche. Innerhalb von fünf Minuten, nach `limited` innerhalb einer Stunde, kommt das letzte Ergebnis ohne neue Anfrage zurück, außer nach `unreachable`.
 
 ## `POST /v1/software-updates/check` – Voraussetzungen prüfen
 
@@ -24,7 +24,7 @@ Recht `swagupdate` / `read`. Ändert nichts. Nach dem Herunterladen prüft der A
 
 ## `POST /v1/software-updates/download` – herunterladen
 
-Recht `swagupdate` / `update`. Rumpf `{"version": "1.2.0"}`. Ein Schritt dauert wenige Sekunden; so oft aufrufen, bis `complete` gesetzt ist. Codes: `package` (nicht das unterschriebene Paket, wurde gelöscht), `not_writable`; 502 mit `unreachable`.
+Recht `swagupdate` / `update`. Rumpf `{"version": "1.2.0"}`. Ein Schritt dauert wenige Sekunden; so oft aufrufen, bis `complete` gesetzt ist. Codes: `package` (Größe oder Prüfsumme falsch, wurde gelöscht), `not_writable`; 502 mit `unreachable` oder `limited`.
 
 ## `POST /v1/software-updates/unpack` – entpacken
 

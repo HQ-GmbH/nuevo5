@@ -65,15 +65,15 @@ Das neue Backend kann beginnen, sobald Symfony 7.4 steht (Admin-API), und parall
 
 Entschieden am 22.12.2026, in Arbeit seit 23.12.2026, zum ersten Release. Betreiberinnen und Betreiber können neue Versionen im neuen Backend prüfen und einspielen. So lassen sich schon die Korrekturen nach Release 1.0 darüber verteilen.
 
-- **Signierte Pakete:** Der Shop prüft die Signatur mit einem mitgelieferten öffentlichen Schlüssel, bevor er das Paket entpackt. Eine Prüfsumme allein genügt nicht. Der private Schlüssel liegt nicht auf dem Server, der die Pakete ausliefert.
+- **Ohne Signaturschlüssel** (entschieden am 02.01.2027): Updates laufen wie in Shopware 5: Meldung im Backend anklicken, Sicherung bestätigen, installieren, schon ab der Beta. Ersetzt die Entscheidungen vom 22.12. und 31.12.2026 zu signierten Paketen, Haupt- und Ersatzschlüssel, Ablaufdatum und getrennten Adressen.
+- **Quelle** (entschieden am 27.12.2026): die Releases des Projekts auf GitHub. Beschreibung und Paket liegen dort nebeneinander; der Shop vergleicht Größe und SHA-256, bevor er das Paket öffnet. Das belegt nicht die Herkunft, die sichert das GitHub-Konto.
+- **Zwei-Faktor-Anmeldung** (entschieden am 02.01.2027): ab RC 1 Voraussetzung für alle Personen mit Schreibzugriff auf das Repository, für die Beta noch nicht, siehe [`RELEASE-CHECKLISTE.md`](./RELEASE-CHECKLISTE.md).
 - **Zustimmung:** Suche nach Updates und Einspielen sind aus, bis der Betreiber sie einschaltet. Vor dem Einspielen bestätigt er eine Sicherung.
-- **Umgesetzt** (23.12.2026): Suche, Herunterladen, Prüfung der Signatur, Voraussetzungen, Übergabe an den Updater und das Werkzeug zum Signieren, siehe [`backend/software-updates.md`](./backend/software-updates.md). Zwei Schlüsselplätze für den Schlüsselwechsel. Gesperrt, solange kein öffentlicher Schlüssel im Code steht.
-- **Ablageort** (entschieden am 27.12.2026, Umsetzung offen): Die Pakete liegen in den Releases des Projekts auf GitHub.
-- **Umgesetzt** (30.12.2026): Versionsnummer beim Bau des Pakets, Vorabversionen nur für Shops mit einer Vorabversion.
-- **Bis dahin von Hand** (entschieden am 31.12.2026): Betreiberinnen und Betreiber spielen Updates von Hand ein, zuerst in einer Kopie des Shops. Die Seite „Updates“ zeigt dafür eine Anleitung.
-- **Umgesetzt** (entschieden und umgesetzt am 31.12.2026): getrennte Adressen für stabile Versionen und Vorabversionen, Vorabversionen für stabile Shops nur nach bewusster Wahl, Unterschrift 90 Tage gültig mit Erinnerung ab 21 Tagen vorher, von Anfang an Haupt- und Ersatzschlüssel.
-- **Offen:** Erzeugen und Verwahren der beiden Schlüssel, Festlegen der beiden Adressen, Probe mit einem unterschriebenen Release-Paket.
-- Der Weg über Paket und Updater von Hand bleibt.
+- **Umgesetzt** (23.12.2026): Suche, Herunterladen, Voraussetzungen und Übergabe an den Updater, siehe [`backend/software-updates.md`](./backend/software-updates.md).
+- **Umgesetzt** (30.12. und 31.12.2026): Versionsnummer beim Bau des Pakets. Vorabversionen für Shops mit einer Vorabversion, für stabile Shops nur nach bewusster Wahl.
+- **Umgesetzt** (02.01.2027): Updates aus den Releases auf GitHub, Beschreibung entsteht beim Bau des Pakets, Erinnerung in der Checkliste zur Einrichtung.
+- **Offen:** Probe mit zwei veröffentlichten Releases.
+- Der Weg über Paket und Updater von Hand bleibt, und die Seite „Updates“ empfiehlt, jedes Update zuerst in einer Kopie des Shops einzuspielen.
 
 ### SEO und Performance vor dem Release
 

@@ -33,7 +33,7 @@ These rules apply **to everyone who works on this repository**, internal and ext
 - **The authoritative source is the source code of [shopware5/shopware](https://github.com/shopware5/shopware) at tag `v5.7.20`** and the developer documentation [shopware5/devdocs](https://github.com/shopware5/devdocs). For libraries, their official documentation or `UPGRADE` file for the version in question applies.
 - **Do not implement anything from memory.** References (file:line, link to a tag or commit) belong in the code comment or the PR.
 - **No invented facts:** give CVE numbers, API behaviour, version details and support dates only with a source. Mark anything that is not proven as “zu verifizieren” (to be verified).
-- **No new outbound connections** (CDN, APIs, telemetry, update servers) without approval from the maintainers. Only the nuevo5.de news feed for the dashboard is approved (conditions: `.github/PROGRAMMIERANWEISUNGEN.md`, section 8, in German), plus the exception in section 9.
+- **No new outbound connections** (CDN, APIs, telemetry, update servers) without approval from the maintainers. Only the nuevo5.de news feed for the dashboard and, once switched on, updates of nuevo5 from the releases on GitHub are approved (conditions: `.github/PROGRAMMIERANWEISUNGEN.md`, section 8, in German), plus the exception in section 9.
 
 ## 3. Commits, branches, pull requests
 
