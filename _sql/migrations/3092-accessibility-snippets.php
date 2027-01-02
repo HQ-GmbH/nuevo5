@@ -24,7 +24,8 @@ use Shopware\Components\Migrations\AbstractMigration;
 class Migrations_Migration3092 extends AbstractMigration
 {
     /**
-     * namespace => name => locale => value, identical to the snippet files under snippets/.
+     * namespace => name => locale => value, as in the snippet files of that time. Later texts come with the import of the
+     * snippet files.
      */
     public const VALUES = [
         'frontend/index/index' => [

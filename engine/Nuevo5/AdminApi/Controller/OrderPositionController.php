@@ -597,7 +597,7 @@ final class OrderPositionController
                 'total' => round($price * $quantity, 2),
                 'taxId' => (int) $row['taxID'] > 0 ? (int) $row['taxID'] : null,
                 'taxRate' => (float) $row['tax_rate'],
-                // 0 product, 1 premium, 2 voucher, 3 customer group discount, 4 payment surcharge or discount, …
+                // 0 product, 1 premium, 2 gift voucher or discount code, 3 customer group discount, 4 payment surcharge or discount, …
                 'mode' => (int) $row['modus'],
                 'status' => ['id' => (int) $row['status'], 'name' => (string) ($row['status_name'] ?? $row['status'])],
                 'inStock' => $row['instock'] !== null ? (int) $row['instock'] : null,

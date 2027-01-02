@@ -18,7 +18,7 @@ Angemeldet, Recht `order` / `read`. `orderStates` (ohne `-1`) und `paymentStates
 
 ## `GET /v1/orders/{id}/positions` – Positionen einer Bestellung
 
-Angemeldet, Recht `order` / `read`. `items` mit `id`, `articleId`, `variantId`, `number`, `name`, `quantity`, `price`, `total` (Preis mal Menge), `taxId`, `taxRate`, `mode` (0 Artikel, 1 Prämie, 2 Gutschein, 3 Rabatt, 4 Zahlungsart-Auf- oder -Abschlag), `status` (`id`, `name`), `inStock` (aktueller Lagerbestand der Variante, `null` wenn es sie nicht mehr gibt) und `attributes` (Freitextfelder von `s_order_details_attributes`). `404` bei unbekannter Bestellung.
+Angemeldet, Recht `order` / `read`. `items` mit `id`, `articleId`, `variantId`, `number`, `name`, `quantity`, `price`, `total` (Preis mal Menge), `taxId`, `taxRate`, `mode` (0 Artikel, 1 Prämie, 2 Gutschein- oder Rabattcode, 3 Rabatt, 4 Zahlungsart-Auf- oder -Abschlag), `status` (`id`, `name`), `inStock` (aktueller Lagerbestand der Variante, `null` wenn es sie nicht mehr gibt) und `attributes` (Freitextfelder von `s_order_details_attributes`). `404` bei unbekannter Bestellung.
 
 ## `GET /v1/orders/position-options` – Auswahl für das Positionsformular
 

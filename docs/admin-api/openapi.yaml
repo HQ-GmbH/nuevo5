@@ -29700,7 +29700,7 @@ components:
         total: {type: number, description: 'price times quantity'}
         taxId: {type: [integer, 'null']}
         taxRate: {type: number}
-        mode: {type: integer, description: '0 product, 1 premium, 2 voucher, 3 discount, 4 payment surcharge or discount'}
+        mode: {type: integer, description: '0 product, 1 premium, 2 gift voucher or discount code, 3 discount, 4 payment surcharge or discount'}
         status: {$ref: '#/components/schemas/IdName'}
         inStock: {type: [integer, 'null'], description: 'current stock of the variant, null if it no longer exists'}
         attributes: {type: object, description: 'values of the free text fields of s_order_details_attributes, by name'}

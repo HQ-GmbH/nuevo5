@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
 import type { ArticleAttributeColumn, ArticleListItem } from '../src/api/types/articles';
+import messages from '../src/features/articles/i18n/articleRowEdit';
 import {
   attributeField,
   attributeText,
@@ -149,6 +150,12 @@ describe('row editing of the article list (C3c13)', () => {
     ]);
     expect(cellError(errors, 'price')).toBe('min');
     expect(cellError(errors, 'name')).toBeNull();
+  });
+
+  it('explains that emojis cannot be stored', () => {
+    const code = cellError([{ field: 'attr.attr1', code: 'characters' }], 'attr.attr1') as 'characters';
+    expect(messages.de.rowEdit.error[code]).toContain('Emojis');
+    expect(messages.en.rowEdit.error[code]).toContain('Emojis');
   });
 
   it('parses numbers with comma or point', () => {

@@ -1,6 +1,7 @@
 // nuevo5 – new backend. Copyright (c) 2026 HQ GmbH and contributors
 // SPDX-License-Identifier: LicenseRef-nuevo5-AGPL-3.0-only-with-plugin-exception
 import { describe, expect, it } from 'vitest';
+import messages from '../src/features/orders/i18n';
 import { listQuery } from '../src/lists';
 import type { OrderDetail } from '../src/api/types/orders';
 import { addressChanged, addressErrors, addressLines, customerName, decimalSeparator, emptyOrderFilters, mailBody, mailPreviewDocument, nextDay, orderDeleteError, orderChanges, orderAddressBody, orderAddressState, orderEditState, orderOperatorFilters, parseAmount, positionBody, positionEditState, positionMode, statusChanges, withNewShipping } from '../src/features/orders/orders';
@@ -36,6 +37,14 @@ describe('orders', () => {
 
   it('ignores invalid dates', () => {
     expect(orderOperatorFilters({ ...emptyOrderFilters(), from: '2026-1-1', to: 'x' })).toEqual({});
+  });
+
+  it('does not call the position of a discount code a voucher only', () => {
+    // mode 2 is used for discount promotions and gift vouchers alike; the order does not store the type
+    const key = positionMode(2) as 'voucher';
+    expect(key).toBe('voucher');
+    expect(messages.de.orderList.modes[key]).toBe('Gutschein- oder Rabattcode');
+    expect(messages.en.orderList.modes[key]).toBe('Gift voucher or discount code');
   });
 
   it('names position kinds and customers', () => {
