@@ -28,8 +28,10 @@
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception as DbalException;
 use Doctrine\DBAL\ParameterType;
 use Nuevo5\Components\Dbal\GroupedResult;
+use Nuevo5\Components\Dbal\MatchingRows;
 use Nuevo5\Components\Order\DividedPrices;
 use Nuevo5\Components\Template\StorefrontTexts;
 use Nuevo5\Math\Cents;
@@ -1703,18 +1705,18 @@ class sBasket implements \Enlight_Hook
         }
 
         try {
-            $this->db->query(
-                'DELETE FROM s_order_notes
-                WHERE (sUniqueID = ? OR (userID = ?  AND userID != 0))
-                AND id=?',
+            MatchingRows::delete(
+                $this->connection,
+                's_order_notes',
+                '(sUniqueID = ? OR (userID = ? AND userID != 0)) AND id = ?',
                 [
                     $this->front->Request()->getCookie('sUniqueID'),
                     $this->session->get('sUserId'),
                     $id,
                 ]
             );
-        } catch (Zend_Db_Exception $e) {
-            throw new Enlight_Exception('Basket sDeleteNote ##01 Could not delete item');
+        } catch (DbalException $e) {
+            throw new Enlight_Exception('Basket sDeleteNote ##01 Could not delete item', 0, $e);
         }
 
         return true;

@@ -2155,6 +2155,13 @@ class BasketTest extends TestCase
             [$_COOKIE['sUniqueID']]
         );
 
+        // A cookie the shop did not write deletes nothing
+        $cookie = $_COOKIE['sUniqueID'];
+        $_COOKIE['sUniqueID'] = $cookie . '😀';
+        static::assertTrue($this->module->sDeleteNote($noteIds[0]));
+        $_COOKIE['sUniqueID'] = $cookie;
+        static::assertEquals(2, $this->module->sCountNotes());
+
         // Get true even if product is not in the wishlist
         static::assertTrue($this->module->sDeleteNote($noteIds[0]));
 

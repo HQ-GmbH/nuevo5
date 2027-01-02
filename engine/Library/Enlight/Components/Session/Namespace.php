@@ -17,6 +17,9 @@
  * @license    http://enlight.de/license     New BSD License
  */
 
+// Modified by the nuevo5 project (HQ GmbH and contributors)
+// since 2026-12-12; see CHANGELOG.md and the Git history for details.
+
 use Symfony\Component\HttpFoundation\Session\Session;
 
 /**
@@ -168,6 +171,13 @@ class Enlight_Components_Session_Namespace extends Session implements ArrayAcces
         $container = Shopware()->Container();
         self::ensureFrontendSessionClosed($container);
         self::ensureBackendSessionClosed($container);
+
+        // nuevo5: PHP refuses a cookie with other characters than those of a session id only if sessions are files. With
+        // a database it reached the queries. Such a visitor gets a new session.
+        $id = $_COOKIE[$this->getName()] ?? null;
+        if (\is_string($id) && session_status() === PHP_SESSION_NONE && session_id() === '' && preg_match('/^[a-zA-Z0-9,-]*$/D', $id) !== 1) {
+            session_id((string) session_create_id());
+        }
 
         return parent::start();
     }

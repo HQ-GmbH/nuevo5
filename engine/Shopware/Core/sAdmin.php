@@ -28,6 +28,7 @@
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Nuevo5\Components\Acl\ActionRules;
 use Nuevo5\Components\Dbal\GroupedResult;
@@ -3263,12 +3264,12 @@ class sAdmin implements \Enlight_Hook
         // Update note userID
         $uniqueId = $this->front->Request()->getCookie('sUniqueID');
         if (!empty($uniqueId)) {
-            $this->connection->executeQuery(
-                'UPDATE s_order_notes SET userID = :userId, sUniqueID = NULL WHERE sUniqueID = :uniqueId AND userID = 0',
-                [
-                    'userId' => $userId,
-                    'uniqueId' => $uniqueId,
-                ]
+            // Found first and changed by id: the cookie may contain characters the column does not know
+            $noteIds = $this->connection->fetchFirstColumn('SELECT id FROM s_order_notes WHERE sUniqueID = ? AND userID = 0', [$uniqueId]);
+            $this->connection->executeStatement(
+                'UPDATE s_order_notes SET userID = ?, sUniqueID = NULL WHERE id IN (?) AND userID = 0',
+                [$userId, $noteIds],
+                [ParameterType::INTEGER, ArrayParameterType::INTEGER]
             );
 
             // destroy cookie

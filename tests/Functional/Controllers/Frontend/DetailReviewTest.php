@@ -18,8 +18,10 @@ namespace Shopware\Tests\Functional\Controllers\Frontend;
 
 use Doctrine\DBAL\Connection;
 use Enlight_Components_Test_Controller_TestCase as ControllerTestCase;
+use Error;
 use Nuevo5\Components\Review\ReviewVerification;
 use Shopware\Components\Captcha\DefaultCaptcha;
+use stdClass;
 use TypeError;
 
 /**
@@ -117,6 +119,37 @@ class DetailReviewTest extends ControllerTestCase
         $this->dispatch('/detail/rating?sArticle=' . self::ARTICLE . '&sConfirmation=' . $hash);
         static::assertSame([], Shopware()->Session()->get(ReviewVerification::SESSION_TOKENS));
         static::assertSame(1, $this->countVotes());
+        static::assertEquals(1, $this->connection->fetchOne('SELECT verified_purchase FROM s_articles_vote WHERE headline = ?', [self::HEADLINE]));
+    }
+
+    /**
+     * The same without a confirmation by mail: a failed attempt must not use the token up.
+     */
+    public function testTokenIsNotUsedUpIfSavingFails(): void
+    {
+        $this->setConfig('captchaMethod', 'nocaptcha');
+        $session = Shopware()->Session();
+        $verification = Shopware()->Container()->get(ReviewVerification::class);
+        $token = $verification->createToken($this->createOrder(1), self::ARTICLE);
+        $session->set(ReviewVerification::SESSION_TOKENS, [self::ARTICLE => $token]);
+        $session->set('sArticleCommentInserts', new stdClass());
+        $level = ob_get_level();
+        try {
+            $this->postReview();
+            static::fail('The review was saved.');
+        } catch (Error) {
+            while (ob_get_level() > $level) {
+                ob_end_clean();
+            }
+        } finally {
+            $session->remove('sArticleCommentInserts');
+        }
+        static::assertNotNull($verification->checkToken($token));
+        static::assertSame(0, $this->countVotes());
+
+        $this->reset();
+        $this->postReview();
+        static::assertNull($verification->checkToken($token));
         static::assertEquals(1, $this->connection->fetchOne('SELECT verified_purchase FROM s_articles_vote WHERE headline = ?', [self::HEADLINE]));
     }
 

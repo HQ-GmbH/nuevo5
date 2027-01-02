@@ -27,6 +27,7 @@ declare(strict_types=1);
  * since 2026-12-13; see CHANGELOG.md and the Git history for details.
  */
 
+use Doctrine\DBAL\Connection;
 use Nuevo5\Components\Blog\ProductBlogArticles;
 use Nuevo5\Components\Form\ConfirmationLinks;
 use Nuevo5\Components\HttpCache\PersonalAnswer;
@@ -315,7 +316,9 @@ class Shopware_Controllers_Frontend_Detail extends Enlight_Controller_Action
 
                     return true;
                 };
-                $saved = $voteConfirmed ? $links->redeem('swProductVote', $hash, $save) : $save();
+                $saved = $voteConfirmed
+                    ? $links->redeem('swProductVote', $hash, $save)
+                    : $this->container->get(Connection::class)->transactional($save);
                 // Only now: if saving fails, the next attempt still needs it
                 if ($saved && $decision->token !== null) {
                     $this->forgetReviewToken($id);

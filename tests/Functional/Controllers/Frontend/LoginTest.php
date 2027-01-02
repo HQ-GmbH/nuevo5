@@ -100,6 +100,35 @@ class LoginTest extends Enlight_Components_Test_Controller_TestCase
     }
 
     /**
+     * The wish list of the visitor belongs to the customer after the login, whatever the cookie contains.
+     */
+    public function testWishListIsTakenOver(): void
+    {
+        $id = 1;
+        $this->connection->update('s_user', ['email' => self::EMAIL, 'password' => md5('n5-right'), 'encoder' => 'md5'], ['id' => $id]);
+        $note = ['articlename' => 'N5', 'articleID' => 178, 'ordernumber' => 'SW10178', 'datum' => '2026-12-23'];
+        $this->connection->insert('s_order_notes', $note + ['sUniqueID' => 'n5-notes', 'userID' => 0]);
+        $own = $this->connection->lastInsertId();
+        $this->connection->insert('s_order_notes', $note + ['sUniqueID' => 'n5-other', 'userID' => 0]);
+        $other = $this->connection->lastInsertId();
+        $owner = fn ($noteId): array => (array) $this->connection->fetchNumeric('SELECT userID, sUniqueID FROM s_order_notes WHERE id = ?', [$noteId]);
+
+        $session = $this->getContainer()->get('session');
+        foreach (['n5-notes😀' => [0, 'n5-notes'], 'n5-notes' => [$id, null]] as $cookie => $expected) {
+            $this->reset();
+            $this->Request()->setMethod('POST');
+            $this->Request()->setPost(['email' => self::EMAIL, 'password' => 'n5-right']);
+            $this->Request()->setCookie('sUniqueID', $cookie);
+            $this->getContainer()->get('front')->setRequest($this->Request());
+            $this->getContainer()->get('modules')->Admin()->sLogin();
+            static::assertEquals($id, $session->get('sUserId'), $cookie);
+            static::assertEquals($expected, $owner($own), $cookie);
+            static::assertEquals([0, 'n5-other'], $owner($other), $cookie);
+            $session->remove('sUserId');
+        }
+    }
+
+    /**
      * @return list<string>
      */
     private function login(string $email): array
