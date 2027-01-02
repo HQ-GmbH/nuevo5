@@ -79,6 +79,6 @@ final class EmptyTablesCheck implements PluginCheck
 
 ## 3. Laufzeit und Fehler
 
-Eine Datenbankabfrage darf höchstens 5 Sekunden dauern, danach bricht der Shop sie ab. Andere Arbeit in PHP begrenzt er nicht: Halte sie kurz und rufe keine anderen Server auf. Das Ergebnis einer Übertragung merkt sich das Plugin besser selbst, die Prüfung liest es nur.
+Eine Datenbankabfrage darf höchstens 5 Sekunden dauern, danach bricht die Datenbank sie ab und das Ergebnis ist unbekannt. MySQL bricht nur lesende `SELECT` ab; alles andere läuft dort zu Ende, das Ergebnis ist trotzdem unbekannt. Andere Arbeit in PHP begrenzt er nicht: Halte sie kurz und rufe keine anderen Server auf. Das Ergebnis einer Übertragung merkt sich das Plugin besser selbst, die Prüfung liest es nur.
 
 Scheitert eine Prüfung, steht dort „fehlgeschlagen“, und der Grund im Core-Log. Ein ungültiger oder doppelter Schlüssel lässt nur diese Prüfung weg. `bin/console nuevo5:extension:check` nennt beides vorher.

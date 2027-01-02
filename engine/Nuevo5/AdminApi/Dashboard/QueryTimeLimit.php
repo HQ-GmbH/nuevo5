@@ -24,6 +24,10 @@ use Doctrine\DBAL\Exception\DriverException;
 
 /**
  * Runs queries with a time limit, so that the start page and the search do not wait for a large table or a lock.
+ *
+ * Only the database can stop a query. MySQL does so for a SELECT that only reads, not for other statements nor within stored
+ * procedures, and without an error if its timer fails (status variable Max_execution_time_set_failed). What took too long
+ * there is only noticed afterwards.
  */
 class QueryTimeLimit
 {

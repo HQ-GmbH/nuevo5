@@ -157,6 +157,9 @@ class PluginElementsTest extends TestCase
             'EmptyCheck' => ['n5-el-empty', 'return ' . $finding . ';'],
             'BrokenCheck' => ['n5-el-broken', 'throw new \RuntimeException("SELECT secret");'],
             'SlowCheck' => ['n5-el-slow', '\Shopware()->Container()->get(\Doctrine\DBAL\Connection::class)->fetchOne("SELECT SLEEP(20)"); return [];'],
+            // Limit of the database while a check runs, in milliseconds; MariaDB has seconds
+            'LimitCheck' => ['n5-el-limit', '$limit = \Shopware()->Container()->get(\Doctrine\DBAL\Connection::class)->fetchAssociative("SHOW VARIABLES WHERE Variable_name IN (\'max_statement_time\', \'max_execution_time\')");
+                return [new \Nuevo5\PluginSdk\Check\PluginCheckFinding("empty", \Nuevo5\AdminApi\SystemCheck\Severity::Warning, (int) ($limit["Value"] * ($limit["Variable_name"] === "max_statement_time" ? 1000 : 1)))];'],
             'ForeignCheck' => ['foreign-key', 'return [];'],
             'SecondCheck' => ['n5-el-empty', 'return [];'],
         ];
@@ -468,9 +471,9 @@ class PluginElementsTest extends TestCase
         static::assertArrayNotHasKey('foreign-key', $checks);
         static::assertNull($checks['extensions-off']['plugin']);
 
-        $start = microtime(true);
-        $answer = array_column($this->call(200, 'POST', '/v1/system-checks/check', ['keys' => ['n5-el-empty', 'n5-el-broken', 'n5-el-slow']])['data'], null, 'key');
-        static::assertLessThan(15, microtime(true) - $start);
+        $answer = array_column($this->call(200, 'POST', '/v1/system-checks/check', ['keys' => ['n5-el-empty', 'n5-el-broken', 'n5-el-slow', 'n5-el-limit']])['data'], null, 'key');
+        // That the database stops a query at the limit: DashboardApiTest::testSlowQueryIsStopped()
+        static::assertSame(5000, $answer['n5-el-limit']['count']);
         $empty = $answer['n5-el-empty'];
         static::assertSame(['warning', 3, [['params' => [], 'code' => 'empty', 'severity' => 'warning', 'count' => 3]]], [$empty['status'], $empty['count'], $empty['details']]);
         static::assertSame(['N5El', 'Größenberater', ['empty' => 'Without rows'], 'ext.n5-el.tables'], [$empty['plugin']['name'], $empty['plugin']['label'], $empty['plugin']['findings'], $empty['plugin']['link']['route']]);
