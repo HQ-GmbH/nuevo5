@@ -33,6 +33,7 @@ use Nuevo5\Components\Dbal\GroupedResult;
 use Nuevo5\Components\Order\DividedPrices;
 use Nuevo5\Components\Template\StorefrontTexts;
 use Nuevo5\Math\Cents;
+use Nuevo5\Math\CentSplit;
 use Nuevo5\Math\Rounding;
 use Shopware\Bundle\CartBundle\CartKey;
 use Shopware\Bundle\CartBundle\CartPositionsMode;
@@ -58,7 +59,7 @@ use Symfony\Component\HttpFoundation\Cookie;
 class sBasket implements \Enlight_Hook
 {
     /**
-     * nuevo5: value of "sBasketVoucherRemovedInCart" if the voucher was worth more than the products
+     * nuevo5: value of "sBasketVoucherRemovedInCart" if voucher and discounts were worth more than the products
      */
     public const VOUCHER_ABOVE_CART_VALUE = 'aboveCartValue';
 
@@ -1449,14 +1450,18 @@ class sBasket implements \Enlight_Hook
 
         $basket = $this->sGetBasketData();
 
-        // nuevo5: with a voucher above the value of the products the cart would look empty and could not be ordered
-        if ($basket === [] && $this->sCountBasket() > 0 && $this->sGetVoucher() && $this->sDeleteArticle('voucher') !== false) {
+        // nuevo5: with more voucher and discounts than products the cart would look empty and could not be ordered
+        if ($basket !== [] || $this->sCountBasket() === 0) {
+            return $basket;
+        }
+        if ($this->sGetVoucher() && $this->sDeleteArticle('voucher') !== false) {
             $this->session->offsetSet('sBasketVoucherRemovedInCart', self::VOUCHER_ABOVE_CART_VALUE);
 
             return $this->sGetBasket();
         }
+        $this->limitDiscounts();
 
-        return $basket;
+        return $this->sGetBasketData();
     }
 
     /**
@@ -1486,7 +1491,7 @@ class sBasket implements \Enlight_Hook
             $totalAmountNet,
         ] = $this->getBasketProducts($getProducts);
 
-        if (self::roundTotal($totalAmount) < 0 || empty($totalCount)) {
+        if ($this->missingAmounts($totalAmount, $totalAmountWithTax) !== [0.0, 0.0] || empty($totalCount)) {
             if (!$this->eventManager->notifyUntil('Shopware_Modules_Basket_sGetBasket_AllowEmptyBasket', [
                 'articles' => $getProducts,
                 'totalAmount' => $totalAmount,
@@ -2256,26 +2261,6 @@ class sBasket implements \Enlight_Hook
     }
 
     /**
-     * Round a total to two decimal places. Also make sure to round to positive zero instead of negative zero.
-     *
-     * @param float $total a number to round
-     *
-     * @return float The number rounded to two decimal places, with -0.0 replaced with 0.0
-     */
-    private static function roundTotal($total)
-    {
-        $roundedTotal = Rounding::round($total, 2);
-
-        // -0.0 == 0.0 in PHP
-        if (((float) $roundedTotal) == 0.0) {
-            // prevent -0.0 (FP negative zero) from being returned from this function
-            return 0.0;
-        }
-
-        return $roundedTotal;
-    }
-
-    /**
      * @throws \Exception
      *
      * @return array
@@ -2626,6 +2611,78 @@ class sBasket implements \Enlight_Hook
                 ],
             ]
         );
+    }
+
+    /**
+     * nuevo5: by how much the positions are below zero: in the prices of the cart, and with tax. A voucher or discount with
+     * a higher tax rate than the products can be worth more than them with tax only. Tax-free orders are paid without it.
+     *
+     * @return array{float, float}
+     */
+    private function missingAmounts(float $total, float $totalWithTax): array
+    {
+        return [
+            max(0.0, -Cents::round($total)),
+            $this->session->get('taxFree') ? 0.0 : max(0.0, -Cents::round($totalWithTax)),
+        ];
+    }
+
+    /**
+     * nuevo5: discounts of payment method, dispatch and customer group take off the value of the products at most
+     */
+    private function limitDiscounts(): void
+    {
+        // The fixed ones first: discounts in percent and the surcharge for small orders are calculated from the rest
+        $percentNumbers = $this->cartOrderNumberProvider->getAll(CartOrderNumberProviderInterface::PAYMENT_PERCENT);
+        $surchargeNumbers = $this->cartOrderNumberProvider->getAll(CartOrderNumberProviderInterface::SURCHARGE);
+        $isPercent = static fn (array $position): bool => \in_array($position['ordernumber'], $percentNumbers, true);
+        $isCustomerGroup = static fn (array $position): bool => (int) $position['modus'] === CartPositionsMode::CUSTOMER_GROUP_DISCOUNT;
+        $isDiscount = static fn (array $position): bool => $position['priceNumeric'] < 0
+            && ($isCustomerGroup($position) || (int) $position['modus'] === CartPositionsMode::PAYMENT_SURCHARGE_OR_DISCOUNT);
+
+        $fixed = array_filter($this->loadBasketProducts(), static fn (array $position): bool => !$isPercent($position) && !$isCustomerGroup($position)
+            && !\in_array($position['ordernumber'], $surchargeNumbers, true));
+        if ($this->reduceDiscounts($fixed, $isDiscount)) {
+            $this->sInsertSurcharge();
+            $this->sInsertDiscount();
+            $this->reduceDiscounts(array_filter($this->loadBasketProducts(), static fn (array $position): bool => !$isPercent($position)), $isCustomerGroup);
+            $this->sInsertSurchargePercent();
+        }
+        $this->reduceDiscounts($this->loadBasketProducts(), static fn (array $position): bool => $isDiscount($position) && ($isPercent($position) || $isCustomerGroup($position)));
+        $this->reduceDiscounts($this->loadBasketProducts(), $isDiscount);
+    }
+
+    /**
+     * Reduces these discounts, each by its share, until the positions are worth 0.00 together.
+     *
+     * @param array<array<string, mixed>>         $positions
+     * @param Closure(array<string, mixed>): bool $isDiscount
+     */
+    private function reduceDiscounts(array $positions, Closure $isDiscount): bool
+    {
+        [$positions, $total, $totalWithTax] = $this->getBasketProducts($positions);
+        $missing = $this->missingAmounts($total, $totalWithTax);
+        $discounts = array_values(array_filter($positions, $isDiscount));
+        if ($missing === [0.0, 0.0] || $discounts === []) {
+            return false;
+        }
+
+        $shares = CentSplit::divide($missing[0], array_map(static fn (array $discount): float => -(float) $discount['priceNumeric'], $discounts));
+        $sharesWithTax = CentSplit::divide($missing[1], array_map(static fn (array $discount): float => -(float) ($discount['amountWithTax'] ?? 0), $discounts));
+        $showsNetPrices = !$this->sSYSTEM->sUSERGROUPDATA['tax'] && $this->sSYSTEM->sUSERGROUPDATA['id'];
+        foreach ($discounts as $index => $discount) {
+            $tax = (float) $discount['tax_rate'];
+            // rounded up, otherwise a cent could be missing with tax
+            $shareFromTax = ceil(Rounding::round($sharesWithTax[$index] * 10000 / (100 + $tax), 6)) / 100;
+            $price = Cents::round(min(0.0, $discount['priceNumeric'] + max($shares[$index], $shareFromTax)));
+            if ($price === 0.0) {
+                $this->db->delete('s_order_basket', ['id = ?' => $discount['id']]);
+            } else {
+                $this->db->update('s_order_basket', ['price' => $price, 'netprice' => $showsNetPrices ? $price : Cents::net($price, $tax)], ['id = ?' => $discount['id']]);
+            }
+        }
+
+        return true;
     }
 
     /**

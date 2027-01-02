@@ -159,6 +159,58 @@ class CentAmountsTest extends CheckoutTest
     }
 
     /**
+     * 3 x 88.82 net and a voucher of 266.45 net are 0.01 net, but both are 319.74 with 20 %: only the shipping costs are left.
+     */
+    public function testProductsAndVoucherOfTheSameValueWithTax(): void
+    {
+        $orderId = $this->purchase(['group' => 'H', 'voucher' => 266.45, 'percent' => false, 'voucherTax' => 'auto', 'perPiece' => true, 'products' => [[106.58, 20.0, 3]]] + self::SIMPLE);
+        $order = $this->row($orderId);
+        static::assertSame((float) $order['invoice_shipping'], (float) $order['invoice_amount']);
+        static::assertSame(0.01, Cents::round((float) $order['invoice_amount_net'] - (float) $order['invoice_shipping_net']));
+        static::assertSame([], $this->differences($orderId, false));
+    }
+
+    /**
+     * Vouchers and discounts around the value of the products and above it.
+     */
+    public function testNoOrderIsBelowZero(): void
+    {
+        $differences = [];
+        foreach (range(1, self::PURCHASES) as $number) {
+            $random = new Randomizer(new Mt19937(1000 + $number));
+            $purchase = [
+                'group' => ['EK', 'H'][$number % 2],
+                'taxFree' => $number % 8 > 5,
+                'proportional' => $random->getInt(0, 1) === 1,
+                'automaticTax' => $random->getInt(0, 1) === 1,
+                'perPiece' => $random->getInt(0, 1) === 1,
+                'voucherTax' => ['auto', 'default', '1', '4', 'none'][$random->getInt(0, 4)],
+                'voucher' => $random->getInt(0, 1) === 0 ? 0.0 : $random->getInt(8000, 10000) / 100,
+                'percent' => $random->getInt(0, 1) === 1,
+                'discount' => $random->getInt(0, 1) === 0 ? $random->getInt(10, 990) / 10 : 0.0,
+                'paymentDiscount' => -$random->getInt(0, 20000) / 100,
+                'paymentPercent' => $random->getInt(0, 1) === 0 ? $random->getInt(-1000, 50) / 10 : 0.0,
+                'shipping' => $random->getInt(0, 999) / 100,
+                'freeShipping' => $random->getInt(0, 1) === 1,
+                'dispatchPosition' => $random->getInt(0, 1),
+                'products' => array_map(
+                    static fn (): array => [$random->getInt(199, 4999) / 100, [19.0, 7.0, 20.0, 0.0][$random->getInt(0, 3)], $random->getInt(1, 3)],
+                    range(1, $random->getInt(1, 3))
+                ),
+            ] + self::SIMPLE;
+            $orderId = $this->purchase($purchase);
+            $found = $this->differences($orderId, $purchase['taxFree']);
+            if ((float) $this->row($orderId)['invoice_amount'] < 0.0) {
+                $found[] = 'below zero';
+            }
+            foreach ($found as $difference) {
+                $differences[] = $number . ': ' . $difference . ' ' . json_encode($purchase, JSON_THROW_ON_ERROR);
+            }
+        }
+        static::assertSame([], $differences, \count($differences) . ' differences');
+    }
+
+    /**
      * 7.50 shipping costs (3.60 and 1.3 % of the products) are 6.30 net with 19 %. Divided with a small position of 7 %
      * they are 6.31.
      */
@@ -279,9 +331,9 @@ class CentAmountsTest extends CheckoutTest
         }
         $this->getContainer()->reset('shopware.cart.net_rounding');
         $this->getContainer()->reset(CalculationServiceInterface::class);
-        $this->connection->executeStatement('UPDATE s_premium_dispatch SET surcharge_calculation = ?', [$purchase['dispatchPosition'] === 1 ? 3 : 0]);
+        $this->connection->executeStatement('UPDATE s_premium_dispatch SET surcharge_calculation = ?, shippingfree = ?', [$purchase['dispatchPosition'] === 1 ? 3 : 0, ($purchase['freeShipping'] ?? false) ? 0.01 : null]);
         $this->connection->executeStatement('UPDATE s_premium_shippingcosts SET value = ?, factor = 1.3', [$purchase['shipping']]);
-        $this->setPaymentSurcharge($purchase['surcharge'], $purchase['paymentPercent']);
+        $this->setPaymentSurcharge($purchase['paymentDiscount'] ?? $purchase['surcharge'], $purchase['paymentPercent']);
         $this->setCustomerGroupSurcharge($purchase['surcharge'] > 0.0 ? 100000.0 : 0.0, $purchase['surcharge'] + 0.03);
         $this->clearCustomerGroupDiscount($purchase['group']);
         if ($purchase['discount'] > 0.0) {
@@ -382,8 +434,12 @@ class CentAmountsTest extends CheckoutTest
         $this->signOut();
         $this->loginAsAdministrator();
         $order = $this->call(200, 'GET', '/v1/orders/' . $orderId);
-        $body = ['changed' => null, 'force' => true, 'trackingCode' => 'n5-2', 'invoiceShipping' => $order['invoiceShipping']];
-        if (\count($order['shippingTaxes']) < 2) {
+        $body = ['changed' => null, 'force' => true, 'trackingCode' => 'n5-2'];
+        // Discounts of payment methods can be negative shipping costs, they cannot be entered
+        if ($order['invoiceShipping'] >= 0) {
+            $body['invoiceShipping'] = $order['invoiceShipping'];
+        }
+        if ($order['invoiceShipping'] >= 0 && \count($order['shippingTaxes']) < 2) {
             $body['invoiceShippingNet'] = $order['invoiceShippingNet'];
         }
         $this->call(200, 'PUT', '/v1/orders/' . $orderId, $body);

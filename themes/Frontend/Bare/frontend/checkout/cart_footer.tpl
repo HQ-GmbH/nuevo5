@@ -126,7 +126,7 @@
 
                         {block name='frontend_checkout_cart_footer_field_labels_total_value'}
                             <div class="entry--value block is--no-star">
-                                {if $sAmountWithTax && $sUserData.additional.charge_vat}{$sAmountWithTax|currency}{else}{$sAmount|currency}{/if}
+                                {if isset($sAmountWithTax) && $sUserData.additional.charge_vat}{$sAmountWithTax|currency}{else}{$sAmount|currency}{/if}
                             </div>
                         {/block}
                     </li>

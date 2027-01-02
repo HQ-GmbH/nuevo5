@@ -26,6 +26,7 @@
  */
 
 use Nuevo5\Components\Dbal\ShopLock;
+use Nuevo5\Components\Order\PayableAmount;
 use Shopware\Bundle\CartBundle\CartKey;
 use Shopware\Bundle\CartBundle\CheckoutKey;
 use Shopware\Bundle\MailBundle\Service\LogEntryBuilder;
@@ -132,11 +133,8 @@ abstract class Shopware_Controllers_Frontend_Payment extends Enlight_Controller_
         if (!\is_array($basket)) {
             return 0.0;
         }
-        if (!empty($user['additional']['charge_vat'])) {
-            return empty($basket[CartKey::AMOUNT_WITH_TAX_NUMERIC]) ? $basket[CartKey::AMOUNT_NUMERIC] : $basket[CartKey::AMOUNT_WITH_TAX_NUMERIC];
-        }
 
-        return $basket[CartKey::AMOUNT_NET_NUMERIC];
+        return PayableAmount::of($basket, empty($user['additional']['charge_vat']));
     }
 
     /**
@@ -345,7 +343,7 @@ EOD;
             $order->sComment = Shopware()->Session()->get('sComment');
             $order->sBasketData = $basket;
             $order->sAmount = $basket[CheckoutKey::AMOUNT];
-            $order->sAmountWithTax = !empty($basket[CartKey::AMOUNT_WITH_TAX_NUMERIC]) ? $basket[CartKey::AMOUNT_WITH_TAX_NUMERIC] : $basket[CartKey::AMOUNT_NUMERIC];
+            $order->sAmountWithTax = PayableAmount::withTax($basket);
             $order->sAmountNet = $basket[CartKey::AMOUNT_NET_NUMERIC];
             $order->sShippingcosts = $basket[CheckoutKey::SHIPPING_COSTS];
             $order->sShippingcostsNumeric = $basket[CheckoutKey::SHIPPING_COSTS_WITH_TAX];
